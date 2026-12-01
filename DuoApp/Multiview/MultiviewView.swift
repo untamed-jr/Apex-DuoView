@@ -620,8 +620,8 @@ struct MultiviewView: View {
             if !tiles.contains(where: { $0.frame.visible && $0.frame.rect.intersects(rect) }) { noteArea = rect }
         }
         // Every region in full-screen coordinates, with the closed tower's own place.
-        var shown = regions.offsetBy(dx: input.origin.x, dy: input.origin.y)
-        shown.tower = towerRect
+        var placedRegions = regions.offsetBy(dx: input.origin.x, dy: input.origin.y)
+        placedRegions.tower = towerRect
         let usable = LayoutEngine.usableOptionIDs(
             screen: screen, foldFrame: input.foldFrame, posture: input.posture, feedCount: count,
             hasTiming: hasTiming).filter { !hidden.contains($0) }
@@ -632,7 +632,7 @@ struct MultiviewView: View {
             usableOptions: usable.isEmpty ? [option] : usable,
             hidden: hidden,
             tiles: tiles,
-            regions: shown,
+            regions: placedRegions,
             timingNoteArea: noteArea)
     }
 
@@ -780,7 +780,7 @@ struct MultiviewView: View {
         let half = mainHalf(layout)
         let handle = handleSpan(layout, half: half)
         // Closed with two stacked feeds and timing: the "Mirror Lap" toggle.
-        let mirrorToggle = posture == .closed && hasTiming && layout.visibleCount >= 2 ? model.mirrorLap : nil
+        let mirrorToggle: MirrorLapController? = posture == .closed && hasTiming && layout.visibleCount >= 2 ? model.mirrorLap : nil
         return MultiviewControls(
             controller: controller,
             visible: controlsShown || controlsPinned,
