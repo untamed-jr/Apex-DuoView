@@ -125,6 +125,9 @@ your phone.
 - **MultiViewer's circuit data** (`api.multiviewer.app`) for each track's outline, corners and
   marshal sectors, from beta.3. Those requests carry nothing about you or your sign-in.
 
+Reminders, the Lock Screen and the Dynamic Island are handled on your phone. The app has no server
+and sends nothing to Apple's push service.
+
 The race history behind Then and Now (every race since 1981, its result and each circuit's
 drawing, from F1DB) is a file in the app. It is never fetched: it changes only with an app update.
 

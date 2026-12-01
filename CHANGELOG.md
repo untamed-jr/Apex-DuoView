@@ -9,6 +9,109 @@ logic is in DuoCore and tested on Linux; the app builds start with build 28 (Cal
 reminders). Nothing here has been compiled for the phone or run on it: the owner tests betas 5, 6
 and 7 once, after all three are built.
 
+### v1.0-beta.6, build 31 — Island Flag Ring and the countdown widget
+
+Not on the phone yet. Checked on a computer only: the syntax of every new Swift file; `project.yml`
+read as YAML, and the two Info.plist files and the two entitlements files read as property lists;
+the Island controller type-checked against DuoCore with stand-ins for ActivityKit, the scene phase
+and the timing; the countdown widget, its views included, with the two app files the extension
+shares, type-checked against DuoCore with stand-ins for SwiftUI, WidgetKit and ActivityKit;
+DuoCore's tests (1,208), with seven new for the Island's seeks and seven for what the countdown
+shows. The Live Activity's views were read, not compiled. The first real compile is the owner's Mac
+build, and it is the project's first with a second target. This build also carries the Island's app
+side, which had no build of its own.
+
+- **Island Flag Ring:** when a session plays (a player's cover or its picture in picture) the app
+  asks iOS for a Live Activity, from the front only, and it shows in the Dynamic Island and on the
+  Lock Screen when you leave the app. It is updated at picture time, never ahead of the picture: a
+  ring in the track's colour (green; yellow for a yellow flag, a safety car and a VSC; red; white
+  for the chequered flag) around your driver's number, else the leader's, with "SC" or "VSC" beside
+  it; on the right your driver's place ("P4"), else the lap ("L23/71"); the ring alone when another
+  app's activity shares the Island. Expanded and on the Lock Screen: the session, the flag in words,
+  "Lap 23/71", the place, the gaps ahead and behind ("+1.234 to VER"), and "Paused" when the picture
+  stops or the app is suspended (each update goes stale after 60 s; a refresh every 30 s keeps it
+  fresh while the picture moves). A change goes out at most every 2 s. It ends ten minutes after the
+  session's flag (a seek back before then starts it again), when the player closes, or when the
+  setting goes off; one you dismiss, or iOS ends, gets no successor until the app has been in the
+  background and back. Activities left by an earlier run end at launch.
+- **Alerts:** a step into a red flag or a safety car lights the Lock Screen ("Red flag · Lap 12",
+  "Safety car · Lap 12", with the session's name). A VSC, a seek or a jump never does.
+- **A seek** shows the new moment at once, past the 2 s rule. A seek to a moment with no timing
+  ends the activity until you open the app again: a new one is asked for only from the front, once
+  there is timing to show.
+- **Only with the widget extension:** the Island starts only when the app holds the widget
+  extension (an `.appex` in its PlugIns folder). Without it nothing runs and Settings hides the
+  Dynamic Island section, so dropping the extension leaves the Island idle.
+- **Settings › Dynamic Island:** "Show on the Lock Screen and Dynamic Island" (on; off ends the
+  activity at once) and "Alerts for red flags and safety cars" (on), with "Race data only: flag,
+  lap and positions. It shows on the Lock Screen."
+- **The next sessions shared with the widget:** each time the calendar is read, the app saves the
+  sessions still to come to the App Group it shares with the widget, and reloads the widget.
+  Without the App Group nothing is written.
+- **The countdown widget** (the Lock Screen's rectangle and its line above the clock, and StandBy's
+  small widget): "Next: Qualifying", the weekend, then the session's day and time ("Fri 21 Nov ·
+  9:30 PM") until a day before, the system's own countdown in the last day, and "Live now" for two
+  hours from the start. "Next season's calendar isn't on F1 TV yet" when the app saved an empty
+  list; "Open Apex DuoView to load the calendar" before the app has saved anything, and once every
+  saved session is over.
+- DuoCore: what the countdown shows at a moment (`CountdownFace`: the two messages, the date, the
+  timer, "Live now") and the one-day lead (`NextSessionsSnapshot.timerLead`, which the timeline's
+  day-before entry uses too) are DuoCore's, with tests. The widget only draws them.
+- **Not droppable:** the DuoCore commit "Countdown rules in DuoCore: the face at a moment and the
+  one-day lead, tested" comes first and stays after a drop.
+- **The droppable set**, three commits on top of it and the Island's app side:
+  1. "Widgets extension: the Flag Ring on the Lock Screen and in the Dynamic Island";
+  2. "Widgets extension: the countdown for the Lock Screen and StandBy";
+  3. "Widgets extension: the App Group the app and the widget share".
+
+  The App Group and the extension's identifier are derived from the app's bundle identifier
+  (`group.<app id>.widgets` and `<app id>.widgets`), never written down.
+- **How to drop them** if the owner's build fails on them, then `xcodegen generate`, and record the
+  drop here:
+  - **Only the App Group fails:** revert 3 only. The widget then reads "Open Apex DuoView to load
+    the calendar"; consider reverting 2 as well.
+  - **Anything else fails:** revert 3, then 2, then 1, newest first. The app keeps the Island's app
+    side (idle without the extension, its Settings section hidden), the empty `DuoAppGroup` key,
+    the snapshot writer, which writes nothing without a group, and DuoCore's countdown rules.
+- Words this build adds where the spec has none (for build 34's reword pass): the countdown's line
+  on the Lock Screen, "Next: {Session} · " and the day and time, the countdown or "Live now" (the
+  form of Up next's "Next: {Session} · {time}").
+
+### Untested — check later (build 31)
+
+- **The zero-warnings build with the second target:** `xcodegen generate` first, for the new
+  target `DuoWidgets` and its folder. Not compiled here: the views (`FlagRingLiveActivity`,
+  `CountdownWidget`'s views, `DuoWidgetsBundle`), the Island controller and `IslandSettingsSection`.
+  The countdown's provider is written without `@Sendable` on its completions, which matches the
+  iOS 27 SDK's `TimelineProvider` either way; whether `Text(timerInterval:)` keeps counting inside
+  the Lock Screen line's text.
+- **Automatic signing registering `group.<app id>.widgets`** for the app and the extension.
+- **Two targets sharing code:** DuoCore's F1TV and LiveTiming linked into both the app and the
+  extension (no duplicate-symbol warning expected for an extension, which runs on its own), and
+  `FlagRingAttributes.swift` and `WidgetShare.swift` in both targets' sources from one folder.
+- **The extension's identifier from `$(inherited).widgets`.** If either fails, drop the commits as
+  above.
+- **Exit test step 6:** play the race replay and go to the Home Screen: the flag, lap and your
+  driver's position in a Dynamic Island, on the Duo or another simulator (O1), and on the Lock
+  Screen; at the lap 17 yellow the ring turns yellow.
+- **The Lock Screen view, the alerts, and "Paused"** after a long pause in the background (O6).
+- **A Live Activity's longest run and the update budget** (O5).
+- **The countdown widget in StandBy.**
+- **The countdown's line on the Lock Screen:** its length. "Next: Qualifying · Fri 21 Nov · 9:30 PM"
+  is longer than the line holds, so the time is what gets cut.
+- **`Activity.activityState`** (dismissed or ended), which is not on the plan's list of stable
+  calls: how the controller sees an activity the viewer dismissed or iOS ended.
+- **Swift 6's Sendable rules** for `Activity`, `ActivityContent` and `AlertConfiguration` under the
+  iOS 27 SDK (the type-check here passes with them non-Sendable).
+- **Whether the app's scene-phase `onChange` reaches the Island controller**, in the front and on
+  leaving.
+- **Dragging the video back:** the Lock Screen and the Island show the new moment within a second.
+- **Calls outside the plan's list of stable forms:** `.activityBackgroundTint(.black)` (the Lock
+  Screen's black, under white type and the ring's colours), `@Environment(\.widgetFamily)` (the
+  inline line against the other two families) and `TimelineReloadPolicy.never` (the countdown's
+  timeline with nothing ahead, which the app reloads after it saves the next sessions). The widget
+  gallery shows the app's name for the countdown (no display name is set).
+
 ### v1.0-beta.6, build 30 — Archive Atlas
 
 Not on the phone yet. Checked on a computer only: the syntax of every changed file; the new
