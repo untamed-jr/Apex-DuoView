@@ -21,12 +21,13 @@ private func remWeekend() throws -> WeekendContent {
 
 @Suite struct ReminderPlanTests {
     @Test func mainOnlyRule() {
-        for title in ["Race", "Sprint Qualifying", "Qualifying", "Sprint", "race", " Sprint Shootout ", "Sprint Race"] {
+        for title in ["Race", "Sprint Qualifying", "Qualifying", "Sprint", "race", " Sprint Shootout ", "Sprint Race",
+                      "2026 São Paulo GP - Qualifying"] {
             #expect(ReminderPlan.isMain(title), "\(title)")
         }
         // An exact match, not "contains": a show or a video about a session is not one.
         for title in ["Practice 1", "Pre-Race Show", "Post-Qualifying Show", "Race Highlights", "Sprint in 30",
-                      "Race Day", ""] {
+                      "Race Day", "", "2026 São Paulo GP - Pre-Race Show", "2026 São Paulo GP - Practice 1"] {
             #expect(!ReminderPlan.isMain(title), "\(title)")
         }
     }

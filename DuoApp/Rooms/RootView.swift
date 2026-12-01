@@ -127,6 +127,8 @@ struct RootView: View {
     }
 
     var body: some View {
+        // Read here, so the hook below always hands on the scene's current phase.
+        let phase = scenePhase
         // The rooms stay mounted in every auth state, so signing in never resets navigation or
         // reloads them; "Signing in" is only an overlay.
         rooms
@@ -253,8 +255,8 @@ struct RootView: View {
             // the Island's activity at once, and the recap's cards and loop. Here, in a view's body,
             // where the model's reads are observed; the scene-phase changes reach both from the app.
             .onChange(of: model.watchingSession, initial: true) { _, watching in
-                model.island.appPhase(scenePhase, watching: watching)
-                model.recap.appPhase(scenePhase, watching: watching)
+                model.island.appPhase(phase, watching: watching)
+                model.recap.appPhase(phase, watching: watching)
             }
             // The next live programme: checked every 60 s only while a live one plays.
             .onChange(of: LiveWatch(contentId: model.timing.liveContentId, multiview: model.multiview.isPresented),

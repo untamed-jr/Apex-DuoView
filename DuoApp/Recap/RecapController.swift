@@ -228,8 +228,10 @@ final class RecapController {
         paused.toggle()
     }
 
-    /// Ends the recap (the closed Picture page shows), and drops a build under way.
-    func dismiss() {
+    /// Ends the recap (the closed Picture page shows), and drops a build under way. `afterSeek`:
+    /// ended by a seek's own pass (the radio card was the last), so `judging` stays up for that
+    /// pass and the cards go with no fade; the next wake lowers it.
+    func dismiss(afterSeek: Bool = false) {
         buildToken &+= 1
         building = nil
         shownPath = nil
@@ -242,7 +244,7 @@ final class RecapController {
         if index != 0 { index = 0 }
         if paused { paused = false }
         if held { held = false }
-        if judging { judging = false }
+        if !afterSeek, judging { judging = false }
         if radioText != nil { radioText = nil }
     }
 
@@ -412,7 +414,12 @@ final class RecapController {
             return
         }
         wakes &+= 1
-        if isShowing { guardShowing() }
+        if isShowing {
+            guardShowing()
+        } else if judging {
+            // A seek's dismissal a wake ago: nothing shows now, so the flag goes.
+            judging = false
+        }
         if wakes % Self.wakesPerStep == 0, let posture { step(posture: posture, foreground: foreground) }
     }
 
@@ -431,9 +438,11 @@ final class RecapController {
         if generation != shownGeneration {
             shownGeneration = generation
             seekWakesLeft = Self.seekWakes
-            dropRadioCard()
-            guard isShowing else { return }
+            // Hidden first, so whatever goes on this pass goes with no fade: the radio card, and
+            // the whole recap when that card was its last.
             if !judging { judging = true }
+            dropRadioCard(afterSeek: true)
+            guard isShowing else { return }
         }
         guard let t = timing.pictureTime else { return }
         if seekWakesLeft > 0 {
@@ -448,15 +457,16 @@ final class RecapController {
         if isShowing, judging { judging = false }
     }
 
-    /// Takes the radio card out; past the last card, the recap ends.
-    private func dropRadioCard() {
+    /// Takes the radio card out; past the last card, the recap ends (`afterSeek`: on a seek's pass,
+    /// see `dismiss(afterSeek:)`).
+    private func dropRadioCard(afterSeek: Bool = false) {
         radioUtc = nil
         radioText = nil
         guard let at = cards.firstIndex(where: { if case .radio = $0 { return true } else { return false } }) else { return }
         var kept = cards
         kept.remove(at: at)
         if kept.isEmpty || index >= kept.count {
-            dismiss()
+            dismiss(afterSeek: afterSeek)
             return
         }
         if at < index { index -= 1 }

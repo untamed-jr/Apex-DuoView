@@ -44,10 +44,14 @@ public enum ReminderPlan {
     /// The sessions "Only qualifying, sprints and races" keeps, as F1 TV titles them.
     static let mainTitles = ["Race", "Qualifying", "Sprint", "Sprint Race", "Sprint Qualifying", "Sprint Shootout"]
 
-    /// "Main" sessions: the title is one of `mainTitles`, in any case, with nothing else in it (an
-    /// exact match: "Pre-Race Show" or "Race Highlights" is not a race).
+    /// "Main" sessions: the title, or its part after F1 TV's last " - " (a full title, "2026 São
+    /// Paulo GP - Qualifying", when F1 TV gives no short one), is one of `mainTitles`, in any case,
+    /// with nothing else in it (an exact match: "Pre-Race Show" or "Race Highlights" is not a race).
     public static func isMain(_ title: String) -> Bool {
-        let text = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        var text = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let dash = text.range(of: " - ", options: .backwards) {
+            text = text[dash.upperBound...].trimmingCharacters(in: .whitespaces)
+        }
         return mainTitles.contains { text.caseInsensitiveCompare($0) == .orderedSame }
     }
 
