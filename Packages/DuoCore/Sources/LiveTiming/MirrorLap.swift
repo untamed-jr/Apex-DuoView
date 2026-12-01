@@ -176,6 +176,39 @@ public struct DistanceSeries: Sendable, Equatable {
         let f = (d - distance[i]) / (distance[i + 1] - distance[i])
         return times[i] + Int64((f * Double(span)).rounded())
     }
+
+    /// Where `time(atDistance:)` lands when only samples at or before `limit` may be read.
+    enum Match: Equatable {
+        /// At or before `limit`.
+        case at(UTCms)
+        /// The car hadn't come that far by `limit`.
+        case later
+        /// Outside the series, across a gap of over `CarTrack.maxGapMs`, or after the car's
+        /// data has ended.
+        case none
+    }
+
+    /// When the car was at distance `d`, reading only samples at or before `limit` (as
+    /// `time(atDistance:)` within them). Past the last of them it is `.later`, unless the series
+    /// ends there more than `CarTrack.maxGapMs` before `limit` (the car's data stopped).
+    func match(distance d: Double, notAfter limit: UTCms) -> Match {
+        guard d.isFinite, let last = F1Values.lastIndex(in: times, atOrBefore: limit), d >= distance[0] else { return .none }
+        var lo = 0, hi = last + 1
+        while lo < hi {
+            let mid = (lo + hi) / 2
+            if distance[mid] <= d { lo = mid + 1 } else { hi = mid }
+        }
+        let i = lo - 1
+        if distance[i] == d { return .at(times[i]) }
+        if i == last {
+            let ended = last + 1 == times.count && F1Values.sub(limit, times[last]) > CarTrack.maxGapMs
+            return ended ? .none : .later
+        }
+        let span = times[i + 1] - times[i]
+        guard span <= CarTrack.maxGapMs else { return .none }
+        let f = (d - distance[i]) / (distance[i + 1] - distance[i])
+        return .at(times[i] + Int64((f * Double(span)).rounded()))
+    }
 }
 
 /// Which two onboards Mirror Lap holds level.
@@ -227,10 +260,11 @@ public struct MirrorReading: Sendable, Equatable {
     /// How far behind the main feed the held feed runs, ≥ 0.
     public var lagMs: Int64
     /// Racing: the time between the cars (≥ 0). Lap against lap: the running lap-time
-    /// difference, + when the main car's lap is slower so far.
-    public var gapMs: Int
+    /// difference, + when the main car's lap is slower so far; nil while the held car hadn't
+    /// come as far round its lap by `t` (the gap would come from after picture time: no pill).
+    public var gapMs: Int?
 
-    public init(main: String, held: String, lagMs: Int64, gapMs: Int) {
+    public init(main: String, held: String, lagMs: Int64, gapMs: Int?) {
         self.main = main
         self.held = held
         self.lagMs = lagMs
@@ -299,14 +333,22 @@ public enum MirrorLap {
         guard let mainSeries = series[main], let now = mainSeries.distance(at: t),
               let mainFrom = mainSeries.distance(at: later.start)
         else { return .paused(.noPosition(car: main)) }
-        guard let heldSeries = series[held], let heldFrom = heldSeries.distance(at: earlier.start),
-              let then = heldSeries.time(atDistance: heldFrom + (now - mainFrom))
+        guard let heldSeries = series[held], let heldFrom = heldSeries.distance(at: earlier.start)
         else { return .paused(.noPosition(car: held)) }
-        let gap = F1Values.sub(F1Values.sub(t, later.start), F1Values.sub(then, earlier.start))
-        // Two laps that start closer together than the earlier one falls behind would need the
-        // held feed ahead of the picture: it runs level instead.
-        return .mirroring(MirrorReading(main: main, held: held, lagMs: max(F1Values.sub(t, then), 0),
-                                        gapMs: Int(clamping: gap)))
+        // Only the held car's samples at or before `t` are searched.
+        switch heldSeries.match(distance: heldFrom + (now - mainFrom), notAfter: t) {
+        case .none:
+            return .paused(.noPosition(car: held))
+        case .later:
+            // Two laps that start closer together than the earlier one falls behind: the held car
+            // reaches the place after picture time. Its feed runs level in time (never ahead) and
+            // the gap is unknown until then.
+            return .mirroring(MirrorReading(main: main, held: held, lagMs: 0, gapMs: nil))
+        case .at(let then):
+            let gap = F1Values.sub(F1Values.sub(t, later.start), F1Values.sub(then, earlier.start))
+            return .mirroring(MirrorReading(main: main, held: held, lagMs: F1Values.sub(t, then),
+                                            gapMs: Int(clamping: gap)))
+        }
     }
 
     /// `pick`'s lap from the car's crossing before it to the lap's own crossing, both at or

@@ -282,7 +282,8 @@ enum MirrorFixture {
             let (behindAt, aheadAt) = ta > tb ? (ta, tb) : (tb, ta)
             let state = MirrorLap.racing(pair.a, pair.b, at: behindAt, session: race.session, series: race.series)
             let reading = try #require(MirrorFixture.reading(state), "lap \(k): \(state)")
-            errors.append(reading.gapMs - Int(behindAt - aheadAt))
+            let gap = try #require(reading.gapMs)
+            errors.append(gap - Int(behindAt - aheadAt))
         }
         let sorted = errors.map(abs).sorted()
         let median = sorted.count % 2 == 1 ? Double(sorted[sorted.count / 2])
@@ -438,7 +439,7 @@ enum MirrorFixture {
         let t = MirrorFixture.lightsOut + 60_000
         let r = try #require(MirrorFixture.reading(MirrorLap.racing("1", "2", at: t, session: square.session, series: square.series)))
         #expect(r.main == "2" && r.held == "1")
-        #expect(abs(r.gapMs - 800) <= 2 && abs(r.lagMs - 800) <= 2)
+        #expect(abs((r.gapMs ?? 0) - 800) <= 2 && abs(r.lagMs - 800) <= 2)
         // Either way round.
         #expect(MirrorLap.racing("2", "1", at: t, session: square.session, series: square.series)
                 == .mirroring(r))
@@ -629,7 +630,7 @@ enum MirrorFixture {
         let r = try #require(MirrorFixture.reading(MirrorLap.lapAgainstLap(Self.x, Self.y, windows: (wx, wy), at: t,
                                                                            session: square.session, series: square.series)))
         #expect(r.main == "2" && r.held == "1")
-        #expect(r.lagMs > 0 && r.gapMs > 0)
+        #expect(r.lagMs > 0 && (r.gapMs ?? 0) > 0)
     }
 
     @Test func lapAgainstLapDeltaSigned() throws {
@@ -642,7 +643,7 @@ enum MirrorFixture {
         }
         // Half distance: B took 20.3 s, A 20.0 s. B's lap is slower so far: +.
         let half = try #require(MirrorFixture.reading(at(L + 101_500)))
-        #expect(abs(half.gapMs - 300) <= 20)
+        #expect(abs((half.gapMs ?? 0) - 300) <= 20)
         #expect(abs(half.lagMs - (wy.start - wx.start + 300)) <= 20)
         // At the line B has made it all back.
         #expect(abs((MirrorFixture.reading(at(wy.end))?.gapMs ?? 999) - 0) <= 20)
@@ -651,24 +652,51 @@ enum MirrorFixture {
         #expect(at(wy.end + MirrorLap.lapTailMs + 1) == .paused(.lapDone))
     }
 
-    /// Two laps 0.4 s apart at their lines, the earlier one losing 1 s by half distance: level in
-    /// distance would put the held feed 0.6 s ahead of the picture, so it runs level in time
-    /// (lag 0) and the gap still says the main car's lap is 1 s quicker.
-    @Test func lapAgainstLapNeverRunsHeldAhead() throws {
+    /// Two laps 0.4 s apart at their lines, the earlier one losing 1 s by half distance and
+    /// winning it back late: mid-lap the held car reaches the main car's place only after
+    /// picture time. There the held feed runs level in time (lag 0) and the gap is unknown
+    /// (nil, no pill), and the reading is the same when neither car has a sample after `t`, so
+    /// nothing past `t` was read. Once the held car's match is back at or before `t`, the gap
+    /// returns.
+    @Test func lapAgainstLapNeverReadsAfterT() throws {
         let L = MirrorFixture.lightsOut
-        let square = try MirrorFixture.square([
+        let runs = [
+            // A: lap 2 from L + 40.4 s, half distance in 21 s, the second half in 19 s.
             MirrorFixture.Run(car: "1", knots: [(L, -0.01), (L + 40_400, 1.0), (L + 61_400, 1.5), (L + 80_400, 2.0)]
                               + MirrorFixture.steady(from: L + 80_400, d0: 2.0).dropFirst()),
+            // B: lap 2 from L + 40.8 s, 40 s a lap throughout.
             MirrorFixture.Run(car: "2", knots: [(L, -0.02)] + MirrorFixture.steady(from: L + 40_800, d0: 1.0)),
-        ])
+        ]
+        let square = try MirrorFixture.square(runs)
         let x = LapPick(car: "1", lap: 2), y = LapPick(car: "2", lap: 2)
         let wx = try #require(MirrorLap.lapWindow(x, at: L + 200_000, session: square.session))
         let wy = try #require(MirrorLap.lapWindow(y, at: L + 200_000, session: square.session))
         #expect(wy.start - wx.start == 400)
-        let r = try #require(MirrorFixture.reading(MirrorLap.lapAgainstLap(x, y, windows: (wx, wy), at: L + 60_800,
-                                                                           session: square.session, series: square.series)))
-        #expect(r.main == "2" && r.held == "1" && r.lagMs == 0)
-        #expect(abs(r.gapMs + 1_000) <= 20)
+        func reading(_ t: UTCms, _ series: [String: DistanceSeries]) -> MirrorState {
+            MirrorLap.lapAgainstLap(x, y, windows: (wx, wy), at: t, session: square.session, series: series)
+        }
+        func cut(at t: UTCms) -> [String: DistanceSeries] {
+            Dictionary(uniqueKeysWithValues: runs.map {
+                ($0.car, DistanceSeries.build(car: $0.car, session: square.session, lap: square.lap, upTo: t))
+            })
+        }
+
+        // B is 50.5 % round at t; A gets there at L + 61.59 s, after t (a sample time, so the
+        // cut series still has the distance at t).
+        let t = L + 61_000
+        let a = try #require(square.series["1"]), b = try #require(square.series["2"])
+        let target = try #require(a.distance(at: wx.start)) + (try #require(b.distance(at: t))) - (try #require(b.distance(at: wy.start)))
+        #expect(try #require(a.time(atDistance: target)) > t)
+        let unknown = MirrorState.mirroring(MirrorReading(main: "2", held: "1", lagMs: 0, gapMs: nil))
+        #expect(reading(t, square.series) == unknown)
+        #expect(reading(t, cut(at: t)) == unknown)
+
+        // At 88 % round B (35.2 s) is 0.24 s quicker than A (35.44 s), whose match is 0.16 s
+        // before t: known again, from samples at or before t.
+        let t2 = L + 76_000
+        let r = try #require(MirrorFixture.reading(reading(t2, square.series)))
+        #expect(abs((r.gapMs ?? 0) + 240) <= 20 && abs(r.lagMs - 160) <= 20)
+        #expect(reading(t2, cut(at: t2)) == .mirroring(r))
     }
 
     @Test func sameCarLapsUnavailable() throws {
