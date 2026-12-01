@@ -222,6 +222,14 @@ struct RootView: View {
             ) {
                 MultiviewView(controller: model.multiview, fold: fold, model: model)
             }
+            // The Kitchen Board without a video, and the Countdown Lamp (a player shows its own
+            // board over itself).
+            .fullScreenCover(isPresented: Binding(
+                get: { model.standing.coversRoot },
+                set: { if !$0 { model.standing.close() } })
+            ) {
+                StandingCover(standing: model.standing, fold: fold)
+            }
             // A tapped reminder opens Race Weekend's Calendar: Settings mustn't cover it.
             .onChange(of: model.reminderTaps) { _, _ in
                 guard settingsPanelOpen || sheet == .settings else { return }

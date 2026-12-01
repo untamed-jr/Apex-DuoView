@@ -8,8 +8,9 @@ import SwiftUI
 ///
 /// - Top: one ✕ and mute; on the right, Map, Strategy (its icon) and Radio (only with timing),
 ///   Then and Now (its icon, only where the session has a circuit), Predictions (its icon, a race
-///   or sprint with timing and Settings' "Predictions" on: the pad as a sheet), picture in picture
-///   (when it can start) and AirPlay.
+///   or sprint with timing and Settings' "Predictions" on: the pad as a sheet), "Kitchen Board"
+///   (only with timing: the board over this player), picture in picture (when it can start) and
+///   AirPlay.
 /// - Bottom: the scrubber with the elapsed and remaining time (live: how far behind), play/pause,
 ///   back and forward 10 s, LIVE for live video (red at the live point; outlined behind it, and a
 ///   tap goes live), the speed (not at the live point), and one menu for the commentary language
@@ -30,6 +31,8 @@ struct PlayerChrome: View {
     let thenAndNow: ThenAndNowController
     /// The Prediction Pad, for its "Predictions" button (a sheet); nil hides the button.
     var predictions: PredictionController?
+    /// The Kitchen Board, for its button after Radio; nil hides the button.
+    var standing: StandingController?
 
     @State private var shown = true
     /// Bumped by every use of the controls: the 4 s start again.
@@ -63,7 +66,8 @@ struct PlayerChrome: View {
             }
             VStack(spacing: 0) {
                 PlayerTopBar(controller: controller, strategy: strategy, thenAndNow: thenAndNow,
-                             predictions: predictions, showsTiming: ready, onInteraction: noteUse)
+                             predictions: predictions, standing: standing, showsTiming: ready,
+                             onInteraction: noteUse)
                     .opacity(shown ? 1 : 0)
                     .allowsHitTesting(shown)
                     .accessibilityHidden(!shown)
@@ -115,13 +119,15 @@ struct PlayerChrome: View {
 
 /// ✕ and mute on the left; Map, Strategy, Then and Now and Predictions (their icons alone; Then and
 /// Now only where the session has a circuit, Predictions only for a race or sprint), Radio,
-/// picture in picture and AirPlay on the right.
+/// "Kitchen Board" (only with timing), picture in picture and AirPlay on the right.
 private struct PlayerTopBar: View {
     let controller: PlayerController
     let strategy: StrategyController
     let thenAndNow: ThenAndNowController
     /// nil: Settings' "Predictions" is off.
     let predictions: PredictionController?
+    /// The Kitchen Board, for its button after Radio; nil hides it.
+    let standing: StandingController?
     /// Playing (not loading): mute, Map, Radio, picture in picture and AirPlay show. ✕ always does.
     let showsTiming: Bool
     let onInteraction: @MainActor () -> Void
@@ -159,6 +165,10 @@ private struct PlayerTopBar: View {
                                           onInteraction: onInteraction)
                     }
                     RadioButton(radio: controller.radio, timing: controller.timing, onInteraction: onInteraction)
+                    if let standing {
+                        KitchenBoardButton(standing: standing, host: controller, timing: controller.timing,
+                                           onInteraction: onInteraction)
+                    }
                     PictureInPictureButton(controller: controller, transport: controller.transport)
                     AirPlayButton()
                         .frame(width: 32, height: 32)

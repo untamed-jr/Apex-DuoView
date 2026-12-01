@@ -360,6 +360,8 @@ struct MultiviewView: View {
         .thenAndNowSheet(model.thenAndNow, host: controller, paneAsSheet: thenAndNowAsSheet)
         // The Prediction Pad outside laptop's own layout.
         .predictionsSheet(model.predictions, timing: controller.timing)
+        // The Kitchen Board over the multiview while it follows its picture.
+        .kitchenBoardCover(model.standing, over: controller, fold: fold)
         .fewerFeedsPrompt(controller, enabled: !editorShowing)
         .task(id: HideTimer(touch: controlsTouch, shown: controlsShown, pinned: controlsPinned)) {
             await hideControlsLater()
@@ -903,6 +905,7 @@ struct MultiviewView: View {
             strategy: model.strategy,
             thenAndNow: model.thenAndNow,
             predictions: predictionsButton,
+            standing: model.standing,
             // Closed, or cut to the session's side by Then and Now's pane: icons only.
             narrowBar: posture == .closed || layout.thenAndNow)
     }

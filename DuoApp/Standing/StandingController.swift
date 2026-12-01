@@ -221,9 +221,9 @@ final class StandingController {
         }
     }
 
-    /// The board shows over `player` (the one it follows).
-    func covers(_ player: AnyObject) -> Bool {
-        mode == .boardWithVideo && host === player
+    /// The board shows over the player `player` names (the one it follows).
+    func covers(_ player: ObjectIdentifier) -> Bool {
+        mode == .boardWithVideo && host.map { ObjectIdentifier($0) } == player
     }
 
     private func begin(_ next: Mode) {

@@ -11,7 +11,8 @@ import SwiftUI
 ///   icon alone on the closed phone; hidden while flat's Strategy layout shows the Lab), "Then and
 ///   Now" (only where the session has a circuit; icons alone while its pane shows), "Predictions"
 ///   (a race or sprint with timing, Settings' "Predictions" on, outside laptop's own layout for it:
-///   opens the pad as a sheet), "Radio" (only with timing) and "Feeds".
+///   opens the pad as a sheet), "Radio" (only with timing), "Kitchen Board" (only with timing: the
+///   board over the multiview) and "Feeds".
 /// - Bottom: one scrubber for every feed with the elapsed and remaining time, play/pause, LIVE for
 ///   live sessions, the speed (not at the live edge) and the audio language of the feed with the
 ///   sound (only with more than one option).
@@ -54,6 +55,8 @@ struct MultiviewControls: View {
     var thenAndNow: ThenAndNowController?
     /// The Prediction Pad, for its "Predictions" button (a sheet); nil hides the button.
     var predictions: PredictionController?
+    /// The Kitchen Board, for its button after Radio; nil hides the button.
+    var standing: StandingController?
     /// The closed phone's narrow bar: the "Strategy" button is its icon alone.
     var narrowBar = false
 
@@ -73,6 +76,7 @@ struct MultiviewControls: View {
                         strategy: strategy,
                         thenAndNow: thenAndNow,
                         predictions: predictions,
+                        standing: standing,
                         narrowBar: narrowBar)
                     Spacer(minLength: 0)
                     MultiviewPlaybackBar(controller: controller, scrubbing: $scrubbing, onInteraction: onInteraction)
@@ -128,6 +132,8 @@ struct MultiviewTopBar: View {
     var thenAndNow: ThenAndNowController?
     /// The Prediction Pad, for its "Predictions" button (a sheet); nil hides the button.
     var predictions: PredictionController?
+    /// The Kitchen Board, for its button after Radio; nil hides the button.
+    var standing: StandingController?
     /// The closed phone's narrow bar: the "Strategy" button is its icon alone.
     var narrowBar = false
 
@@ -195,6 +201,10 @@ struct MultiviewTopBar: View {
                                   onInteraction: onInteraction)
             }
             RadioButton(radio: controller.radio, timing: controller.timing, onInteraction: onInteraction)
+            if let standing {
+                KitchenBoardButton(standing: standing, host: controller, timing: controller.timing,
+                                   onInteraction: onInteraction)
+            }
             if !controller.channels.isEmpty {
                 Button {
                     onInteraction()

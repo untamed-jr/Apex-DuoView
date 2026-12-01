@@ -34,7 +34,7 @@ final class PlayerSurfaceView: UIView {
 /// remembered per posture as in the multiview. Tapping a car there switches to its onboard at the
 /// same moment; an onboard shows its driver card under the top bar.
 /// While a live programme plays, the next one that goes live is offered at the top
-/// (`NextLivePrompt`).
+/// (`NextLivePrompt`). "Kitchen Board" shows the board over it, following its picture.
 /// Then and Now (build 25): while its pane shows, the picture and the pane are laid out as the
 /// multiview lays them (the posture's Then and Now layout for one feed); the controls keep to the
 /// picture's side. Where that layout doesn't fit, the picture stays full screen and the pane is a
@@ -56,6 +56,8 @@ struct PlayerCover: View {
                 // The Prediction Pad: always a sheet over this player.
                 .predictionsSheet(model.predictions, timing: controller.timing)
         }
+        // The Kitchen Board over this player while it follows its picture.
+        .kitchenBoardCover(model.standing, over: controller, fold: fold)
         .overlay(alignment: .top) {
             VStack(spacing: 0) {
                 // While a live programme plays: another one that went live (never in picture in
@@ -182,7 +184,8 @@ struct PlayerCover: View {
             // session's picture, clear of the pane.
             if controller.errorText == nil {
                 PlayerChrome(controller: controller, fold: fold, strategy: model.strategy, thenAndNow: model.thenAndNow,
-                             predictions: model.showpieces.predictions ? model.predictions : nil)
+                             predictions: model.showpieces.predictions ? model.predictions : nil,
+                             standing: model.standing)
                     .padding(pane.place?.controls ?? EdgeInsets())
             }
         }
