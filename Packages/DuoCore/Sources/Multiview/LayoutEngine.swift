@@ -254,7 +254,7 @@ public enum LayoutEngine {
     /// Effective posture and sanitised fold: the fold is clipped to the screen; one that misses the
     /// screen or has the wrong orientation for the posture (book needs taller than wide, laptop
     /// wider than tall) counts as nil, and book/laptop then lay out as flat.
-    private static func resolve(screen: CGSize, foldFrame: CGRect?, posture: Posture) -> (Posture, CGRect?) {
+    static func resolve(screen: CGSize, foldFrame: CGRect?, posture: Posture) -> (Posture, CGRect?) {
         let effective: Posture = (posture == .unknown) ? .flat : posture
         guard effective == .book || effective == .laptop, let raw = foldFrame else { return (.flat, nil) }
         let f = raw.intersection(CGRect(origin: .zero, size: screen))
@@ -264,7 +264,7 @@ public enum LayoutEngine {
         return (effective, f)
     }
 
-    private static func fits(_ layout: Layout, screen: CGSize) -> Bool {
+    static func fits(_ layout: Layout, screen: CGSize) -> Bool {
         let bounds = CGRect(origin: .zero, size: screen).insetBy(dx: -0.01, dy: -0.01)
         return layout.tiles.filter(\.visible).map(\.rect).allSatisfy {
             $0.width >= minWidth - 0.01 && bounds.contains($0)
@@ -293,7 +293,7 @@ public enum LayoutEngine {
 
     /// Preferred option first, then the posture's other options in order; if none fits, a single
     /// main tile (the 200 pt minimum is relaxed only for it) with the rest hidden.
-    private static func compute(screen: CGSize, foldFrame: CGRect?, posture: Posture,
+    static func compute(screen: CGSize, foldFrame: CGRect?, posture: Posture,
                                 n: Int, optionID: String?) -> Layout {
         if posture == .closed {
             if optionID == "closed.thenAndNow", let l = closedThenAndNow(screen: screen, n: n) { return l }
@@ -361,22 +361,22 @@ public enum LayoutEngine {
         var regions = DataRegions()
     }
 
-    private static func fit(_ w: CGFloat, _ h: CGFloat) -> CGSize {
+    static func fit(_ w: CGFloat, _ h: CGFloat) -> CGSize {
         let width = min(w, h / aspect)
         return CGSize(width: width, height: width * aspect)
     }
 
-    private static func tile(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat) -> CGRect {
+    static func tile(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat) -> CGRect {
         CGRect(x: x, y: y, width: w, height: w * aspect)
     }
 
-    private static func one(_ r: Region) -> CGRect {
+    static func one(_ r: Region) -> CGRect {
         let s = fit(r.w, r.h)
         return tile(r.x + (r.w - s.width) / 2, r.y + (r.h - s.height) / 2, s.width)
     }
 
     /// Column of `m` equal tiles, centred in the region.
-    private static func column(_ r: Region, _ m: Int) -> [CGRect] {
+    static func column(_ r: Region, _ m: Int) -> [CGRect] {
         let s = fit(r.w, (r.h - gap * CGFloat(m - 1)) / CGFloat(m))
         let total = CGFloat(m) * s.height + gap * CGFloat(m - 1)
         return (0..<m).map { i in
@@ -385,7 +385,7 @@ public enum LayoutEngine {
     }
 
     /// Row of `m` equal tiles, centred in the region.
-    private static func row(_ r: Region, _ m: Int) -> [CGRect] {
+    static func row(_ r: Region, _ m: Int) -> [CGRect] {
         let s = fit((r.w - gap * CGFloat(m - 1)) / CGFloat(m), r.h)
         let total = CGFloat(m) * s.width + gap * CGFloat(m - 1)
         return (0..<m).map { i in
@@ -394,7 +394,7 @@ public enum LayoutEngine {
     }
 
     /// 2 x 2 cells centred in the region.
-    private static func gridCells(_ r: Region) -> (cells: [CGRect], cell: CGSize, bottomY: CGFloat) {
+    static func gridCells(_ r: Region) -> (cells: [CGRect], cell: CGSize, bottomY: CGFloat) {
         let s = fit((r.w - gap) / 2, (r.h - gap) / 2)
         let x0 = r.x + (r.w - (2 * s.width + gap)) / 2
         let y0 = r.y + (r.h - (2 * s.height + gap)) / 2
@@ -503,7 +503,7 @@ public enum LayoutEngine {
     }
 
     /// The inset screen split at its middle with one gap.
-    private static func middleSplit(_ whole: Region) -> (Region, Region) {
+    static func middleSplit(_ whole: Region) -> (Region, Region) {
         let w = (whole.w - gap) / 2
         return (Region(x: whole.x, y: whole.y, w: w, h: whole.h),
                 Region(x: whole.x + w + gap, y: whole.y, w: w, h: whole.h))
@@ -614,19 +614,19 @@ public enum LayoutEngine {
 
     // MARK: Option builder
 
-    private static func wholeRegion(_ screen: CGSize) -> Region? {
+    static func wholeRegion(_ screen: CGSize) -> Region? {
         let r = Region(x: margin, y: margin, w: screen.width - 2 * margin, h: screen.height - 2 * margin)
         return r.w > 0 && r.h > 0 ? r : nil
     }
 
-    private static func clamp(_ whole: Region, x0: CGFloat, y0: CGFloat, x1: CGFloat, y1: CGFloat) -> Region? {
+    static func clamp(_ whole: Region, x0: CGFloat, y0: CGFloat, x1: CGFloat, y1: CGFloat) -> Region? {
         let ax = max(x0, whole.x), ay = max(y0, whole.y)
         let bx = min(x1, whole.x + whole.w), by = min(y1, whole.y + whole.h)
         return bx - ax > 0 && by - ay > 0 ? Region(x: ax, y: ay, w: bx - ax, h: by - ay) : nil
     }
 
     /// Left and right regions around a vertical fold, each clamped to the inset screen.
-    private static func sides(_ whole: Region, _ f: CGRect) -> (Region, Region)? {
+    static func sides(_ whole: Region, _ f: CGRect) -> (Region, Region)? {
         guard let l = clamp(whole, x0: whole.x, y0: whole.y, x1: f.minX - gap, y1: whole.y + whole.h),
               let r = clamp(whole, x0: f.maxX + gap, y0: whole.y, x1: whole.x + whole.w, y1: whole.y + whole.h)
         else { return nil }
@@ -634,7 +634,7 @@ public enum LayoutEngine {
     }
 
     /// Top and bottom regions around a horizontal fold, each clamped to the inset screen.
-    private static func halves(_ whole: Region, _ f: CGRect) -> (Region, Region)? {
+    static func halves(_ whole: Region, _ f: CGRect) -> (Region, Region)? {
         guard let t = clamp(whole, x0: whole.x, y0: whole.y, x1: whole.x + whole.w, y1: f.minY - gap),
               let b = clamp(whole, x0: whole.x, y0: f.maxY + gap, x1: whole.x + whole.w, y1: whole.y + whole.h)
         else { return nil }
