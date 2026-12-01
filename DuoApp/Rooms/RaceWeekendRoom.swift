@@ -8,7 +8,7 @@ private struct WeekendInfo {
     let content: WeekendContent
 }
 
-/// Continue watching, the Countdown Lamp (and the Kitchen Board while something is live), Live now,
+/// Up next (what to watch next, each with its reason), Continue watching, the Countdown Lamp (and the Kitchen Board while something is live), Live now,
 /// the latest weekend's schedule and F1 TV's rows for it.
 struct RaceWeekendRoom: View {
     let context: RoomContext
@@ -29,6 +29,7 @@ struct RaceWeekendRoom: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     resumeBanner
+                    UpNextRow(upNext: context.model.upNext, model: context.model, now: now)
                     continueWatching
                     standingButtons
                     LoadStateView(state: live, retry: retryLive) { items in
@@ -61,24 +62,27 @@ struct RaceWeekendRoom: View {
                 path = [route]
             }
             .onAppear { bookmarks = context.model.recents.all() }
-            // Back from the player: the bookmark has moved.
+            // Back from the player: the bookmark has moved, and Up next follows what was watched.
             .onChange(of: context.model.playback.isPresented) { _, presented in
-                if !presented { bookmarks = context.model.recents.all() }
+                if !presented { playerClosed() }
             }
             // Picture in picture with the cover hidden: the window's close saves the place.
             .onChange(of: context.model.playback.isInPictureInPicture) { _, inWindow in
-                if !inWindow { bookmarks = context.model.recents.all() }
+                if !inWindow { playerClosed() }
             }
             .onChange(of: context.model.multiview.isPresented) { _, presented in
-                if !presented { bookmarks = context.model.recents.all() }
+                if !presented { playerClosed() }
             }
             // Re-runs "Live now" every 60 s while the room is visible; cancelled when it goes.
             .task(id: liveAttempt) { await liveLoop() }
             .task(id: weekendAttempt) { if !weekend.isLoaded { await loadWeekend() } }
+            // Up next, once when the room first shows (also after each calendar refresh: AppModel).
+            .task { if context.model.upNext.picks.isEmpty { await context.model.upNext.refresh() } }
             .refreshable {
                 bookmarks = context.model.recents.all()
                 await loadLive()
                 await loadWeekend()
+                await context.model.upNext.refresh()
             }
         }
     }
@@ -153,6 +157,12 @@ struct RaceWeekendRoom: View {
                 }
             }
         }
+    }
+
+    /// A player closed: Continue watching's places, and Up next (a video watched since).
+    private func playerClosed() {
+        bookmarks = context.model.recents.all()
+        Task { await context.model.upNext.refresh() }
     }
 
     /// "Xh Ym left" (or "Ym left" under an hour), or "Live".

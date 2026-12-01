@@ -100,6 +100,9 @@ final class AppModel {
     /// Driver of the Day: a note near the end of a live Grand Prix, and F1's vote page in a sheet.
     /// The players show it and tick it.
     @ObservationIgnored let vote: VoteController
+    /// Up next: what to watch next at the top of Race Weekend, refreshed by the room and after
+    /// each calendar refresh. Observed by the room.
+    @ObservationIgnored let upNext: UpNextController
     /// The room the tab bar shows.
     var selectedTab: RoomTab = .raceWeekend
     /// A place for Race Weekend to push (a tapped reminder); the room takes it and sets it back to nil.
@@ -214,6 +217,13 @@ final class AppModel {
         }
         self.recap = recap
         vote = VoteController(settings: between, timing: timing)
+        let upNext = UpNextController(catalogue: catalogue, history: history, recents: recents, calendar: calendar)
+        self.upNext = upNext
+        // The calendar's weekends feed Up next's build-up and schedule card.
+        calendar.onRefresh { [weak upNext] in
+            guard let upNext else { return }
+            Task { await upNext.refresh() }
+        }
         favouriteDriver = multiviewStore.favouriteDriver
         // Your driver's battles glow in the tower.
         timing.setFavouriteDriver(favouriteDriver)

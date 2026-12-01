@@ -6,13 +6,16 @@ enum TileStyle {
     case poster
 }
 
-/// One tile: a 16:9 picture (or 2:3 poster), a title and a subtitle. A button that opens `route`.
+/// One tile: a 16:9 picture (or 2:3 poster), a title and a subtitle. A button that opens `route`,
+/// or runs `action` (Up next's "Pick up where you left off"). Without a picture it shows a plain
+/// block.
 struct TileView: View {
     let title: String
     let subtitle: String
     let picturePath: String?
     let style: TileStyle
-    let route: Route
+    let route: Route?
+    var action: (@MainActor () -> Void)?
     var progress: Double?
     var dimmed = false
     var live = false
@@ -31,6 +34,20 @@ struct TileView: View {
         self.progress = progress
         self.dimmed = dimmed
         self.live = live
+    }
+
+    /// A tile that runs `action` when tapped, instead of opening a route.
+    init(
+        title: String, subtitle: String, picturePath: String?, style: TileStyle = .wide,
+        progress: Double? = nil, action: @escaping @MainActor () -> Void
+    ) {
+        self.title = title
+        self.subtitle = subtitle
+        self.picturePath = picturePath
+        self.style = style
+        self.route = nil
+        self.action = action
+        self.progress = progress
     }
 
     init(item: CatalogItem, style: TileStyle = .wide, now: Date) {
@@ -62,34 +79,46 @@ struct TileView: View {
     }
 
     var body: some View {
-        NavigationLink(value: route) {
-            VStack(alignment: .leading, spacing: 0) {
-                picture
-                // Every tile keeps room for two title lines and the subtitle line, so all tiles in a
-                // row are the same height. A lazy row takes its height from its first tile, so a
-                // short first tile used to cut the text off the tiles after it.
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title)
-                        .rowTitle(.subheadline)
-                        .lineLimit(2, reservesSpace: true)
-                        .multilineTextAlignment(.leading)
-                    Text(subtitle.isEmpty ? " " : subtitle)
-                        .font(.caption)
-                        .monospacedDigit()
-                        .foregroundStyle(Theme.textSecondary)
-                        .lineLimit(1)
-                        .accessibilityHidden(subtitle.isEmpty)
-                }
-                .padding(8)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .frame(width: width, alignment: .leading)
-            .card()
-            .opacity(dimmed ? 0.4 : 1)
+        target
+            .buttonStyle(.plain)
+            .disabled(dimmed)
+            .accessibilityLabel(subtitle.isEmpty ? title : "\(title), \(subtitle)")
+    }
+
+    /// A button for `action`, else a link to `route`.
+    @ViewBuilder
+    private var target: some View {
+        if let action {
+            Button(action: action) { label }
+        } else {
+            NavigationLink(value: route) { label }
         }
-        .buttonStyle(.plain)
-        .disabled(dimmed)
-        .accessibilityLabel(subtitle.isEmpty ? title : "\(title), \(subtitle)")
+    }
+
+    private var label: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            picture
+            // Every tile keeps room for two title lines and the subtitle line, so all tiles in a
+            // row are the same height. A lazy row takes its height from its first tile, so a
+            // short first tile used to cut the text off the tiles after it.
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .rowTitle(.subheadline)
+                    .lineLimit(2, reservesSpace: true)
+                    .multilineTextAlignment(.leading)
+                Text(subtitle.isEmpty ? " " : subtitle)
+                    .font(.caption)
+                    .monospacedDigit()
+                    .foregroundStyle(Theme.textSecondary)
+                    .lineLimit(1)
+                    .accessibilityHidden(subtitle.isEmpty)
+            }
+            .padding(8)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .frame(width: width, alignment: .leading)
+        .card()
+        .opacity(dimmed ? 0.4 : 1)
     }
 
     private var picture: some View {
