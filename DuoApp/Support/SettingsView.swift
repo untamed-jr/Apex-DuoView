@@ -3,11 +3,12 @@ import LiveTiming
 import SwiftUI
 
 /// Settings: account, multiview, the track map, team radio, the closed phone, the Calendar's
-/// session reminders, the Kitchen Board, haptics (only on a phone that can play them), Mirror Lap,
-/// Then and Now, Predictions, a live fold readout, About (with the race history's credit), credits,
-/// and Debug (the fold simulator, the screen's size in points for measuring the outer screen, "Show
-/// haptics on screen", build 17's "Transcribe a test clip", build 28's "Test reminder in 1 minute"
-/// and build 29's "Pretend the next session is in 6 minutes").
+/// session reminders, the Kitchen Board, the Dynamic Island (with the widget extension), haptics
+/// (only on a phone that can play them), Mirror Lap, Then and Now, Predictions, a live fold readout,
+/// About (with the race history's credit), credits, and Debug (the fold simulator, the screen's
+/// size in points for measuring the outer screen, "Show haptics on screen", build 17's "Transcribe
+/// a test clip", build 28's "Test reminder in 1 minute" and build 29's "Pretend the next session
+/// is in 6 minutes").
 /// Shown in the system sheet on a narrow screen, and in the app's own `SettingsPanel` on a wide
 /// one, so it closes through `onDone` rather than the environment's dismiss action.
 struct SettingsView: View {
@@ -56,6 +57,10 @@ struct SettingsView: View {
                 ClosedSettingsSection(settings: model.companion).listRowBackground(Theme.surface)
                 CalendarSettingsSection(model: model).listRowBackground(Theme.surface)
                 StandingSettingsSection(standing: model.standing).listRowBackground(Theme.surface)
+                // Hidden without the widget extension, which holds the Live Activity's views.
+                if model.island.available {
+                    IslandSettingsSection(island: model.island).listRowBackground(Theme.surface)
+                }
                 // Hidden on a phone without haptics (the simulator): Debug's label is the check there.
                 if model.haptics.supported {
                     HapticsSettingsSection(settings: model.companion, haptics: model.haptics)
