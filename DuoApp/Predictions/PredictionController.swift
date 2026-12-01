@@ -94,6 +94,10 @@ struct PadKey: Equatable, Sendable {
 ///   than the picture, clears the outcomes and the score at once, and the next build starts at
 ///   once. Results are a function of picture time, so a rewind shows "Locked" again, never a tick
 ///   or cross the picture hasn't reached.
+/// - While the guard runs it registers with the timing as a reader (`setShowpieceReader`, again on
+///   each tick, as the timing forgets its readers when it detaches): the timing's tick runs and a
+///   live session keeps being rebuilt, so "Started" arrives and the calls lock, even in the
+///   single-feed player with no panel open.
 /// - Locks never wait for a build: the guard locks the pre-start calls on the main actor as soon
 ///   as the picture passes lights out (a compare and an assignment), and keeps running for that
 ///   while a player is attached and a call is still unlocked, even with the pad hidden. From a
@@ -105,6 +109,8 @@ struct PadKey: Equatable, Sendable {
 final class PredictionController {
     /// The guard's tick: a seek clears the results within this.
     static let tickInterval: Duration = .milliseconds(250)
+    /// Its name as a reader of the timing (`TimingController.setShowpieceReader`).
+    static let readerID = "predictions"
     /// At most one build is started this often (a seek, a call made or a lock starts the next at once).
     static let buildInterval: TimeInterval = 1
 
@@ -306,6 +312,7 @@ final class PredictionController {
     private func stopTicking() {
         tickTask?.cancel()
         tickTask = nil
+        timing.setShowpieceReader(Self.readerID, reading: false)
         drop()
     }
 
@@ -332,6 +339,9 @@ final class PredictionController {
             stopTicking()
             return
         }
+        // A reader of the timing while the guard runs (registered again after the timing
+        // detached): a live session keeps being rebuilt, so lights out and the answers arrive.
+        timing.setShowpieceReader(Self.readerID, reading: true)
         guard let session = timing.loadedSession, timing.hasTiming else {
             // Nothing attached (the player closed): the sheet goes, as the Strategy panel does.
             if timing.status == .idle, sheetShown { sheetShown = false }

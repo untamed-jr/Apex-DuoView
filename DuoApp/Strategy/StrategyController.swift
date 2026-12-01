@@ -76,6 +76,9 @@ struct StrategyKey: Equatable, Sendable {
 ///   later than the picture, clears the state and any build within 250 ms, and the next build
 ///   starts at once. A finished build from another seek generation, or from later than the
 ///   picture, is never adopted. With neither the Lab nor the panel showing, nothing is kept.
+/// - While it shows, it registers with the timing as a reader (`setShowpieceReader`, again on each
+///   tick, as the timing forgets its readers when it detaches): the timing's tick runs and a live
+///   session keeps being rebuilt even with no other panel open.
 /// - The panel goes when nothing is attached to the timing (the player closed), as the map's do.
 /// - `car`: the car tapped (a row), else your driver, else the leader. A new session forgets the tap.
 /// - `unavailable`: the session has no timing, or no stints (TimingAppData). Live, a session
@@ -85,6 +88,8 @@ struct StrategyKey: Equatable, Sendable {
 final class StrategyController {
     /// The guard's tick: a seek clears the Lab within this.
     static let tickInterval: Duration = .milliseconds(250)
+    /// Its name as a reader of the timing (`TimingController.setShowpieceReader`).
+    static let readerID = "strategy"
     /// At most one build is started this often (a seek or a tap starts the next at once).
     static let buildInterval: TimeInterval = 1
 
@@ -193,6 +198,7 @@ final class StrategyController {
         guard active else {
             tickTask?.cancel()
             tickTask = nil
+            timing.setShowpieceReader(Self.readerID, reading: false)
             drop()
             return
         }
@@ -221,6 +227,8 @@ final class StrategyController {
 
     private func tick() {
         guard active else { return }
+        // A reader of the timing while it shows (registered again after the timing detached).
+        timing.setShowpieceReader(Self.readerID, reading: true)
         guard let session = timing.loadedSession, timing.hasTiming else {
             // Nothing attached (the player closed): the panel goes, as the map's panels do, and
             // with nothing showing the tick stops.

@@ -20,8 +20,13 @@ import Observation
 ///   up to picture time unless "Show the whole race" is on.
 /// - The 2 Hz tick runs only while something reads it: a floating panel showing, a data layout's
 ///   docked map or tower (`setDockedPanels`), the multiview's timeline marks, a driver card over
-///   an onboard (`setCardFeeds`), Race Engineer's console (`setConsole`) or the Scrub Deck
-///   (`setDeck`).
+///   an onboard (`setCardFeeds`), Race Engineer's console (`setConsole`), the Scrub Deck
+///   (`setDeck`), team radio (`setRadioReader`), or a showpiece that reads the session (the
+///   Strategy Lab, the Prediction Pad: `setShowpieceReader`). Live, a session is rebuilt only while
+///   something reads it, so each of these keeps it current.
+/// - The tick wakes every 250 ms and publishes at 2 Hz, and at once when the attached player's seek
+///   count (`PlaybackHost.seekGeneration`) moved: after a rewind the tower, header, cards, console,
+///   deck and pit circle never show the later moment for more than 250 ms.
 /// - The console (`console`) and the deck (`deck`) are built at the tick, never per frame: their
 ///   DuoCore calculations rescan the session's history. The console reads timing at picture time;
 ///   the deck too, unless "Show the whole race" is on (then it is built once and kept).
@@ -60,6 +65,8 @@ final class TimingController {
     /// The waits between tries of a failed load (archive or circuit); the last repeats.
     static let retryDelays: [Duration] = [.seconds(3), .seconds(10), .seconds(30), .seconds(60)]
     static let snapshotInterval: Duration = .milliseconds(500)
+    /// The tick's wake: a seek of the attached player publishes within this.
+    static let seekCheckInterval: Duration = .milliseconds(250)
     /// How far ahead of the leader the safety car's dot sits, as a share of the lap.
     static let safetyCarLead = 0.02
     /// The map turns in these steps.
@@ -146,6 +153,10 @@ final class TimingController {
     @ObservationIgnored private var contentId: Int?
     /// The player that attached (`attach(owner:)`); only it can detach.
     @ObservationIgnored private var ownerID: ObjectIdentifier?
+    /// The same player, when it counts its seeks (`PlaybackHost`): a seek publishes at once.
+    @ObservationIgnored private weak var seekHost: (any PlaybackHost)?
+    /// Its seek count at the last publish; nil after an attach.
+    @ObservationIgnored private var lastSeekGeneration: Int?
     /// The attached player shows timeline marks (the multiview's scrubber).
     @ObservationIgnored private var wantsMarks = false
     @ObservationIgnored private var circuitKey: Int?
@@ -179,6 +190,9 @@ final class TimingController {
     /// Team radio reads the session for the attached player (`setRadioReader`): a live session
     /// keeps being rebuilt for it, even with no panel open.
     @ObservationIgnored private var radioReading = false
+    /// The showpieces that read the session now (`setShowpieceReader`): the Strategy Lab, the
+    /// Prediction Pad. Cleared by `detach()`; each registers again while it reads.
+    @ObservationIgnored private var showpieceReaders: Set<String> = []
     /// The console and the deck as last built, with what they were built from: kept while that
     /// doesn't change (paused; the whole race is built once). Builds run off the main actor, one
     /// of each at a time.
@@ -312,8 +326,10 @@ final class TimingController {
             if ownerID != newOwner {
                 clearRaceViews()
                 radioReading = false
+                lastSeekGeneration = nil
             }
             ownerID = newOwner
+            seekHost = owner as? any PlaybackHost
             wantsMarks = timelineMarks
             // The new clock may change the status (estimated or not) even with no reader ticking.
             publish()
@@ -323,6 +339,7 @@ final class TimingController {
         detach()
         self.clock = clock
         ownerID = owner.map(ObjectIdentifier.init)
+        seekHost = owner as? any PlaybackHost
         wantsMarks = timelineMarks
         contentId = item.contentId
         contentIsLive = item.isLive
@@ -365,6 +382,8 @@ final class TimingController {
         clock = nil
         contentId = nil
         ownerID = nil
+        seekHost = nil
+        lastSeekGeneration = nil
         wantsMarks = false
         circuitKey = nil
         loaded = nil
@@ -372,6 +391,7 @@ final class TimingController {
         archiveSession = nil
         cardFeeds = [:]
         radioReading = false
+        showpieceReaders = []
         contentIsLive = false
         carData?.cancel()
         carData = nil
@@ -535,6 +555,15 @@ final class TimingController {
         radioReading = reading
         updateTicking()
         publish()
+    }
+
+    /// A showpiece (`id`: "strategy", "predictions") reads the session (`reading`), or no longer
+    /// does: the tick runs (so the status is published and a live session keeps being rebuilt)
+    /// while one does. Cleared by `detach()`: a showpiece registers again on its own tick.
+    func setShowpieceReader(_ id: String, reading: Bool) {
+        guard showpieceReaders.contains(id) != reading else { return }
+        if reading { showpieceReaders.insert(id) } else { showpieceReaders.remove(id) }
+        updateTicking()
     }
 
     /// Forgets the console and the deck (detach, or another player took over).
@@ -836,10 +865,11 @@ final class TimingController {
     }
 
     /// Whether the tick has a reader: a session loaded, and a panel showing (floating or docked),
-    /// the marks shown, a driver card showing, or the radio reading.
+    /// the marks shown, a driver card showing, the radio reading, or a showpiece reading.
     private var needsTicking: Bool {
         loaded != nil
-            && (wantsMarks || !readPanels.isEmpty || !cardCars.isEmpty || consoleShown || deckShown || radioReading)
+            && (wantsMarks || !readPanels.isEmpty || !cardCars.isEmpty || consoleShown || deckShown || radioReading
+                || !showpieceReaders.isEmpty)
     }
 
     /// Starts or stops the tick to match `needsTicking`.
@@ -852,24 +882,43 @@ final class TimingController {
         }
     }
 
+    /// Every 250 ms: a full publish on every other wake (2 Hz), and one at once when the attached
+    /// player's seek count moved (a rewind's later values go within 250 ms; each publish drops a
+    /// kept build from later than the picture).
     private func startTicking() {
         guard tickTask == nil else { return }
         tickTask = Task { [weak self] in
             var previous: UTCms?
+            var wake = 0
             while !Task.isCancelled {
                 guard let self else { return }
-                self.publish()
-                // Picture time stood still since the last tick (paused): the map stops redrawing.
-                let now = self.lastPictureTime
-                if previous != nil, previous == now, self.pictureMoving { self.pictureMoving = false }
-                previous = now
+                let seeked = self.seekCountMoved()
+                if wake % 2 == 0 {
+                    self.publish()
+                    // Picture time stood still since the last full publish (paused): the map stops
+                    // redrawing. Judged on the 2 Hz publishes only.
+                    let now = self.lastPictureTime
+                    if previous != nil, previous == now, self.pictureMoving { self.pictureMoving = false }
+                    previous = now
+                } else if seeked {
+                    self.publish()
+                }
+                wake &+= 1
                 do {
-                    try await Task.sleep(for: TimingController.snapshotInterval)
+                    try await Task.sleep(for: TimingController.seekCheckInterval)
                 } catch {
                     return
                 }
             }
         }
+    }
+
+    /// Whether the attached player's seek count moved since the last look (false the first time).
+    private func seekCountMoved() -> Bool {
+        let generation = seekHost?.seekGeneration
+        defer { lastSeekGeneration = generation }
+        guard let generation, let lastSeekGeneration else { return false }
+        return generation != lastSeekGeneration
     }
 
     /// Reads picture time once and publishes what changed: the status (estimated or not), the
