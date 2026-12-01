@@ -182,6 +182,7 @@ struct RaceWeekendRoom: View {
                 model.standing.openLamp()
             } label: {
                 Label(LampText.title, systemImage: "timer")
+                    .frame(minHeight: 44)
             }
             .buttonStyle(.glass)
             if let board {
@@ -189,12 +190,12 @@ struct RaceWeekendRoom: View {
                     model.standing.openBoardOnly(board)
                 } label: {
                     Label(BoardText.title, systemImage: "list.number")
+                        .frame(minHeight: 44)
                 }
                 .buttonStyle(.glass)
             }
             Spacer(minLength: 0)
         }
-        .frame(minHeight: 44)
         .padding(.horizontal)
     }
 

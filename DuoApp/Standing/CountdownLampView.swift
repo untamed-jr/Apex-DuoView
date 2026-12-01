@@ -42,11 +42,12 @@ struct CountdownLampView: View {
             }
             VStack {
                 Spacer(minLength: 0)
-                Button(BoardText.close) {
+                Button {
                     standing.close()
+                } label: {
+                    Text(BoardText.close).frame(minWidth: 44, minHeight: 44)
                 }
                 .buttonStyle(.glass)
-                .frame(minHeight: 44)
                 .padding(.bottom, 24)
             }
             .opacity(controlsShown ? 1 : 0)
@@ -96,12 +97,13 @@ private struct LampFace: View {
                         .foregroundStyle(Theme.accent)
                         .padding(.top, 12)
                     if session.contentId > 0 {
-                        Button(LampText.watch) {
+                        Button {
                             onWatch(session)
+                        } label: {
+                            Text(LampText.watch).frame(minWidth: 44, minHeight: 44)
                         }
                         .buttonStyle(.glassProminent)
                         .tint(Theme.accent)
-                        .frame(minHeight: 44)
                     }
                 }
             } else if standing.calendarLoaded {

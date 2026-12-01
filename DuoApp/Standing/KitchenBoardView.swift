@@ -242,12 +242,15 @@ private struct BoardControls: View {
                     .font(.headline)
                 HStack(spacing: 8) {
                     ForEach(BoardClock.steps, id: \.self) { step in
-                        Button(Self.label(step)) {
+                        Button {
                             onInteraction()
                             standing.nudgeDelay(by: step)
+                        } label: {
+                            Text(Self.label(step))
+                                .monospacedDigit()
+                                .frame(minWidth: 44, minHeight: 44)
                         }
                         .buttonStyle(.glass)
-                        .frame(minWidth: 44, minHeight: 44)
                     }
                 }
                 Text(BoardText.behind(seconds: standing.delaySeconds))
@@ -255,19 +258,21 @@ private struct BoardControls: View {
             }
             HStack(spacing: 12) {
                 if boardOnly {
-                    Button(LampText.title) {
+                    Button {
                         onInteraction()
                         standing.switchToLamp()
+                    } label: {
+                        Text(LampText.title).frame(minHeight: 44)
                     }
                     .buttonStyle(.glass)
-                    .frame(minHeight: 44)
                 }
-                Button(BoardText.close) {
+                Button {
                     standing.close()
+                } label: {
+                    Text(BoardText.close).frame(minWidth: 44, minHeight: 44)
                 }
                 .buttonStyle(.glassProminent)
                 .tint(Theme.accent)
-                .frame(minHeight: 44)
             }
         }
         .foregroundStyle(.white)

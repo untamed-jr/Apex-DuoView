@@ -53,6 +53,7 @@ sample points; DuoCore's tests, with two new. The first real compile is the owne
   with nothing listed; no "Watch"). Forgotten when the lamp closes after that start.
 - DuoCore: the TV delay is measured only off a player's picture from a real program date. The
   board's own clock is made from your delay, so measuring it would only give your delay back.
+- The board's and the lamp's buttons are at least 44 pt high.
 - Words this build adds where the spec has none (for build 34's reword pass): the steps "−5",
   "−1", "+1", "+5"; the board's "P1 VER" for the leader and "P4 NOR  +3.2" for your driver.
   The lamp's pretend session with nothing listed reuses the test reminder's "Test session" and
@@ -87,8 +88,11 @@ sample points; DuoCore's tests, with two new. The first real compile is the owne
   screen cover may also run the player's own `onDisappear`: if it does, Then and Now closes (its
   classic stops), the Prediction Pad's sheet hides and haptics pause until the board closes.
 - **Closing on every path:** "Close", "Countdown Lamp", the player closing under the board (an
-  error, a sign-out) and the app going to the background: the idle timer, the players'
-  stay-awake and the timing's reader are put back.
+  error, a sign-out) or going to picture in picture, and the app going to the background: the
+  idle timer, the players' stay-awake and the timing's reader are put back.
+- **The top bars' room:** "Kitchen Board" is one more labelled button after Radio, in the
+  single-feed player's bar and the multiview's (the closed phone's narrow bar too): whether they
+  still fit.
 - **The lamp's brightness** goes back when it closes; what iOS does with it when the app leaves the
   foreground or the phone locks while the lamp shows.
 - **The dim level, burn-in, heat and battery** with the board on for a race (O7, beta.7).

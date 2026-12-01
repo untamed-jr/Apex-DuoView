@@ -12,6 +12,8 @@ import UIKit
 protocol BoardVideoHost: PlaybackHost {
     /// The session's AVPlayers now; feeds come and go, so read them each time.
     var boardPlayers: [AVPlayer] { get }
+    /// Its full screen cover shows (false in picture in picture, where its timing stays attached).
+    var isPresented: Bool { get }
 }
 
 extension PlayerController: BoardVideoHost {
@@ -356,8 +358,9 @@ final class StandingController {
     }
 
     private func tickBoard(now: Date) {
-        // The player closed under the board (an error, a sign-out) and took its timing with it.
-        if mode == .boardWithVideo, host == nil || timing.status == .idle {
+        // The player closed under the board (an error, a sign-out) and took its timing with it, or
+        // went to picture in picture: its cover, and the board's over it, went.
+        if mode == .boardWithVideo, host?.isPresented != true || timing.status == .idle {
             close()
             return
         }
