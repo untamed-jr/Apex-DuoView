@@ -38,14 +38,17 @@ struct DuoApp: App {
                     }
                     // The Island Flag Ring: asked for in the front, kept on leaving.
                     model.island.appPhase(phase, watching: model.watchingSession)
+                    // The recap: a close in the background waits for the front (30 min at most).
+                    model.recap.appPhase(phase, watching: model.watchingSession)
                     guard phase == .active else { return }
                     Task { await model.revalidate() }
                     Task { await model.calendar.refresh() }
                 }
                 // A player opening or closing (picture in picture counts as watching): closing ends
-                // the Island's activity at once.
+                // the Island's activity at once, and the recap's cards and loop.
                 .onChange(of: model.watchingSession, initial: true) { _, watching in
                     model.island.appPhase(scenePhase, watching: watching)
+                    model.recap.appPhase(scenePhase, watching: watching)
                 }
                 // Under the opening, so the opening fades out onto the tour's first card.
                 .overlay {

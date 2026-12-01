@@ -94,6 +94,9 @@ final class AppModel {
     /// The Island Flag Ring: the Live Activity while a session plays, at picture time. Inert
     /// without the widget extension.
     @ObservationIgnored let island: IslandController
+    /// The recap: six cards on the outer screen, once per session, when the phone is closed after
+    /// the picture has passed the flag. The players show it and report the posture.
+    @ObservationIgnored let recap: RecapController
     /// The room the tab bar shows.
     var selectedTab: RoomTab = .raceWeekend
     /// A place for Race Weekend to push (a tapped reminder); the room takes it and sets it back to nil.
@@ -199,6 +202,14 @@ final class AppModel {
         self.island = island
         // Activities an earlier run left go first; none is asked for before.
         island.endLeftovers()
+        let recap = RecapController(settings: between, timing: timing)
+        // The radio card: the transcripts the radio holds at picture time, read on the main actor
+        // when a recap is built (the script is built off it from this plain copy).
+        recap.transcripts = { [weak radio, weak timing] t in
+            guard let radio, let session = timing?.loadedSession else { return [:] }
+            return RecapController.transcripts(in: radio.allRows, session: session, at: t)
+        }
+        self.recap = recap
         favouriteDriver = multiviewStore.favouriteDriver
         // Your driver's battles glow in the tower.
         timing.setFavouriteDriver(favouriteDriver)
