@@ -59,6 +59,9 @@ final class PlayerController {
     /// Then and Now's silence factor: 0 while the classic has the sound, else 1. It multiplies the
     /// radio's level, never replaces it; the viewer's mute is apart from both.
     @ObservationIgnored private var classicSilence: Float = 1
+    /// Then and Now, told first when this player closes, so its classic stops before the audio
+    /// session is let go (set by the app model).
+    @ObservationIgnored weak var thenAndNow: ThenAndNowController?
     /// Goes up on every seek (the controls, the lock screen) and on the item's own time jumps (a
     /// seek from anywhere, the system's included): the radio tells a seek from normal play by it.
     @ObservationIgnored private(set) var seekGeneration = 0
@@ -342,6 +345,8 @@ final class PlayerController {
     // MARK: Closing
 
     func close() {
+        // Then and Now's classic stops before anything else (the audio session goes below).
+        thenAndNow?.hostClosing(self)
         save()
         generation += 1
         // The radio's clip stops (the feed gets its volume back) before the audio session goes.
@@ -383,6 +388,7 @@ final class PlayerController {
 
     /// Hides the cover without a stop(): nothing was playing (a cancelled request).
     private func dismiss() {
+        thenAndNow?.hostClosing(self)
         radio.detach(host: self)
         feedVolume = 1
         classicSilence = 1

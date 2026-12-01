@@ -463,6 +463,17 @@ final class ThenAndNowController {
 
     /// Then and Now ends: the classic stops, the other feeds come back, the sound is the session's.
     func close() {
+        finish(releasingHost: true)
+    }
+
+    /// The host is about to close (its `close()` or `dismiss()`, before it lets go of the audio
+    /// session): the classic stops first. Its feeds are about to go, so they aren't brought back.
+    func hostClosing(_ candidate: any ThenAndNowHost) {
+        guard let host, host === candidate, phase != .off else { return }
+        finish(releasingHost: false)
+    }
+
+    private func finish(releasingHost: Bool) {
         let wasOn = phase != .off
         stopClassic()
         listTask?.cancel()
@@ -478,7 +489,7 @@ final class ThenAndNowController {
         hasMark = false
         nowLine = ""
         openedFor = nil
-        if wasOn {
+        if wasOn, releasingHost {
             host?.holdOthers(false)
             host?.setSilencedForClassic(false)
         }

@@ -56,11 +56,9 @@ final class AppModel {
     /// The Strategy Lab: every car's stints, pace and "Pit now?", built while the multiview's
     /// `lab` region or the floating panel shows it.
     @ObservationIgnored let strategy: StrategyController
-    /// F1DB's race history (CC BY 4.0), read once from the app's own file off the main actor; nil
-    /// until read, and for good when the file is missing or unreadable.
-    private(set) var raceHistory: RaceHistory?
     /// Then and Now: a classic race at the session's circuit beside it, in a second player (or its
-    /// card). The player showing the session attaches it while it shows.
+    /// card). The player showing the session attaches it while it shows. It holds F1DB's race
+    /// history (CC BY 4.0), read once below from the app's own file.
     @ObservationIgnored let thenAndNow: ThenAndNowController
     /// Your driver (Settings › Multiview › My driver): their onboard is the second default feed.
     /// Mirrors the multiview store, which isn't observed.
@@ -136,11 +134,16 @@ final class AppModel {
         favouriteDriver = multiviewStore.favouriteDriver
         // Your driver's battles glow in the tower.
         timing.setFavouriteDriver(favouriteDriver)
-        // The race history is a file in the app (never fetched): read once, off the main actor.
-        Task { [weak self] in
+        // Both players tell Then and Now first when they close, so its classic stops before the
+        // audio session is let go.
+        multiview.thenAndNow = self.thenAndNow
+        playback.thenAndNow = self.thenAndNow
+        // The race history is a file in the app (never fetched): read once, off the main actor,
+        // and kept by Then and Now (the one place that reads it); nil leaves its button hidden.
+        let historyReader = self.thenAndNow
+        Task {
             let history = await Task.detached(priority: .utility) { RaceHistoryLoad.bundled() }.value
-            self?.raceHistory = history
-            self?.thenAndNow.historyLoaded(history)
+            historyReader.historyLoaded(history)
         }
     }
 
