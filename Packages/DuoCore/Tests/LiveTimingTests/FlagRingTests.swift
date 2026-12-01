@@ -595,6 +595,106 @@ import F1TV
         #expect(ticker.update(active: true, wanted: true, session: "c") == .request)
     }
 
+    // MARK: The ticker: seeks
+
+    @Test func seekPushesSameKeyAtOnce() {
+        var ticker = Self.running()
+        let t0: UTCms = 2_400_000
+        let later = Self.state(ahead: "+0.300 to VER"), earlier = Self.state(ahead: "+2.100 to VER")
+        #expect(later.key == earlier.key)
+        #expect(ticker.tick(state: later, t: t0, now: 100, alertsOn: true) == IslandPush(state: later, alert: nil))
+        // Without a seek the same key is no push.
+        #expect(ticker.tick(state: earlier, t: t0 + 1_000, now: 101, alertsOn: true) == nil)
+        // A seek (forward here, as the player's count says): the gap at the new time goes out on the very next tick.
+        #expect(ticker.seeked(landsOnState: true) == nil)
+        #expect(ticker.phase == .running)
+        #expect(ticker.tick(state: earlier, t: t0 + 60_000, now: 101.2, alertsOn: true) == IslandPush(state: earlier, alert: nil))
+        // Then the usual rules again: the same key is no push.
+        #expect(ticker.tick(state: earlier, t: t0 + 61_000, now: 102.2, alertsOn: true) == nil)
+    }
+
+    @Test func seekPushesChangedKeyAtOnce() {
+        var ticker = Self.running()
+        let t0: UTCms = 2_400_000
+        let p3 = Self.state(position: 3), p5 = Self.state(position: 5)
+        _ = ticker.tick(state: p3, t: t0, now: 100, alertsOn: true)
+        // Half a second after a push a change would wait for the 2 s rule; after a seek it doesn't.
+        ticker.seeked(landsOnState: true)
+        #expect(ticker.tick(state: p5, t: t0 + 120_000, now: 100.5, alertsOn: true) == IslandPush(state: p5, alert: nil))
+    }
+
+    @Test func seekCarriesNoAlert() {
+        var ticker = Self.running()
+        let t0: UTCms = 2_400_000
+        let green = Self.state(), red = Self.state(.red)
+        _ = ticker.tick(state: green, t: t0, now: 100, alertsOn: true)
+        // A step into red is held by the throttle; then a seek lands 5 s later, still red: no alert.
+        #expect(ticker.tick(state: red, t: t0 + 1_000, now: 101, alertsOn: true) == nil)
+        ticker.seeked(landsOnState: true)
+        #expect(ticker.tick(state: red, t: t0 + 5_000, now: 101.2, alertsOn: true) == IslandPush(state: red, alert: nil))
+        // Nor is the first step after a seek compared with the reading before it.
+        var other = Self.running()
+        _ = other.tick(state: green, t: t0, now: 100, alertsOn: true)
+        other.seeked(landsOnState: true)
+        #expect(other.tick(state: red, t: t0 + 3_000, now: 104, alertsOn: true) == IslandPush(state: red, alert: nil))
+    }
+
+    @Test func backwardTickIsASeek() {
+        var ticker = Self.running()
+        let t0: UTCms = 2_400_000
+        let later = Self.state(ahead: "+0.300 to VER"), earlier = Self.state(ahead: "+2.100 to VER")
+        let p5 = Self.state(position: 5)
+        _ = ticker.tick(state: later, t: t0, now: 100, alertsOn: true)
+        // Back 300 s with no `seeked`: the same key goes out at once.
+        #expect(ticker.tick(state: earlier, t: t0 - 300_000, now: 101, alertsOn: true) == IslandPush(state: earlier, alert: nil))
+        // And a changed key half a second after that push, also back: at once.
+        #expect(ticker.tick(state: p5, t: t0 - 400_000, now: 101.5, alertsOn: true) == IslandPush(state: p5, alert: nil))
+        // Forward again by a second: the 2 s rule holds.
+        #expect(ticker.tick(state: Self.state(position: 4), t: t0 - 399_000, now: 102, alertsOn: true) == nil)
+    }
+
+    @Test func seekToNoStateEnds() {
+        var ticker = Self.running()
+        _ = ticker.tick(state: Self.state(), t: 2_400_000, now: 100, alertsOn: true)
+        #expect(ticker.seeked(landsOnState: false) == .end)
+        #expect(ticker.phase == .idle)
+        #expect(!ticker.requestsBlocked)
+        #expect(ticker.tick(state: Self.state(), t: 1_000, now: 101, alertsOn: true) == nil)
+        // Asked for again by the next foreground update, once a state exists.
+        #expect(ticker.update(active: true, wanted: true, session: "s") == .request)
+        // Idle or ended, a seek ends nothing.
+        var idle = IslandTicker()
+        #expect(idle.seeked(landsOnState: false) == nil)
+        #expect(idle.phase == .idle)
+        var ended = Self.running()
+        _ = ended.sessionOver(true)
+        #expect(ended.seeked(landsOnState: false) == nil)
+        #expect(ended.phase == .ended)
+    }
+
+    @Test func activityGoneStaysIdle() {
+        var ticker = Self.running()
+        ticker.activityGone()
+        #expect(ticker.phase == .idle)
+        #expect(ticker.requestsBlocked)
+        #expect(ticker.tick(state: Self.state(), t: 0, now: 0, alertsOn: true) == nil)
+        // No new request in this stay in the foreground.
+        for _ in 0..<10 { #expect(ticker.update(active: true, wanted: true, session: "s") == nil) }
+        // Away and back: asked for again.
+        #expect(ticker.update(active: false, wanted: true, session: "s") == nil)
+        #expect(!ticker.requestsBlocked)
+        #expect(ticker.update(active: true, wanted: true, session: "s") == .request)
+        // Gone when nothing ran changes nothing.
+        var idle = IslandTicker()
+        idle.activityGone()
+        #expect(idle.phase == .idle)
+        #expect(!idle.requestsBlocked)
+    }
+
+    @Test func islandTitle() {
+        #expect(IslandText.title == "Dynamic Island")
+    }
+
     // MARK: Words
 
     @Test func islandTexts() {

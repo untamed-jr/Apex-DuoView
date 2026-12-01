@@ -199,6 +199,9 @@ public struct IslandPush: Sendable, Equatable {
 /// - an alert is worked out against the previous tick's reading, held while the throttle holds
 ///   its push back, and goes out with that push, only if the flag it was for still holds and the
 ///   push is still waiting (the throttle's last push has another key), within a loose 10 s;
+/// - a seek (`seeked(landsOnState:)`, or a `tick` whose `t` is before the last reading) pushes the
+///   state at the new picture time at once, past the 2 s rule and the same-key rule, with no alert;
+///   a seek to where there is no state ends the activity;
 /// - with no tower (`state` nil) nothing is pushed and the activity goes stale, so the Lock Screen
 ///   reads "Paused" until the tower is back: there is nothing true to refresh it with.
 public struct IslandTicker: Sendable {
@@ -262,6 +265,36 @@ public struct IslandTicker: Sendable {
         clearReadings()
     }
 
+    /// The activity is gone without the ticker ending it (the viewer dismissed it, or iOS ended
+    /// it): as `requestFailed()`, idle, with no new request until the app leaves the foreground
+    /// and returns (or another session is watched).
+    public mutating func activityGone() {
+        requestFailed()
+    }
+
+    /// No request will be made in this stay in the foreground (a request threw, or the activity
+    /// went), until the app leaves it and returns or another session is watched.
+    public var requestsBlocked: Bool { failedThisForeground }
+
+    /// The viewer seeked (the player's seek count moved, or picture time went back). Call it before
+    /// this step's `update` and `tick`; `landsOnState`: there is a `FlagRingState` at the new
+    /// picture time.
+    ///
+    /// The throttle, the reading and any held alert are forgotten, so the next `tick` with a state
+    /// pushes it at once, whatever its key and however recent the last push: nothing from the
+    /// moment before the seek stays on screen. No alert spans a seek. Landing where there is no
+    /// state (no tower yet), a running activity can show nothing true: `.end`, phase `idle`; a new
+    /// one is asked for by a later foreground `update` once a state exists. Otherwise nil, and the
+    /// phase is unchanged.
+    @discardableResult
+    public mutating func seeked(landsOnState: Bool) -> IslandCommand? {
+        throttle = IslandThrottle()
+        clearReadings()
+        guard phase == .running, !landsOnState else { return nil }
+        phase = .idle
+        return .end
+    }
+
     /// Whether picture time is past the session's end (`FlagRing.shouldEnd`), on every tick. The
     /// step to over while running gives `.end` once (phase `ended`); the step back (a seek to
     /// before the end) rearms: `ended` becomes `idle`, and the next foreground `update` asks again.
@@ -283,6 +316,12 @@ public struct IslandTicker: Sendable {
     /// `state` nil (no tower) is no push and forgets the reading.
     public mutating func tick(state: FlagRingState?, t: UTCms, now: TimeInterval, alertsOn: Bool) -> IslandPush? {
         guard phase == .running else { return nil }
+        // Picture time went back since the last reading: a seek, as `seeked`, even if the caller
+        // missed it (the state at the new time goes out at once).
+        if let readingT, F1Values.sub(t, readingT) < 0 {
+            throttle = IslandThrottle()
+            clearReadings()
+        }
         defer { reading = state; readingT = t }
         guard let state else { held = nil; return nil }
 
@@ -312,6 +351,8 @@ public struct IslandTicker: Sendable {
 /// The Island's and the Lock Screen's words.
 public enum IslandText {
     public static let paused = "Paused"
+    /// Settings' section.
+    public static let title = "Dynamic Island"
     public static let settingShow = "Show on the Lock Screen and Dynamic Island"
     public static let settingAlerts = "Alerts for red flags and safety cars"
     public static let footer = "Race data only: flag, lap and positions. It shows on the Lock Screen."
