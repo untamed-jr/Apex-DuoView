@@ -1,7 +1,9 @@
 import F1TV
+import LiveTiming
 import SwiftUI
 
-/// "Popular races from the archive", then the seasons from this year back to 1981.
+/// "Atlas" (the race history by circuit), "Popular races from the archive", then the seasons from
+/// this year back to 1981.
 struct ArchiveRoom: View {
     let context: RoomContext
 
@@ -19,6 +21,21 @@ struct ArchiveRoom: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
+                    NavigationLink(value: Route.atlas) {
+                        HStack(spacing: 12) {
+                            Image(systemName: "map")
+                                .foregroundStyle(Theme.accent)
+                                .accessibilityHidden(true)
+                            Text(AtlasText.title).rowTitle()
+                            Spacer()
+                            Image(systemName: "chevron.right").foregroundStyle(Theme.textTertiary)
+                        }
+                        .padding(.vertical, 12)
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.horizontal)
                     LoadStateView(state: races, retry: retry) { items in
                         RowView(title: "Popular races from the archive", items: items, now: Date())
                     }

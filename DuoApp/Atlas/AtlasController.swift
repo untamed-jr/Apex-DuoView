@@ -30,7 +30,7 @@ final class AtlasController {
     /// What a row says about its video.
     enum VideoState: Equatable {
         case watch(CatalogItem)
-        case none
+        case noVideo
         /// Its season is being (or waits to be) looked up.
         case checking
         /// Its season's look-up failed (offline, an error): not known to have no video.
@@ -225,7 +225,7 @@ final class AtlasController {
 
     func videoState(_ row: AtlasRow) -> VideoState {
         if let video = row.video { return .watch(video) }
-        if seasonItems[row.race.season] != nil { return .none }
+        if seasonItems[row.race.season] != nil { return .noVideo }
         if failed.contains(row.race.season) { return .failed }
         return .checking
     }

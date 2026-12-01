@@ -9,6 +9,8 @@ enum Route: Hashable {
     case weekend(Meeting)
     /// The season calendar, on a weekend (by its key) or on the one under way or next (nil).
     case calendar(focus: String?)
+    /// Archive › Atlas: the race history by circuit.
+    case atlas
 
     static func forItem(_ item: CatalogItem) -> Route {
         if let pageId = item.pageId { return .collection(pageId: pageId, title: item.title) }
@@ -64,6 +66,8 @@ extension View {
                 WeekendView(meeting: meeting, context: context)
             case .calendar(let focus):
                 CalendarView(context: context, focus: focus)
+            case .atlas:
+                AtlasView(context: context)
             }
         }
     }
