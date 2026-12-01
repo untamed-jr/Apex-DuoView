@@ -27,8 +27,8 @@ public struct SeasonCalendar: Sendable, Equatable {
 
     /// A meeting's dates are date-only values (midnight UTC), not instants, so its month is read
     /// in UTC whatever the phone's zone is: Miami's May 1 to 3 is "May" in Los Angeles too.
-    /// Sessions keep the phone's zone (`CalendarText.when`). `timeZone` is therefore not used for
-    /// the months; it stays in the signature for callers that pass the phone's zone.
+    /// Sessions keep the phone's zone (`CalendarText.when`). Months are read in UTC, so `timeZone`
+    /// is kept only for the signature.
     /// Note: a weekend counts as under way from its `start` at 00:00 UTC, which is Thursday
     /// evening in the Americas.
     public static func build(_ meetings: [Meeting], now: Date, timeZone: TimeZone, current: Bool) -> SeasonCalendar {

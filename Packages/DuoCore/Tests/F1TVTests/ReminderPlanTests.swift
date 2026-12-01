@@ -35,6 +35,35 @@ private func remWeekend() throws -> WeekendContent {
         #expect(plan[0].fireAt == ahead20.start.addingTimeInterval(-15 * 60))
     }
 
+    @Test func everyLeadIsUsed() {
+        for lead in ReminderPlan.leads {
+            let ahead = Double(lead)
+            let sessions = [
+                remSession(1, "Race", minutesAhead: ahead + 1),
+                remSession(2, "Race", minutesAhead: ahead - 1),
+                remSession(3, "Qualifying", minutesAhead: ahead + 100),
+            ]
+            let plan = ReminderPlan.plan(sessions, on: true, mainOnly: false, leadMinutes: lead, now: remNow)
+            #expect(plan.map(\.id) == ["reminder.1", "reminder.3"], "lead \(lead)")
+            for p in plan {
+                let start = sessions.first { $0.contentId == p.contentId }!.start
+                #expect(p.fireAt == start.addingTimeInterval(-Double(lead) * 60), "lead \(lead)")
+            }
+            #expect(plan[0].title == "Race starts in \(lead) minutes")
+        }
+    }
+
+    @Test func pastAndBoundaryAreDropped() {
+        // fireAt == now: dropped (must be strictly ahead).
+        let atNow = remSession(1, "Race", minutesAhead: 15)
+        #expect(ReminderPlan.plan([atNow], on: true, mainOnly: false, leadMinutes: 15, now: remNow).isEmpty)
+        // One second later it is kept.
+        #expect(ReminderPlan.plan([atNow], on: true, mainOnly: false, leadMinutes: 15, now: remNow.addingTimeInterval(-1)).count == 1)
+        // A start already in the past.
+        let past = remSession(2, "Race", minutesAhead: -30)
+        #expect(ReminderPlan.plan([past], on: true, mainOnly: false, leadMinutes: 15, now: remNow).isEmpty)
+    }
+
     @Test func mainOnlyFiltersThePlan() {
         let all = [remSession(1, "Practice 1", minutesAhead: 60), remSession(2, "Race", minutesAhead: 90)]
         #expect(ReminderPlan.plan(all, on: true, mainOnly: true, leadMinutes: 15, now: remNow).map(\.id) == ["reminder.2"])

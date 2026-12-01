@@ -17,7 +17,7 @@ public enum NextWeekends {
     /// The seasons to ask F1 TV for: this year's first; next year's too once this year's has
     /// nothing upcoming (`thisYearHasUpcoming` false); last year's too when this year's calendar is
     /// empty (the latest weekend may still be last year's, as in January).
-    public static func seasonsToAsk(now: Date, calendar: Calendar, thisYearHasUpcoming: Bool?, thisYearIsEmpty: Bool = false) -> [Int] {
+    public static func seasonsToAsk(now: Date, calendar: Calendar, thisYearHasUpcoming: Bool?, thisYearIsEmpty: Bool) -> [Int] {
         let year = calendar.component(.year, from: now)
         var seasons = thisYearHasUpcoming == false ? [year, year + 1] : [year]
         if thisYearIsEmpty { seasons.insert(year - 1, at: 0) }

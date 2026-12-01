@@ -88,6 +88,16 @@ private func calZone(_ id: String) -> TimeZone { TimeZone(identifier: id)! }
         #expect(CalendarText.zoneLine(calZone("Europe/London"), at: november) == "Times in your time zone (GMT)")
     }
 
+    @Test func zoneLineFollowsSummerTime() {
+        let london = calZone("Europe/London")
+        // Summer time reads "BST" on Apple's platforms and "GMT+1" on Linux; never "GMT".
+        let summer = ["Times in your time zone (BST)", "Times in your time zone (GMT+1)"]
+        #expect(summer.contains(CalendarText.zoneLine(london, at: calDate("2026-07-15T12:00:00Z"))))
+        // The abbreviation is read at the date: the clocks go back on 25 Oct 2026.
+        #expect(summer.contains(CalendarText.zoneLine(london, at: calDate("2026-10-24T12:00:00Z"))))
+        #expect(CalendarText.zoneLine(london, at: calDate("2026-10-26T12:00:00Z")) == "Times in your time zone (GMT)")
+    }
+
     @Test func texts() {
         #expect(CalendarText.title == "Calendar")
         #expect(CalendarText.upcoming == "Upcoming")

@@ -57,9 +57,9 @@ private var nsUTC: Calendar {
 
     @Test func seasonsToAskAtYearTurn() {
         let now = nsDate("2026-12-31T23:00:00Z")
-        #expect(NextWeekends.seasonsToAsk(now: now, calendar: nsUTC, thisYearHasUpcoming: nil) == [2026])
-        #expect(NextWeekends.seasonsToAsk(now: now, calendar: nsUTC, thisYearHasUpcoming: false) == [2026, 2027])
-        #expect(NextWeekends.seasonsToAsk(now: now, calendar: nsUTC, thisYearHasUpcoming: true) == [2026])
+        #expect(NextWeekends.seasonsToAsk(now: now, calendar: nsUTC, thisYearHasUpcoming: nil, thisYearIsEmpty: false) == [2026])
+        #expect(NextWeekends.seasonsToAsk(now: now, calendar: nsUTC, thisYearHasUpcoming: false, thisYearIsEmpty: false) == [2026, 2027])
+        #expect(NextWeekends.seasonsToAsk(now: now, calendar: nsUTC, thisYearHasUpcoming: true, thisYearIsEmpty: false) == [2026])
     }
 
     @Test func seasonsToAskInJanuaryWhenEmpty() {
@@ -76,7 +76,7 @@ private var nsUTC: Calendar {
         // 2026-12-31T23:00Z is already 2027 in Tokyo.
         var tokyo = Calendar(identifier: .gregorian)
         tokyo.timeZone = TimeZone(identifier: "Asia/Tokyo")!
-        #expect(NextWeekends.seasonsToAsk(now: nsDate("2026-12-31T23:00:00Z"), calendar: tokyo, thisYearHasUpcoming: nil) == [2027])
+        #expect(NextWeekends.seasonsToAsk(now: nsDate("2026-12-31T23:00:00Z"), calendar: tokyo, thisYearHasUpcoming: nil, thisYearIsEmpty: false) == [2027])
     }
 
     @Test func snapshotRoundTrip() throws {
