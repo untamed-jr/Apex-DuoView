@@ -9,6 +9,80 @@ logic is in DuoCore and tested on Linux; the app builds start with build 28 (Cal
 reminders). Nothing here has been compiled for the phone or run on it: the owner tests betas 5, 6
 and 7 once, after all three are built.
 
+### v1.0-beta.6, build 33 — Driver of the Day and Up next
+
+Not on the phone yet. Checked on a computer only: the syntax of every changed file; the new
+`VoteController` and `UpNextController` type-checked in Swift 6 against DuoCore, with stand-ins for
+the timing and the calendar (no warnings; an injected type error and an injected actor-isolation
+error were caught). The note, the sheet, the Up next row and the Settings rows were read, not
+compiled. DuoCore is unchanged (its vote rule, Up next's order and their words came with Task 4).
+The first real compile is the owner's Mac build. This is the last feature build of beta.6.
+
+- **Driver of the Day:** with 6 laps to go in a Grand Prix watched live (not a sprint), or within
+  15 minutes after its flag, a small note at the top right of the player (right of the fold when
+  flat): "Driver of the Day — vote on F1's site", with "Vote" and "Not now", and "Don't ask again"
+  on the first note ever. Once per race. In the single-feed player and the multiview.
+- **Never ahead of the picture:** the note reads the lap and the total laps at picture time, and
+  the session's flag only once the picture has reached it; every 5 s while a player shows. A tick
+  just after a seek waits for the next (the clock can still read the old time). The race counts as
+  asked for, and the note as seen, only when the note comes up on screen: the app in the front,
+  not in picture in picture, the Kitchen Board not over the player.
+- **A seek while it shows:** a guard runs four times a second. A seek (the player's seek count)
+  hides the note at once; about a second later picture time is judged: out of the window (back
+  before the last 6 laps, or past the flag's 15 minutes) the note goes for this race, else it
+  shows again. Picture time leaving the window without a seek ends it too.
+- **"Vote"** opens F1's vote page (`https://www.formula1.com/en/page/vote`) in an in-app Safari
+  sheet, half height or full; the race plays on behind it. Nothing is sent to the page or read
+  from it, and it is opened only from "Vote".
+- **Up next** at the top of Race Weekend, above Continue watching: up to 7 large tiles, each with
+  its reason under it, in Android's order (DuoCore's `UpNext.picks`): "Live now"; "Featured on F1
+  TV"; "In case you missed it" or "Catch up"; "After the race" or "After qualifying"; "Before the
+  {Weekend}" and "Last year in {place}" within 7 days of the next weekend; the next weekend's card
+  ("Next: {Session} · {time}" or "Next race weekend · {dates}"); "Pick up where you left off";
+  "From the archive". Anything watched to the end is left out; the row is hidden with no picks. A
+  video opens its page, the weekend's card the weekend, "Pick up where you left off" the player
+  at the saved place.
+- **Up next never shows a result:** a live item shows as F1 TV gives it (as "Live now" does), a
+  saved place as Continue watching does, the weekend's card its name (and its picture only before
+  the weekend starts). Every other video shows only its weekend and F1 TV's kind of video ("2026
+  São Paulo Grand Prix · Post-Race Show") on a plain block: never F1 TV's own title or thumbnail,
+  which can name a winner or show a podium. Its page, once tapped, shows F1 TV's own title and
+  picture as before.
+- **Up next's sources:** F1 TV's live now, its home page's featured items, last season's race
+  replays and the archive's races, read together; the latest weekend and the one under way (else
+  the next) from the calendar. A source that fails is left empty. Refreshed when Race Weekend
+  first shows, on pull to refresh, when a player closes and after each calendar refresh.
+- **Settings › Driver of the Day:** "Driver of the Day reminder" (on; off ends a note showing).
+- **Settings › Debug:** "Show the Driver of the Day note" shows the note with its three buttons
+  over the next player on screen, past its rules, and writes nothing; "Vote" opens the sheet.
+- Words this build adds where the spec has none (for build 34's reword pass): none. Up next's
+  plain tiles join F1 TV's own words as "{season} {weekend} · {kind of video}". The setting is the
+  spec's "Driver of the Day reminder"; DuoCore's `VoteText.setting` reads "Driver of the Day
+  vote" and is not used.
+
+### Untested — check later (build 33)
+
+- **The build:** `xcodegen generate` first, for the new folders `DuoApp/Vote` and `DuoApp/UpNext`.
+  Not compiled here: `VoteNote`, `VoteSheet` and their layer in both players, `UpNextRow`, the
+  tile that runs an action in `TileView`, and the Settings rows. `SFSafariViewControllerDelegate`
+  is met with a `nonisolated` method (check for an iOS 27 isolation warning).
+- **Driver of the Day live at the next Grand Prix (T-C6):** the note at 6 laps to go, once; "Not
+  now" and a later return to the race give no second note; a seek back before the last laps hides
+  it within a second and it doesn't come back.
+- **The vote page's sign-in (O8):** whether F1's page in the in-app Safari sheet asks you to sign
+  in (it doesn't share Safari's cookies), and whether the race keeps playing behind the sheet,
+  half height and full.
+- **The Kitchen Board hides the note by design:** it is an overlay inside the players, over the
+  note. No note is offered while the board is over the player; one already up stays under it.
+- **Up next's order against Android:** the same day's picks side by side with Android 0.99.9.
+- **Up next's spoiler check:** on a race weekend with the race not yet watched, no tile shows a
+  winner's name or a podium picture; after watching the race to the end, "After the race" tiles
+  still show only the weekend and the kind of video.
+- **The note's place:** at the top right, under the player's top controls, in flat, book, laptop
+  and closed; it never crosses the fold, and its buttons are at least 44 pt tall.
+- **Debug's note:** pressed in Settings, it shows over the next player opened (Settings is reached
+  only from outside the player on the simulator), and goes with its buttons or that player.
+
 ### v1.0-beta.6, build 32 — The recap
 
 Not on the phone yet. Checked on a computer only: the syntax of every changed file; the new

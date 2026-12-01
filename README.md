@@ -124,6 +124,9 @@ your phone.
   app.
 - **MultiViewer's circuit data** (`api.multiviewer.app`) for each track's outline, corners and
   marshal sectors, from beta.3. Those requests carry nothing about you or your sign-in.
+- **F1's Driver of the Day page** (`https://www.formula1.com/en/page/vote`), from beta.6: the only
+  new address, opened only when you tap "Vote", in an in-app Safari sheet. The app sends it
+  nothing and reads nothing from it.
 
 Reminders, the Lock Screen and the Dynamic Island are handled on your phone. The app has no server
 and sends nothing to Apple's push service.
