@@ -14,7 +14,8 @@ import SwiftUI
 /// - A tap on a row that can be called now opens its picker under it: the car grid (`CallGrid`,
 ///   tower order, team colours; the podium is three taps in order), the finish grid (places and
 ///   "Out") or "Yes" / "No". Pre-start calls can be changed until lights out; an in-race call
-///   locks as it is made, one open of each kind at a time (the row shows the latest).
+///   locks as it is made, one open of each kind at a time (the row shows the latest made at or
+///   before the picture).
 /// - Footer: "Your calls stay on this iPhone."
 ///
 /// Outcomes, the score and the grid come only from the controller's build at picture time
@@ -109,7 +110,7 @@ struct PredictionPadView: View {
     }
 
     private func row(_ kind: CallKind, card: PredictionCard, codes: [String: String]) -> some View {
-        let call = card.calls.last { $0.kind == kind }
+        let call = shownCall(kind, in: card)
         let outcome = call.flatMap { predictions.outcomes[$0.id] }
         let callable = canCall(kind, call: call, card: card)
         let open = callable && editing == kind
@@ -149,6 +150,15 @@ struct PredictionPadView: View {
                     .padding(.bottom, 6)
             }
         }
+    }
+
+    /// The call a row shows: the pre-start kind's one; for an in-race kind the latest made at or
+    /// before the picture time of the results shown (never one made later than the picture, after a
+    /// rewind; none until a build lands).
+    private func shownCall(_ kind: CallKind, in card: PredictionCard) -> Call? {
+        if kind.isPreStart { return card.calls.last { $0.kind == kind } }
+        guard let shownAt = predictions.builtAt else { return nil }
+        return card.calls.last { $0.kind == kind && $0.madeAt <= shownAt }
     }
 
     /// Whether `kind` can be called now: a pre-start call before lights out until it locks (your

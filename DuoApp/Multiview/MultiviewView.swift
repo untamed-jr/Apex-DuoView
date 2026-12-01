@@ -415,6 +415,7 @@ struct MultiviewView: View {
             model.strategy.show(false, owner: controller)
             model.strategy.detach(host: controller)
             model.predictions.show(false, owner: controller)
+            model.predictions.hideSheet()
             model.predictions.detach(host: controller)
             // Then and Now closes with the cover (the classic stops).
             model.thenAndNow.detach(host: controller)

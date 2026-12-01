@@ -83,6 +83,7 @@ struct PlayerCover: View {
         .onDisappear {
             model.companionController.detach(host: controller)
             model.strategy.detach(host: controller)
+            model.predictions.hideSheet()
             model.predictions.detach(host: controller)
             model.thenAndNow.detach(host: controller)
         }

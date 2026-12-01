@@ -11,10 +11,11 @@ struct PadCar: Sendable, Equatable {
 
 /// Where the race is at picture time: what the pad lets you call.
 enum PadPhase: Sendable, Equatable {
-    /// No lights-out time in the timing: the feed joined after the start, or a live race before it
-    /// (F13). No call can be made.
+    /// No lights-out time in the timing and not waiting for one: the feed joined with the session
+    /// under way (F13). No call can be made.
     case noLightsOut
-    /// Before lights out: the five pre-start calls can be made and changed.
+    /// Before the start (`Predictions.beforeStart`: before a known lights out, or a live feed still
+    /// waiting for it): the five pre-start calls can be made and changed.
     case beforeLightsOut
     /// From lights out to the chequered flag: the two in-race calls can be made.
     case racing
@@ -24,6 +25,8 @@ enum PadPhase: Sendable, Equatable {
 
 /// What the pad shows at one moment, built off the main actor from plain values.
 struct PadState: Sendable, Equatable {
+    /// The picture time it was built for.
+    var t: UTCms
     /// The card after `Predictions.lock` and `settle` at `t`.
     var card: PredictionCard
     /// Each call's outcome at `t`, by call id.
@@ -44,21 +47,19 @@ struct PadState: Sendable, Equatable {
         for call in card.calls { outcomes[call.id] = Predictions.outcome(call, at: t, session: session) }
         let score = outcomes.values.reduce(0) { $0 + $1.points }
         let phase: PadPhase
-        if let start = Predictions.lightsOut(session) {
-            if t < start {
-                phase = .beforeLightsOut
-            } else if Predictions.flag(session, upTo: t) != nil {
-                phase = .finished
-            } else {
-                phase = .racing
-            }
-        } else {
+        if Predictions.beforeStart(session, at: t) {
+            phase = .beforeLightsOut
+        } else if Predictions.lightsOut(session) == nil {
             phase = .noLightsOut
+        } else if Predictions.flag(session, upTo: t) != nil {
+            phase = .finished
+        } else {
+            phase = .racing
         }
         let cars = Tower.rows(at: t, session: session, favourite: nil).map {
             PadCar(number: $0.number, tla: $0.tla, teamColour: $0.teamColour)
         }
-        return PadState(card: card, outcomes: outcomes, score: score, phase: phase, cars: cars)
+        return PadState(t: t, card: card, outcomes: outcomes, score: score, phase: phase, cars: cars)
     }
 }
 
@@ -118,6 +119,9 @@ final class PredictionController {
     private(set) var phase: PadPhase?
     /// The grid's cars in tower order at picture time; empty until a build lands.
     private(set) var cars: [PadCar] = []
+    /// The picture time the shown results are for; nil until a build lands. An in-race call made
+    /// later than it (the picture was rewound) isn't shown.
+    private(set) var builtAt: UTCms?
     /// Your driver's racing number in this session (Settings › Multiview › My driver), for
     /// "{CODE} finishes"; nil without one.
     private(set) var driver: String?
@@ -140,13 +144,35 @@ final class PredictionController {
     @ObservationIgnored private var lastGeneration: Int?
     /// When the last build started; nil: the next one starts at once.
     @ObservationIgnored private var lastBuildAt: Date?
-    /// Since the host attached, a tick has looked up the session's card (or found there is none to
-    /// find: not a race, no timing for it, or the player closed). Until then the guard runs.
+    /// Since the host attached, or the session (its path) or the timing's status last changed, a
+    /// tick has looked up the session's card (or found there is none to find: not a race, no timing
+    /// for it, or the player closed). Until then the guard runs.
     @ObservationIgnored private var cardChecked = false
+    /// The session whose card was looked up last.
+    @ObservationIgnored private var checkedPath: String?
 
     init(store: PredictionStore, timing: TimingController) {
         self.store = store
         self.timing = timing
+        watchStatus()
+    }
+
+    /// Another session coming in (a new attach of the timing, the next live programme in the same
+    /// player) changes the timing's status: the guard looks the card up again, even if it had
+    /// stopped.
+    private func watchStatus() {
+        withObservationTracking {
+            _ = timing.status
+        } onChange: { [weak self] in
+            Task { @MainActor [weak self] in self?.statusChanged() }
+        }
+    }
+
+    private func statusChanged() {
+        watchStatus()
+        guard host != nil else { return }
+        cardChecked = false
+        updateTicking()
     }
 
     isolated deinit {
@@ -163,6 +189,7 @@ final class PredictionController {
         host = newHost
         lastGeneration = nil
         cardChecked = false
+        checkedPath = nil
         updateTicking()
     }
 
@@ -172,6 +199,7 @@ final class PredictionController {
         self.host = nil
         lastGeneration = nil
         cardChecked = false
+        checkedPath = nil
         drop()
         updateTicking()
     }
@@ -260,6 +288,8 @@ final class PredictionController {
             stopTicking()
             return
         }
+        // Hidden, only the lock guard runs: nothing built is kept.
+        if !active { drop() }
         guard tickTask == nil else { return }
         tickTask = Task { [weak self] in
             while !Task.isCancelled {
@@ -287,6 +317,7 @@ final class PredictionController {
         if score != 0 { score = 0 }
         if phase != nil { phase = nil }
         if !cars.isEmpty { cars = [] }
+        if builtAt != nil { builtAt = nil }
     }
 
     /// Cancels the build under way, if any; the next one starts at once.
@@ -322,11 +353,21 @@ final class PredictionController {
             return
         }
         let info = session.info
-        if card?.sessionKey != info.path {
-            card = store.card(sessionKey: info.path)
+        if info.path != checkedPath {
+            checkedPath = info.path
+            cardChecked = false
+        }
+        if !cardChecked || card?.sessionKey != info.path {
+            // A card with no calls is made afresh, so it carries this item's live flag (a replay's
+            // empty card is never kept for a live viewing, nor the other way round).
+            let stored = store.card(sessionKey: info.path).flatMap { $0.calls.isEmpty ? nil : $0 }
+            let found = stored ?? (card.flatMap { $0.sessionKey == info.path && !$0.calls.isEmpty ? $0 : nil })
                 ?? PredictionCard(sessionKey: info.path, season: info.year, title: Self.title(info),
                                   isReplay: !timing.isLiveContent)
-            drop()
+            if card != found {
+                card = found
+                drop()
+            }
         }
         cardChecked = true
         let favourite = timing.favouriteDriverName.flatMap { Tower.carNumber(forDriver: $0, in: session) }
@@ -338,6 +379,7 @@ final class PredictionController {
         lockIfDue(at: t, session: session)
         // Hidden, the guard only locks.
         guard active else {
+            drop()
             if !guarding { stopTicking() }
             return
         }
@@ -408,6 +450,7 @@ final class PredictionController {
         if score != state.score { score = state.score }
         if phase != state.phase { phase = state.phase }
         if cars != state.cars { cars = state.cars }
+        if builtAt != state.t { builtAt = state.t }
     }
 
     /// "{meeting} · {session}", e.g. "São Paulo Grand Prix · Race".
