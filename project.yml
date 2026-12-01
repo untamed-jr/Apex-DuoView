@@ -24,6 +24,7 @@ targets:
       - path: DuoApp
         excludes:
           - Info.plist
+          - DuoApp.entitlements
     dependencies:
       - package: DuoCore
         product: F1TV
@@ -37,6 +38,8 @@ targets:
     settings:
       base:
         PRODUCT_NAME: DuoApp
+        DUO_APP_GROUP: "group.$(PRODUCT_BUNDLE_IDENTIFIER).widgets"
+        CODE_SIGN_ENTITLEMENTS: DuoApp/DuoApp.entitlements
         TARGETED_DEVICE_FAMILY: "1"
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_FILE: DuoApp/Info.plist
@@ -73,6 +76,8 @@ targets:
         INFOPLIST_KEY_CFBundleDisplayName: Apex DuoView
         TARGETED_DEVICE_FAMILY: "1"
         SKIP_INSTALL: YES
+        DUO_APP_GROUP: "group.$(PRODUCT_BUNDLE_IDENTIFIER)"
+        CODE_SIGN_ENTITLEMENTS: DuoWidgets/DuoWidgets.entitlements
 schemes:
   DuoApp:
     build:
