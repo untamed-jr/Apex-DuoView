@@ -87,6 +87,12 @@ struct PlayerCover: View {
             model.predictions.detach(host: controller)
             model.thenAndNow.detach(host: controller)
         }
+        // The cover reads the fold too: the root's reader sits under the cover, and may not see a
+        // change while the cover is up (the recap follows the close). `FoldState` only publishes
+        // real changes.
+        .foldTracking(fold)
+        // The recap over the picture while the phone is closed, and the posture it follows.
+        .recapOverlay(model.recap, fold: fold)
         // The Kitchen Board over this player while it follows its picture: last, over the other
         // overlays (an overlay, so this player never disappears under it).
         .kitchenBoardCover(model.standing, over: controller, fold: fold)

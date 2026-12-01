@@ -398,6 +398,9 @@ struct MultiviewView: View {
         // a change while the cover is up. Both write the same full-screen values; `FoldState`
         // only publishes real changes.
         .foldTracking(fold)
+        // The recap over the closed layout, and the posture it follows; it starts and ends on the
+        // closed Picture page.
+        .recapOverlay(model.recap, fold: fold, onShowingChange: { pictureForRecap() })
         // The Kitchen Board over the multiview while it follows its picture: last, over the other
         // overlays (an overlay, so the multiview never disappears under it).
         .kitchenBoardCover(model.standing, over: controller, fold: fold)
@@ -576,6 +579,14 @@ struct MultiviewView: View {
         }
         model.companion.lastClosedPage = next
         model.companion.closedHintShown = true
+    }
+
+    /// The recap starts or ends: the closed phone's Picture page goes under it, so it ends there.
+    /// Not the viewer's change of page: no hint flag, the controls stay as they are.
+    private func pictureForRecap() {
+        guard page != .picture else { return }
+        closedPage = .picture
+        model.companion.lastClosedPage = .picture
     }
 
     /// Which race views the layout draws.
