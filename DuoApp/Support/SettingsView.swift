@@ -3,10 +3,11 @@ import LiveTiming
 import SwiftUI
 
 /// Settings: account, multiview, the track map, team radio, the closed phone, the Calendar's
-/// session reminders, haptics (only on a phone that can play them), Mirror Lap, Then and Now,
-/// Predictions, a live fold readout, About (with the race history's credit), credits, and Debug (the fold
-/// simulator, the screen's size in points for measuring the outer screen, "Show haptics on
-/// screen", build 17's "Transcribe a test clip" and build 28's "Test reminder in 1 minute").
+/// session reminders, the Kitchen Board, haptics (only on a phone that can play them), Mirror Lap,
+/// Then and Now, Predictions, a live fold readout, About (with the race history's credit), credits,
+/// and Debug (the fold simulator, the screen's size in points for measuring the outer screen, "Show
+/// haptics on screen", build 17's "Transcribe a test clip", build 28's "Test reminder in 1 minute"
+/// and build 29's "Pretend the next session is in 6 minutes").
 /// Shown in the system sheet on a narrow screen, and in the app's own `SettingsPanel` on a wide
 /// one, so it closes through `onDone` rather than the environment's dismiss action.
 struct SettingsView: View {
@@ -54,6 +55,7 @@ struct SettingsView: View {
                 RadioSettingsSection(settings: model.companion).listRowBackground(Theme.surface)
                 ClosedSettingsSection(settings: model.companion).listRowBackground(Theme.surface)
                 CalendarSettingsSection(model: model).listRowBackground(Theme.surface)
+                StandingSettingsSection(standing: model.standing).listRowBackground(Theme.surface)
                 // Hidden on a phone without haptics (the simulator): Debug's label is the check there.
                 if model.haptics.supported {
                     HapticsSettingsSection(settings: model.companion, haptics: model.haptics)
@@ -388,6 +390,11 @@ struct SettingsView: View {
             // reminders does, and that section says when notifications are off.
             Button("Test reminder in 1 minute") {
                 Task { await model.reminders.scheduleTest(now: Date()) }
+            }
+            // The lamp counts to a made-up start 6 minutes ahead, the next time it shows (exit
+            // test step 3): the five lights come on one a minute and go out at the start.
+            Button("Pretend the next session is in 6 minutes") {
+                model.standing.pretendTarget = Date().addingTimeInterval(Countdown.pretendLead)
             }
         } header: {
             Text("Debug").sectionLabel()
