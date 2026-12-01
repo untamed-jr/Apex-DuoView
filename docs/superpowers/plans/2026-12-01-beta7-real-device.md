@@ -298,7 +298,7 @@ App:
    - no outer scene;
    - no device motion;
    - no fold frame in flat.
-   - Tests: Task 3 `noCornersNoDefault`, `noLapGeometryNoApproaches`; Task 2 `middleSplitWithoutFold`, `portraitScreenGivesNil`; Task 4 `answersWithoutSession`. Tasks 8, 9, 11 step 2's read checks.
+   - Tests: Task 3 `noCornersNoDefault`, `noLapGeometryNoApproaches`; Task 2 `middleSplitWithoutFold`, `portraitScreenGivesNil`; Task 4 `answersWithoutSession`. The read checks in Task 8 Steps 1 and 2 (including permission revoked later), Task 9 Step 1 and Task 11 Step 1.
 5. **Questions the data can't answer at picture time.**
    - no driver named;
    - an unknown name;
@@ -701,10 +701,10 @@ Run them in order: Task 1, then Task 2, then Task 3, then Task 4. Tasks 3 and 4 
 
 - [ ] **Step 1: Write the failing tests:**
   - `VoiceQuestionsTests`, with the parser on a table of phrasings and the drivers from `sp26-race`'s DriverList:
-    - `parsesTheSpecExamples`: "Where is Hamilton?" → `.position`; "Gap between Norris and Piastri?" → `.gap(NOR's number, PIA's)`; "What tyres is Verstappen on?"; "How many laps to go?" → `.lap`; "When is the next race?" → `.nextSession`.
-    - `driverByCodeNumberAndFirstName`: "VER", "1", "Max" (unique) all give Verstappen's number; a first name two drivers share gives none.
+    - `parsesTheSpecExamples`: "Where is Hamilton?" → `.position(car: "44")`; "Gap between Norris and Piastri?" → `.gap(car: "1", other: "81")`; "What tyres is Verstappen on?" → `.tyres(car: "3")`; "How many laps to go?" → `.lap`; "When is the next race?" → `.nextSession`. (Numbers as in the fixture's DriverList, checked for this plan: Norris 1, Verstappen 3, Perez 11, Hamilton 44, Piastri 81.)
+    - `driverByCodeNumberAndFirstName`: "VER", "3" and a first name the DriverList holds once (read at execution) all give "3"; a first name shared by two synthetic drivers gives none.
     - `myDriverIsFavourite`.
-    - `diacriticsFolded`: "Pérez" and "Perez" match the same.
+    - `diacriticsFolded`: "Camara" and "Câmara" both match the fixture's Câmara; "Pérez" matches its "Perez".
     - `needsDriverWhenNoneNamed`: "What's the gap?".
     - `unknownNameIsHelp`: "Where is Senna?" → `.needsDriver`; "Make me a sandwich" → `.help`.
     - Answers on `sp26-race` at three fixed times inside the slice (read them at execution), each asserted against `TimingTimeline` and `Tower` at that time:
@@ -827,7 +827,8 @@ Each app build ends with these shared steps:
     - `func start(_ multiview: MultiviewController)`, `func stop()`: they observe `ProcessInfo.thermalStateDidChangeNotification` and run `WideFeedGuard` each 10 s, calling `freezeExtra(from: allowed < slotCount ? allowed : nil)`;
     - `func maxResolution(tileWidth: Double) -> CGSize?`: from `WideFeedGuard.maxResolution`.
     - Registers `.moreFeeds` with a More page holding "Pretend the phone is warm" (3 minutes).
-  - `MultiviewLayout`, when `controller.slotCount > 4` and the feed count is over four:
+  - Where ⟳'s options and the frames are built: `MultiviewController` (its option list, about line 620), `MultiviewLayout` (about line 135) and `MultiviewView` (`LayoutEngine.frames` and `usableOptionIDs`, about lines 501 and 534). Each gets the hook below; read them at execution.
+  - When `controller.slotCount > 4` and the feed count is over four:
     - `wideFrames` and `wideUsableOptionIDs`, with the names from `WideText.name`;
     - otherwise unchanged.
     - The tile's `preferredMaximumResolution` uses `maxResolution` for feeds 5–9.
@@ -866,7 +867,7 @@ Each app build ends with these shared steps:
   - the timing controller's loaded circuit (`Circuit`; read its name at execution), `loadedSession`, `pictureTime`, `circuitKey`;
   - `Channel.racingNumber`; `MultiviewController.slots`, the swap-to-main path (read at execution; it never PLAYs).
 - Produces:
-  - `MultiviewController.cornerCut(toChannel id: Int)`: moves the slot holding `id` to slot 0 with no frame animation and no PLAY, leaving the sound channel unchanged.
+  - `MultiviewController.cornerCut(toChannel id: Int)`: moves the slot holding `id` to slot 0 with no frame animation and no PLAY, leaving the sound channel unchanged. It does not save the last-used picks (if the swap path saves them, `cornerCut` skips that part), so a kill mid-mode leaves the user's own order stored.
   - `MultiviewController.cornerRestore(_ order: [Int?])`: puts the slots back in that order, only if the set of channels is unchanged.
   - `@MainActor @Observable final class CornerController`:
     - `init(gate: ExperimentGate, timing: TimingController, multiview: MultiviewController)`;
@@ -934,7 +935,7 @@ Each app build ends with these shared steps:
       - `VoiceText.notEnglish` when `LegacySpeech.onDeviceLocale(VoiceQuestion.locale)` is nil;
       - `VoiceText.permissionsOff` when `AVAudioApplication.requestRecordPermission()` is false or `LegacySpeech.askPermission()` isn't its allowed case;
       - else nil.
-    - `func begin()`: quiets the feeds, starts the listener, and stops at `maxListenSeconds`;
+    - `func begin()`: first checks `AVAudioApplication.shared.recordPermission` and speech permission; if either was taken away in iOS Settings, it turns E27 off with `VoiceText.permissionsOff` and returns. Then it quiets the feeds, starts the listener, and stops at `maxListenSeconds`;
     - `func end() async`: finishes, restores the session and the feeds' sound, parses and answers at picture time, and shows the card for `answerSeconds`;
     - `func ask(typed: String)` (the More page);
     - `func clear()`: drops `heard` and `answer`.
@@ -1037,11 +1038,11 @@ Each app build ends with these shared steps:
 - Produces:
   - `@MainActor @Observable final class RaceTableController`:
     - `init(gate: ExperimentGate, timing: TimingController, multiview: MultiviewController)`;
-    - `func options(posture: Posture, feedCount: Int) -> [String]`: `[raceTableID]` when E12 is on, the posture is flat and `feedCount ≥ 2`, else `[]`;
+    - `func options(posture: Posture, feedCount: Int) -> [String]`: `[raceTableID]` when E12 is on, the posture is flat and `2 ≤ feedCount ≤ 4`, else `[]` (above four feeds only the wide layouts are offered);
     - `func strip(slot: Int) -> String`: `RaceTableText.strip` at picture time, or the feed's name without timing;
     - `func changeCar(slot: Int)`, `func soundHere(slot: Int)`.
     - Registers `.raceTable`.
-  - `MultiviewLayout`, for `raceTableID`:
+  - In the same places as Task 6's hooks (`MultiviewController`'s option list, `MultiviewLayout`, `MultiviewView`), for `raceTableID`:
     - frames from `raceTableFrames`;
     - each turned tile drawn at its upright size (the frame's width and height swapped), centred on the frame, with `.rotationEffect(.degrees(90 · raceTableTurns(slot:)))`;
     - ⟳'s list in flat is `usableOptionIDs + raceTable.options(...)`, named "Race Table".

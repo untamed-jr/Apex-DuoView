@@ -227,7 +227,7 @@ Each feature gives: **Sees**, **Logic**, **Reuses**, **Copy**, **Off means**, **
   only while Settings' "Hinge mixer" is off. With both on, the dial's row says "Turn off the hinge
   mixer to use the hinge dial" and the dial does nothing **(controller's call; cost if wrong: the
   owner picks the other one)**. The mixer never knows about the dial.
-- **A ⟳ tap** pauses the dial until the posture changes ("Dial paused") **(controller's call)**.
+- **A ⟳ tap** pauses the dial until the posture changes ("Dial paused") **(controller's call; cost if wrong: a pick that holds only until the next stop)**.
 - **Reuses:** `HingeMixer` (beta.4), `LayoutEngine.usableOptionIDs`, the multiview's layout choice.
 - **Copy:** "Hinge dial"; footer "Open the phone wider for more picture, close it for more data.
   Book and laptop, with timing."; "Picture"; "Picture and data"; "Data"; "Dial paused"; "Turn off
@@ -259,7 +259,7 @@ Each feature gives: **Sees**, **Logic**, **Reuses**, **Copy**, **Off means**, **
     same freeze as beta.2's "only the main feed keeps its picture", applied to slots 4 and up.
   - A note shows: "The phone is warm — showing four feeds".
   - They come back once the state has been "fair" or "nominal" for 2 minutes **(controller's
-    call)**.
+    call; cost if wrong: one number)**.
   - The existing struggle rule still applies on top.
 - **Quality:** a tile under 320 pt wide asks for at most 640 × 360 **(controller's call; cost if
   wrong: one number)**.
@@ -306,7 +306,7 @@ Each feature gives: **Sees**, **Logic**, **Reuses**, **Copy**, **Off means**, **
   - With no candidate, the last car stays. A seek, a rewind or a jump of over 10 s starts the
     director again.
   - Only distances at `t` are read, so a cut never shows a car the picture hasn't brought there.
-- **Sound** stays on the feed that had it; cuts never move it **(controller's call)**.
+- **Sound** stays on the feed that had it; cuts never move it **(controller's call; cost if wrong: the sound follows the cut, one line)**.
 - **Cuts are instant,** with no frame animation, like a TV director's cut **(controller's call;
   cost if wrong: a 0.2 s fade)**.
 - **Reuses:**
@@ -345,7 +345,7 @@ Each feature gives: **Sees**, **Logic**, **Reuses**, **Copy**, **Off means**, **
     driver" (the favourite).
   - Answers come from the loaded session at picture time, and from the calendar snapshot
     (beta.6) for the next session.
-- **English only** **(controller's call)**. On a phone whose on-device recognition has no English,
+- **English only** **(controller's call; cost if wrong: words for another language in the parser and answers)**. On a phone whose on-device recognition has no English,
   the row says "Voice questions need on-device English speech on this iPhone" and the switch stays
   off.
 - **On the phone only:**
@@ -378,6 +378,8 @@ Each feature gives: **Sees**, **Logic**, **Reuses**, **Copy**, **Off means**, **
   - the audio session stays playback;
   - the Info.plist microphone reason is present but never used. iOS shows it only when the app
     asks.
+  - The one change visible with the switch off: the new speech-recognition reason (see
+    "Privacy") is what iOS shows in beta.4's transcript prompt.
 - **Try it:** the experiment's More page has "Type a question" (Debug), which sends typed text
   through the same parser and answers **(added)**. In the simulator, the microphone is the Mac's.
 - **Duo:** on-device English recognition on the Duo (O6); the audio route with AirPods (O5);
@@ -391,7 +393,7 @@ Each feature gives: **Sees**, **Logic**, **Reuses**, **Copy**, **Off means**, **
   Thermometer) for them, while the inner screen keeps the full app for you.
   - A "Tent" chip in the multiview controls opens a small panel: the outer page ◀ ▶ and the
     driver ◀ ▶.
-  - The outer screen has no touch here **(controller's call)**.
+  - The outer screen has no touch here **(controller's call; cost if wrong: swipes on the outer screen, if iOS offers it as interactive)**.
   - Its Picture page shows the main feed through a second picture layer on the same player, so
     nothing more is decoded. It plays silently.
 - **How it reaches the outer screen:** iOS must offer it as a second display while the phone is
@@ -414,7 +416,7 @@ Each feature gives: **Sees**, **Logic**, **Reuses**, **Copy**, **Off means**, **
 - **Off means:** the app delegate returns iOS's default configuration for every scene, as before.
 - **Try it:** in the simulator, I/O › External Displays gives a non-interactive external display
   (the same code path) **(controller's call: the simulator's external display stands in for the
-  outer screen)**.
+  outer screen; cost if wrong: the simulator check says nothing about the Duo, which T-E5 covers)**.
 - **Duo:** whether the outer screen is offered while open (O1); which half carries it in laptop
   and book; its orientation; heat with both screens lit.
 
@@ -444,6 +446,9 @@ Each feature gives: **Sees**, **Logic**, **Reuses**, **Copy**, **Off means**, **
   tap-a-car rules (`OnboardPlacement`).
 - **Copy:** "Race Table"; footer "Flat on a table between two people: each half turns to face its
   viewer."; strip "{CODE} P{n} · {gap} to {CODE}".
+- **With more than four feeds** (experiment 25) the Race Table is not offered: it shows two feeds,
+  and above four only the wide layouts are offered **(controller's call; cost if wrong: one
+  condition)**.
 - **Off means:** ⟳ in flat lists exactly beta.6's options.
 - **Try it:** in the simulator, Settings › Debug › Simulate fold › Flat, then the simulator turned
   to landscape.
