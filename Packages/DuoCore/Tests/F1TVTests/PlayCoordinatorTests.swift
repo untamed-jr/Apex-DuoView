@@ -339,4 +339,108 @@ private let playSuffix = "/3.0/R/ENG/WEB_HLS/ALL/CONTENT/PLAY"
         _ = try await p.playLiveFeed(contentId: 1000010431, channelId: 1033, playChannelId: 1033)
         #expect(await Self.plays(f).count == 2)
     }
+
+    // MARK: Then and Now: a second video beside the session
+
+    @Test func besideAsksSafariStyle() async throws {
+        let f = await Self.fake()
+        await f.respond(pathSuffix: playSuffix, body: try playBody())
+        let p = PlayCoordinator(session: try await Self.signedIn(f))
+        let info = try await p.playBeside(contentId: 1000010431)
+        #expect(info.url.absoluteString == stream)
+        let r = try #require(await Self.plays(f).first)
+        #expect(r.url.path == "/3.0/R/ENG/WEB_HLS/ALL/CONTENT/PLAY")
+        #expect(r.url.query == "contentId=1000010431&player=player_bm")
+        #expect(r.headers["x-f1-device-info"] == Endpoints.deviceInfo(multiview: false))
+    }
+
+    @Test func besideKeepsSession() async throws {
+        let f = await Self.fake()
+        await f.respond(pathSuffix: playSuffix, body: try playBody())
+        let p = PlayCoordinator(session: try await Self.signedIn(f))
+        _ = try await p.play(contentId: 1000010431, channelId: 1016)
+        _ = try await p.playBeside(contentId: 1000010999)
+        #expect(await Self.plays(f).count == 2)
+        // The session is still the active one: asking for it again sends nothing.
+        #expect(await p.active?.contentId == 1000010431)
+        #expect(await p.active?.channelId == 1016)
+        _ = try await p.play(contentId: 1000010431, channelId: 1016)
+        #expect(await Self.plays(f).count == 2)
+    }
+
+    @Test func besideAgainSendsNoRequest() async throws {
+        let f = await Self.fake()
+        await f.respond(pathSuffix: playSuffix, body: try playBody())
+        let p = PlayCoordinator(session: try await Self.signedIn(f))
+        let a = try await p.playBeside(contentId: 1000010431)
+        let b = try await p.playBeside(contentId: 1000010431)
+        #expect(a == b)
+        #expect(await Self.plays(f).count == 1)
+    }
+
+    @Test func besideDRMRejected() async throws {
+        let f = await Self.fake()
+        await f.respond(pathSuffix: playSuffix, json: Self.liveReply("fairplay"))
+        let p = PlayCoordinator(session: try await Self.signedIn(f))
+        await #expect(throws: F1TVError.protectedContent) {
+            try await p.playBeside(contentId: 1000010431)
+        }
+        await f.respond(pathSuffix: playSuffix, json: Self.liveReply("widevine"))
+        await #expect(throws: F1TVError.protectedContent) {
+            try await p.playBeside(contentId: 1000010431)
+        }
+        // Not kept: each ask went to F1 TV.
+        #expect(await Self.plays(f).count == 2)
+    }
+
+    @Test func stopBesideClears() async throws {
+        let f = await Self.fake()
+        await f.respond(pathSuffix: playSuffix, body: try playBody())
+        let p = PlayCoordinator(session: try await Self.signedIn(f))
+        _ = try await p.playBeside(contentId: 1000010431)
+        await p.stopBeside()
+        _ = try await p.playBeside(contentId: 1000010431)
+        #expect(await Self.plays(f).count == 2)
+    }
+
+    @Test func stopEndsBeside() async throws {
+        let f = await Self.fake()
+        await f.respond(pathSuffix: playSuffix, body: try playBody())
+        let p = PlayCoordinator(session: try await Self.signedIn(f))
+        _ = try await p.playBeside(contentId: 1000010431)
+        await p.stop()
+        _ = try await p.playBeside(contentId: 1000010431)
+        #expect(await Self.plays(f).count == 2)
+    }
+
+    @Test func multiviewRefreshKeepsBeside() async throws {
+        let f = await Self.fake()
+        await f.respond(pathSuffix: playSuffix, body: try playBody())
+        await f.respond(pathSuffix: "/3.0/R/ENG/WEB_DASH/ALL/CONTENT/PLAY", status: 404, json: "{}")
+        let p = PlayCoordinator(session: try await Self.signedIn(f))
+        _ = try await p.playBeside(contentId: 1000010999)
+        _ = try? await p.playMultiview(contentId: 1000010431, defaultChannelId: 1033)
+        _ = try? await p.playMultiview(contentId: 1000010431, defaultChannelId: 1033, refresh: true)
+        _ = try await p.play(contentId: 1000010431, channelId: nil)
+        _ = try await p.playLiveFeed(contentId: 1000010431, channelId: 1033, playChannelId: 1033)
+        let before = await Self.plays(f).count
+        // Still kept after the session changed its own links: no new request.
+        _ = try await p.playBeside(contentId: 1000010999)
+        #expect(await Self.plays(f).count == before)
+    }
+
+    @Test func stopDuringBesideRequestDropsIt() async throws {
+        let f = await Self.fake()
+        await f.respond(pathSuffix: playSuffix, body: try playBody())
+        let (s, gate) = try await Self.gatedSession(f)
+        let p = PlayCoordinator(session: s)
+        let t = Task { try await p.playBeside(contentId: 1000010431) }
+        await gate.waitUntilHeld()
+        await p.stopBeside()
+        await gate.release()
+        let result = await t.result
+        #expect({ if case .failure(let e) = result, e is CancellationError { return true } else { return false } }())
+        _ = try await p.playBeside(contentId: 1000010431)
+        #expect(await Self.plays(f).count == 2)
+    }
 }

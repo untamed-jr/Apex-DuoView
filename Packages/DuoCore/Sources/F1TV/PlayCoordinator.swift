@@ -41,6 +41,13 @@ public actor PlayCoordinator {
     private var liveRequestCount = 0
     /// Bumped whenever the live feeds are cleared, so an answer that arrives after is dropped.
     private var liveGeneration = 0
+    /// Then and Now: a second video beside the session, in a slot of its own. `play`,
+    /// `playMultiview` and `playLiveFeed` leave it alone; `stopBeside()` and `stop()` clear it.
+    private var beside: (contentId: Int, info: PlayInfo)?
+    private var besidePending: (id: Int, contentId: Int, task: Task<PlayInfo, Error>)?
+    private var besideRequestCount = 0
+    /// Bumped whenever the beside slot is cleared, so an answer that arrives after is dropped.
+    private var besideGeneration = 0
 
     public init(session: F1TVSession) {
         self.session = session
@@ -133,6 +140,61 @@ public actor PlayCoordinator {
         }
     }
 
+    /// A second video beside the session: one Safari-style single PLAY (`player_bm`, `webHLS`, no
+    /// `channelId`), kept in its own slot. It never touches `playing`, `pending` or the live feeds.
+    /// Asking again for the same video returns the kept answer without a request. A DRM answer of
+    /// any kind throws `.protectedContent` and is not kept: Then and Now is for clear replays.
+    public func playBeside(contentId: Int) async throws -> PlayInfo {
+        if let beside, beside.contentId == contentId { return beside.info }
+        let mine = besideGeneration
+        // The same video is already being asked for: wait for that one request.
+        if let request = besidePending, request.contentId == contentId {
+            let info: PlayInfo
+            do {
+                info = try await request.task.value
+            } catch {
+                if besideGeneration != mine { throw CancellationError() }
+                throw error
+            }
+            guard besideGeneration == mine else { throw CancellationError() }
+            return info
+        }
+        // Another video replaces whatever was beside or loading.
+        besidePending?.task.cancel()
+        beside = nil
+        besideRequestCount += 1
+        let id = besideRequestCount
+        let session = self.session
+        let key = Key(contentId: contentId, channelId: nil)
+        let task = Task { () throws -> PlayInfo in
+            guard case .single(let info) = try await Self.request(session: session, key: key) else {
+                throw F1TVError.badResponse("Unexpected PLAY result")
+            }
+            if info.licenseURL != nil || !info.drmType.isEmpty { throw F1TVError.protectedContent }
+            return info
+        }
+        besidePending = (id, contentId, task)
+        do {
+            let info = try await task.value
+            guard besideGeneration == mine, besidePending?.id == id else { throw CancellationError() }
+            besidePending = nil
+            beside = (contentId, info)
+            return info
+        } catch {
+            guard besideGeneration == mine, besidePending?.id == id else { throw CancellationError() }
+            besidePending = nil
+            throw error
+        }
+    }
+
+    /// Forgets the beside video; one still being asked for is dropped.
+    public func stopBeside() {
+        besidePending?.task.cancel()
+        besidePending = nil
+        beside = nil
+        besideGeneration += 1
+    }
+
     private func clearLiveFeeds() {
         for request in livePending.values { request.task.cancel() }
         livePending = [:]
@@ -189,6 +251,7 @@ public actor PlayCoordinator {
         playing = nil
         generation += 1
         clearLiveFeeds()
+        stopBeside()
     }
 
     private static func request(session: F1TVSession, key: Key) async throws -> Played {
