@@ -1,5 +1,6 @@
 import F1TV
 import Library
+import LiveTiming
 import SwiftUI
 
 private struct WeekendInfo {
@@ -7,7 +8,8 @@ private struct WeekendInfo {
     let content: WeekendContent
 }
 
-/// Continue watching, Live now, the latest weekend's schedule and F1 TV's rows for it.
+/// Continue watching, the Countdown Lamp (and the Kitchen Board while something is live), Live now,
+/// the latest weekend's schedule and F1 TV's rows for it.
 struct RaceWeekendRoom: View {
     let context: RoomContext
 
@@ -28,6 +30,7 @@ struct RaceWeekendRoom: View {
                 VStack(alignment: .leading, spacing: 20) {
                     resumeBanner
                     continueWatching
+                    standingButtons
                     LoadStateView(state: live, retry: retryLive) { items in
                         RowView(title: "Live now", items: items, now: now)
                     }
@@ -163,6 +166,43 @@ struct RaceWeekendRoom: View {
     static func progress(_ bookmark: WatchBookmark) -> Double? {
         guard !bookmark.live, bookmark.durationMs > 0 else { return nil }
         return Double(bookmark.positionMs) / Double(bookmark.durationMs)
+    }
+
+    // MARK: Standing
+
+    /// "Countdown Lamp", and "Kitchen Board" while something is live: the board without a video,
+    /// on live timing held back to match your TV. Not while a player shows or plays in picture in
+    /// picture (the board would take its timing; its own "Kitchen Board" follows its picture).
+    private var standingButtons: some View {
+        let model = context.model
+        let playing = model.playback.isPresented || model.playback.isInPictureInPicture || model.multiview.isPresented
+        let board = playing ? nil : Self.boardItem(live.value ?? [])
+        return HStack(spacing: 12) {
+            Button {
+                model.standing.openLamp()
+            } label: {
+                Label(LampText.title, systemImage: "timer")
+            }
+            .buttonStyle(.glass)
+            if let board {
+                Button {
+                    model.standing.openBoardOnly(board)
+                } label: {
+                    Label(BoardText.title, systemImage: "list.number")
+                }
+                .buttonStyle(.glass)
+            }
+            Spacer(minLength: 0)
+        }
+        .frame(minHeight: 44)
+        .padding(.horizontal)
+    }
+
+    /// The live item the board follows: the first live one F1 TV files as a session, else the
+    /// first live one (its video's details may say where its timing is).
+    static func boardItem(_ items: [CatalogItem]) -> CatalogItem? {
+        let live = items.filter(\.isLive)
+        return live.first { $0.timingRef?.isSession == true } ?? live.first
     }
 
     // MARK: The weekend

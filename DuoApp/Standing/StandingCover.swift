@@ -11,6 +11,8 @@ import SwiftUI
 struct StandingCover: View {
     let standing: StandingController
     let fold: FoldState
+    /// The lamp's "Watch" (the session's page); the root's lamp only.
+    var onWatch: @MainActor (NextSession) -> Void = { _ in }
 
     @State private var controlsShown = false
     /// Bumped by every use of the controls: the 4 s start again.
@@ -30,7 +32,9 @@ struct StandingCover: View {
             case .boardWithVideo, .boardOnly:
                 KitchenBoardView(standing: standing, fold: fold, controlsShown: controlsShown,
                                  onInteraction: { noteUse() })
-            case .lamp, .off:
+            case .lamp:
+                CountdownLampView(standing: standing, controlsShown: controlsShown, onWatch: onWatch)
+            case .off:
                 Color.black.ignoresSafeArea()
             }
         }

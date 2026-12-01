@@ -228,7 +228,12 @@ struct RootView: View {
                 get: { model.standing.coversRoot },
                 set: { if !$0 { model.standing.close() } })
             ) {
-                StandingCover(standing: model.standing, fold: fold)
+                StandingCover(standing: model.standing, fold: fold, onWatch: { session in
+                    // The lamp's "Watch": the live session's page in Race Weekend.
+                    model.standing.close()
+                    model.selectedTab = .raceWeekend
+                    model.pendingRoute = .detail(CatalogItem(contentId: session.contentId, title: session.title))
+                })
             }
             // A tapped reminder opens Race Weekend's Calendar: Settings mustn't cover it.
             .onChange(of: model.reminderTaps) { _, _ in
