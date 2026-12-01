@@ -4,12 +4,12 @@ import SwiftUI
 
 /// Settings: account, multiview, the track map, team radio, the closed phone, the Calendar's
 /// session reminders, the Kitchen Board, the Dynamic Island (with the widget extension), the Driver
-/// of the Day reminder, haptics (only on a phone that can play them), Mirror Lap, Then and Now, Predictions, a live fold readout,
-/// About (with the race history's credit), credits, and Debug (the fold simulator, the screen's
-/// size in points for measuring the outer screen, "Show haptics on screen", build 17's "Transcribe
-/// a test clip", build 28's "Test reminder in 1 minute", build 29's "Pretend the next session
-/// is in 6 minutes", build 32's "Play the recap now" and build 33's "Show the Driver of the Day
-/// note").
+/// of the Day reminder, haptics (only on a phone that can play them), Mirror Lap, Then and Now,
+/// Predictions, a live fold readout, About (with the race history's credit), credits, and Debug
+/// (the fold simulator, the screen's size in points for measuring the outer screen, "Show haptics
+/// on screen", build 17's "Transcribe a test clip", build 28's "Test reminder in 1 minute", build
+/// 29's "Pretend the next session is in 6 minutes", build 32's "Play the recap now" and build 33's
+/// "Show the Driver of the Day note").
 /// Shown in the system sheet on a narrow screen, and in the app's own `SettingsPanel` on a wide
 /// one, so it closes through `onDone` rather than the environment's dismiss action.
 struct SettingsView: View {
@@ -96,8 +96,9 @@ struct SettingsView: View {
 
     // MARK: Driver of the Day
 
-    /// "Driver of the Day reminder" (on): off, no note near the end of a live Grand Prix, and a note
-    /// showing goes. Through the vote controller, which keeps it ("Don't ask again" turns it off).
+    /// "Driver of the Day reminder" (`VoteText.setting`, on): off, no note near the end of a live
+    /// Grand Prix, and a note showing goes. Through the vote controller, which keeps it ("Don't
+    /// ask again" turns it off).
     private var voteSection: some View {
         Section {
             Toggle(VoteText.setting, isOn: Binding(

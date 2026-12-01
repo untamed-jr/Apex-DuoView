@@ -11,8 +11,8 @@ import Observation
 /// Prix, 6 laps to go or within 15 minutes of the flag, the reminder on, once per race); this class
 /// hands it the inputs at picture time and holds the note while it shows.
 ///
-/// - **Ticks:** the players' note layer calls `tick(item:onScreen:)` every 5 s while a player shows,
-///   and every 250 ms while the note shows (the seek guard).
+/// - **Ticks:** the players' `driverOfTheDay` layer calls `tick(item:onScreen:)` every 5 s while a
+///   player shows, and every 250 ms while the note shows (the seek guard).
 /// - **An offer** reads the header's lap and total at picture time `t` only, and the session's flag
 ///   time (`SessionFlag.time`, which `shouldOffer` counts only once `t` has reached it). It needs a
 ///   player attached to the timing with the timing in hand (not hidden while a live session catches
@@ -21,8 +21,8 @@ import Observation
 ///   vote's sheet, or a sheet or alert of the player's own, `coveredInPlayer`). It needs the same
 ///   seek count (`PlaybackHost.seekGeneration`) as the tick before: the clock can read the old time
 ///   until a seek lands, so a tick after a seek waits for the next.
-/// - **Shown:** only then are `voteAskedFor` (the item's content id) and `voteSeen` written; `first`
-///   is whether the note was never seen before (it then offers "Don't ask again").
+/// - **Shown:** only then are `voteAskedFor` (the item's content id) and `voteSeen` written;
+///   `first` is whether the note was never seen before (it then offers "Don't ask again").
 /// - **While the note shows** (every 250 ms): a changed seek count hides it at once (`judging`);
 ///   `seekWakes` wakes later, picture time is judged with the same rule (`shouldOffer` with no note
 ///   open and nothing asked yet: the window alone). Out of the window, the note goes, and the race
