@@ -21,14 +21,21 @@ import SwiftUI
 ///   seek count moved or picture time went back. A step: picture time read once, the ring built at
 ///   it (`FlagRing.state`, your driver's racing number found once per session, F15), then
 ///   `update`, `sessionOver` and `tick`, in that order, each command carried out.
+/// - **A seek** (the count moved, or picture time went back since the previous step, whoever
+///   called either) is told to the ticker (`seeked(landsOnState:)`) before `update` and `tick` in
+///   the same step: the state at the new picture time goes out at once, past the 2 s rule, and with
+///   no state there the activity ends.
 /// - **The request** comes only from a foreground step (the ticker's rule), with the first push's
 ///   state as its content (a request and the session's end in one step is nothing). A throw goes to
-///   `requestFailed()`: no retry until the app has been in the background and back.
+///   `requestFailed()`: no retry until the app has been in the background and back. An activity
+///   the viewer dismissed or iOS ended goes to `activityGone()`, the same.
 /// - **Updates** carry a stale date 60 s on and, when the ticker gives one, an alert. They go out
 ///   one after another; each is dropped if the player seeked since it was built or picture time is
 ///   now before it, so the Lock Screen never shows a moment after the picture.
-/// - **The "island" reader** (`TimingController.setExtraReader`) is held only while the ticker runs,
-///   so the timing keeps ticking (and `pictureMoving` stays true) in the background.
+/// - **The "island" reader** (`TimingController.setExtraReader`) is held while the activity runs,
+///   and from the step it is wanted (in the front, not after a failure), so the timing keeps
+///   ticking in the background and the first request's `paused` is fresh: a request waits for one
+///   step with the reader on.
 /// - **Leftovers**: activities from an earlier run are ended at launch (`endLeftovers()`); the
 ///   ticker asks for nothing before that.
 @MainActor
@@ -63,9 +70,16 @@ final class IslandController {
     /// A session is watched: a player's cover shows, or its picture in picture.
     @ObservationIgnored private var watching = false
     @ObservationIgnored private var leftoversAsked = false
-    /// The seek count and picture time at the last step.
+    /// The seek count and picture time (the last known) at the last step; only `step()` sets them,
+    /// so a step from anywhere sees a seek since the one before.
     @ObservationIgnored private var lastGeneration: Int?
     @ObservationIgnored private var lastT: UTCms?
+    /// A step has run (the first has nothing to compare with).
+    @ObservationIgnored private var stepped = false
+    /// A seek was seen and is not yet told to the ticker (no picture time since).
+    @ObservationIgnored private var seekPending = false
+    /// The "island" reader is registered with the timing.
+    @ObservationIgnored private var readerOn = false
     @ObservationIgnored private var wakes = 0
     @ObservationIgnored private var favourites = FavouriteNumberCache()
 
@@ -114,7 +128,7 @@ final class IslandController {
         // No longer wanted: the ticker goes idle (`.end` if it ran) and any activity goes now.
         _ = ticker.update(active: active, wanted: false, session: timing.loadedSession?.info.path ?? "")
         endActivity()
-        timing.setExtraReader(Self.readerName, false)
+        setReader(false)
     }
 
     /// At launch: ends every activity an earlier run left, then lets the ticker ask for one.
@@ -193,24 +207,49 @@ final class IslandController {
         if seeked || wakes % Self.wakesPerStep == 0 { step() }
     }
 
-    /// One step: picture time read once, the ring at it, then `update`, `sessionOver` and `tick`.
+    /// One step, whoever calls it (the loop, `appPhase`, Settings, the end of the leftovers): an
+    /// activity that went is let go; picture time and the seek count are read once, and a seek
+    /// since the last step is told to the ticker; the ring is built at picture time; then
+    /// `seeked` (on a seek), `update`, `sessionOver` and `tick`, each command carried out.
     private func step() {
+        // The viewer dismissed the activity, or iOS ended it: nothing to update, and no new one
+        // in this stay in the foreground.
+        if let current = activity, current.activityState == .dismissed || current.activityState == .ended {
+            activity = nil
+            ticker.activityGone()
+            setReader(false)
+        }
         let session = timing.loadedSession
         let path = session?.info.path ?? ""
         let generation = timing.hostSeekGeneration
         let t = timing.pictureTime
+        // A seek since the last step: the player's count moved, or picture time went back.
+        if stepped, generation != lastGeneration || (t.flatMap { now in lastT.map { now < $0 } } ?? false) {
+            seekPending = true
+        }
+        stepped = true
         lastGeneration = generation
-        lastT = t
+        if let t { lastT = t }
         var state: FlagRingState?
         if let session, let t, timing.hasTiming, !timing.timingHidden {
             let favourite = favourites.number(in: session, name: timing.favouriteDriverName,
                                               revision: timing.sessionRevision)
             state = FlagRing.state(at: t, session: session, favourite: favourite, paused: !timing.pictureMoving)
         }
+        // The state at the new time goes out in this step, past the throttle; with none there,
+        // the activity ends (nothing from before the seek stays on the Lock Screen). Judged once
+        // the player gives a picture time again (it can have none for a moment as it seeks).
+        if seekPending, t != nil {
+            seekPending = false
+            if ticker.seeked(landsOnState: state != nil) == .end { endActivity() }
+        }
         let enabled = ActivityAuthorizationInfo().areActivitiesEnabled
         // A new activity needs a state to show; a running (or ended) one stays wanted while the
         // tower is briefly gone, and goes stale meanwhile.
-        let wanted = mayRun && enabled && session != nil && (state != nil || ticker.phase != .idle)
+        let base = mayRun && enabled && session != nil && (state != nil || ticker.phase != .idle)
+        // A first request waits until the "island" reader has run the timing's tick for a step,
+        // so its `paused` and `hasTiming` are fresh, not left from before the reader.
+        let wanted = base && (readerOn || ticker.phase != .idle)
 
         let command = ticker.update(active: active, wanted: wanted, session: path)
         var over: IslandCommand?
@@ -243,9 +282,18 @@ final class IslandController {
                 update(push, builtAt: t, generation: generation)
             }
         }
-        timing.setExtraReader(Self.readerName, ticker.phase == .running)
+        // The reader: while running, and while a request may come (wanted, idle, in the front, not
+        // after a failure or a gone activity); off when not wanted, when ended, and when away idle.
+        setReader(base && (ticker.phase == .running
+                           || (ticker.phase == .idle && active && !ticker.requestsBlocked)))
         // Switched off in the system's settings: nothing more to do until the app comes back.
         if !enabled { stop() }
+    }
+
+    /// Registers or drops the "island" reader of the timing.
+    private func setReader(_ on: Bool) {
+        readerOn = on
+        timing.setExtraReader(Self.readerName, on)
     }
 
     // MARK: ActivityKit
