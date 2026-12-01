@@ -33,6 +33,7 @@ targets:
         product: LiveTiming
       - package: DuoCore
         product: Multiview
+      - target: DuoWidgets
     settings:
       base:
         PRODUCT_NAME: DuoApp
@@ -45,6 +46,33 @@ targets:
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
         INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents: YES
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
+  DuoWidgets:
+    type: app-extension
+    platform: iOS
+    configFiles:
+      Debug: Config/Signing.xcconfig
+      Release: Config/Signing.xcconfig
+    sources:
+      - path: DuoWidgets
+        excludes:
+          - Info.plist
+          - DuoWidgets.entitlements
+      - path: DuoApp/Island/FlagRingAttributes.swift
+      - path: DuoApp/Island/WidgetShare.swift
+    dependencies:
+      - package: DuoCore
+        product: F1TV
+      - package: DuoCore
+        product: LiveTiming
+    settings:
+      base:
+        PRODUCT_NAME: DuoWidgets
+        PRODUCT_BUNDLE_IDENTIFIER: "$(inherited).widgets"
+        INFOPLIST_FILE: DuoWidgets/Info.plist
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Apex DuoView
+        TARGETED_DEVICE_FAMILY: "1"
+        SKIP_INSTALL: YES
 schemes:
   DuoApp:
     build:
