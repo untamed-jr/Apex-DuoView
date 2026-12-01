@@ -4,12 +4,182 @@ Versions follow the standard in [docs/roadmap.md](docs/roadmap.md).
 
 ## v1.0-beta.5 — Showpieces (not released yet)
 
-Beta 5 is being built: the four set pieces only a folding phone does well (Mirror Lap, Strategy
-Lab, Then and Now and the Prediction Pad). The logic for all four is in DuoCore and tested on
-Linux; the app builds are 23 (Mirror Lap), 24 (Strategy Lab), 25 (Then and Now), 26 (Prediction
-Pad) and 27 (the fixes from the beta's review).
-Nothing here has been compiled for the phone or run on it: the owner tests betas 5, 6 and 7 once,
-after all three are built.
+Beta 5 is built (builds 23 to 27) and has not been tried on the phone. It holds the four set
+pieces only a folding phone does well. Everything here was checked on a computer only: the
+syntax of every changed file, the controllers type-checked against DuoCore, and DuoCore's tests
+(1,188 on the review's last full run, against the São Paulo race data and synthetic laps). The owner's Mac
+build is the first real compile of the app changes. The owner tests betas 5, 6 and 7 once, after
+all three are built.
+
+- **Mirror Lap** (build 23): in book pose, two onboards held level by track position, with the gap
+  between them on the hinge, for two cars racing or two laps side by side.
+- **Strategy Lab** (build 24): every car's stints, a pace trend and "Pit now?", open flat or in a
+  floating panel.
+- **Then and Now** (build 25): today's race beside a classic race at the same circuit, from 1981
+  on, with the starts lined up. The race history is F1DB's (CC BY 4.0), a file inside the app.
+- **Prediction Pad** (build 26): your calls for a race, locked at lights out and scored as the
+  picture reaches each answer, kept on the phone and never shared.
+- **Fixes from the review** (build 27): a rewind clears Mirror Lap and the timing views within
+  250 ms; the Strategy Lab and Prediction Pad keep a live session current in the single-feed
+  player; Then and Now counts only F1 TV's own refusal; the Prediction Pad's ties, red-flag joins
+  and points; and more. See the section for build 27.
+
+### Untested — check later (all of beta.5)
+
+One list for builds 23 to 27, in the order to do it: the Mac build first, then the simulator, then
+the phone, then a live race weekend. Nothing from the builds' own lists is left out. The lists
+under each build below stay as they were written.
+
+**First, on the Mac (the build)**
+- Build 23: the zero-warnings build (`xcodegen generate` first: a new folder `DuoApp/Mirror`). Not
+  compiled here: the new views and sheets, the segmented picker, the controller's background
+  builds and their Swift 6 isolation.
+- Build 24: the zero-warnings build (`xcodegen generate` first: a new folder `DuoApp/Strategy`).
+  Not compiled here: the views, the stint and pace `Canvas` drawing, the floating panel and its
+  button, the Settings section's background read, and the controller's background builds and
+  their Swift 6 isolation.
+- Build 25: the build (`xcodegen generate` first: a new folder `DuoApp/ThenAndNow`; the resource
+  `DuoApp/Resources/RaceHistory.json` must be in Copy Bundle Resources). Not compiled here: the
+  controller's Swift 6 isolation, the season look-ups, the second `AVPlayer` and its observers,
+  the pane, list and card views, and the player cover's new layout.
+- Build 26: the build (`xcodegen generate` first: a new folder `DuoApp/Predictions`). Not compiled
+  here: the pad, its grids, the sheet, "Your calls" and the Settings section; the controller's
+  Swift 6 isolation (type-checked here against DuoCore with stand-ins for the app's types only).
+- Build 27: the build. Not compiled here: the multiview's new `MultiviewLayoutReports` modifier
+  (its types are `fileprivate` now); the single-feed player's one picture view (framed and
+  positioned in the full screen's space, ignoring the safe area): full screen, in Then and Now's
+  layout, rotation, picture in picture start and restore; `errorText`'s new `didSet` in both
+  players; the classic's system-pause report; the list row's ⟳.
+
+**Then, in the simulator**
+- **Mirror Lap at Turn 1 (exit-test step 1, O1, by eye):** the São Paulo race replay, Mirror Lap
+  on the pair **LEC/LIN (cars 16 and 41)**. Each time LIN's onboard turns into the Senna S, LEC's
+  does too, within about a quarter of a second, and the pill changes as one gains. Then "Lap
+  against lap" with "Fastest laps": both leave the line together and stay level.
+- The onboards' timing offset (O2): whether every onboard matches timing at the same −7 s as the
+  world feed.
+- Lap against lap's seek: the jump to 3 s before the later lap, the held onboard's first seek (it
+  can be many minutes back), and no pill until the held car has come as far round.
+- The closed pill over the seam, and whether the top bar with the Mirror Lap toggle still fits the
+  outer screen.
+- Mirror Lap's controls drawn over the foot of the right onboard when less than 120 pt is free
+  under it: with a pause line and the first-time hint as well, they may not fit.
+- **Mirror Lap after a rewind:** drag back in `book.mirror` while a pause line shows ("Mirror
+  paused — {CODE} in the pits"): it goes at once; the headers blank for a moment, then read the
+  earlier lap. The hinge colour drops to neutral without a fade.
+- Mirror Lap: a new pair or mode while mirroring (no jump back in the picture); "Fastest laps" (up
+  to 3 s before the jump while the pair is placed); a tap on the right onboard (nothing happens).
+- **Strategy Lab (exit-test step 2):** the São Paulo race replay, open flat, ⟳ "Strategy". Every
+  car's stints match the tower's compound and tyre age at the picture. Tap a car: Pit now?'s
+  first line gives the same rejoin as the pit circle's "If {CODE} stops now" line (position, the
+  car it comes out behind, the gap).
+- 22 rows readable on half the inner screen (about 455 pt wide), the stop laps too; and at larger
+  text sizes, how far Pace and Pit now? move down the scroll.
+- The panel on other iPhones and on the closed phone: its first place and size, and scrolling
+  inside it.
+- Whether the top bars still fit with one more button: the closed phone's, and the single-feed
+  player's on a narrow iPhone.
+- **The 51.2 ms a lap fuel allowance has not been checked on real dry-race data.** Check the trend
+  on a dry race's long runs.
+- Under a real safety car (São Paulo has one): the note alone before any stop under it, the lines
+  after one is measured.
+- Settings' "Pit loss" and "Reset" (open Settings with the video in picture in picture).
+- Settings › Strategy › "Pit loss" opened before the session's timing loads.
+- **Two videos at once on one account (O3, was T-C1): the card fallback is the only check here.**
+- Which errors F1 TV actually sends when it won't play two videos at once (only `.refused` and
+  other 4xx answers count now).
+- **Which classic races F1 TV has, and their titles (O4, was T-C2): matched at runtime; rows with
+  "No video on F1 TV" are expected.**
+- A protected classic (F1 TV answering with DRM): the card without the refusal line, nothing
+  remembered (F16).
+- Asking for the session's video again after a refusal: the multiview's fresh PLAY from its
+  bookmark (not for a live multiview asked feed by feed, which keeps its own "Watch the main
+  feed"), and the single-feed player's restart at the same place.
+- **Ask-again in the single-feed player:** after F1 TV refuses the classic while the feed stopped,
+  the feed is asked for with a fresh PLAY (not the answer that stopped) and plays from where it
+  was.
+- The drawings' look (the pane's small one and the card's).
+- "Line up the starts": both at lights out, both at 1×; the classic's scrubber and "Mark lights
+  out".
+- The sound hand-over between the two speakers, with and without a team radio clip playing.
+- The pane in every posture: book (and the Now strip), laptop's bottom half, flat and a landscape
+  iPhone's halves, closed under the picture with the pager stepping aside, and the sheet where a
+  layout doesn't fit; the controls cut to the session's side (their icons fitting the book's left
+  screen).
+- The list sheet and the pane-as-sheet: dismissing closes Then and Now; a pick moves the pane into
+  its region.
+- The pane moving from a sheet into its region on unfold or rotate (the sheet's setter may close
+  Then and Now instead).
+- **Then and Now (exit-test step 3):** the São Paulo race replay, in book, "Then and Now". The
+  list shows the classic races at Interlagos that F1 TV has; pick one. Today's race plays on the
+  left, the classic on the right; "Line up the starts" puts both at lights out. If F1 TV refuses
+  two videos at once, the right screen shows the card.
+- The plain single-feed player with Then and Now never opened, after the cover's rework: full
+  screen, picture in picture start and restore, rotation, the overlays at the top.
+- Tap a car while the pane shows.
+- Settings: "Forget lights-out marks", the About link to F1DB and the two Credits rows.
+- The list's default pick: its mark and the scroll to it.
+- The ⟳ rows with the phone offline, and a tap bringing the season in once back online.
+- **The timing views after a rewind:** drag back past a lap in the multiview and in the
+  single-feed player: the tower, the driver cards and Race Engineer's console show the earlier
+  moment within 250 ms.
+- **Prediction Pad (exit-test step 4):** a race replay, laptop before lights out (rewind to the
+  formation lap), ⟳ "Predictions". Make the calls; they lock at lights out. Play or drag past the
+  answers: the ticks and points come as the picture passes them, and go back to "Locked" on a
+  rewind. Close and open the app: the calls are still there.
+- The 44 pt targets: the grid's cells and the call rows, at larger text sizes too (codes scale down
+  a little before they cut).
+- The "Predictions" button on the closed phone's bar beside the other icons (room for all of
+  them), and over the single-feed player.
+- The sheet over the multiview and the single-feed player, with Then and Now's sheet on the same
+  cover; and the sheet giving way when laptop's layout shows the pad.
+- "Your calls" and its season totals after several races; "Clear my calls" while a session is open
+  (its card starts again empty).
+- "Your calls" after watching a race to the flag with the pad closed (the points arrive within
+  about 10 s of each answer).
+
+**On the phone (the real Duo)**
+- Jitter of the held onboard under its speed changes: does it stutter? (At 2× the smoothing is all
+  but gone: the lag moves twice as fast per tick.)
+- **The hinge strip on the real Duo (Q3):** whether it reads in the crease.
+- **Whether two onboards decode at once** in book on the real Duo (O7), with the other feeds
+  playing out of sight.
+- The rows are 18 pt tall at the default text size, under the 44 pt tap-target rule: whether a row
+  is easy enough to tap.
+- **The crease over the Lab in flat on the Duo:** the crease (x 456–496) lies under the feeds' last
+  16.5 pt and the Lab's first 17.5 pt; the Lab's content starts 20 pt in. Whether that reads.
+- The subset's size on the phone, and the one-off read at launch.
+- Two videos decoding at once in book.
+- Picture in picture, or the app in the background, while the classic has the sound (the classic
+  is not in the window and the system may pause it).
+- The flat crease over the pane's first 17.5 pt (its content 20 pt in), and the book controls
+  ending at the fold.
+- AirPlay while Then and Now shows (the classic stays on the phone).
+- A phone call or other interruption, and a pause from the lock screen or a headset, while the
+  classic has the sound (Now Playing holds only the session's player).
+- The laptop pose on the real hinge: the pad on the flat half, the video upright.
+- The timing's tick waking every 250 ms, and the Strategy Lab and Prediction Pad keeping it running
+  in the single-feed player (the pad for the whole race while a call has no answer yet): battery
+  and heat on a long session.
+- The classic paused by the system: the app to the background without picture in picture, a phone
+  call, headphones unplugged, the lock screen. And a session error while the classic plays after
+  its first 30 s (it pauses).
+
+**On a live race weekend**
+- Live Mirror Lap at the first live weekend after build 23: one alignment seek when "Started"
+  arrives (the distance series start again from the grid then), not more.
+- The rare case where three agreeing bad position samples ahead of a car swap the pair for tens of
+  seconds (none in the São Paulo slice).
+- Live Strategy Lab at the first live weekend after build 24.
+- A live "Now" with FairPlay beside a clear classic.
+- **Live calls at the first live weekend:** pre-start calls before lights out (the feed's
+  "Inactive"), their lock at lights out, the in-race calls after it, and no "Replay" on the card.
+- A live join during a red flag whose snapshot reads "Inactive" counts as before the start (an
+  existing DuoCore edge): pre-start calls would be offered and lock at the restart. (Fixed in
+  build 27: not once a car has a lap done.)
+- **Live in the single-feed player** with only the Strategy panel or the Predictions sheet open (no
+  map, tower or radio): stints move on, the pre-start calls lock at lights out, the in-race calls
+  open. At the first live weekend.
 
 ### v1.0-beta.5, build 27 — fixes from the beta.5 review
 
