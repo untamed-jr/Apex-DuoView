@@ -240,10 +240,21 @@ final class AppModel {
     }
 
     /// One check of F1 TV's "live now" list. A failure learns nothing and offers nothing (and
-    /// never signs anyone out).
+    /// never signs anyone out). It also notes how far the live picture runs behind live timing,
+    /// the Kitchen Board's starting "Match my TV" delay, first, whatever the list says.
     private func checkLiveNow() async {
+        measureTVDelay()
         guard let live = try? await catalogue.liveNow(), !Task.isCancelled, nextLive.watching != nil else { return }
         nextLive.checked(live: live)
+    }
+
+    /// Keeps the live picture's delay behind timing (`TimingController.liveDelaySeconds`: a player's
+    /// picture from a real program date) as `tvDelayMeasured`, only while that player is at the
+    /// live edge: a picture paused or rewound behind live would measure the rewind, not the stream.
+    private func measureTVDelay() {
+        let atLiveEdge = multiview.isPresented ? multiview.isAtLiveEdge : playback.transport.isAtLiveEdge
+        guard atLiveEdge, let measured = timing.liveDelaySeconds else { return }
+        if between.tvDelayMeasured != measured { between.tvDelayMeasured = measured }
     }
 
     /// "Not now": that programme isn't offered again.

@@ -22,8 +22,9 @@ import Observation
 ///   docked map or tower (`setDockedPanels`), the multiview's timeline marks, a driver card over
 ///   an onboard (`setCardFeeds`), Race Engineer's console (`setConsole`), the Scrub Deck
 ///   (`setDeck`), team radio (`setRadioReader`), or a showpiece that reads the session (the
-///   Strategy Lab, the Prediction Pad: `setShowpieceReader`). Live, a session is rebuilt only while
-///   something reads it, so each of these keeps it current.
+///   Strategy Lab, the Prediction Pad: `setShowpieceReader`), or a reader outside the players (the
+///   Kitchen Board: `setExtraReader`). Live, a session is rebuilt only while something reads it,
+///   so each of these keeps it current.
 /// - The tick wakes every 250 ms and publishes at 2 Hz, and at once when the attached player's seek
 ///   count (`PlaybackHost.seekGeneration`) moved: after a rewind the tower, header, cards, console,
 ///   deck and pit circle never show the later moment for more than 250 ms.
@@ -193,6 +194,10 @@ final class TimingController {
     /// The showpieces that read the session now (`setShowpieceReader`): the Strategy Lab, the
     /// Prediction Pad. Cleared by `detach()`; each registers again while it reads.
     @ObservationIgnored private var showpieceReaders: Set<String> = []
+    /// Readers outside the players (`setExtraReader`): the Kitchen Board ("standing"). Unlike the
+    /// showpieces they are kept through `detach()`: they read whatever is attached, and the board
+    /// attaches the timing itself while it is registered.
+    @ObservationIgnored private var extraReaders: Set<String> = []
     /// The console and the deck as last built, with what they were built from: kept while that
     /// doesn't change (paused; the whole race is built once). Builds run off the main actor, one
     /// of each at a time.
@@ -566,6 +571,15 @@ final class TimingController {
         updateTicking()
     }
 
+    /// A reader outside the players (`name`: "standing" for the Kitchen Board) reads the session
+    /// (`reading`), or no longer does: the tick runs (so the status is published and a live session
+    /// keeps being rebuilt) while one does. Kept through `detach()`.
+    func setExtraReader(_ name: String, _ reading: Bool) {
+        guard extraReaders.contains(name) != reading else { return }
+        if reading { extraReaders.insert(name) } else { extraReaders.remove(name) }
+        updateTicking()
+    }
+
     /// Forgets the console and the deck (detach, or another player took over).
     private func clearRaceViews() {
         consoleShown = false
@@ -676,6 +690,20 @@ final class TimingController {
     /// cleared only on detach, so it gives the same answer as `contentIsLive`. The Prediction Pad
     /// marks a card made on a replay with it.
     var isLiveContent: Bool { liveContentId != nil }
+
+    /// A player (the single-feed player or the multiview, a `PlaybackHost`) attached the timing;
+    /// false with nothing attached or for the Kitchen Board's own attach.
+    var attachedToPlayer: Bool { seekHost != nil }
+
+    /// How far the live picture runs behind now, in whole seconds (`BoardClock.measuredDelay`):
+    /// only while live content is attached by a player whose picture time comes from a real
+    /// program date. nil otherwise: an estimate isn't the stream's delay, and the Kitchen Board's
+    /// own clock would only measure the viewer's delay back (preflight F4).
+    var liveDelaySeconds: Int? {
+        guard liveContentId != nil, let now = reading() else { return nil }
+        return BoardClock.measuredDelay(now: Date(), pictureTime: now.t, estimated: now.estimated,
+                                        fromPlayer: attachedToPlayer)
+    }
 
     /// Any pit loss is stored for the attached session's circuit, this session's own included:
     /// Settings' "Reset" has something to forget.
@@ -865,11 +893,12 @@ final class TimingController {
     }
 
     /// Whether the tick has a reader: a session loaded, and a panel showing (floating or docked),
-    /// the marks shown, a driver card showing, the radio reading, or a showpiece reading.
+    /// the marks shown, a driver card showing, the radio reading, a showpiece reading, or a reader
+    /// outside the players (the Kitchen Board).
     private var needsTicking: Bool {
         loaded != nil
             && (wantsMarks || !readPanels.isEmpty || !cardCars.isEmpty || consoleShown || deckShown || radioReading
-                || !showpieceReaders.isEmpty)
+                || !showpieceReaders.isEmpty || !extraReaders.isEmpty)
     }
 
     /// Starts or stops the tick to match `needsTicking`.
