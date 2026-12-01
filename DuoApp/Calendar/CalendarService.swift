@@ -65,7 +65,7 @@ final class CalendarService {
 
     /// The Gregorian calendar in the phone's zone: the season's year is a Gregorian one, whatever
     /// calendar the phone shows.
-    static var gregorian: Calendar {
+    nonisolated static var gregorian: Calendar {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = .current
         return calendar

@@ -13,7 +13,7 @@ struct ArchiveRoom: View {
     private static let firstSeason = 1981
 
     private var seasons: [Int] {
-        let current = Calendar.current.component(.year, from: Date())
+        let current = CalendarService.gregorian.component(.year, from: Date())
         return Array((Self.firstSeason...max(current, Self.firstSeason)).reversed())
     }
 

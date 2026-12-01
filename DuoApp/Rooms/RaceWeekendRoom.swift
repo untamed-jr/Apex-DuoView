@@ -291,7 +291,7 @@ struct RaceWeekendRoom: View {
         let catalogue = context.model.catalogue
         let result = await LoadState<WeekendInfo?>.run(keeping: weekend) {
             let now = Date()
-            let year = Calendar.current.component(.year, from: now)
+            let year = CalendarService.gregorian.component(.year, from: now)
             var meetings = try await catalogue.calendar(season: year)
             if meetings.isEmpty {
                 // Early in January, before this season's calendar is up.

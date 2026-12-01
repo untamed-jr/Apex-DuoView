@@ -365,7 +365,7 @@ final class AppModel {
     /// of this season that has them. If this season has none (or can't load), the newest of the
     /// archive's races (F1 TV's 100 most watched). Empty when those races list no onboards.
     func driverChoices() async throws -> [Channel] {
-        let season = Calendar.current.component(.year, from: Date())
+        let season = CalendarService.gregorian.component(.year, from: Date())
         if let thisSeason = try? await catalogue.raceReplays(season: season),
            let drivers = try? await newestDrivers(in: thisSeason), !drivers.isEmpty {
             return drivers
