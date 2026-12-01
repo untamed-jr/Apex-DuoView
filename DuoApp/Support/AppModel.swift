@@ -88,6 +88,9 @@ final class AppModel {
     /// timing held back to match your TV, and the lamp counting to the next session. Its race
     /// history (the lamp's outline) arrives with the one load below.
     @ObservationIgnored let standing: StandingController
+    /// The Archive Atlas: the race history by circuit, matched to F1 TV's videos once it shows.
+    /// Its race history arrives with the one load below.
+    @ObservationIgnored let atlas: AtlasController
     /// The room the tab bar shows.
     var selectedTab: RoomTab = .raceWeekend
     /// A place for Race Weekend to push (a tapped reminder); the room takes it and sets it back to nil.
@@ -178,6 +181,8 @@ final class AppModel {
         let standing = StandingController(
             settings: between, timing: timing, catalogue: catalogue, calendar: calendar, history: nil)
         self.standing = standing
+        let atlas = AtlasController(history: nil, catalogue: catalogue, settings: between, showpieces: showpieces)
+        self.atlas = atlas
         favouriteDriver = multiviewStore.favouriteDriver
         // Your driver's battles glow in the tower.
         timing.setFavouriteDriver(favouriteDriver)
@@ -186,13 +191,14 @@ final class AppModel {
         multiview.thenAndNow = self.thenAndNow
         playback.thenAndNow = self.thenAndNow
         // The race history is a file in the app (never fetched): read once, off the main actor,
-        // and handed to Then and Now and to the lamp (its outline); nil leaves Then and Now's
-        // button hidden and the lamp without an outline.
+        // and handed to Then and Now, to the lamp (its outline) and to the Atlas; nil leaves Then
+        // and Now's button hidden, the lamp without an outline and the Atlas "Races by Grand Prix".
         let historyReader = self.thenAndNow
         Task {
             let history = await Task.detached(priority: .utility) { RaceHistoryLoad.bundled() }.value
             historyReader.historyLoaded(history)
             standing.history = history
+            atlas.history = history
         }
         reminders.onOpen = { [weak self] weekendKey, contentId in
             self?.openFromReminder(weekendKey: weekendKey, contentId: contentId)
