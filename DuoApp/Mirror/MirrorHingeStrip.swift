@@ -12,7 +12,7 @@ struct MirrorHingeStrip: View {
     let timing: TimingController
 
     var body: some View {
-        let gap = MirrorPill.gap(mirror.state)
+        let gap = MirrorPill.gap(mirror)
         let fill = gap.map { MirrorPill.heatColour(gapMs: $0) } ?? Theme.raised
         ZStack(alignment: .top) {
             RoundedRectangle(cornerRadius: 4, style: .continuous)
@@ -29,13 +29,14 @@ struct MirrorHingeStrip: View {
 
 /// The gap pill: "+0.84" (racing) or "−0.21" (lap against lap), with ▼ closing or ▲ growing over
 /// the last 3 s. Nothing while the mirror has no gap (a pause, lap against lap before the held
-/// car has come as far round). VoiceOver reads "{CODE} is {gap} behind here". Not interactive.
+/// car has come as far round, the pair not on its screens). VoiceOver reads "{CODE} is {gap}
+/// behind here". Not interactive.
 struct MirrorPill: View {
     let mirror: MirrorLapController
     let timing: TimingController
 
     var body: some View {
-        if case .mirroring(let reading)? = mirror.state, let gap = reading.gapMs {
+        if mirror.pairPlaced, case .mirroring(let reading)? = mirror.state, let gap = reading.gapMs {
             HStack(spacing: 4) {
                 Text(MirrorText.pill(gapMs: gap, mode: mirror.mode))
                     .monospacedDigit()
@@ -58,9 +59,10 @@ struct MirrorPill: View {
         }
     }
 
-    /// The reading's gap, when it has one.
-    static func gap(_ state: MirrorState?) -> Int? {
-        guard case .mirroring(let reading)? = state else { return nil }
+    /// The reading's gap, when it has one and the pair is on its screens.
+    @MainActor
+    static func gap(_ mirror: MirrorLapController) -> Int? {
+        guard mirror.pairPlaced, case .mirroring(let reading)? = mirror.state else { return nil }
         return reading.gapMs
     }
 
@@ -98,7 +100,7 @@ struct MirrorClosedPill: View {
     let timing: TimingController
 
     var body: some View {
-        if MirrorPill.gap(mirror.state) != nil {
+        if MirrorPill.gap(mirror) != nil {
             MirrorPill(mirror: mirror, timing: timing)
                 .fixedSize()
         } else if let line = MirrorLine.text(mirror, session: timing.loadedSession) {

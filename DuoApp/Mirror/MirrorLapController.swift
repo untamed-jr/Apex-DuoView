@@ -53,6 +53,9 @@ final class MirrorLapController {
     private(set) var closedOn = false
     /// The first-time hint shows while this showing of Mirror Lap lasts (once ever).
     private(set) var showsHint = false
+    /// The pair's onboards are in slots 0 and 1 as the reading's roles say: only then is there a
+    /// gap to show (the pill, the strip's colour and the trend).
+    private(set) var pairPlaced = false
     /// Settings' "Gap on the hinge" (off: the pill at the top of the right screen, no strip).
     var gapOnHinge: Bool {
         didSet { settings.mirrorGapOnHinge = gapOnHinge }
@@ -77,6 +80,8 @@ final class MirrorLapController {
     @ObservationIgnored private var roles = MirrorRoles()
     @ObservationIgnored private var smoother = MirrorSmoother()
     @ObservationIgnored private var gapTrend = MirrorTrend()
+    /// Picture time of the trend's last update: a picture standing still adds nothing to it.
+    @ObservationIgnored private var trendAt: UTCms?
     /// The main car of the last reading (a change is a role swap).
     @ObservationIgnored private var lastMain: String?
 
@@ -271,13 +276,20 @@ final class MirrorLapController {
     private func restart() {
         roles = MirrorRoles()
         smoother.reset()
-        gapTrend = MirrorTrend()
+        resetTrend()
         lastMain = nil
         placed = nil
         placeRefused = false
         jump = nil
         multiview?.mirrorHold = nil
         if state != nil { state = nil }
+        if pairPlaced { pairPlaced = false }
+    }
+
+    /// The trend starts again: no history, no ▼ or ▲.
+    private func resetTrend() {
+        gapTrend = MirrorTrend()
+        trendAt = nil
         if trend != nil { trend = nil }
     }
 
@@ -385,25 +397,30 @@ final class MirrorLapController {
             lastMain = reading.main
             placePair(main: reading.main, held: reading.held, multiview: multiview)
             let smoothed = smoother.update(lagSeconds: Double(reading.lagMs) / 1_000, at: Double(t) / 1_000)
-            if isPlaced(main: reading.main, held: reading.held, multiview: multiview), let held = multiview.slots[1]?.id {
+            let placedNow = isPlaced(main: reading.main, held: reading.held, multiview: multiview)
+            if pairPlaced != placedNow { pairPlaced = placedNow }
+            if placedNow, let held = multiview.slots[1]?.id {
                 multiview.mirrorHold = MultiviewController.MirrorHold(
                     channelId: held, lagSeconds: smoothed.lag, lagRate: smoothed.rate)
             } else {
                 multiview.mirrorHold = nil
             }
-            if let gap = reading.gapMs {
-                let next = gapTrend.update(gapMs: gap, at: t)
-                if trend != next { trend = next }
+            // No pill and no trend until the pair is on its screens (a car with no onboard).
+            if placedNow, let gap = reading.gapMs {
+                if t != trendAt {
+                    let next = gapTrend.update(gapMs: gap, at: t)
+                    trendAt = t
+                    if trend != next { trend = next }
+                }
             } else {
-                gapTrend = MirrorTrend()
-                if trend != nil { trend = nil }
+                resetTrend()
             }
         case .paused:
             // The held feed plays in plain step; the pair stays on its screens.
             multiview.mirrorHold = nil
             smoother.reset()
-            gapTrend = MirrorTrend()
-            if trend != nil { trend = nil }
+            resetTrend()
+            if pairPlaced { pairPlaced = false }
             // The roles last placed (or last read) for these cars, else the pair's order.
             let target: (String, String)
             if let placed, Set([placed.main, placed.held]) == Set([cars.0, cars.1]) {
@@ -422,15 +439,17 @@ final class MirrorLapController {
     private func waiting() {
         multiview?.mirrorHold = nil
         smoother.reset()
+        resetTrend()
         if state != nil { state = nil }
-        if trend != nil { trend = nil }
+        if pairPlaced { pairPlaced = false }
     }
 
     private func show(_ next: MirrorState, multiview: MultiviewController) {
         multiview.mirrorHold = nil
         smoother.reset()
+        resetTrend()
         if state != next { state = next }
-        if trend != nil { trend = nil }
+        if pairPlaced { pairPlaced = false }
     }
 
     // MARK: Placing the pair
