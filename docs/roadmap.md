@@ -29,6 +29,15 @@ session or the real Duo wait for the phone, without holding up the next beta. Be
 2026-11-20; the phone stays on the race build (beta.3, `cc569d2`) until after the Las Vegas race.
 Beta.5 and beta.6 designs are prepared for the owner's choices while beta.4 is built.
 
+**Owner decision (2026-12-01): finish building everything, test once at the end.** In the owner's
+words: "Can you just finish building everything we had planned in one shot and leave the testing
+to everything at once in the end please? I need this app finalized and ready to add it to my
+portfolio". So beta.5, beta.6 and beta.7's experiments are built one after another without
+waiting for answers or checks. Every recommendation on the beta.5 and beta.6 decision pages is
+taken as the choice (the controller's calls, listed in
+`docs/superpowers/notes/2026-12-01-beta5-beta6-adopted-choices.md`; any can be changed later).
+Beta.4's feature-complete commit is `b659707`. All testing happens in one round at the end.
+
 ## Duo ideas and where they land
 
 Ideas 1 to 23 each have a beta. 1 to 3, 11, 19 and 20 have landed; 4, 6, 7, 8, 9, 16 and 17
