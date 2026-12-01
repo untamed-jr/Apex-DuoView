@@ -84,6 +84,10 @@ final class AppModel {
     /// Session reminders (local notifications only), re-planned after each calendar refresh. It is
     /// the notification centre's delegate from launch, so a tapped reminder reaches the app.
     @ObservationIgnored let reminders: ReminderService
+    /// The Kitchen Board and the Countdown Lamp: the board over a player or by itself on live
+    /// timing held back to match your TV, and the lamp counting to the next session. Its race
+    /// history (the lamp's outline) arrives with the one load below.
+    @ObservationIgnored let standing: StandingController
     /// The room the tab bar shows.
     var selectedTab: RoomTab = .raceWeekend
     /// A place for Race Weekend to push (a tapped reminder); the room takes it and sets it back to nil.
@@ -171,6 +175,9 @@ final class AppModel {
         // The race history arrives once read (below).
         self.thenAndNow = ThenAndNowController(
             history: nil, catalogue: catalogue, coordinator: player, settings: showpieces, timing: timing)
+        let standing = StandingController(
+            settings: between, timing: timing, catalogue: catalogue, calendar: calendar, history: nil)
+        self.standing = standing
         favouriteDriver = multiviewStore.favouriteDriver
         // Your driver's battles glow in the tower.
         timing.setFavouriteDriver(favouriteDriver)
@@ -179,11 +186,13 @@ final class AppModel {
         multiview.thenAndNow = self.thenAndNow
         playback.thenAndNow = self.thenAndNow
         // The race history is a file in the app (never fetched): read once, off the main actor,
-        // and kept by Then and Now (the one place that reads it); nil leaves its button hidden.
+        // and handed to Then and Now and to the lamp (its outline); nil leaves Then and Now's
+        // button hidden and the lamp without an outline.
         let historyReader = self.thenAndNow
         Task {
             let history = await Task.detached(priority: .utility) { RaceHistoryLoad.bundled() }.value
             historyReader.historyLoaded(history)
+            standing.history = history
         }
         reminders.onOpen = { [weak self] weekendKey, contentId in
             self?.openFromReminder(weekendKey: weekendKey, contentId: contentId)
