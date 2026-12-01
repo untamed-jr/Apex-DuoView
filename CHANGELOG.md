@@ -9,6 +9,76 @@ logic is in DuoCore and tested on Linux; the app builds start with build 28 (Cal
 reminders). Nothing here has been compiled for the phone or run on it: the owner tests betas 5, 6
 and 7 once, after all three are built.
 
+### v1.0-beta.6, build 32 — The recap
+
+Not on the phone yet. Checked on a computer only: the syntax of every changed file; the new
+`RecapController` type-checked in Swift 6 against DuoCore, with the app's real radio rows and
+favourite-number cache and stand-ins for the timing, the posture and the scene phase (no warnings;
+an injected type error and an injected actor-isolation error were both caught). The recap's views
+were read, not compiled. DuoCore is unchanged (its recap script, gate and words came with Task 3).
+The first real compile is the owner's Mac build.
+
+- **The recap:** close the phone after the picture has passed the session's flag (a race or
+  sprint; qualifying after Q3's flag) and the outer screen plays it, once per session: six cards
+  of 10 s, one at a time over the dimmed picture. The podium large, then P4 to P10 ("Top ten" in
+  qualifying); your driver's race ("HAM's race": "P8 → P3", "2 stops" with the tyres, the best
+  lap; skipped with no driver); the fastest lap; the most places gained; the story strip (lights
+  out, each safety car, VSC and red flag, and the flag, on one line); and the winner's last radio
+  clip after the flag, if it has a transcript. A swipe skips to the next card, a tap pauses (a
+  tap again goes on), "Swipe to skip" shows on the first card. It is silent: the video and its
+  sound play on underneath. When it ends, or the phone opens, the closed Picture page shows.
+- **Only on the step from open to closed:** watching the whole race on the outer screen, closed
+  from before the flag, gives no recap; neither does a player opened with the phone already
+  closed for the first time. The last posture is kept across picture in picture and a player
+  closing, so a player that comes back with the phone closed counts as that step: a finished
+  session reopened on the outer screen plays its recap once, if it hasn't been shown.
+- **Closed in the background** (the screen going off as the phone shuts): the recap waits, and
+  plays the next time the app is in the front with the phone closed, within 30 minutes. If the app
+  goes to the background just after the close, while the recap is being made or showing, its
+  cards go back to the first and are held (none runs out unseen); back in the front within 30
+  minutes they play from the first card. The session is marked shown only once its cards are in
+  front.
+- **Never ahead of the picture:** the cards are built at picture time from what the session holds
+  up to then, off the main actor; the radio card's words are read at that moment too. They show
+  only if nothing moved while they were built (the same session, no seek, picture time not
+  behind it); only then is the session marked shown (the last 50 sessions are remembered). While
+  they show, the guard runs four times a second: picture time back before the flag ends the
+  recap, back before the radio clip takes that card out.
+- **Settings › Closed phone:** "Recap after the flag" (on; off ends a recap showing).
+- **Settings › Debug:** "Play the recap now" plays it at once, past the close and "Recap after the
+  flag", never past the flag: nothing unless a player's picture has reached the session's flag. It
+  shows over the player while the phone is closed, and doesn't use up the session's one recap.
+- **The single-feed player** now reads the fold itself while its cover is up, as the multiview
+  does, so its posture follows a close.
+- Words this build adds where the spec has none (for build 34's reword pass): the compact lap
+  "L{n}" on the fastest-lap card and under the story strip's marks; the story strip's "SC" and
+  "VSC" (the Flag Ring's labels); its VoiceOver labels "Lights out", "Safety car", "Virtual safety
+  car", "Red flag" and "Chequered flag" (the timeline's words), with " · L{n}".
+
+### Untested — check later (build 32)
+
+- **The build:** `xcodegen generate` first, for the new folder `DuoApp/Recap`. Not compiled here:
+  `RecapView` and its overlay, the two players' and Settings' changes, and `.accessibilityScrollAction`
+  and `.accessibilityAction` on the cards. The SF Symbols the cards use: "pause.fill", "stopwatch",
+  "waveform", "play.fill", "car.fill", "car", "flag.fill" and "flag.checkered".
+- **Exit test step 5:** on the race replay, drag past the chequered flag, then close the phone. The
+  recap plays on the outer screen; closing again does nothing. On the simulator, Settings is
+  reached only from outside the player, so either: picture in picture, Settings › Debug ›
+  Simulate fold › Closed, then back to the player; or close the player, Simulate fold › Closed,
+  and open the session again (this needs the replay to resume past the flag before the first step
+  with a picture time). "Play the recap now" likewise needs a player still holding the session
+  (picture in picture). Whether the players' `onChange` of the posture fires on appearing and on a
+  simulated close.
+- **The screen-off wait** (O2, beta.4's O6): whether closing turns the screen off and sends the app
+  to the background, and whether the recap then plays the next time the outer screen shows the
+  app.
+- **The cards at 466 × 678:** the podium with P4 to P10, the story strip with many safety cars
+  (its marks don't shrink), a long transcript.
+- **The radio card's transcript:** a clip after the flag has words only if it was transcribed
+  (the Radio panel or a radio page open after the flag, Transcripts on), or kept from before.
+- **The Kitchen Board hides the recap by design:** it is an overlay inside the players, over the
+  recap. A recap that starts while the board is open plays under it and counts as shown.
+
 ### v1.0-beta.6, build 31 — Island Flag Ring and the countdown widget
 
 Not on the phone yet. Checked on a computer only: the syntax of every new Swift file; `project.yml`
