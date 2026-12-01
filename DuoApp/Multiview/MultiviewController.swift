@@ -2185,7 +2185,8 @@ final class MultiviewController {
                 let time = feed.player.currentTime()
                 guard time.isNumeric else { continue }
                 setRunningRate(feed, rate)
-                let lead = isPaused ? 0 : feed.lead * rate
+                // Mirror Lap's held feed seeks to no lead: a lag of 0 must never land it ahead.
+                let lead = isPaused || hold != nil ? 0 : feed.lead * rate
                 let target = time.seconds + shift + lead
                 if target < 0 {
                     // Ahead of the main feed but already near its own start: park it there.

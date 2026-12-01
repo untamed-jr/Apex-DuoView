@@ -412,6 +412,8 @@ struct MultiviewView: View {
         .onDisappear {
             model.companionController.detach(host: controller)
             model.mirrorLap.detach()
+            // Its layout went with the cover: no stale "shown" places a pair at the next attach.
+            model.mirrorLap.setShown(book: false, closedStack: false)
             model.strategy.show(false, owner: controller)
             model.strategy.detach(host: controller)
             model.predictions.show(false, owner: controller)
@@ -859,14 +861,16 @@ struct MultiviewView: View {
 
     /// A tap on a "Pick a feed" tile opens the feeds editor on that slot; any other tap brings
     /// frozen feeds back, or makes the tapped feed the main one. Play and pause are the
-    /// controls' (a tap no longer resumes a paused multiview).
+    /// controls' (a tap no longer resumes a paused multiview). While Mirror Lap places its own
+    /// pair (book.mirror, or the closed stack with it on), a tap on its held feed (slot 1) swaps
+    /// nothing: the mirror would only put the pair back, with two seeks and a step back.
     private func tapped(slot: Int) {
         noteInteraction()
         if controller.slots.indices.contains(slot), controller.slots[slot] == nil {
             openEditor(slot: slot)
         } else if controller.othersFrozen, !controller.speedHeld {
             controller.unfreezeOthers()
-        } else if slot > 0 {
+        } else if slot > 0, !(slot == 1 && model.mirrorLap.placesPair) {
             controller.makeMain(slot: slot)
         }
     }

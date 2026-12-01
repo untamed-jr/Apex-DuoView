@@ -26,8 +26,12 @@ import Observation
 /// - Racing: the remembered pair when both are this session's cars, else your driver and the
 ///   nearer car ahead or behind (`MirrorLap.defaultPair`, found once per session).
 /// - Lap against lap: the two laps' windows are taken when they are picked (both laps have ended
-///   then), and every feed jumps to 3 s before the later lap's start. At `.lapDone` the hold
-///   clears and "Pick two laps" shows.
+///   then); the pair is placed first, and on a following tick every feed jumps to 3 s before the
+///   later lap's start (so the picture never lands a held feed's old lag early). At `.lapDone`
+///   the hold clears and "Pick two laps" shows.
+/// - A new pair, laps or mode drops the hold: for 1 s after, the feed that was held (slot 1) isn't
+///   made the main feed, so the multiview's sync can bring it level first (else the picture would
+///   step back by the old lag).
 /// - `unavailable`: no start/finish line on the map, no positions, or fewer than two onboards.
 @MainActor
 @Observable
@@ -38,8 +42,11 @@ final class MirrorLapController {
     static let liveRebuildSeconds: TimeInterval = 5
     /// A placement that couldn't be done yet is tried again this often.
     static let placeRetrySeconds: TimeInterval = 2
-    /// After lap against lap's jump, ticks wait this long at most for picture time to land.
+    /// After lap against lap's jump, ticks wait this long at most for picture time to land; before
+    /// it, this long at most for the pair to be placed.
     static let jumpSettleSeconds: TimeInterval = 3
+    /// After `restart()` drops a hold, the held feed isn't made the main one for this long.
+    static let relevelSeconds: TimeInterval = 1
 
     /// The mirror now; nil while it can't be read (no picture time, the series still building,
     /// nothing picked, `unavailable`).
@@ -86,6 +93,11 @@ final class MirrorLapController {
     @ObservationIgnored private var windows: (LapWindow, LapWindow)?
     /// Lap against lap's jump: ticks wait for picture time to land near it.
     @ObservationIgnored private var jump: (target: UTCms, at: Date)?
+    /// Lap against lap's jump still to make, once its pair (the later lap's car the main one) is
+    /// placed, refused, or 3 s have passed.
+    @ObservationIgnored private var pendingJump: (target: UTCms, main: String, held: String, since: Date)?
+    /// When `restart()` last dropped a hold.
+    @ObservationIgnored private var holdDroppedAt: Date?
 
     @ObservationIgnored private var roles = MirrorRoles()
     @ObservationIgnored private var smoother = MirrorSmoother()
@@ -198,8 +210,9 @@ final class MirrorLapController {
         restart()
     }
 
-    /// "Pick two laps": these two laps (two different cars), remembered. Every feed jumps to 3 s
-    /// before the later lap's start, and the mirror runs from there.
+    /// "Pick two laps": these two laps (two different cars), remembered. The pair is placed, then
+    /// every feed jumps to 3 s before the later lap's start (`pendingJump`, on a following tick),
+    /// and the mirror runs from there.
     func setLaps(_ x: LapPick, _ y: LapPick) {
         guard x.car != y.car else { return }
         laps = (x, y)
@@ -213,12 +226,12 @@ final class MirrorLapController {
         guard let session = timing.loadedSession, let t = timing.pictureTime,
               let wx = MirrorLap.lapWindow(x, at: t, session: session),
               let wy = MirrorLap.lapWindow(y, at: t, session: session),
-              let multiview else { return }
+              multiview != nil else { return }
         let target = max(wx.start, wy.start) - MirrorLap.leadInMs
-        // Nothing moved (no picture time, a refresh): no mirror until the laps are picked again.
-        guard multiview.jump(toPictureTime: target) else { return }
+        // The later lap's car keeps the real moment (`MirrorLap.lapAgainstLap`, x's on a tie).
+        let roles = wx.start >= wy.start ? (main: x.car, held: y.car) : (main: y.car, held: x.car)
         windows = (wx, wy)
-        jump = (target: target, at: Date())
+        pendingJump = (target: target, main: roles.main, held: roles.held, since: Date())
     }
 
     /// "Fastest laps": each car's quickest lap so far, of the laps' cars (else the racing pair).
@@ -254,6 +267,10 @@ final class MirrorLapController {
     private var active: Bool {
         multiview != nil && (bookShown || (closedStackShown && closedOn))
     }
+
+    /// The mirror runs and places its own pair (book.mirror, or the closed stack with it on): a
+    /// tile tap doesn't swap slots 0 and 1 meanwhile.
+    var placesPair: Bool { active }
 
     private func updateTicking() {
         guard active else {
@@ -291,6 +308,8 @@ final class MirrorLapController {
         placed = nil
         placeRefused = false
         jump = nil
+        pendingJump = nil
+        if multiview?.mirrorHold != nil { holdDroppedAt = Date() }
         multiview?.mirrorHold = nil
         if state != nil { state = nil }
         if pairPlaced { pairPlaced = false }
@@ -387,6 +406,10 @@ final class MirrorLapController {
                 windows = (wx, wy)
             }
             cars = (laps.0.car, laps.1.car)
+            if let pending = pendingJump {
+                jumpWhenPlaced(pending, multiview: multiview)
+                return
+            }
         }
 
         // The series: until they are in, nothing is read.
@@ -491,6 +514,24 @@ final class MirrorLapController {
         if afterSeek { afterSeek = false }
     }
 
+    /// Lap against lap's jump, made once its pair is placed (the main feed level, so picture time
+    /// lands where it should), or refused, or after 3 s. Nothing is read meanwhile.
+    private func jumpWhenPlaced(_ pending: (target: UTCms, main: String, held: String, since: Date),
+                                multiview: MultiviewController) {
+        waiting()
+        placePair(main: pending.main, held: pending.held, multiview: multiview)
+        let ready = isPlaced(main: pending.main, held: pending.held, multiview: multiview) || placeRefused
+            || Date().timeIntervalSince(pending.since) >= Self.jumpSettleSeconds
+        guard ready else { return }
+        pendingJump = nil
+        if multiview.jump(toPictureTime: pending.target) {
+            jump = (target: pending.target, at: Date())
+        } else {
+            // Nothing moved (no picture time, a refresh): no mirror until the laps are picked again.
+            windows = nil
+        }
+    }
+
     // MARK: Placing the pair
 
     private func isPlaced(main: String, held: String, multiview: MultiviewController) -> Bool {
@@ -502,6 +543,12 @@ final class MirrorLapController {
     /// shown).
     private func placePair(main: String, held: String, multiview: MultiviewController) {
         guard let m = Int(main), let h = Int(held) else { return }
+        // A hold dropped less than 1 s ago: the held feed (slot 1) may still run behind. Made the
+        // main feed now, it would step the picture back by the old lag; asked again next tick.
+        if multiview.onboardNumber(inSlot: 1) == main,
+           Date().timeIntervalSince(holdDroppedAt ?? .distantPast) < Self.relevelSeconds {
+            return
+        }
         let same = placed.map { $0.main == main && $0.held == held } ?? false
         if same {
             guard !placeRefused, !isPlaced(main: main, held: held, multiview: multiview),
