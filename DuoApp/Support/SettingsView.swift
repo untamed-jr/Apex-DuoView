@@ -3,7 +3,7 @@ import LiveTiming
 import SwiftUI
 
 /// Settings: account, multiview, the track map, team radio, the closed phone, haptics (only on a
-/// phone that can play them), Mirror Lap, Then and Now, a live fold readout, About (with the race
+/// phone that can play them), Mirror Lap, Then and Now, Predictions, a live fold readout, About (with the race
 /// history's credit), credits, and Debug (the fold
 /// simulator, the screen's size in points for measuring the outer screen, "Show haptics on
 /// screen", and build 17's "Transcribe a test clip").
@@ -26,6 +26,11 @@ struct SettingsView: View {
     @State private var historyCleared = false
     /// Then and Now's "Forget lights-out marks" was used this visit.
     @State private var marksForgotten = false
+    /// "Predictions": `ShowpieceSettings` isn't observed, so the switch keeps a copy.
+    @State private var predictionsOn: Bool
+    /// "Clear my calls" asks first, then greys out for this visit.
+    @State private var confirmClearCalls = false
+    @State private var callsCleared = false
     /// "Show haptics on screen": `CompanionSettings` isn't observed, so the switch keeps a copy.
     @State private var showHaptics: Bool
 
@@ -37,6 +42,7 @@ struct SettingsView: View {
         self.onSignIn = onSignIn
         self.onSignOut = onSignOut
         _showHaptics = State(initialValue: model.companion.showHapticsOnScreen)
+        _predictionsOn = State(initialValue: model.showpieces.predictions)
     }
 
     var body: some View {
@@ -54,6 +60,7 @@ struct SettingsView: View {
                 }
                 mirrorSection.listRowBackground(Theme.surface)
                 thenAndNowSection.listRowBackground(Theme.surface)
+                predictionsSection.listRowBackground(Theme.surface)
                 foldSection.listRowBackground(Theme.surface)
                 watchingSection.listRowBackground(Theme.surface)
                 helpSection.listRowBackground(Theme.surface)
@@ -104,6 +111,41 @@ struct SettingsView: View {
             .disabled(marksForgotten)
         } header: {
             Text(ClassicText.title).sectionLabel()
+        }
+    }
+
+    // MARK: Predictions
+
+    /// "Predictions" (on): off, laptop's "Predictions" layout and the "Predictions" button go.
+    /// "Your calls": the season totals and each race's card. "Clear my calls" asks first, then
+    /// every card goes (through the controller, so this session's starts again empty).
+    private var predictionsSection: some View {
+        Section {
+            Toggle(PredictionText.title, isOn: Binding(
+                get: { predictionsOn },
+                set: { on in
+                    predictionsOn = on
+                    model.showpieces.predictions = on
+                }))
+                .tint(Theme.accent)
+            NavigationLink(PredictionText.yourCalls) {
+                YourCallsView(predictions: model.predictions)
+            }
+            Button(PredictionText.clear, role: .destructive) { confirmClearCalls = true }
+                .disabled(callsCleared)
+                .confirmationDialog("\(PredictionText.clear)?", isPresented: $confirmClearCalls,
+                                    titleVisibility: .visible) {
+                    Button("Clear", role: .destructive) {
+                        model.predictions.clearCalls()
+                        callsCleared = true
+                    }
+                }
+        } header: {
+            Text(PredictionText.title).sectionLabel()
+        } footer: {
+            Text(PredictionText.staysOnPhone)
+                .font(.footnote)
+                .foregroundStyle(Theme.textSecondary)
         }
     }
 
