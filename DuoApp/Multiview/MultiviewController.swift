@@ -65,7 +65,14 @@ final class MultiviewController {
     /// True from the moment `open` is called until `close()`: the full-screen cover follows it.
     private(set) var isPresented = false
     private(set) var isLoading = false
-    private(set) var errorText: String?
+    private(set) var errorText: String? {
+        didSet { if errorText == nil { mainStopEnded = false } }
+    }
+    /// The error shows because the main feed stopped while it played (its stop ended the
+    /// multiview), not because a PLAY failed.
+    @ObservationIgnored private var mainStopEnded = false
+    /// Feeds whose problem (`feedProblems`) is a stop while they played, not a failed PLAY.
+    @ObservationIgnored private var stoppedPlaying: Set<Int> = []
     /// Four entries; index 0 is the main feed (the biggest spot, and the one the others keep in
     /// step with). nil is an empty slot.
     private(set) var slots: [Channel?] = [nil, nil, nil, nil]
@@ -575,6 +582,7 @@ final class MultiviewController {
         picks = Array(repeating: nil, count: Self.slotCount)
         channels = []
         feedProblems = [:]
+        stoppedPlaying = []
         audioChannelId = nil
         // A live multiview's own PLAYs go with the session (every caller drops `feedURLs` too).
         playsFeedsAlone = false
@@ -1551,6 +1559,7 @@ final class MultiviewController {
             } else {
                 // Only this feed: its tile says why, the others play on.
                 feedProblems[channelId] = text
+                stoppedPlaying.remove(channelId)
                 keepAudioOnAFeed()
                 applyRoles()
                 maybeStart()
@@ -1740,11 +1749,13 @@ final class MultiviewController {
             teardownAll()
             isLoading = false
             errorText = text
+            mainStopEnded = true
             offerMainFeedIfLive(from: start)
         } else {
             // Like Android's tiles: only this feed stops, and its tile says why.
             detach(channelId)
             feedProblems[channelId] = text
+            stoppedPlaying.insert(channelId)
             keepAudioOnAFeed()
             applyRoles()
             maybeStart()
@@ -2991,12 +3002,17 @@ extension MultiviewController: PlaybackHost {
 extension MultiviewController: ThenAndNowHost {
     var sessionItem: CatalogItem? { currentItem }
 
-    /// The main feed stopped: the multiview ended with an error, or slot 0's feed has a problem.
+    /// The session's video stopped while it played: the main feed's stop ended the multiview, or
+    /// slot 0 holds a feed that stopped while it played (moved up by `promoteMainIfEmpty`). A PLAY
+    /// that failed (a live feed just asked for, a refresh) is not a stop.
     var sessionStopped: Bool {
-        if errorText != nil { return true }
+        if errorText != nil { return mainStopEnded }
         guard let main = slots[0]?.id else { return false }
-        return feedProblems[main] != nil
+        return feedProblems[main] != nil && stoppedPlaying.contains(main)
     }
+
+    /// The multiview shows an error, whatever caused it.
+    var sessionShowsError: Bool { errorText != nil }
 
     /// Then and Now shows the main feed alone: the others pause on their last frame through the
     /// freeze path (`othersFrozen`), and the sound goes to the main feed. No tap, 30 s without a

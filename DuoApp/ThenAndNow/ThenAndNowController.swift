@@ -21,8 +21,11 @@ enum RaceHistoryLoad {
 protocol ThenAndNowHost: AnyObject {
     /// The session it shows; nil while it shows none.
     var sessionItem: CatalogItem? { get }
-    /// The session's own video stopped (the multiview's main feed, or the single feed).
+    /// The session's own video stopped while it played (the multiview's main feed, or the single
+    /// feed). A PLAY that failed for a feed just asked for (tap-a-car) is not a stop.
     var sessionStopped: Bool { get }
+    /// The session's player shows an error, whatever caused it (a stop, or a PLAY that failed).
+    var sessionShowsError: Bool { get }
     /// Every feed to picture time `t` (lights out). False when nothing moved.
     func jump(toPictureTime t: UTCms) -> Bool
     /// Then and Now shows the main feed only: the other feeds pause (`on`), or come back.
@@ -57,8 +60,10 @@ protocol ThenAndNowHost: AnyObject {
 ///     server error, signed out): the card, without the refusal line; nothing is remembered.
 ///   - A failure or end after the 30 s, or an end after the viewer moved the classic: the card,
 ///     without the refusal line.
-/// - The system pausing the classic (background, an interruption, a route change): it shows as
-///   paused, and the sound goes back to the session.
+/// - The system pausing the classic (background, an interruption, a route change), or the
+///   session showing an error that isn't a refusal (a stop after the 30 s, a failed PLAY): the
+///   classic pauses, and the sound goes back to the session. Only a stop of the session's playing
+///   video counts towards a refusal (`ThenAndNowHost.sessionStopped`).
 /// - One sound at a time: the session's (at first) or the classic's (`moveSound()`).
 /// - "Line up the starts": Now jumps to lights out (`SessionStatusTimeline.started`), Then to its
 ///   mark, both at normal speed. Without a mark, "Mark lights out" stores the classic's place.
@@ -160,6 +165,8 @@ final class ThenAndNowController {
     @ObservationIgnored private var check: BesideCheck?
     /// The session's video had stopped at the last tick (only a change to stopped counts).
     @ObservationIgnored private var sessionWasStopped = false
+    /// The session showed an error at the last tick (only a change counts).
+    @ObservationIgnored private var sessionHadError = false
     /// The session's video was asked for again after this refusal (once).
     @ObservationIgnored private var askedAgain = false
     /// The session the pane opened for; another one closes it.
@@ -402,6 +409,7 @@ final class ThenAndNowController {
             player = classic
             check = BesideCheck(startedAt: Self.now())
             sessionWasStopped = host?.sessionStopped ?? false
+            sessionHadError = host?.sessionShowsError ?? false
             askedAgain = false
             classicSeconds = 0
             classicDuration = nil
@@ -608,7 +616,19 @@ final class ThenAndNowController {
             isRefusal = check.stalled(for: stall, at: now)
         }
         self.check = check
-        if isRefusal { refused() }
+        if isRefusal {
+            refused()
+            return
+        }
+        // The session shows an error that isn't a refusal (its video stopped after the 30 s, or a
+        // PLAY failed): the classic doesn't play on under it, nor keep the sound.
+        let erred = host.sessionShowsError
+        if erred, !sessionHadError {
+            player.pause()
+            classicPaused = true
+            soundOnClassic = false
+        }
+        sessionHadError = erred
     }
 
     /// The classic's place, length and "About lap".

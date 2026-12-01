@@ -29,7 +29,11 @@ final class PlayerController {
     /// True from the moment a start is requested until `close()`: the full-screen cover follows it.
     private(set) var isPresented = false
     private(set) var isLoading = false
-    var errorText: String?
+    var errorText: String? {
+        didSet { if errorText == nil { feedHasStopped = false } }
+    }
+    /// The error shows because the playing feed stopped (`feedStopped`), not because a PLAY failed.
+    @ObservationIgnored private var feedHasStopped = false
     /// The resume banner's "×": hides it for this run.
     var resumeBannerDismissed = false
     /// Picture in picture is showing this player. The cover may be hidden meanwhile: the player
@@ -725,6 +729,7 @@ final class PlayerController {
         teardownPlayback()
         isLoading = false
         errorText = Self.stoppedMessage(reason)
+        feedHasStopped = true
         // Playing in picture in picture with the cover hidden: the cover comes back with the
         // reason and its Close, rather than leave a session nobody sees.
         if !isPresented { isPresented = true }
@@ -1193,8 +1198,12 @@ extension PlayerController: PlaybackHost {
 extension PlayerController: ThenAndNowHost {
     var sessionItem: CatalogItem? { currentItem }
 
-    /// The feed stopped (or its PLAY failed): the error shows.
-    var sessionStopped: Bool { errorText != nil }
+    /// The playing feed stopped: the error shows. A PLAY that failed (tap-a-car's new onboard, a
+    /// start) is not a stop.
+    var sessionStopped: Bool { errorText != nil && feedHasStopped }
+
+    /// The error shows, whatever caused it.
+    var sessionShowsError: Bool { errorText != nil }
 
     /// As the multiview's: the feed to picture time `t` (one clock reading, kept inside the
     /// scrubber's span). False when nothing moved (no player, no picture time).
@@ -1223,7 +1232,7 @@ extension PlayerController: ThenAndNowHost {
     /// the bookmark saved as it stopped (a live one at the live edge), with a fresh PLAY (the kept
     /// answer is the one that stopped). False with nothing to ask.
     func askAgainAfterStop() -> Bool {
-        guard errorText != nil, let item = currentItem, let channel = currentChannel else { return false }
+        guard sessionStopped, let item = currentItem, let channel = currentChannel else { return false }
         Task { await self.play(item: item, channel: channel, refresh: true) }
         return true
     }
