@@ -75,8 +75,8 @@ public enum PredictionText {
     public static let yes = "Yes"
     public static let no = "No"
 
-    /// "{n} points", for every n (1 reads "1 points", as the spec has it).
-    public static func points(_ n: Int) -> String { "\(n) points" }
+    /// "{n} points"; "1 point".
+    public static func points(_ n: Int) -> String { n == 1 ? "1 point" : "\(n) points" }
 
     /// "{CODE} finishes".
     public static func finishes(tla: String) -> String { "\(tla) finishes" }

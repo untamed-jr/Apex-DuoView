@@ -334,6 +334,26 @@ enum PredictionFixture {
         #expect(card.calls.isEmpty)
     }
 
+    @Test func redFlagInactiveJoinIsNotBeforeTheStart() {
+        // A live feed joined during a red flag: its snapshot is "Inactive", and the restart's
+        // "Started" reads as lights out. The cars have laps done: the race is under way.
+        let laps = F.timing(0, [("1", #""Position":"1","NumberOfLaps":12"#), ("44", #""Position":"2","NumberOfLaps":12"#)])
+        var waiting = F.session(timing: [laps])
+        waiting.sessionStatus = SessionStatusTimeline(changes: [.init(at: F.start, status: "Inactive", isSnapshot: true)])
+        var restarted = waiting
+        restarted.sessionStatus = SessionStatusTimeline(changes: [.init(at: F.start, status: "Inactive", isSnapshot: true),
+                                                                  .init(at: F.lightsOut, status: "Started")])
+        for session in [waiting, restarted] {
+            let t = F.start + 30_000
+            #expect(!Predictions.beforeStart(session, at: t))
+            var card = F.card()
+            for kind in CallKind.allCases where kind.isPreStart {
+                #expect(!Predictions.make(kind, pick: Self.pick(kind), driver: "44", card: &card, at: t, session: session))
+            }
+            #expect(card.calls.isEmpty)
+        }
+    }
+
     @Test func emptyStatusTimelineRefuses() {
         let session = Self.withStatus([])
         #expect(!Predictions.beforeStart(session, at: F.start + 1_000))
@@ -394,6 +414,44 @@ enum PredictionFixture {
         #expect(result(["63", "81", "5"]) == .wrong)
         // Before the flag it is only locked.
         #expect(outcome(locked(.podium, .podium(["1", "44", "16"]), in: session), at: F.flag - 1, session) == .locked)
+    }
+
+    /// Two cars giving the same place at the flag: a retired or stopped car is left out, then the
+    /// lower racing number takes it, every time (the timing is a dictionary: no order of its own).
+    @Test func sharedPlaceAtTheFlagIsDeterministic() {
+        let atFlag = F.timing(590, [("1", #""Position":"1","Retired":true"#), ("44", #""Position":"1""#),
+                                    ("63", #""Position":"2""#), ("16", #""Position":"2""#), ("81", #""Position":"3""#)])
+        let session = F.session(timing: [F.grid, atFlag])
+        for _ in 0..<20 {
+            #expect(outcome(locked(.winner, .car("44"), in: session), at: F.flag, session) == .right(points: 5))
+            #expect(outcome(locked(.winner, .car("1"), in: session), at: F.flag, session) == .wrong)
+            #expect(outcome(locked(.podium, .podium(["44", "16", "81"]), in: session), at: F.flag, session)
+                    == .right(points: 9))
+            #expect(outcome(locked(.podium, .podium(["44", "63", "81"]), in: session), at: F.flag, session)
+                    == .partly(points: 6))
+        }
+    }
+
+    /// Settling from outcomes already worked out gives what settling at `t` gives.
+    @Test func settleFromOutcomesMatchesSettleAtT() {
+        let session = F.session()
+        var card = F.card()
+        #expect(Predictions.make(.podium, pick: .podium(["1", "44", "63"]), driver: nil, card: &card,
+                                 at: F.lightsOut - 10_000, session: session))
+        #expect(Predictions.make(.safetyCar, pick: .yesNo(false), driver: nil, card: &card,
+                                 at: F.lightsOut - 5_000, session: session))
+        Predictions.lock(&card, at: F.lightsOut, session: session)
+        for t in [F.lightsOut + 1_000, F.flag] {
+            var a = card, b = card
+            Predictions.settle(&a, at: t, session: session)
+            var outcomes: [String: CallOutcome] = [:]
+            for call in b.calls { outcomes[call.id] = Predictions.outcome(call, at: t, session: session) }
+            Predictions.settle(&b, outcomes: outcomes)
+            #expect(a == b, "t \(t)")
+        }
+        var settled = card
+        Predictions.settle(&settled, at: F.flag, session: session)
+        #expect(settled.settled == ["podium": 6, "safetyCar": 2])
     }
 
     @Test func fastestLapAtTheFlag() {
@@ -696,7 +754,7 @@ enum PredictionFixture {
         #expect(PredictionText.yes == "Yes")
         #expect(PredictionText.no == "No")
         #expect(PredictionText.points(0) == "0 points")
-        #expect(PredictionText.points(1) == "1 points")
+        #expect(PredictionText.points(1) == "1 point")
         #expect(PredictionText.points(12) == "12 points")
         #expect(PredictionText.finishes(tla: "NOR") == "NOR finishes")
     }

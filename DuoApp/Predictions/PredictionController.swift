@@ -42,9 +42,10 @@ struct PadState: Sendable, Equatable {
     static func make(card input: PredictionCard, at t: UTCms, session: LoadedSession) -> PadState {
         var card = input
         Predictions.lock(&card, at: t, session: session)
-        Predictions.settle(&card, at: t, session: session)
+        // Each outcome worked out once (some walk `RaceEvents.list`), then settled from them.
         var outcomes: [String: CallOutcome] = [:]
         for call in card.calls { outcomes[call.id] = Predictions.outcome(call, at: t, session: session) }
+        Predictions.settle(&card, outcomes: outcomes)
         let score = outcomes.values.reduce(0) { $0 + $1.points }
         let phase: PadPhase
         if Predictions.beforeStart(session, at: t) {

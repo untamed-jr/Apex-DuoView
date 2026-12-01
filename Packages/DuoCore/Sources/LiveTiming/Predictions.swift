@@ -114,13 +114,16 @@ public enum Predictions {
         session.sessionStatus.started
     }
 
-    /// Whether `t` is before the start, so the pre-start calls can be made. With lights out known
-    /// (`lightsOut`, read over the whole session as everywhere here, never shown): `t` before it.
-    /// Without it: only while there is at least one status change at or before `t` and every one
-    /// of them is "Inactive" (a live feed joined before the start, still waiting for it). A feed
-    /// that joined with the session under way, or an empty status timeline, is never before the
-    /// start. Apart from the lights-out time, nothing after `t` is read.
+    /// Whether `t` is before the start, so the pre-start calls can be made. Never once a car has a
+    /// lap done at `t` (a live feed that joined during a red flag: its snapshot is "Inactive" and
+    /// the restart's "Started" reads as lights out). Otherwise, with lights out known (`lightsOut`,
+    /// read over the whole session as everywhere here, never shown): `t` before it. Without it:
+    /// only while there is at least one status change at or before `t` and every one of them is
+    /// "Inactive" (a live feed joined before the start, still waiting for it). A feed that joined
+    /// with the session under way, or an empty status timeline, is never before the start. Apart
+    /// from the lights-out time, nothing after `t` is read.
     public static func beforeStart(_ session: LoadedSession, at t: UTCms) -> Bool {
+        if leaderLaps(at: t, session: session) >= 1 { return false }
         if let start = lightsOut(session) { return t < start }
         var waiting = false
         for change in session.sessionStatus.changes {
@@ -192,10 +195,11 @@ public enum Predictions {
         switch call.kind {
         case .winner:
             guard let end, case .car(let pick) = call.pick else { return .locked }
-            return car(atPlace: 1, at: end, session: session) == pick ? .right(points: winnerPoints) : .wrong
+            return cars(inPlaces: 1...1, at: end, session: session)[1] == pick ? .right(points: winnerPoints) : .wrong
         case .podium:
             guard let end, case .podium(let pick) = call.pick else { return .locked }
-            let actual = (1...3).map { car(atPlace: $0, at: end, session: session) }
+            let placed = cars(inPlaces: 1...3, at: end, session: session)
+            let actual = (1...3).map { placed[$0] }
             var points = 0
             for (i, number) in pick.prefix(3).enumerated() {
                 if actual[i] == number { points += podiumExact } else if actual.contains(number) { points += podiumNear }
@@ -244,11 +248,21 @@ public enum Predictions {
     /// Records the calls resolved at `t` in `settled`: points for right and partly, 0 for wrong and
     /// void. Only adds; what is already there stays, whatever `t` is.
     public static func settle(_ card: inout PredictionCard, at t: UTCms, session: LoadedSession) {
+        var outcomes: [String: CallOutcome] = [:]
         for call in card.calls where card.settled[call.id] == nil {
-            switch outcome(call, at: t, session: session) {
-            case .open, .locked: continue
-            case .right(let p), .partly(let p): card.settled[call.id] = p
-            case .wrong, .void: card.settled[call.id] = 0
+            outcomes[call.id] = outcome(call, at: t, session: session)
+        }
+        settle(&card, outcomes: outcomes)
+    }
+
+    /// `settle(_:at:session:)` from outcomes already worked out at one `t` (by call id), so a
+    /// caller that shows them doesn't work each out twice. A call without one is left as it is.
+    public static func settle(_ card: inout PredictionCard, outcomes: [String: CallOutcome]) {
+        for call in card.calls where card.settled[call.id] == nil {
+            switch outcomes[call.id] {
+            case nil, .open?, .locked?: continue
+            case .right(let p)?, .partly(let p)?: card.settled[call.id] = p
+            case .wrong?, .void?: card.settled[call.id] = 0
             }
         }
     }
@@ -280,9 +294,17 @@ public enum Predictions {
         }
     }
 
-    /// The car in `place` by timing at `t`.
-    private static func car(atPlace place: Int, at t: UTCms, session: LoadedSession) -> String? {
-        session.timing.at(t).first { $0.value.position == place }?.key
+    /// The car in each of `places` by timing at `t`, from one read. Two cars giving the same place:
+    /// a retired or stopped car is left out, then the lower racing number (`Tower.numberOrder`)
+    /// takes it, so the answer never depends on the dictionary's order.
+    private static func cars(inPlaces places: ClosedRange<Int>, at t: UTCms, session: LoadedSession) -> [Int: String] {
+        var out: [Int: String] = [:]
+        for (number, state) in session.timing.at(t) {
+            guard let place = state.position, places.contains(place), !state.retired, !state.stopped else { continue }
+            if let held = out[place], Tower.numberOrder(held, number) { continue }
+            out[place] = number
+        }
+        return out
     }
 
     /// The laps the leader has finished at `t`.
