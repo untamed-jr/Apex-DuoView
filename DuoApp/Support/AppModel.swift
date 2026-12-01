@@ -60,6 +60,11 @@ final class AppModel {
     /// card). The player showing the session attaches it while it shows. It holds F1DB's race
     /// history (CC BY 4.0), read once below from the app's own file.
     @ObservationIgnored let thenAndNow: ThenAndNowController
+    /// Your calls, kept on this iPhone only (`predictions.` keys), never sent anywhere.
+    @ObservationIgnored let predictionStore: PredictionStore
+    /// The Prediction Pad: your calls for a race or sprint, locked at lights out and scored at
+    /// picture time while the laptop's pad or the "Predictions" sheet shows.
+    @ObservationIgnored let predictions: PredictionController
     /// Your driver (Settings › Multiview › My driver): their onboard is the second default feed.
     /// Mirrors the multiview store, which isn't observed.
     private(set) var favouriteDriver: String?
@@ -128,6 +133,9 @@ final class AppModel {
         self.showpieces = showpieces
         self.mirrorLap = MirrorLapController(settings: showpieces, timing: timing)
         self.strategy = StrategyController(timing: timing)
+        let predictionStore = PredictionStore(store: store)
+        self.predictionStore = predictionStore
+        self.predictions = PredictionController(store: predictionStore, timing: timing)
         // The race history arrives once read (below).
         self.thenAndNow = ThenAndNowController(
             history: nil, catalogue: catalogue, coordinator: player, settings: showpieces, timing: timing)

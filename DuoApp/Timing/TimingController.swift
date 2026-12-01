@@ -642,6 +642,12 @@ final class TimingController {
     /// The attached session's circuit, for Settings' "Pit loss"; nil with nothing attached.
     var circuitKeyForSettings: Int? { circuitKey }
 
+    /// The attached item is a live broadcast (`CatalogItem.isLive`); false for a replay or with
+    /// nothing attached. Read-only: `liveContentId` is set at attach only for a live item and
+    /// cleared only on detach, so it gives the same answer as `contentIsLive`. The Prediction Pad
+    /// marks a card made on a replay with it.
+    var isLiveContent: Bool { liveContentId != nil }
+
     /// Any pit loss is stored for the attached session's circuit, this session's own included:
     /// Settings' "Reset" has something to forget.
     var hasStoredPitLoss: Bool {
