@@ -14,9 +14,6 @@ struct AtlasView: View {
     /// Closed (or another iPhone): the races' page is pushed.
     @State private var racesShown = false
 
-    /// Each side of the fold needs this much room for the two-screen layout.
-    private static let minimumPaneWidth: CGFloat = 280
-
     private var atlas: AtlasController { context.model.atlas }
 
     var body: some View {
@@ -45,7 +42,7 @@ struct AtlasView: View {
             AtlasFallbackList(atlas: atlas)
         } else {
             GeometryReader { proxy in
-                if let split = split(proxy.frame(in: .global)) {
+                if let split = fold.panes(in: proxy.frame(in: .global)) {
                     HStack(spacing: 0) {
                         CircuitGrid(atlas: atlas) { atlas.select($0) }
                             .frame(width: split.left)
@@ -62,26 +59,6 @@ struct AtlasView: View {
                 }
             }
         }
-    }
-
-    // MARK: Two screens
-
-    private struct Split {
-        var left: CGFloat
-        var gap: CGFloat
-        var right: CGFloat
-    }
-
-    /// Book or flat with an upright fold that leaves room on both sides: the widths to its left,
-    /// of the fold, and to its right, in this view's frame (`frame` and the fold are both in
-    /// full-screen coordinates), as the Calendar splits.
-    private func split(_ frame: CGRect) -> Split? {
-        guard fold.posture == .book || fold.posture == .flat, let foldFrame = fold.foldFrame,
-              foldFrame.height > foldFrame.width else { return nil }
-        let left = foldFrame.minX - frame.minX
-        let right = frame.maxX - foldFrame.maxX
-        guard left >= Self.minimumPaneWidth, right >= Self.minimumPaneWidth else { return nil }
-        return Split(left: left, gap: foldFrame.width, right: right)
     }
 }
 

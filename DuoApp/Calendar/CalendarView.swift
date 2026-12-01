@@ -32,8 +32,6 @@ struct CalendarView: View {
     private static let firstSeason = 1981
     private static let firstSeasonWithWeekends = 2018
     private static let upcomingID = "upcoming"
-    /// Each side of the fold needs this much room for the two-screen layout.
-    private static let minimumPaneWidth: CGFloat = 280
 
     init(context: RoomContext, focus: String?) {
         self.context = context
@@ -164,7 +162,7 @@ struct CalendarView: View {
             LoadStateView(state: state, retry: retry) { meetings in
                 let page = makePage(meetings)
                 GeometryReader { proxy in
-                    if let split = split(proxy.frame(in: .global)), let marked = page.focus {
+                    if let split = fold.panes(in: proxy.frame(in: .global)), let marked = page.focus {
                         HStack(spacing: 0) {
                             list(page, sessionsInline: false)
                                 .frame(width: split.left)
@@ -179,26 +177,6 @@ struct CalendarView: View {
                 }
             }
         }
-    }
-
-    // MARK: Two screens
-
-    private struct Split {
-        var left: CGFloat
-        var gap: CGFloat
-        var right: CGFloat
-    }
-
-    /// Book or flat with an upright fold that leaves room on both sides: the widths to its left,
-    /// of the fold, and to its right, in this view's frame (`frame` and the fold are both in
-    /// full-screen coordinates).
-    private func split(_ frame: CGRect) -> Split? {
-        guard fold.posture == .book || fold.posture == .flat, let foldFrame = fold.foldFrame,
-              foldFrame.height > foldFrame.width else { return nil }
-        let left = foldFrame.minX - frame.minX
-        let right = frame.maxX - foldFrame.maxX
-        guard left >= Self.minimumPaneWidth, right >= Self.minimumPaneWidth else { return nil }
-        return Split(left: left, gap: foldFrame.width, right: right)
     }
 
     private func sessionsPane(_ meeting: Meeting) -> some View {

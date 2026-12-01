@@ -165,3 +165,25 @@ final class FoldState {
         if self.hingeAngle != hingeAngle { self.hingeAngle = hingeAngle }
     }
 }
+
+/// A two-screen layout's widths: the pane left of the fold, the fold itself, and the pane right
+/// of it.
+struct FoldPanes: Equatable {
+    var left: CGFloat
+    var gap: CGFloat
+    var right: CGFloat
+}
+
+extension FoldState {
+    /// Book or flat with an upright fold that leaves at least `minimumWidth` on both sides: the
+    /// widths to its left, of the fold, and to its right, in `frame` (a view's frame in full-screen
+    /// coordinates, the fold's space). nil anywhere else: the screen is used as one.
+    func panes(in frame: CGRect, minimumWidth: CGFloat = 280) -> FoldPanes? {
+        guard posture == .book || posture == .flat, let foldFrame,
+              foldFrame.height > foldFrame.width else { return nil }
+        let left = foldFrame.minX - frame.minX
+        let right = frame.maxX - foldFrame.maxX
+        guard left >= minimumWidth, right >= minimumWidth else { return nil }
+        return FoldPanes(left: left, gap: foldFrame.width, right: right)
+    }
+}
