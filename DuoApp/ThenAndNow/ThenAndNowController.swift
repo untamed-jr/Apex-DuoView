@@ -110,6 +110,8 @@ final class ThenAndNowController {
     /// Where the classic is and how long it is, in its own seconds (on the tick).
     private(set) var classicSeconds: Double = 0
     private(set) var classicDuration: Double?
+    /// The classic is paused by its own button (finding its lights out).
+    private(set) var classicPaused = false
     /// "About lap {n} (estimate)": nil without a mark, before it, or without the winner's time.
     private(set) var aboutLap: Int?
     /// The classic's video has a lights-out mark: "Line up the starts" shows instead of "Mark
@@ -201,6 +203,24 @@ final class ThenAndNowController {
         phase != .off && host === candidate
     }
 
+    /// The pane shows for this host (the classic or its card): its layout replaces the chosen one.
+    func showsPane(for candidate: any ThenAndNowHost) -> Bool {
+        guard host === candidate else { return false }
+        switch phase {
+        case .playing, .card: return true
+        case .off, .list: return false
+        }
+    }
+
+    /// The picked race's circuit as it was drawn (its layout); nil without one.
+    var pickedLayout: HistoryLayout? {
+        guard let picked else { return nil }
+        return history?.layout(picked.layoutId)
+    }
+
+    /// The picked race has a video on F1 TV.
+    var pickedHasVideo: Bool { pickedVideo != nil }
+
     // MARK: The circuit
 
     /// The session's circuit in the race history: the race within 3 days of the item's start (or
@@ -222,10 +242,13 @@ final class ThenAndNowController {
 
     // MARK: The list
 
-    /// The list of races at the session's circuit; a classic playing stops.
+    /// The list of races at the session's circuit; a classic playing stops, and the session's
+    /// other feeds come back until the next pick.
     func open() {
         guard let host, let item = host.sessionItem, let history, let circuit = circuit(for: item) else { return }
         stopClassic()
+        // The session's usual layout shows behind the list: its feeds play again until a pick.
+        host.holdOthers(false)
         if openedFor != item.contentId { picked = nil }
         openedFor = item.contentId
         self.circuit = circuit
@@ -427,6 +450,7 @@ final class ThenAndNowController {
         }
         classicSeconds = 0
         classicDuration = nil
+        classicPaused = false
         aboutLap = nil
         soundOnClassic = false
         let coordinator = coordinator
@@ -470,6 +494,13 @@ final class ThenAndNowController {
         updateClassic()
     }
 
+    /// Settings' "Forget lights-out marks": every classic's mark goes ("Mark lights out" again).
+    func forgetMarks() {
+        settings.forgetLightsOutMarks()
+        hasMark = false
+        aboutLap = nil
+    }
+
     /// Now to lights out, Then to its mark; both play at normal speed from there.
     func lineUpStarts() {
         guard phase == .playing, let player, let video = pickedVideo,
@@ -479,6 +510,7 @@ final class ThenAndNowController {
         host?.playAtNormalSpeed()
         player.seek(toSeconds: mark)
         player.play()
+        classicPaused = false
     }
 
     /// One sound at a time: from the session to the classic, or back.
@@ -490,6 +522,7 @@ final class ThenAndNowController {
     func toggleClassicPlay() {
         guard let player else { return }
         if player.wantsPlay { player.pause() } else { player.play() }
+        classicPaused = !player.wantsPlay
     }
 
     /// The classic's own scrubber, in its seconds.

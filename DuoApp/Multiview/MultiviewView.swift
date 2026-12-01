@@ -38,6 +38,13 @@ import SwiftUI
 /// line hide while an error shows, as the floating panels do. This view reads only whether
 /// the timing is loaded (`hasTiming`), so the twice-a-second updates redraw only the panels.
 ///
+/// Then and Now (build 25): while its pane shows, the posture's Then and Now layout replaces the
+/// chosen one, which stays remembered (never stored): the main feed alone (the others held, paused,
+/// by `holdOthers`), the classic's pane (`ThenAndNowPane`) in `classic` and, in book, the Now strip
+/// under the main feed. The controls keep to the session's side (icons only), "Switch layout"
+/// hides, and closed, the pager gives way to the pane. Where that layout doesn't fit, the pane is
+/// a sheet; the list ("Races at {circuit}") is always one.
+///
 /// Controls (`MultiviewControls`): up when the multiview opens, hidden after 4 s without use, and
 /// held up while paused, loading, scrubbing or showing an error. A tap on a tile keeps its job
 /// (swap, unfreeze, pick a feed), so it never shows the controls: a tap on the black background
@@ -85,6 +92,8 @@ struct MultiviewView: View {
     @State private var closedPage: ClosedPage?
     /// The closed phone's first-time hint was shown (Settings' copy, read once).
     @State private var closedHintShown: Bool?
+    /// Then and Now's layout doesn't fit this screen: its pane opens as a sheet.
+    @State private var thenAndNowAsSheet = false
 
     /// How long a press is held before the tile lifts and follows the finger.
     static let holdBeforeDrag: Double = 0.35
@@ -152,6 +161,10 @@ struct MultiviewView: View {
         /// a quiet line says why there is no data (`LaptopTimingNote`). nil otherwise, and nil if
         /// it would touch a visible tile.
         var timingNoteArea: CGRect?
+        /// Then and Now's pane shows in its own layout (`classic`, and `nowStrip` in book).
+        var thenAndNow = false
+        /// The posture's Then and Now layout doesn't fit this screen: its pane opens as a sheet.
+        var paneAsSheet = false
 
         var visibleCount: Int { tiles.filter(\.frame.visible).count }
 
@@ -180,13 +193,16 @@ struct MultiviewView: View {
             GeometryReader { proxy in
                 let layout = arrangement(screen: proxy.size, insets: insets)
                 let closed = layout.input.posture == .closed
+                // Closed with Then and Now's pane below the picture: no pages (the pane takes
+                // their place and touches).
+                let pager = closed && !layout.thenAndNow
                 ZStack(alignment: .topLeading) {
                     // Only the background, never the tiles above it: its tap shows or hides the
                     // controls; closed, up and down change the page.
                     Color.black
                         .onTapGesture { toggleControls() }
                         .gesture(DragGesture(minimumDistance: 24).onEnded { value in
-                            if closed { swiped(value.translation) }
+                            if pager { swiped(value.translation) }
                         })
                         .accessibilityHidden(true)
                     // Like the floating panels, no data while an error shows.
@@ -200,7 +216,7 @@ struct MultiviewView: View {
                         }
                     }
                     ForEach(layout.tiles) { placed in
-                        tile(placed, in: layout, covered: closed && page != .picture)
+                        tile(placed, in: layout, covered: pager && page != .picture)
                     }
                     // Race Engineer with no onboard to put on top: over the main feed.
                     if controller.errorText == nil, layout.regions.console != nil,
@@ -235,7 +251,7 @@ struct MultiviewView: View {
                             .transition(.opacity)
                     }
                     // Closed: the pages, the dots, the event card and the first-time hint.
-                    if closed, controller.errorText == nil {
+                    if pager, controller.errorText == nil {
                         ClosedPagerView(
                             companion: model.companionController,
                             radio: controller.radio,
@@ -281,6 +297,10 @@ struct MultiviewView: View {
                 .onChange(of: layout.regions.lab != nil, initial: true) { _, labShown in
                     model.strategy.show(labShown, owner: controller)
                 }
+                // Then and Now: its pane is a sheet when the posture's layout for it doesn't fit.
+                .onChange(of: layout.paneAsSheet, initial: true) { _, asSheet in
+                    thenAndNowAsSheet = asSheet
+                }
                 // Unfold to See: the posture's change first (a card showing jumps), then whether
                 // the closed layout shows (cards are made only then; gone, they go).
                 .onChange(of: ClosedState(posture: fold.posture, layoutClosed: closed), initial: true) { old, new in
@@ -292,7 +312,7 @@ struct MultiviewView: View {
                 .overlay {
                     // Not over the closed phone's Radio and Gap pages: they cover the picture and
                     // take its swipes.
-                    if controller.errorText == nil, !(closed && page != .picture) {
+                    if controller.errorText == nil, !(pager && page != .picture) {
                         FloatingPanels(
                             timing: controller.timing,
                             radio: controller.radio,
@@ -303,8 +323,11 @@ struct MultiviewView: View {
                     }
                 }
                 .overlay {
+                    // With Then and Now's pane, the controls stay over the session's side.
                     controls(layout)
                         .padding(insets)
+                        .padding(ThenAndNowPlacement.controlsInsets(
+                            classic: layout.regions.classic, screen: proxy.size, safe: insets))
                 }
                 // The hinge mixer (book and laptop, Settings' "Hinge mixer" on): its own view
                 // follows the hinge, so a reading never redraws this body; its bar shows for 2 s on
@@ -351,6 +374,8 @@ struct MultiviewView: View {
         .sheet(item: $editor, onDismiss: { editorShowing = editor != nil }) { request in
             FeedsEditor(controller: controller, startSlot: request.slot)
         }
+        // Then and Now's list, and its pane where the layout has no room for it.
+        .thenAndNowSheet(model.thenAndNow, host: controller, paneAsSheet: thenAndNowAsSheet)
         .fewerFeedsPrompt(controller, enabled: !editorShowing)
         .task(id: HideTimer(touch: controlsTouch, shown: controlsShown, pinned: controlsPinned)) {
             await hideControlsLater()
@@ -369,12 +394,15 @@ struct MultiviewView: View {
             model.companionController.attach(host: controller)
             model.mirrorLap.attach(controller)
             model.strategy.attach(host: controller)
+            model.thenAndNow.attach(host: controller)
         }
         .onDisappear {
             model.companionController.detach(host: controller)
             model.mirrorLap.detach()
             model.strategy.show(false, owner: controller)
             model.strategy.detach(host: controller)
+            // Then and Now closes with the cover (the classic stops).
+            model.thenAndNow.detach(host: controller)
         }
         // The cover reads the fold too: the root's reader sits under the cover, and may not see
         // a change while the cover is up. Both write the same full-screen values; `FoldState`
@@ -466,6 +494,20 @@ struct MultiviewView: View {
                     .position(x: header.midX, y: rect.minY + 14)
                     .transition(.opacity)
             }
+        }
+        // Then and Now: the classic's pane, and the Now strip under the main feed (book). Without
+        // a strip the Now line is in the pane's top row.
+        if let rect = regions.classic {
+            ThenAndNowPane(thenAndNow: model.thenAndNow, showsNowLine: regions.nowStrip == nil)
+                .frame(width: rect.width, height: rect.height)
+                .position(x: rect.midX, y: rect.midY)
+                .transition(.opacity)
+        }
+        if let rect = regions.nowStrip {
+            ThenAndNowNowStrip(thenAndNow: model.thenAndNow)
+                .frame(width: rect.width, height: rect.height)
+                .position(x: rect.midX, y: rect.midY)
+                .transition(.opacity)
         }
         // Strategy (flat): the Lab on the right half, its leading edge kept 20 pt in from the
         // region's, clear of the Duo's crease (F9).
@@ -615,7 +657,17 @@ struct MultiviewView: View {
         let hidden = ShowpieceOptions.hidden(
             isRace: controller.timing.isRace, predictionsOn: model.showpieces.predictions,
             strategyBuilt: true, predictionsBuilt: false)
-        let option = controller.layoutOption(for: input.posture, feedCount: count, hasTiming: hasTiming, hidden: hidden)
+        // Then and Now: while its pane shows, the posture's own Then and Now layout (`input.posture`
+        // is the one the tiles really use) overrides the chosen one, which stays remembered (it is
+        // never stored). When that layout doesn't fit (`classic` nil), the pane is a sheet instead.
+        let paneID = LayoutEngine.thenAndNowOption(posture: input.posture)
+        let paneFits = count > 0 && LayoutEngine.dataRegions(
+            screen: screen, foldFrame: input.foldFrame, posture: input.posture,
+            feedCount: count, optionID: paneID).classic != nil
+        let thenAndNow = paneFits && model.thenAndNow.showsPane(for: controller)
+        let option = thenAndNow
+            ? paneID
+            : controller.layoutOption(for: input.posture, feedCount: count, hasTiming: hasTiming, hidden: hidden)
         let frames = LayoutEngine.frames(
             screen: screen, foldFrame: input.foldFrame, posture: input.posture,
             feedCount: count, optionID: option)
@@ -630,7 +682,7 @@ struct MultiviewView: View {
         // area's sides. On every page: under the Radio and Gap pages the tower stays docked (no
         // floating copy) and the tile stays where it is.
         var towerRect = regions.tower.map { input.onScreen($0) }
-        if input.posture == .closed, hasTiming, count == 1, let main = frames.first,
+        if !thenAndNow, input.posture == .closed, hasTiming, count == 1, let main = frames.first,
            let split = MultiviewLayout.closedTower(main: main.rect, screen: screen) {
             tiles[0] = PlacedTile(entry: tiles[0].entry, frame: TileFrame(rect: input.onScreen(split.main)))
             let tower = input.onScreen(split.tower)
@@ -639,7 +691,7 @@ struct MultiviewView: View {
         }
         // Without timing the laptop's bottom half isn't left blank: it says why (never over a tile).
         var noteArea: CGRect?
-        if !hasTiming, count > 0,
+        if !thenAndNow, !hasTiming, count > 0,
            let area = LayoutEngine.reservedArea(
                screen: screen, foldFrame: input.foldFrame, posture: input.posture, feedCount: count) {
             let rect = input.onScreen(area)
@@ -659,7 +711,9 @@ struct MultiviewView: View {
             hidden: hidden,
             tiles: tiles,
             regions: placedRegions,
-            timingNoteArea: noteArea)
+            timingNoteArea: noteArea,
+            thenAndNow: thenAndNow,
+            paneAsSheet: !paneFits)
     }
 
     /// `covered`: a closed page (Radio, Gap) is over the tiles; they keep playing, out of reach.
@@ -803,14 +857,18 @@ struct MultiviewView: View {
         let hasTiming = layout.hasTiming
         let usable = layout.usableOptions
         let hidden = layout.hidden
-        let half = mainHalf(layout)
-        let handle = handleSpan(layout, half: half)
+        // With Then and Now's pane the controls are already cut to the session's side (the view
+        // pads them clear of the pane): no half to keep to, the handle centred there.
+        let noHalf: (leading: CGFloat, trailing: CGFloat) = (0, 0)
+        let half = layout.thenAndNow ? noHalf : mainHalf(layout)
+        let handle = layout.thenAndNow ? noHalf : handleSpan(layout, half: half)
         // Closed with two stacked feeds and timing: the "Mirror Lap" toggle.
         let mirrorToggle: MirrorLapController? = posture == .closed && hasTiming && layout.visibleCount >= 2 ? model.mirrorLap : nil
         return MultiviewControls(
             controller: controller,
             visible: controlsShown || controlsPinned,
-            canSwitchLayout: usable.count > 1,
+            // Then and Now's layout is its own until it closes.
+            canSwitchLayout: usable.count > 1 && !layout.thenAndNow,
             mainHalfLeading: half.leading,
             mainHalfTrailing: half.trailing,
             handleLeading: handle.leading,
@@ -827,7 +885,9 @@ struct MultiviewView: View {
             isFlat: fold.posture == .flat,
             mirror: mirrorToggle,
             strategy: model.strategy,
-            narrowBar: posture == .closed)
+            thenAndNow: model.thenAndNow,
+            // Closed, or cut to the session's side by Then and Now's pane: icons only.
+            narrowBar: posture == .closed || layout.thenAndNow)
     }
 
     /// Book posture: how much of the controls' width (the safe area, the space the layout engine

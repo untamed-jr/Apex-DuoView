@@ -3,7 +3,8 @@ import LiveTiming
 import SwiftUI
 
 /// Settings: account, multiview, the track map, team radio, the closed phone, haptics (only on a
-/// phone that can play them), Mirror Lap, a live fold readout, About, credits, and Debug (the fold
+/// phone that can play them), Mirror Lap, Then and Now, a live fold readout, About (with the race
+/// history's credit), credits, and Debug (the fold
 /// simulator, the screen's size in points for measuring the outer screen, "Show haptics on
 /// screen", and build 17's "Transcribe a test clip").
 /// Shown in the system sheet on a narrow screen, and in the app's own `SettingsPanel` on a wide
@@ -23,6 +24,8 @@ struct SettingsView: View {
     /// "Clear watch history" asks first, then says it's done.
     @State private var confirmClearHistory = false
     @State private var historyCleared = false
+    /// Then and Now's "Forget lights-out marks" was used this visit.
+    @State private var marksForgotten = false
     /// "Show haptics on screen": `CompanionSettings` isn't observed, so the switch keeps a copy.
     @State private var showHaptics: Bool
 
@@ -50,6 +53,7 @@ struct SettingsView: View {
                         .listRowBackground(Theme.surface)
                 }
                 mirrorSection.listRowBackground(Theme.surface)
+                thenAndNowSection.listRowBackground(Theme.surface)
                 foldSection.listRowBackground(Theme.surface)
                 watchingSection.listRowBackground(Theme.surface)
                 helpSection.listRowBackground(Theme.surface)
@@ -84,6 +88,22 @@ struct SettingsView: View {
                 .tint(Theme.accent)
         } header: {
             Text(MirrorText.title).sectionLabel()
+        }
+    }
+
+    // MARK: Then and Now
+
+    /// "Forget lights-out marks": every classic's mark goes, so "Mark lights out" shows again.
+    /// Once per visit (the button greys out after it).
+    private var thenAndNowSection: some View {
+        Section {
+            Button(ClassicText.forgetMarks, role: .destructive) {
+                model.thenAndNow.forgetMarks()
+                marksForgotten = true
+            }
+            .disabled(marksForgotten)
+        } header: {
+            Text(ClassicText.title).sectionLabel()
         }
     }
 

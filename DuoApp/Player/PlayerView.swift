@@ -1,4 +1,5 @@
 import AVKit
+import Multiview
 import SwiftUI
 
 /// The picture: a player layer, no controls of its own (`PlayerChrome` has the app's). Picture in
@@ -34,18 +35,111 @@ final class PlayerSurfaceView: UIView {
 /// same moment; an onboard shows its driver card under the top bar.
 /// While a live programme plays, the next one that goes live is offered at the top
 /// (`NextLivePrompt`).
+/// Then and Now (build 25): while its pane shows, the picture and the pane are laid out as the
+/// multiview lays them (the posture's Then and Now layout for one feed); the controls keep to the
+/// picture's side. Where that layout doesn't fit, the picture stays full screen and the pane is a
+/// sheet.
 struct PlayerCover: View {
     let controller: PlayerController
     let fold: FoldState
-    /// For the next live programme's prompt, the haptics debug label, the companion (haptics) and
-    /// the Strategy Lab (its panel and button in the chrome, and its seek guard).
+    /// For the next live programme's prompt, the haptics debug label, the companion (haptics),
+    /// the Strategy Lab (its panel and button in the chrome, and its seek guard) and Then and Now.
     let model: AppModel
 
     var body: some View {
+        GeometryReader { safe in
+            let pane = panePlace(safeSize: safe.size, insets: safe.safeAreaInsets)
+            cover(pane)
+                // Then and Now's list, and its pane where the layout has no room for it.
+                .thenAndNowSheet(model.thenAndNow, host: controller, paneAsSheet: pane.asSheet)
+        }
+        .overlay(alignment: .top) {
+            VStack(spacing: 0) {
+                // While a live programme plays: another one that went live (never in picture in
+                // picture).
+                NextLivePrompt(model: model, inPictureInPicture: controller.isInPictureInPicture)
+                PlayerNotice(controller: controller)
+            }
+            .animation(.snappy, value: model.nextLive.offer?.contentId)
+        }
+        // Settings › Debug › "Show haptics on screen": "Haptic: Yellow flag" as one plays.
+        .overlay(alignment: .top) {
+            HapticDebugLabel(haptics: model.haptics, settings: model.companion)
+                .padding(.top, 110)
+        }
+        .statusBarHidden(controller.player != nil)
+        // The companion follows this player while it shows: haptics only (no pager, no cards); the
+        // Radio panel is the chrome's. The Strategy Lab's panel follows its seeks; Then and Now
+        // follows this player, and closes with the cover (the classic stops).
+        .onAppear {
+            model.companionController.attach(host: controller)
+            model.strategy.attach(host: controller)
+            model.thenAndNow.attach(host: controller)
+        }
+        .onDisappear {
+            model.companionController.detach(host: controller)
+            model.strategy.detach(host: controller)
+            model.thenAndNow.detach(host: controller)
+        }
+    }
+
+    /// Then and Now's layout for one feed, in this reader's (the safe area's) space: the picture,
+    /// the pane and the Now strip, with the room the controls leave for the pane.
+    private struct PanePlace {
+        var picture: CGRect
+        var classic: CGRect
+        var nowStrip: CGRect?
+        var controls: EdgeInsets
+    }
+
+    /// While Then and Now's pane shows: the posture's Then and Now layout for one feed
+    /// (`LayoutEngine.frames` and `dataRegions`, as the multiview lays it out). When that layout
+    /// doesn't fit (no `classic`), the picture stays full screen and the pane is a sheet.
+    private func panePlace(safeSize: CGSize, insets: EdgeInsets) -> (place: PanePlace?, asSheet: Bool) {
+        guard model.thenAndNow.showsPane(for: controller) else { return (nil, false) }
+        let full = CGSize(width: safeSize.width + insets.leading + insets.trailing,
+                          height: safeSize.height + insets.top + insets.bottom)
+        let safeRect = CGRect(x: insets.leading, y: insets.top, width: safeSize.width, height: safeSize.height)
+        let input = MultiviewLayout.input(posture: fold.posture, foldFrame: fold.foldFrame, screen: full, safeRect: safeRect)
+        let option = LayoutEngine.thenAndNowOption(posture: input.posture)
+        let regions = LayoutEngine.dataRegions(
+            screen: input.screen, foldFrame: input.foldFrame, posture: input.posture, feedCount: 1, optionID: option)
+        guard let classic = regions.classic,
+              let main = LayoutEngine.frames(
+                  screen: input.screen, foldFrame: input.foldFrame, posture: input.posture, feedCount: 1,
+                  optionID: option).first
+        else { return (nil, true) }
+        // The engine's space → the full screen → this reader's space.
+        func local(_ rect: CGRect) -> CGRect {
+            input.onScreen(rect).offsetBy(dx: -insets.leading, dy: -insets.top)
+        }
+        let controls = ThenAndNowPlacement.controlsInsets(classic: input.onScreen(classic), screen: full, safe: insets)
+        return (PanePlace(picture: local(main.rect), classic: local(classic), nowStrip: regions.nowStrip.map(local),
+                          controls: controls), false)
+    }
+
+    private func cover(_ pane: (place: PanePlace?, asSheet: Bool)) -> some View {
         ZStack {
             Color.black.ignoresSafeArea()
             if let player = controller.player {
-                PlayerView(controller: controller, player: player).ignoresSafeArea()
+                if let place = pane.place {
+                    PlayerView(controller: controller, player: player)
+                        .frame(width: place.picture.width, height: place.picture.height)
+                        .position(x: place.picture.midX, y: place.picture.midY)
+                } else {
+                    PlayerView(controller: controller, player: player).ignoresSafeArea()
+                }
+            }
+            // Then and Now: the classic's pane, and the Now strip under the picture (book).
+            if let place = pane.place, controller.errorText == nil {
+                ThenAndNowPane(thenAndNow: model.thenAndNow, showsNowLine: place.nowStrip == nil)
+                    .frame(width: place.classic.width, height: place.classic.height)
+                    .position(x: place.classic.midX, y: place.classic.midY)
+                if let strip = place.nowStrip {
+                    ThenAndNowNowStrip(thenAndNow: model.thenAndNow)
+                        .frame(width: strip.width, height: strip.height)
+                        .position(x: strip.midX, y: strip.midY)
+                }
             }
             if controller.isLoading {
                 // Covers a ready picture until playback starts ("From the start" seeks first).
@@ -64,35 +158,12 @@ struct PlayerCover: View {
                 }
                 .padding(24)
             }
-            // The error has its own Close.
+            // The error has its own Close. With Then and Now's pane, the controls stay over the
+            // session's picture, clear of the pane.
             if controller.errorText == nil {
-                PlayerChrome(controller: controller, fold: fold, strategy: model.strategy)
+                PlayerChrome(controller: controller, fold: fold, strategy: model.strategy, thenAndNow: model.thenAndNow)
+                    .padding(pane.place?.controls ?? EdgeInsets())
             }
-        }
-        .overlay(alignment: .top) {
-            VStack(spacing: 0) {
-                // While a live programme plays: another one that went live (never in picture in
-                // picture).
-                NextLivePrompt(model: model, inPictureInPicture: controller.isInPictureInPicture)
-                PlayerNotice(controller: controller)
-            }
-            .animation(.snappy, value: model.nextLive.offer?.contentId)
-        }
-        // Settings › Debug › "Show haptics on screen": "Haptic: Yellow flag" as one plays.
-        .overlay(alignment: .top) {
-            HapticDebugLabel(haptics: model.haptics, settings: model.companion)
-                .padding(.top, 110)
-        }
-        .statusBarHidden(controller.player != nil)
-        // The companion follows this player while it shows: haptics only (no pager, no cards); the
-        // Radio panel is the chrome's. The Strategy Lab's panel follows its seeks.
-        .onAppear {
-            model.companionController.attach(host: controller)
-            model.strategy.attach(host: controller)
-        }
-        .onDisappear {
-            model.companionController.detach(host: controller)
-            model.strategy.detach(host: controller)
         }
     }
 }
