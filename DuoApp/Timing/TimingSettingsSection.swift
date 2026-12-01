@@ -58,11 +58,19 @@ private struct StrategyPitLossSection: View {
     /// Bumped by Reset, which reads the line again.
     @State private var resets = 0
 
+    /// What the line is read again for.
+    private struct ReadKey: Equatable {
+        var resets: Int
+        var hasTiming: Bool
+    }
+
     var body: some View {
         Section {
             Text(line ?? "Pit loss")
                 .font(.body.monospacedDigit())
-                .task(id: resets) { await read() }
+                // Read again after Reset, and once the session's timing is in (the section may
+                // show before it loads).
+                .task(id: ReadKey(resets: resets, hasTiming: timing.hasTiming)) { await read() }
             Button("Reset") {
                 timing.resetPitLoss()
                 resets += 1
