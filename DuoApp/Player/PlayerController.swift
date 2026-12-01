@@ -160,8 +160,9 @@ final class PlayerController {
 
     /// Plays from a tile: a replay with a recent bookmark for this feed resumes there, any other
     /// replay starts at 0, and a live session at the live edge, or at its start when the viewer
-    /// chose "From the start" (`fromStart`).
-    func play(item: CatalogItem, channel: Channel, fromStart: Bool = false) async {
+    /// chose "From the start" (`fromStart`). `refresh`: a fresh PLAY, never the coordinator's kept
+    /// answer (Then and Now's ask-again after the feed stopped).
+    func play(item: CatalogItem, channel: Channel, fromStart: Bool = false, refresh: Bool = false) async {
         var start: Start = item.isLive ? .liveEdge : .position(0)
         if fromStart {
             start = .beginning
@@ -173,12 +174,12 @@ final class PlayerController {
                 isLiveNow: item.isLive,
                 durationMs: item.durationSeconds.map { Int64($0) * 1_000 }).start
         }
-        await self.start(item: item, channel: channel, startAt: start)
+        await self.start(item: item, channel: channel, startAt: start, refresh: refresh)
     }
 
     /// `at`: tap-a-car's moment, the program date the new feed starts at when its stream has one
-    /// (else `startAt`).
-    func start(item: CatalogItem, channel: Channel, startAt: Start, at date: Date? = nil) async {
+    /// (else `startAt`). `refresh`: the PLAY is sent again even for what the coordinator keeps.
+    func start(item: CatalogItem, channel: Channel, startAt: Start, at date: Date? = nil, refresh: Bool = false) async {
         // Asking for what is already on screen changes nothing (and never sends a second PLAY).
         if player != nil, errorText == nil, currentItem?.contentId == item.contentId, currentChannel?.id == channel.id {
             // `resume` may have set the spinner; this player is already past loading.
@@ -216,7 +217,8 @@ final class PlayerController {
         let info: PlayInfo
         do {
             // F1 TV's own link decides the channelId: none for the main INTERNATIONAL feed (else 404).
-            info = try await coordinator.play(contentId: item.contentId, channelId: channel.playChannelId)
+            info = try await coordinator.play(contentId: item.contentId, channelId: channel.playChannelId,
+                                              refresh: refresh)
         } catch is CancellationError {
             // Superseded (silent), or cancelled from outside with nothing newer: leave the player.
             if generation == mine { dismiss() }
@@ -1218,10 +1220,11 @@ extension PlayerController: ThenAndNowHost {
     }
 
     /// After F1 TV refused the classic while this feed stopped: the same feed again, once, from
-    /// the bookmark saved as it stopped (a live one at the live edge). False with nothing to ask.
+    /// the bookmark saved as it stopped (a live one at the live edge), with a fresh PLAY (the kept
+    /// answer is the one that stopped). False with nothing to ask.
     func askAgainAfterStop() -> Bool {
         guard errorText != nil, let item = currentItem, let channel = currentChannel else { return false }
-        Task { await self.play(item: item, channel: channel) }
+        Task { await self.play(item: item, channel: channel, refresh: true) }
         return true
     }
 

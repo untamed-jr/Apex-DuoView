@@ -74,6 +74,20 @@ private let playSuffix = "/3.0/R/ENG/WEB_HLS/ALL/CONTENT/PLAY"
         #expect(await Self.plays(f).count == 2)
     }
 
+    /// Then and Now's "ask again" after the feed stopped: a fresh PLAY, never the kept answer.
+    @Test func playRefreshSendsANewRequest() async throws {
+        let f = await Self.fake()
+        await f.respond(pathSuffix: playSuffix, body: try playBody())
+        let p = PlayCoordinator(session: try await Self.signedIn(f))
+        _ = try await p.play(contentId: 1000010431, channelId: 1016)
+        _ = try await p.play(contentId: 1000010431, channelId: 1016, refresh: true)
+        #expect(await Self.plays(f).count == 2)
+        #expect(await p.active?.channelId == 1016)
+        // Without it, the kept answer again.
+        _ = try await p.play(contentId: 1000010431, channelId: 1016)
+        #expect(await Self.plays(f).count == 2)
+    }
+
     @Test func otherChannelReplacesWithOneNewRequest() async throws {
         let f = await Self.fake()
         await f.respond(pathSuffix: playSuffix, body: try playBody())

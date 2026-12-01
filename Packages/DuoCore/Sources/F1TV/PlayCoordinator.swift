@@ -57,9 +57,12 @@ public actor PlayCoordinator {
         playing.map { ($0.key.contentId, $0.key.channelId) }
     }
 
-    public func play(contentId: Int, channelId: Int?) async throws -> PlayInfo {
+    /// One feed. Asking again for what is playing returns the kept answer without a request;
+    /// `refresh` always sends a new one (the feed stopped and is asked for again: the kept answer's
+    /// link may be what stopped).
+    public func play(contentId: Int, channelId: Int?, refresh: Bool = false) async throws -> PlayInfo {
         let key = Key(contentId: contentId, channelId: channelId)
-        guard case .single(let info) = try await start(key: key, refresh: false) else {
+        guard case .single(let info) = try await start(key: key, refresh: refresh) else {
             throw F1TVError.badResponse("Unexpected PLAY result")
         }
         return info
