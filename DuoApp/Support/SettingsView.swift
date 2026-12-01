@@ -2,11 +2,11 @@ import F1TV
 import LiveTiming
 import SwiftUI
 
-/// Settings: account, multiview, the track map, team radio, the closed phone, haptics (only on a
-/// phone that can play them), Mirror Lap, Then and Now, Predictions, a live fold readout, About (with the race
-/// history's credit), credits, and Debug (the fold
+/// Settings: account, multiview, the track map, team radio, the closed phone, the Calendar's
+/// session reminders, haptics (only on a phone that can play them), Mirror Lap, Then and Now,
+/// Predictions, a live fold readout, About (with the race history's credit), credits, and Debug (the fold
 /// simulator, the screen's size in points for measuring the outer screen, "Show haptics on
-/// screen", and build 17's "Transcribe a test clip").
+/// screen", build 17's "Transcribe a test clip" and build 28's "Test reminder in 1 minute").
 /// Shown in the system sheet on a narrow screen, and in the app's own `SettingsPanel` on a wide
 /// one, so it closes through `onDone` rather than the environment's dismiss action.
 struct SettingsView: View {
@@ -53,6 +53,7 @@ struct SettingsView: View {
                 TimingSettingsSection(timing: model.timing).listRowBackground(Theme.surface)
                 RadioSettingsSection(settings: model.companion).listRowBackground(Theme.surface)
                 ClosedSettingsSection(settings: model.companion).listRowBackground(Theme.surface)
+                CalendarSettingsSection(model: model).listRowBackground(Theme.surface)
                 // Hidden on a phone without haptics (the simulator): Debug's label is the check there.
                 if model.haptics.supported {
                     HapticsSettingsSection(settings: model.companion, haptics: model.haptics)
@@ -382,6 +383,12 @@ struct SettingsView: View {
             .tint(Theme.accent)
             // Build 17's probe (owner check O4); removed before release.
             TranscribeProbeRows()
+            // A made-up session's reminder through the reminders' own path, firing in a minute
+            // (exit test step 1). It never asks for permission: turning on Calendar › Session
+            // reminders does, and that section says when notifications are off.
+            Button("Test reminder in 1 minute") {
+                Task { await model.reminders.scheduleTest(now: Date()) }
+            }
         } header: {
             Text("Debug").sectionLabel()
         } footer: {
