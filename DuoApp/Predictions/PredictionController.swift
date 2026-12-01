@@ -88,7 +88,10 @@ struct PadKey: Equatable, Sendable {
 ///   given the card, the session and picture time as plain values and runs `lock`, `settle`, the
 ///   outcomes and the score (`RaceEvents.list` is too heavy for the main actor at 1 Hz). Its result
 ///   is adopted only if nothing moved since (see `adopt`); the card is saved only when that changed
-///   it. This is the only place settled points reach the store, so a settle at picture time T is
+///   it. With the pad hidden, while a player is attached and a locked call is still unsettled, a
+///   settle build runs about every 10 s under the same rules (`adoptSettled`): it writes the card
+///   only, and publishes nothing, so the season totals count answers reached with the pad closed.
+///   These are the only places settled points reach the store, so a settle at picture time T is
 ///   never written before the picture has reached T.
 /// - A guard runs every 250 ms (an Int compare and a clock read): a seek, scrub or jump of the
 ///   attached player (`attach(host:)`, its `PlaybackHost.seekGeneration`), or a build from later
@@ -114,6 +117,9 @@ final class PredictionController {
     static let readerID = "predictions"
     /// At most one build is started this often (a seek, a call made or a lock starts the next at once).
     static let buildInterval: TimeInterval = 1
+    /// With the pad hidden, a settle build is started about this often while a locked call is
+    /// unsettled.
+    static let hiddenSettleInterval: TimeInterval = 10
 
     /// This session's card; nil outside races and sprints, or before the pad first showed.
     private(set) var card: PredictionCard?
@@ -151,6 +157,10 @@ final class PredictionController {
     @ObservationIgnored private var lastGeneration: Int?
     /// When the last build started; nil: the next one starts at once.
     @ObservationIgnored private var lastBuildAt: Date?
+    /// The hidden settle build under way, and when the last one started. Its own task: the hidden
+    /// tick's `drop()` never cancels it.
+    @ObservationIgnored private var settleTask: Task<Void, Never>?
+    @ObservationIgnored private var lastSettleAt: Date?
     /// Since the host attached, or the session (its path) or the timing's status last changed, a
     /// tick has looked up the session's card (or found there is none to find: not a race, no timing
     /// for it, or the player closed). Until then the guard runs.
@@ -185,6 +195,7 @@ final class PredictionController {
     isolated deinit {
         tickTask?.cancel()
         buildTask?.cancel()
+        settleTask?.cancel()
     }
 
     // MARK: The player
@@ -207,6 +218,7 @@ final class PredictionController {
         lastGeneration = nil
         cardChecked = false
         checkedPath = nil
+        stopHiddenSettle()
         drop()
         updateTicking()
     }
@@ -279,13 +291,18 @@ final class PredictionController {
     }
 
     /// The guard runs while the pad shows, or while a player is attached and its session's card is
-    /// still to be looked up or has a call waiting for lights out.
+    /// still to be looked up, has a call waiting for lights out, or a locked call still to settle.
     private var guarding: Bool {
-        active || (host != nil && (!cardChecked || hasUnlockedCall))
+        active || (host != nil && (!cardChecked || hasUnlockedCall || hasUnsettledLockedCall))
     }
 
     private var hasUnlockedCall: Bool {
         card?.calls.contains { $0.lockedAt == nil } ?? false
+    }
+
+    private var hasUnsettledLockedCall: Bool {
+        guard let card else { return false }
+        return card.calls.contains { $0.lockedAt != nil && card.settled[$0.id] == nil }
     }
 
     /// Starts the guard when it should run, stops it (and forgets the results) when it shouldn't.
@@ -314,7 +331,14 @@ final class PredictionController {
         tickTask?.cancel()
         tickTask = nil
         timing.setShowpieceReader(Self.readerID, reading: false)
+        stopHiddenSettle()
         drop()
+    }
+
+    /// Cancels the hidden settle build, if any; the next waits its 10 s.
+    private func stopHiddenSettle() {
+        settleTask?.cancel()
+        settleTask = nil
     }
 
     /// Forgets the results and any build (never the card); the next build starts at once.
@@ -388,9 +412,10 @@ final class PredictionController {
             return
         }
         lockIfDue(at: t, session: session)
-        // Hidden, the guard only locks.
+        // Hidden, the guard locks, and settles now and then.
         guard active else {
             drop()
+            settleHidden(at: t, session: session)
             if !guarding { stopTicking() }
             return
         }
@@ -453,6 +478,36 @@ final class PredictionController {
             store.save(made.card)
         }
         publish(made)
+    }
+
+    /// Hidden: about every 10 s while a locked call is unsettled, a build off the main actor settles
+    /// the card at picture time. Live, nothing before the join is settled (`timingHidden`).
+    private func settleHidden(at t: UTCms, session: LoadedSession) {
+        guard host != nil, hasUnsettledLockedCall, !timing.timingHidden, settleTask == nil, let card else { return }
+        let started = Date()
+        if let lastSettleAt, started.timeIntervalSince(lastSettleAt) < Self.hiddenSettleInterval { return }
+        lastSettleAt = started
+        let key = PadKey(session: timing.sessionRevision, t: t, card: card, generation: host?.seekGeneration)
+        settleTask = Task { [weak self] in
+            let settled = await Task.detached(priority: .utility) {
+                var next = card
+                Predictions.settle(&next, at: t, session: session)
+                return next
+            }.value
+            guard let self, !Task.isCancelled else { return }
+            self.settleTask = nil
+            self.adoptSettled(settled, key: key)
+        }
+    }
+
+    /// A hidden settle, kept under `adopt`'s rules (the same session, no seek since, the picture at
+    /// or past its moment, the card unchanged since); it writes the card only, and publishes
+    /// nothing.
+    private func adoptSettled(_ settled: PredictionCard, key: PadKey) {
+        guard host != nil, timing.sessionRevision == key.session, key.generation == host?.seekGeneration,
+              let now = timing.pictureTime, key.t <= now, card == key.card, settled != card else { return }
+        card = settled
+        store.save(settled)
     }
 
     /// Publishes a build's results, each only when it changed.
