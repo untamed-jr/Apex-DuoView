@@ -129,7 +129,9 @@ your phone.
   nothing and reads nothing from it.
 
 Reminders, the Lock Screen and the Dynamic Island are handled on your phone. The app has no server
-and sends nothing to Apple's push service.
+and sends nothing to Apple's push service. The next sessions are saved on your phone for the app's
+own widget, in a space only the app and its widget share. The Lock Screen and the widget show race
+data only (sessions, the flag, laps, codes and positions), never your account.
 
 The race history behind Then and Now (every race since 1981, its result and each circuit's
 drawing, from F1DB) is a file in the app. It is never fetched: it changes only with an app update.

@@ -9,6 +9,121 @@ logic is in DuoCore and tested on Linux; the app builds start with build 28 (Cal
 reminders). Nothing here has been compiled for the phone or run on it: the owner tests betas 5, 6
 and 7 once, after all three are built.
 
+### v1.0-beta.6, build 34 — fixes from the beta.6 review
+
+Not on the phone yet. The fixes from the beta.6 final review, in its three areas. Checked on a
+computer only: the syntax of every changed app file; a scan of every app and widget file for a
+DuoCore name used without its module imported; the Kitchen Board and lamp's controller, the
+recap's, Up next's and the calendar service type-checked in Swift 6 against DuoCore with
+stand-ins (no warnings; an injected type error caught in each), and the tapped reminder's wait and
+the vote sheet's coordinator in small Swift 6 copies; DuoCore's tests (1,217), with five new.
+The views were read, not compiled. The first real compile is the owner's Mac build.
+
+- **The first Mac build:** the Kitchen Board's view now imports F1TV (its "Countdown Lamp" button's
+  word is F1TV's, and the file would not have compiled). A scan of every app and widget file finds
+  no other DuoCore name used without its module.
+- **The season's year is Gregorian everywhere:** Race Weekend's weekend, the Archive's seasons and
+  "Pick your driver" read it as the Calendar does. On a phone set to the Buddhist or Japanese
+  calendar they asked F1 TV for season 2569 or 8.
+- **The Countdown Lamp asks again:** with nothing to count to, it reads the calendar again each
+  minute until a first read succeeds (no connection at launch), then every 15 minutes (the listed
+  sessions are all over). "Next season's calendar isn't on F1 TV yet" shows only when the calendar
+  lists no session at all; otherwise a spinner while it asks. Before, a lamp left up kept its
+  spinner, or said there was no next season in mid-season, until the app was next opened.
+- **Nothing from after the picture lingers after a seek:** the recap's cards (also the radio card
+  when a seek ends the recap with it), the Driver of the Day note and the Kitchen Board's flag
+  colour now go at once, with no fade or slide (they took 0.3 s, a slide and 0.4 s on top of the
+  250 ms guard).
+- **The recap counts its covers as the vote does:** no recap is played or marked shown under the
+  Kitchen Board, F1's vote page, the Prediction Pad, Then and Now's sheet, or the multiview's feeds
+  editor and "fewer feeds" question, nor while picture in picture hides the player. The close
+  isn't used up meanwhile: once the cover goes, with the phone still closed, the recap plays.
+  Mirror Lap's car and lap pickers and the Gap page's driver picker now count as covers for the
+  recap and the note.
+- **A player opening or closing** reaches the Island and the recap from `RootView`'s body, where
+  the model's reads are observed (it was on the app's scene, where SwiftUI may not track them).
+  The scene-phase changes still go out from the app.
+- **One calendar read at a cold start:** a refresh within 30 s of a successful one is skipped; pull
+  to refresh and "Try again" always read.
+- **Signing out, or a refused sign-in,** closes the board by itself or the lamp as well as the
+  players.
+- **A tapped reminder** opens the Calendar after about 3 s if F1 TV's "live now" hasn't answered;
+  a late answer that the session is live still opens its page.
+- **Calendar:** pull to refresh reads a marked weekend's sessions again when the calendar service
+  doesn't hold them (they could stay on a spinner); in one column, a marked weekend no longer in
+  Upcoming (a tapped reminder's, since passed) lists its sessions under its row.
+- **A weekend's dates are one text** (DuoCore's `CalendarText.day` and `meetingLine`): the
+  Gregorian date in UTC, as F1 publishes it, in the Calendar, the Archive's seasons and Up next's
+  card. The Archive showed a weekend a day early west of UTC, and the Calendar followed the phone's
+  calendar and language. The Calendar and the Archive share one row.
+- **Up next reads less:** its refreshes never overlap; one asked for while another runs makes one
+  more run after it. A player closing refreshes it only when no player shows and none plays in
+  picture in picture (picture in picture's start and end each refreshed it).
+- **Up next's "Before the {Weekend}"** leaves out, while the weekend runs, the videos from after
+  one of its sessions: dated at or after the first session that has started, or a "Post-…",
+  highlights or "… in 30" video.
+- **Sessions and reminders:** a show ("Show" as a word of its title or kind) is never a weekend's
+  session, whatever F1 TV's package says, and the reminders check it too. "Only qualifying, sprints
+  and races" is an exact match of the session's name (Race, Qualifying, Sprint, Sprint Race, Sprint
+  Qualifying, Sprint Shootout), as the whole title or after F1 TV's last " - ": a "Pre-Race Show"
+  is not a race.
+- **A video's page never shows a result early:** a race or session of this season that isn't live
+  and that you haven't finished shows Up next's plain title ("Race · 2026 São Paulo Grand Prix") on
+  a plain block, never F1 TV's title and picture. Live videos, ones you finished and other seasons'
+  show as before. Up next's tiles and the Atlas's "Watch" lead there.
+- **Atlas:** opening the phone while a circuit's races are pushed (from the closed phone) goes back
+  to the two screens, so no single list crosses the fold.
+- **Multiview:** "Back to where you were" sits in one stack with the next-live prompt and the
+  Driver of the Day note, so it never covers the note.
+- **The vote sheet's coordinator** is back to the form that compiles either way with no warning: a
+  `nonisolated` delegate method that hops to the main actor.
+- Docs: README's Privacy says the next sessions are saved on the phone for the app's own widget,
+  and that the Lock Screen and the widget show race data only; the drop recipe gives the command
+  that finds the three commits; build 29's words and the untested lists of builds 28, 29 and 31
+  gain the lines the review found missing. Tidy-ups: a test checks the Island's 2 s rule before
+  the seek that skips it; one doc comment rewrapped.
+- Words this build adds where the spec has none: none (the page's plain title is Up next's; "Round
+  {n}" is the rows' own).
+- Version: 1.0-beta.6 (build 34).
+
+### Untested — check later (build 34)
+
+- **The build:** with `KitchenBoardView` importing F1TV, the Mac build gets past it. Not compiled
+  here: the views (the board's colour, `RecapView`, `VoteNote` and the pickers' cover modifier,
+  the multiview's top stack and its pickers' wiring, `BackChip`, `CalendarView`, the shared
+  `MeetingRow`, `AtlasView`, `DetailView`, `RootView`'s hook) and `VoteSheet`'s coordinator (no
+  warning expected either way).
+- **No fade after a seek:** drag back while the recap's cards, the note or the board's yellow or red
+  show: each goes at once, with no fade or slide.
+- **The recap's covers:** close the phone after the flag with the Kitchen Board, F1's vote page,
+  the Prediction Pad, Then and Now or a Mirror Lap or Gap picker up: no recap. Close the cover with
+  the phone still closed: the recap plays, and is marked shown only then.
+- **The pickers as covers:** with a Mirror Lap or Gap picker open near the end of a live Grand
+  Prix, no note comes until it closes.
+- **`watchingSession` from `RootView`:** opening a player starts the Island at once; closing it ends
+  the activity at once, and the recap's loop.
+- **The lamp asking again:** open the lamp offline, then go online: within a minute it counts down.
+  Leave it past its last listed session: within 15 minutes it counts to the next weekend.
+- **A tapped reminder on a slow connection:** the Calendar after about 3 s; if the session turns
+  out to be live, its page replaces it.
+- **The Calendar:** pull to refresh on a tapped reminder's past weekend shows its sessions; on the
+  outer screen they are listed under its row.
+- **Dates west of UTC:** with the phone in Los Angeles, the Archive's seasons show each weekend's
+  first day as the Calendar does. On a Buddhist or Japanese calendar, Race Weekend's weekend, the
+  Archive's seasons and "Pick your driver" still find this season.
+- **The Atlas opening:** closed, pick a circuit (its races' page shows), then open the phone: the
+  circuits on the left and the races on the right. And the search field (`.searchable`, in the
+  navigation bar): whether it spans the fold, flat or as a book.
+- **The multiview's top stack:** after an Unfold to See jump near the end of a live Grand Prix, the
+  chip sits above the note (and under the next-live prompt when that shows), each one tappable,
+  on the outer screen too.
+- **A video's page:** from Up next or the Atlas, this season's unwatched race shows its plain title
+  on a plain block; once watched to the end, F1 TV's title and picture.
+- **Up next at a cold start and around picture in picture:** one run plus at most one more; picture
+  in picture's start and end don't refresh it.
+- **A refused sign-in with the lamp up** (on coming back to the app): the lamp closes with the
+  players.
+
 ### v1.0-beta.6, build 33 — Driver of the Day and Up next
 
 Not on the phone yet. Checked on a computer only: the syntax of every changed file; the new
@@ -241,7 +356,7 @@ side, which had no build of its own.
   The App Group and the extension's identifier are derived from the app's bundle identifier
   (`group.<app id>.widgets` and `<app id>.widgets`), never written down.
 - **How to drop them** if the owner's build fails on them, then `xcodegen generate`, and record the
-  drop here:
+  drop here. To find them: `git log --oneline --grep='^Widgets extension:'` (newest first):
   - **Only the App Group fails:** revert 3 only. The widget then reads "Open Apex DuoView to load
     the calendar"; consider reverting 2 as well.
   - **Anything else fails:** revert 3, then 2, then 1, newest first. The app keeps the Island's app
@@ -279,6 +394,12 @@ side, which had no build of its own.
   iOS 27 SDK (the type-check here passes with them non-Sendable).
 - **Whether the app's scene-phase `onChange` reaches the Island controller**, in the front and on
   leaving.
+- **A player opening or closing reaches the Island and the recap** (`watchingSession`, observed
+  from `RootView` since build 34): the activity starts with the player, and ends at once when it
+  closes.
+- **Settings shows the Dynamic Island section** on the phone and in the simulator: that proves the
+  app's `.appex` check finds the extension. If it doesn't show, the Island never runs and nothing
+  says why.
 - **Dragging the video back:** the Lock Screen and the Island show the new moment within a second.
 - **Calls outside the plan's list of stable forms:** `.activityBackgroundTint(.black)` (the Lock
   Screen's black, under white type and the ring's colours), `@Environment(\.widgetFamily)` (the
@@ -407,10 +528,13 @@ sample points; DuoCore's tests, with three new. The first real compile is the ow
 - Words this build adds where the spec has none (for build 34's reword pass): the steps "−5",
   "−1", "+1", "+5"; the board's "P1 VER" for the leader and "P4 NOR  +3.2" for your driver.
   The lamp's pretend session with nothing listed reuses the test reminder's "Test session" and
-  "Apex DuoView".
+  "Apex DuoView". The board's VoiceOver action reuses the players' "Show controls" and "Hide
+  controls".
 
 ### Untested — check later (build 29)
 
+- **"CHEQUERED" between qualifying parts:** the board shows "CHEQUERED" after Q1 and Q2 (F1's own
+  status at the end of each part), not only at the end of the session.
 - **The zero-warnings build:** `xcodegen generate` first, for the new folder `DuoApp/Standing`. Not
   compiled here: the views (`StandingCover`, `KitchenBoardView`, `CountdownLampView`,
   `StandingSettingsSection`, the players' and Race Weekend's buttons), `ScreenProbe`, and the real
@@ -509,6 +633,10 @@ first real compile is the owner's Mac build.
   notification types, which aren't `Sendable`.)
 - **A real reminder** at the next session F1 TV lists (O3), and a tap on it while that session is
   live opens its page.
+- **A reminder tapped with the app not running:** the notification delegate is set in the model's
+  init, and Race Weekend takes the route when it first shows (`initial: true`); the Calendar (or
+  the live session's page) should still open.
+- **A reminder arriving with the app in front** shows as a banner.
 - **The time-zone change in the simulator** (Settings › General › Date & Time): the session times
   move and their days follow; the weekends' dates and months stay. Whether a reminder made before
   the change still fires at the same moment: its trigger's date carries the zone it was made in,
