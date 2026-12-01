@@ -216,11 +216,13 @@ struct GapThermometerView: View {
 }
 
 /// Press and hold on the Gap Thermometer: pick its two drivers, in race order, with the team
-/// colour as the driver pickers show it. Done once two are chosen.
+/// colour as the driver pickers show it. Done once two are chosen. Mirror Lap's "Pick two cars"
+/// uses it too, with its own `title`.
 struct GapPairPicker: View {
     let session: LoadedSession
     let order: [String]
     let start: [String]
+    var title: String = CompanionModels.gapTitle
     let onPick: @MainActor ([String]) -> Void
 
     @State private var picked: [String] = []
@@ -238,7 +240,7 @@ struct GapPairPicker: View {
                                 RoundedRectangle(cornerRadius: 1.5, style: .continuous)
                                     .fill(Theme.teamColour(session.drivers[number]?.teamColour ?? ""))
                                     .frame(width: 3, height: 22)
-                                Text(title(number)).rowTitle()
+                                Text(driverTitle(number)).rowTitle()
                                 Spacer()
                                 if picked.contains(number) {
                                     Image(systemName: "checkmark")
@@ -255,7 +257,7 @@ struct GapPairPicker: View {
             }
             .scrollContentBackground(.hidden)
             .themedBackground()
-            .navigationTitle(CompanionModels.gapTitle)
+            .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -274,7 +276,7 @@ struct GapPairPicker: View {
     }
 
     /// "#12 Antonelli", as `DriverRow` titles a driver.
-    private func title(_ number: String) -> String {
+    private func driverTitle(_ number: String) -> String {
         let name = session.drivers[number]?.lastName ?? ""
         return name.isEmpty ? "#\(number)" : "#\(number) \(name)"
     }

@@ -46,7 +46,8 @@ struct MirrorHeader: View {
         switch mirror.mode {
         case .racing:
             GapPairPicker(session: session, order: mirror.order(),
-                          start: mirror.shownPair.map { [$0.0, $0.1] } ?? []) { picked in
+                          start: mirror.shownPair.map { [$0.0, $0.1] } ?? [],
+                          title: MirrorText.pickTwoCars) { picked in
                 if picked.count == 2 { mirror.setPair(picked[0], picked[1]) }
             }
         case .lapAgainstLap:
