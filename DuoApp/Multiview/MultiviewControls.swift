@@ -6,8 +6,9 @@ import SwiftUI
 /// The multiview's own controls, in the beta.1 style (dark translucent capsules, condensed
 /// headings, red only for progress and LIVE), laid inside the safe area by `MultiviewView`.
 ///
-/// - Top: Close, the session title, "Switch layout" (only with more than one usable layout), "Map"
-///   and "Radio" (only with timing) and "Feeds".
+/// - Top: Close, the session title, "Switch layout" (only with more than one usable layout), the
+///   closed phone's "Mirror Lap" toggle (two stacked feeds, with timing), "Map" and "Radio" (only
+///   with timing) and "Feeds".
 /// - Bottom: one scrubber for every feed with the elapsed and remaining time, play/pause, LIVE for
 ///   live sessions, the speed (not at the live edge) and the audio language of the feed with the
 ///   sound (only with more than one option).
@@ -42,6 +43,8 @@ struct MultiviewControls: View {
     let onFeeds: @MainActor () -> Void
     /// The phone is open flat: the "Try laptop pose" tip may show.
     var isFlat = false
+    /// Closed with two stacked feeds and timing: Mirror Lap's toggle shows.
+    var mirror: MirrorLapController?
 
     var body: some View {
         // The error has its own Close, over everything.
@@ -54,7 +57,8 @@ struct MultiviewControls: View {
                         onInteraction: onInteraction,
                         onSwitchLayout: onSwitchLayout,
                         onFeeds: onFeeds,
-                        isFlat: isFlat)
+                        isFlat: isFlat,
+                        mirror: mirror)
                     Spacer(minLength: 0)
                     MultiviewPlaybackBar(controller: controller, scrubbing: $scrubbing, onInteraction: onInteraction)
                         .padding(.leading, mainHalfLeading)
@@ -101,6 +105,8 @@ struct MultiviewTopBar: View {
     let onFeeds: @MainActor () -> Void
     /// The phone is open flat: the "Try laptop pose" tip may show on Switch layout.
     var isFlat = false
+    /// The closed phone's "Mirror Lap" toggle, when it shows.
+    var mirror: MirrorLapController?
 
     var body: some View {
         // Design pass q1: the bar's pieces are clear glass in one container, so they blend as
@@ -148,6 +154,9 @@ struct MultiviewTopBar: View {
                 .fixedSize()
                 .appTip(isFlat ? LaptopPoseTip() : nil)
             }
+            if let mirror {
+                MirrorClosedToggle(mirror: mirror, onInteraction: onInteraction)
+            }
             TimingMapButton(timing: controller.timing, onInteraction: onInteraction)
                 .appTip(TapCarTip())
             RadioButton(radio: controller.radio, timing: controller.timing, onInteraction: onInteraction)
@@ -169,6 +178,33 @@ struct MultiviewTopBar: View {
 
     /// The tile speaker's 44 pt hit area, plus room.
     static let speakerClearance: CGFloat = 56
+}
+
+/// The closed phone's "Mirror Lap": on, the two stacked feeds are held level by track position
+/// with the gap between them. An icon only (the closed bar is narrow), lit while on; VoiceOver
+/// reads "Mirror Lap", selected while on.
+struct MirrorClosedToggle: View {
+    let mirror: MirrorLapController
+    let onInteraction: @MainActor () -> Void
+
+    var body: some View {
+        let on = mirror.closedOn
+        Button {
+            onInteraction()
+            mirror.toggleClosed()
+        } label: {
+            Image(systemName: on ? "rectangle.split.1x2.fill" : "rectangle.split.1x2")
+                .font(.footnote.bold())
+                .foregroundStyle(on ? Theme.accent : .white)
+                .frame(width: 32, height: 32)
+                .videoGlass(in: Circle())
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(MirrorText.title)
+        .accessibilityAddTraits(on ? .isSelected : AccessibilityTraits())
+    }
 }
 
 /// A control's look: white condensed text on a clear-glass capsule, in a 44 pt high hit area.

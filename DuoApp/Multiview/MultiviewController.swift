@@ -629,23 +629,27 @@ final class MultiviewController {
     /// posture's default. With `hasTiming` (the session's timing is loaded) the data layouts are
     /// among the choices; without it a remembered data layout shows the posture's default and
     /// stays remembered for when the timing is back (`LayoutChoice`). `LayoutEngine.frames` falls
-    /// back if the choice doesn't fit the screen.
-    func layoutOption(for posture: Multiview.Posture, feedCount: Int, hasTiming: Bool) -> String {
+    /// back if the choice doesn't fit the screen. `hidden`: showpieces not offered now
+    /// (`ShowpieceOptions.hidden`).
+    func layoutOption(for posture: Multiview.Posture, feedCount: Int, hasTiming: Bool,
+                      hidden: Set<String> = []) -> String {
         _ = layoutRevision
         let count = Self.layoutCount(feedCount)
         return LayoutChoice.option(
             saved: store.layoutChoice(for: LayoutKey(posture: posture, feedCount: count)),
-            posture: posture, feedCount: count, hasTiming: hasTiming)
+            posture: posture, feedCount: count, hasTiming: hasTiming, hidden: hidden)
     }
 
     /// "Switch layout": the next layout among `usable` (the options that fit this screen, from
-    /// `LayoutEngine.usableOptionIDs` with the same `hasTiming`; all of the posture's options when
-    /// nil), stored as the choice for this posture and feed count.
-    func cycleLayout(posture: Multiview.Posture, feedCount: Int, hasTiming: Bool, usable: [String]? = nil) {
+    /// `LayoutEngine.usableOptionIDs` with the same `hasTiming`, less `hidden`; all of the
+    /// posture's options when nil), stored as the choice for this posture and feed count.
+    func cycleLayout(posture: Multiview.Posture, feedCount: Int, hasTiming: Bool, usable: [String]? = nil,
+                     hidden: Set<String> = []) {
         let count = Self.layoutCount(feedCount)
-        let options = usable ?? LayoutEngine.optionIDs(posture: posture, feedCount: count, hasTiming: hasTiming)
+        let options = (usable ?? LayoutEngine.optionIDs(posture: posture, feedCount: count, hasTiming: hasTiming))
+            .filter { !hidden.contains($0) }
         // A choice that doesn't fit shows the first option that does: cycle on from that one.
-        let current = layoutOption(for: posture, feedCount: count, hasTiming: hasTiming)
+        let current = layoutOption(for: posture, feedCount: count, hasTiming: hasTiming, hidden: hidden)
         guard let next = LayoutChoice.next(after: current, in: options) else { return }
         store.setLayoutChoice(next, for: LayoutKey(posture: posture, feedCount: count))
         layoutRevision += 1

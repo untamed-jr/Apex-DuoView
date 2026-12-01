@@ -130,11 +130,15 @@ enum MultiviewLayout {
 /// A remembered data layout stays remembered while timing is missing: the posture's default shows
 /// meanwhile, and the data layout comes back with the timing.
 enum LayoutChoice {
-    /// The layout for this posture and feed count, from the remembered choice (`saved`).
-    static func option(saved: String?, posture: Multiview.Posture, feedCount: Int, hasTiming: Bool) -> String {
-        let options = LayoutEngine.optionIDs(posture: posture, feedCount: feedCount, hasTiming: hasTiming)
+    /// The layout for this posture and feed count, from the remembered choice (`saved`). The
+    /// options in `hidden` (`ShowpieceOptions.hidden`: a showpiece not offered now) are left out,
+    /// so a remembered one shows the default meanwhile and stays remembered.
+    static func option(saved: String?, posture: Multiview.Posture, feedCount: Int, hasTiming: Bool,
+                       hidden: Set<String> = []) -> String {
+        let all = LayoutEngine.optionIDs(posture: posture, feedCount: feedCount, hasTiming: hasTiming)
+        let options = all.filter { !hidden.contains($0) }
         if let saved, options.contains(saved) { return saved }
-        return options[0]
+        return options.first ?? all[0]
     }
 
     /// "Switch layout": the option after `current` among `options` (those that fit the screen),

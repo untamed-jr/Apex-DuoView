@@ -1,4 +1,5 @@
 import F1TV
+import LiveTiming
 import Multiview
 import SwiftUI
 
@@ -139,8 +140,10 @@ struct MultiviewView: View {
         var feedCount: Int
         /// The session's timing is loaded: the data layouts are offered.
         var hasTiming: Bool
-        /// The layouts ⟳ cycles through: those that fit this screen.
+        /// The layouts ⟳ cycles through: those that fit this screen, less `hidden`.
         var usableOptions: [String]
+        /// Showpieces not offered now (`ShowpieceOptions.hidden`).
+        var hidden: Set<String>
         var tiles: [PlacedTile]
         /// The data layout's panels, in full-screen coordinates; all nil for other layouts.
         var regions: DataRegions
@@ -207,6 +210,29 @@ struct MultiviewView: View {
                             .zIndex(3)
                             .transition(.opacity)
                     }
+                    // Mirror Lap's own controls, under the right screen's onboard (over its foot when
+                    // there is too little room).
+                    if controller.errorText == nil, layout.regions.hinge != nil,
+                       let right = layout.tiles.first(where: { $0.entry.slot == 1 && $0.frame.visible }) {
+                        let panel = Self.mirrorPanelArea(right: right.frame.rect, input: layout.input)
+                        MirrorModePanel(mirror: model.mirrorLap, timing: controller.timing, overTile: panel.overTile)
+                            .frame(width: panel.rect.width, height: panel.rect.height,
+                                   alignment: panel.overTile ? .bottom : .top)
+                            .position(x: panel.rect.midX, y: panel.rect.midY)
+                            .zIndex(3)
+                            .transition(.opacity)
+                    }
+                    // Closed with Mirror Lap on: the pill over the seam between the two stacked feeds
+                    // (F14), on the Picture page only.
+                    if closed, page == .picture, controller.errorText == nil, model.mirrorLap.closedOn,
+                       let top = layout.tiles.first(where: { $0.entry.slot == 0 && $0.frame.visible }),
+                       let bottom = layout.tiles.first(where: { $0.entry.slot == 1 && $0.frame.visible }) {
+                        MirrorClosedPill(mirror: model.mirrorLap, timing: controller.timing)
+                            .frame(maxWidth: max(top.frame.rect.width - 24, 0))
+                            .position(x: top.frame.rect.midX, y: (top.frame.rect.maxY + bottom.frame.rect.minY) / 2)
+                            .zIndex(3)
+                            .transition(.opacity)
+                    }
                     // Closed: the pages, the dots, the event card and the first-time hint.
                     if closed, controller.errorText == nil {
                         ClosedPagerView(
@@ -242,7 +268,12 @@ struct MultiviewView: View {
                 // top for the console, and the timing builds what they show.
                 .onChange(of: RaceViews(layout.regions), initial: true) { _, shown in
                     controller.setRaceViews(console: shown.console, deck: shown.deck, logbook: shown.logbook,
-                                            rivals: shown.rivals)
+                                            rivals: shown.rivals, mirror: shown.mirror)
+                }
+                // Mirror Lap: its tick runs while book.mirror shows, or the closed stack with it on.
+                .onChange(of: MirrorShown(book: layout.regions.hinge != nil,
+                                          closedStack: closed && layout.visibleCount >= 2), initial: true) { _, shown in
+                    model.mirrorLap.setShown(book: shown.book, closedStack: shown.closedStack)
                 }
                 // Unfold to See: the posture's change first (a card showing jumps), then whether
                 // the closed layout shows (cards are made only then; gone, they go).
@@ -327,8 +358,14 @@ struct MultiviewView: View {
         .statusBarHidden(true)
         // The companion follows this multiview while it shows (the single-feed player takes it
         // when that shows instead).
-        .onAppear { model.companionController.attach(host: controller) }
-        .onDisappear { model.companionController.detach(host: controller) }
+        .onAppear {
+            model.companionController.attach(host: controller)
+            model.mirrorLap.attach(controller)
+        }
+        .onDisappear {
+            model.companionController.detach(host: controller)
+            model.mirrorLap.detach()
+        }
         // The cover reads the fold too: the root's reader sits under the cover, and may not see
         // a change while the cover is up. Both write the same full-screen values; `FoldState`
         // only publishes real changes.
@@ -389,7 +426,56 @@ struct MultiviewView: View {
         if regions.leftStrip != nil || regions.rightStrip != nil {
             RivalsListener(controller: controller, radio: controller.radio, settings: model.companion)
         }
+        // Mirror Lap: a header over each onboard, and the gap on the hinge (Settings' "Gap on the
+        // hinge" off: the pill alone, over the right screen's header).
+        if let rect = regions.leftHeader {
+            MirrorHeader(controller: controller, mirror: model.mirrorLap, timing: controller.timing, side: 0)
+                .frame(width: rect.width, height: rect.height)
+                .position(x: rect.midX, y: rect.midY)
+                .transition(.opacity)
+        }
+        if let rect = regions.rightHeader {
+            MirrorHeader(controller: controller, mirror: model.mirrorLap, timing: controller.timing, side: 1)
+                .frame(width: rect.width, height: rect.height)
+                .position(x: rect.midX, y: rect.midY)
+                .transition(.opacity)
+        }
+        if let rect = regions.hinge {
+            if model.mirrorLap.gapOnHinge {
+                MirrorHingeStrip(mirror: model.mirrorLap, timing: controller.timing)
+                    .frame(width: rect.width, height: rect.height)
+                    .position(x: rect.midX, y: rect.midY)
+                    .zIndex(1)
+                    .transition(.opacity)
+            } else if let header = regions.rightHeader {
+                MirrorPill(mirror: model.mirrorLap, timing: controller.timing)
+                    .fixedSize()
+                    .position(x: header.midX, y: header.minY - 6 - 14)
+                    .transition(.opacity)
+            }
+        }
     }
+
+    /// Whether Mirror Lap shows: `book.mirror`, or the closed phone's two stacked feeds.
+    private struct MirrorShown: Equatable {
+        var book: Bool
+        var closedStack: Bool
+    }
+
+    /// Where Mirror Lap's controls go: under the right screen's onboard, down to the layout area's
+    /// bottom margin; with less than `mirrorPanelMinHeight` there, over the onboard's foot.
+    static func mirrorPanelArea(right: CGRect, input: MultiviewLayoutInput) -> (rect: CGRect, overTile: Bool) {
+        let top = right.maxY + 6
+        let bottom = input.origin.y + input.screen.height - 6
+        if bottom - top >= mirrorPanelMinHeight {
+            return (CGRect(x: right.minX, y: top, width: right.width, height: bottom - top), false)
+        }
+        let height = min(mirrorPanelMinHeight, right.height)
+        return (CGRect(x: right.minX + 6, y: right.maxY - height - 6, width: max(right.width - 12, 0), height: height), true)
+    }
+
+    /// The room Mirror Lap's controls need under the right onboard: a line, the mode and the buttons.
+    static let mirrorPanelMinHeight: CGFloat = 120
 
     /// What Unfold to See follows: the fold's posture, and whether the closed layout shows.
     private struct ClosedState: Equatable {
@@ -424,12 +510,14 @@ struct MultiviewView: View {
         var deck: Bool
         var logbook: Bool
         var rivals: Bool
+        var mirror: Bool
 
         init(_ regions: DataRegions) {
             console = regions.console != nil
             deck = regions.deck != nil
             logbook = regions.logbook != nil
             rivals = regions.leftStrip != nil || regions.rightStrip != nil
+            mirror = regions.hinge != nil
         }
     }
 
@@ -497,7 +585,11 @@ struct MultiviewView: View {
         let count = shown.count
         // Read once, so the choice, the usable list and the regions agree.
         let hasTiming = controller.timing.hasTiming
-        let option = controller.layoutOption(for: input.posture, feedCount: count, hasTiming: hasTiming)
+        // Strategy and the Prediction Pad stay hidden until their builds draw them (F15).
+        let hidden = ShowpieceOptions.hidden(
+            isRace: controller.timing.isRace, predictionsOn: model.showpieces.predictions,
+            strategyBuilt: false, predictionsBuilt: false)
+        let option = controller.layoutOption(for: input.posture, feedCount: count, hasTiming: hasTiming, hidden: hidden)
         let frames = LayoutEngine.frames(
             screen: screen, foldFrame: input.foldFrame, posture: input.posture,
             feedCount: count, optionID: option)
@@ -527,22 +619,20 @@ struct MultiviewView: View {
             let rect = input.onScreen(area)
             if !tiles.contains(where: { $0.frame.visible && $0.frame.rect.intersects(rect) }) { noteArea = rect }
         }
+        // Every region in full-screen coordinates, with the closed tower's own place.
+        var shown = regions.offsetBy(dx: input.origin.x, dy: input.origin.y)
+        shown.tower = towerRect
+        let usable = LayoutEngine.usableOptionIDs(
+            screen: screen, foldFrame: input.foldFrame, posture: input.posture, feedCount: count,
+            hasTiming: hasTiming).filter { !hidden.contains($0) }
         return Arrangement(
             input: input,
             feedCount: count,
             hasTiming: hasTiming,
-            usableOptions: LayoutEngine.usableOptionIDs(
-                screen: screen, foldFrame: input.foldFrame, posture: input.posture, feedCount: count,
-                hasTiming: hasTiming),
+            usableOptions: usable.isEmpty ? [option] : usable,
+            hidden: hidden,
             tiles: tiles,
-            regions: DataRegions(
-                map: regions.map.map { input.onScreen($0) },
-                tower: towerRect,
-                console: regions.console.map { input.onScreen($0) },
-                deck: regions.deck.map { input.onScreen($0) },
-                logbook: regions.logbook.map { input.onScreen($0) },
-                leftStrip: regions.leftStrip.map { input.onScreen($0) },
-                rightStrip: regions.rightStrip.map { input.onScreen($0) }),
+            regions: shown,
             timingNoteArea: noteArea)
     }
 
@@ -686,8 +776,11 @@ struct MultiviewView: View {
         let feedCount = layout.feedCount
         let hasTiming = layout.hasTiming
         let usable = layout.usableOptions
+        let hidden = layout.hidden
         let half = mainHalf(layout)
         let handle = handleSpan(layout, half: half)
+        // Closed with two stacked feeds and timing: the "Mirror Lap" toggle.
+        let mirrorToggle = posture == .closed && hasTiming && layout.visibleCount >= 2 ? model.mirrorLap : nil
         return MultiviewControls(
             controller: controller,
             visible: controlsShown || controlsPinned,
@@ -701,10 +794,12 @@ struct MultiviewView: View {
             // A control used, even from a menu that outlived the fade: the controls are up again.
             onInteraction: { showControls() },
             onSwitchLayout: {
-                controller.cycleLayout(posture: posture, feedCount: feedCount, hasTiming: hasTiming, usable: usable)
+                controller.cycleLayout(posture: posture, feedCount: feedCount, hasTiming: hasTiming, usable: usable,
+                                       hidden: hidden)
             },
             onFeeds: { openEditor(slot: nil) },
-            isFlat: fold.posture == .flat)
+            isFlat: fold.posture == .flat,
+            mirror: mirrorToggle)
     }
 
     /// Book posture: how much of the controls' width (the safe area, the space the layout engine
