@@ -142,6 +142,20 @@ private func remWeekend() throws -> WeekendContent {
         #expect(ReminderPlan.test(now: remNow, leadMinutes: 60).fireAt == remNow.addingTimeInterval(60))
     }
 
+    /// `isMain` is a "contains" match, so F1 TV's live shows ("Pre-Race Show", "Post-Qualifying
+    /// Show") would pass it. They are `meetingSession`s too; only their `F1_Live_Shows` package
+    /// keeps them out of a weekend's sessions, and so out of the reminders.
+    @Test func showsNeverReachTheReminderSessions() throws {
+        let content = try remWeekend()
+        let shows = content.schedule.filter { $0.title.contains("Show") }
+        #expect(!shows.isEmpty)
+        #expect(shows.allSatisfy { ReminderPlan.isMain($0.title) })
+        let meeting = Meeting(key: "k1", name: "São Paulo Grand Prix", place: "", start: remNow, end: remNow)
+        let titles = ReminderPlan.sessions(underWay: (meeting, content), next: nil).map(\.title)
+        #expect(!titles.isEmpty)
+        #expect(!titles.contains { $0.contains("Show") })
+    }
+
     @Test func planEmptyBetweenSeasons() {
         let sessions = ReminderPlan.sessions(underWay: nil, next: nil)
         #expect(sessions.isEmpty)
