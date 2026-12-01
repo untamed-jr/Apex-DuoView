@@ -157,7 +157,7 @@ public struct EventDetector: Sendable {
     private static func leaderLap(at t: UTCms, session: LoadedSession, finished: Bool = false) -> Int? {
         guard session.info.isRace, !isBeforeStart(t, session: session) else { return nil }
         let done = session.timing.at(t).values.compactMap(\.numberOfLaps).max() ?? 0
-        if finished { return max(done, 1) }
+        if finished { return max(done, session.header.at(t).lap ?? 0, 1) }
         let next = done == Int.max ? done : done + 1
         return session.header.at(t).totalLaps.map { min(next, $0) } ?? next
     }

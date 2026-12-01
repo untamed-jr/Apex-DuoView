@@ -324,7 +324,7 @@ import F1TV
     private static func running() -> IslandTicker {
         var ticker = IslandTicker()
         ticker.leftoversEnded()
-        #expect(ticker.update(active: true, wanted: true) == .request)
+        #expect(ticker.update(active: true, wanted: true, session: "s") == .request)
         return ticker
     }
 
@@ -429,6 +429,18 @@ import F1TV
         #expect(ticker.tick(state: red, t: t0 + 5_500, now: 105.5, alertsOn: true) == IslandPush(state: red, alert: "Red flag · Lap 12"))
     }
 
+    @Test func blipBackIntoTheFlagGivesNoSecondAlert() {
+        var ticker = Self.running()
+        let t0: UTCms = 5_000_000
+        let green = Self.state(), red = Self.state(.red), redP4 = Self.state(.red, position: 4)
+        _ = ticker.tick(state: green, t: t0, now: 100, alertsOn: true)
+        #expect(ticker.tick(state: red, t: t0 + 2_500, now: 102.5, alertsOn: true) == IslandPush(state: red, alert: "Red flag · Lap 12"))
+        #expect(ticker.tick(state: green, t: t0 + 3_000, now: 103, alertsOn: true) == nil)
+        #expect(ticker.tick(state: red, t: t0 + 3_500, now: 103.5, alertsOn: true) == nil)
+        #expect(ticker.tick(state: redP4, t: t0 + 4_000, now: 104, alertsOn: true) == nil)
+        #expect(ticker.tick(state: redP4, t: t0 + 4_500, now: 104.5, alertsOn: true) == IslandPush(state: redP4, alert: nil))
+    }
+
     @Test func alertsOffGivesNoAlert() {
         var ticker = Self.running()
         let t0: UTCms = 5_000_000
@@ -455,27 +467,27 @@ import F1TV
 
     @Test func noRequestBeforeLeftoversEnded() {
         var ticker = IslandTicker()
-        #expect(ticker.update(active: true, wanted: true) == nil)
+        #expect(ticker.update(active: true, wanted: true, session: "s") == nil)
         #expect(ticker.phase == .idle)
         ticker.leftoversEnded()
-        #expect(ticker.update(active: true, wanted: true) == .request)
+        #expect(ticker.update(active: true, wanted: true, session: "s") == .request)
         #expect(ticker.phase == .running)
     }
 
     @Test func requestsOnlyInTheForegroundWhenWanted() {
         var ticker = IslandTicker()
         ticker.leftoversEnded()
-        #expect(ticker.update(active: false, wanted: true) == nil)
-        #expect(ticker.update(active: true, wanted: false) == nil)
+        #expect(ticker.update(active: false, wanted: true, session: "s") == nil)
+        #expect(ticker.update(active: true, wanted: false, session: "s") == nil)
         #expect(ticker.phase == .idle)
-        #expect(ticker.update(active: true, wanted: true) == .request)
+        #expect(ticker.update(active: true, wanted: true, session: "s") == .request)
         // One request: more of the same ask nothing, and leaving keeps it running.
-        #expect(ticker.update(active: true, wanted: true) == nil)
-        #expect(ticker.update(active: false, wanted: true) == nil)
+        #expect(ticker.update(active: true, wanted: true, session: "s") == nil)
+        #expect(ticker.update(active: false, wanted: true, session: "s") == nil)
         #expect(ticker.phase == .running)
         let green = Self.state()
         #expect(ticker.tick(state: green, t: 0, now: 0, alertsOn: true) == IslandPush(state: green, alert: nil))
-        #expect(ticker.update(active: true, wanted: true) == nil)
+        #expect(ticker.update(active: true, wanted: true, session: "s") == nil)
         #expect(ticker.phase == .running)
     }
 
@@ -491,7 +503,7 @@ import F1TV
         #expect(ticker.phase == .idle)
         #expect(ticker.tick(state: Self.state(), t: 0, now: 0, alertsOn: true) == nil)
         // No retry loop: however often it is asked in the same stay in the foreground.
-        for _ in 0..<20 { #expect(ticker.update(active: true, wanted: true) == nil) }
+        for _ in 0..<20 { #expect(ticker.update(active: true, wanted: true, session: "s") == nil) }
         #expect(ticker.phase == .idle)
         // Being told of a failure when nothing was requested changes nothing.
         var other = IslandTicker()
@@ -502,15 +514,15 @@ import F1TV
     @Test func noRetryWithoutNewForeground() {
         var ticker = Self.running()
         ticker.requestFailed()
-        #expect(ticker.update(active: true, wanted: true) == nil)
+        #expect(ticker.update(active: true, wanted: true, session: "s") == nil)
         // Wanted changes (a new session) while still in the foreground: still no retry.
-        #expect(ticker.update(active: true, wanted: false) == nil)
-        #expect(ticker.update(active: true, wanted: true) == nil)
+        #expect(ticker.update(active: true, wanted: false, session: "s") == nil)
+        #expect(ticker.update(active: true, wanted: true, session: "s") == nil)
         // Away and back: one new request, which may fail again, and then waits again.
-        #expect(ticker.update(active: false, wanted: true) == nil)
-        #expect(ticker.update(active: true, wanted: true) == .request)
+        #expect(ticker.update(active: false, wanted: true, session: "s") == nil)
+        #expect(ticker.update(active: true, wanted: true, session: "s") == .request)
         ticker.requestFailed()
-        #expect(ticker.update(active: true, wanted: true) == nil)
+        #expect(ticker.update(active: true, wanted: true, session: "s") == nil)
     }
 
     @Test func settingOffEnds() {
@@ -518,15 +530,15 @@ import F1TV
         let green = Self.state()
         _ = ticker.tick(state: green, t: 0, now: 0, alertsOn: true)
         // Turned off in Settings (or the player closed): end at once, and nothing goes out.
-        #expect(ticker.update(active: true, wanted: false) == .end)
+        #expect(ticker.update(active: true, wanted: false, session: "s") == .end)
         #expect(ticker.phase == .idle)
         #expect(ticker.tick(state: green, t: 1_000, now: 5, alertsOn: true) == nil)
-        #expect(ticker.update(active: true, wanted: false) == nil)
+        #expect(ticker.update(active: true, wanted: false, session: "s") == nil)
         // Turned on again: a new activity, whose first reading goes out at once.
-        #expect(ticker.update(active: true, wanted: true) == .request)
+        #expect(ticker.update(active: true, wanted: true, session: "s") == .request)
         #expect(ticker.tick(state: green, t: 2_000, now: 6, alertsOn: true) == IslandPush(state: green, alert: nil))
         // Also from the background: the app can be asked to end while away.
-        #expect(ticker.update(active: false, wanted: false) == .end)
+        #expect(ticker.update(active: false, wanted: false, session: "s") == .end)
     }
 
     @Test func sessionOverEndsOnce() {
@@ -537,14 +549,14 @@ import F1TV
         #expect(ticker.sessionOver(true) == nil)
         #expect(ticker.tick(state: Self.state(), t: 0, now: 0, alertsOn: true) == nil)
         // Still watching the finished session: no new activity.
-        #expect(ticker.update(active: true, wanted: true) == nil)
-        #expect(ticker.update(active: false, wanted: true) == nil)
-        #expect(ticker.update(active: true, wanted: true) == nil)
+        #expect(ticker.update(active: true, wanted: true, session: "s") == nil)
+        #expect(ticker.update(active: false, wanted: true, session: "s") == nil)
+        #expect(ticker.update(active: true, wanted: true, session: "s") == nil)
         #expect(ticker.phase == .ended)
         // Stopped watching, then watching something else: a new one.
-        #expect(ticker.update(active: true, wanted: false) == nil)
+        #expect(ticker.update(active: true, wanted: false, session: "s") == nil)
         #expect(ticker.phase == .idle)
-        #expect(ticker.update(active: true, wanted: true) == .request)
+        #expect(ticker.update(active: true, wanted: true, session: "s") == .request)
         // Nothing to end when nothing is running.
         var idle = IslandTicker()
         #expect(idle.sessionOver(true) == nil)
@@ -558,7 +570,7 @@ import F1TV
         // step asks again, and the new activity pushes at once, with alerts.
         #expect(ticker.sessionOver(false) == nil)
         #expect(ticker.phase == .idle)
-        #expect(ticker.update(active: true, wanted: true) == .request)
+        #expect(ticker.update(active: true, wanted: true, session: "s") == .request)
         let green = Self.state()
         #expect(ticker.tick(state: green, t: 0, now: 50, alertsOn: true) == IslandPush(state: green, alert: nil))
         let red = Self.state(.red)
@@ -566,7 +578,7 @@ import F1TV
         // Over again, and again back.
         #expect(ticker.sessionOver(true) == .end)
         #expect(ticker.sessionOver(false) == nil)
-        #expect(ticker.update(active: true, wanted: true) == .request)
+        #expect(ticker.update(active: true, wanted: true, session: "s") == .request)
     }
 
     @Test func aNewSessionForgetsTheEnd() {

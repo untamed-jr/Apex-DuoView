@@ -231,7 +231,7 @@ public struct IslandTicker: Sendable {
     /// session: whatever ran or ended for the old one is forgotten, `.end` is returned if it was
     /// running, and the next `update` asks for an activity for the new one. Keep passing the same
     /// text for the same session.
-    public mutating func update(active: Bool, wanted: Bool, session: String = "") -> IslandCommand? {
+    public mutating func update(active: Bool, wanted: Bool, session: String) -> IslandCommand? {
         if !active { failedThisForeground = false }
         if session != sessionID {
             sessionID = session

@@ -241,6 +241,18 @@ import F1TV
         #expect(events.map(\.lap) == [1, 1, 1, 1, 1])
     }
 
+    @Test func chequeredLapReadsLapCountWhenNumberOfLapsIsOneShort() {
+        // The leader's last NumberOfLaps comes after "Finished"; LapCount already says 50, as RaceEvents.
+        let session = Self.timing([timingLine("00:00:00.000", [("1", #""Position":"1""#)]),
+                                   timingLine("00:00:20.000", [("1", #""NumberOfLaps":49"#)])],
+                                  status: lines(#"00:00:01.000{"Status":"Started"}"#, #"00:01:30.000{"Status":"Finished"}"#),
+                                  laps: lines(#"00:00:05.000{"CurrentLap":1,"TotalLaps":50}"#, #"00:00:30.000{"CurrentLap":50}"#))
+        var d = EventDetector()
+        let events = Self.run(&d, session, from: Self.s + 5_000, to: Self.s + 100_000, stepMs: 1_000)
+        #expect(events.filter { $0.kind == .chequered }.map(\.lap) == [50])
+        #expect(RaceEvents.list(until: Self.s + 100_000, session: session).last?.lap == 50)
+    }
+
     @Test func yellowDirectlyToSafetyCarIsAnEvent() {
         let session = Self.timing([], track: lines(#"00:00:10.000{"Status":"2"}"#, #"00:00:20.000{"Status":"4"}"#,
                                                    #"00:00:21.000{"Status":"2"}"#))
