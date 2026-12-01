@@ -14,6 +14,10 @@ at once, a live track map, timing and team radio, all kept in sync with the pict
 
 ## Status
 
+**v1.0-beta.6 — Between races** is being built (from build 28; see the
+[changelog](CHANGELOG.md)). Build 28 adds a Calendar in your own time, with reminders before the
+sessions you choose. None of it has been compiled on a Mac or tried on the phone yet.
+
 **v1.0-beta.5 — Showpieces** is built (builds 23 to 27; see the [changelog](CHANGELOG.md)) but
 not yet compiled on a Mac or tried on the phone. It adds four set pieces. Mirror Lap, in book
 pose: two onboards held level by track position, with the gap between them on the hinge, for two

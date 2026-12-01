@@ -2,6 +2,73 @@
 
 Versions follow the standard in [docs/roadmap.md](docs/roadmap.md).
 
+## v1.0-beta.6 — Between races (not released yet)
+
+Beta 6 is being built: the days without a race, and the phone when it isn't in your hands. Its
+logic is in DuoCore and tested on Linux; the app builds start with build 28 (Calendar and
+reminders). Nothing here has been compiled for the phone or run on it: the owner tests betas 5, 6
+and 7 once, after all three are built.
+
+### v1.0-beta.6, build 28 — Calendar and reminders
+
+Not on the phone yet. Checked on a computer only: the syntax of every changed file; the calendar
+service type-checked against DuoCore, and the reminders against DuoCore and a stand-in for
+Apple's notifications built from the plan's list of calls; DuoCore's tests, with one new. The
+first real compile is the owner's Mac build.
+
+- **Calendar:** Race Weekend's top bar has "Calendar" with a bell. This season opens on
+  "Upcoming": the weekend under way, or else the next, is marked, with its sessions listed under it
+  in your time ("Fri 21 Nov · 9:30 PM  Practice 1"), then the season by month. "Your time" says
+  which zone ("Times in your time zone (GMT)"). A season picker goes back to 1981: from 2018 a
+  season's weekends by month, before that its videos, as the season pages show them. Tap a weekend
+  to open it. In book or flat, the months are on the left screen and the marked weekend's
+  sessions on the right. The times follow the phone's zone when it changes and when the app comes
+  to the front; a weekend's date is F1 TV's own date, the same day in every zone.
+- **Between seasons:** after this season's last weekend, "Upcoming" lists next season's weekends
+  once F1 TV has its calendar, and says "Next season's calendar isn't on F1 TV yet" until then.
+- **Session reminders** (the Calendar's bell, and Settings › Calendar): off until you turn them on,
+  which is when iOS asks for permission (never at launch). "Only qualifying, sprints and races";
+  "How early": 5, 15, 30 or 60 minutes. A reminder reads "Race starts in 15 minutes" with the
+  weekend's name. They cover the weekend under way and the next one, and are replaced each time
+  the calendar is read (the app coming to the front, the Calendar opening) and each time a setting
+  changes, so a moved session moves and a vanished one goes. If iOS's permission is refused, the
+  switch goes back off and "Notifications are off for Apex DuoView — turn them on in Settings"
+  shows. Local notifications only: the app has no server and nothing goes to Apple's push service.
+- **Tapping a reminder** opens Race Weekend: the session's page if it is live now, else the
+  Calendar on that weekend.
+- **Debug:** "Test reminder in 1 minute" schedules a made-up session's reminder ("Test session
+  starts in 15 minutes", "Apex DuoView") through the same path. It needs notifications allowed and
+  never asks.
+- DuoCore: a new test holds that F1 TV's live shows ("Pre-Race Show") never become reminders; the
+  rule "contains Race, Qualifying or Sprint" would let them through, and only their own video
+  package keeps them out of a weekend's sessions.
+
+### Untested — check later (build 28)
+
+- **The zero-warnings build:** `xcodegen generate` first, for the new folder `DuoApp/Calendar`. Not
+  compiled here: the views (`CalendarView`, `RemindersSheet`, `ReminderControls`,
+  `CalendarSettingsSection`), the tab bar's selection, Race Weekend's navigation path, and the
+  real `UserNotifications` (the delegate's two async methods, `notificationSettings()`,
+  `pendingNotificationRequests()`, `add(_:)`) under Swift 6's checks.
+- **Exit test step 1 with the Debug reminder:** turn on Session reminders and allow notifications,
+  then Settings › Debug › "Test reminder in 1 minute"; lock the simulator; it fires; tapping it
+  opens the Calendar.
+- **A real reminder** at the next session F1 TV lists (O3), and a tap on it while that session is
+  live opens its page.
+- **The time-zone change in the simulator** (Settings › General › Date & Time): the session times
+  move and their days follow; the weekends' dates and months stay. Whether a reminder made before
+  the change still fires at the same moment: its trigger's date carries the zone it was made in,
+  and the next refresh replaces it anyway.
+- **The permission prompt** only on turning reminders on: not at launch, not from Debug.
+- **The pending-notification limit (O5):** two weekends' sessions stay far under iOS's limit.
+- The Calendar's two screens in book and flat (left of the fold and right of it), and one column
+  on the outer screen and with the fold simulated off.
+- The Calendar opens scrolled to Upcoming, or to the tapped reminder's weekend.
+- A reminder tapped while the player is up: the Calendar opens behind it, in Race Weekend.
+- A weekend counts as under way from 00:00 UTC on its first day, which is Thursday evening in the
+  Americas.
+- The seasons before 2018 under the Calendar's own title.
+
 ## v1.0-beta.5 — Showpieces (not released yet)
 
 Beta 5 is built (builds 23 to 27) and has not been tried on the phone. It holds the four set
