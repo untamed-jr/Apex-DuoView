@@ -43,6 +43,11 @@ first real compile is the owner's Mac build.
 - DuoCore: a new test holds that F1 TV's live shows ("Pre-Race Show") never become reminders; the
   rule "contains Race, Qualifying or Sprint" would let them through, and only their own video
   package keeps them out of a weekend's sessions.
+- At most 60 reminders are scheduled at once (the soonest), under iOS's 64 pending requests with
+  room for the test reminder. A second tapped reminder replaces the first one's Calendar rather
+  than stacking another, and closing Settings for a tap offers no "Pick your driver".
+- Words this build adds where the spec has none (for build 34's reword pass): "Season" (the
+  Calendar's season picker, read by VoiceOver; the menu shows the year).
 
 ### Untested — check later (build 28)
 
@@ -54,8 +59,11 @@ first real compile is the owner's Mac build.
 - **Exit test step 1 with the Debug reminder:** turn on Session reminders and allow notifications,
   then Settings › Debug › "Test reminder in 1 minute"; lock the simulator; it fires; tapping it
   closes Settings and opens the Calendar. The tap's handler is `nonisolated async`, so iOS's
-  completion may come back off the main thread; if the tap asserts or the app stalls there, mark
-  that one method `@MainActor`.
+  completion may come back off the main thread. If the tap asserts or the app stalls there, use
+  the completion-handler form instead: a `nonisolated` `didReceive(_:withCompletionHandler:)`
+  copies the two plain values, starts `Task { @MainActor in self.onOpen?(key, id) }` and calls
+  `completionHandler()` at once. (`@MainActor` on the method doesn't type-check with the
+  notification types, which aren't `Sendable`.)
 - **A real reminder** at the next session F1 TV lists (O3), and a tap on it while that session is
   live opens its page.
 - **The time-zone change in the simulator** (Settings › General › Date & Time): the session times
