@@ -80,6 +80,9 @@ final class ThenAndNowController {
         var video: CatalogItem?
         /// Its season was looked up.
         var checked: Bool
+        /// Its season's look-up failed (offline, an error): not known to have no video. The row
+        /// offers to look it up again (`retrySeason(_:)`).
+        var failed = false
 
         var id: String { race.id }
     }
@@ -327,14 +330,28 @@ final class ThenAndNowController {
         return try? await catalogue.seasonVideos(season: season)
     }
 
-    /// One season answered: its rows learn their videos. A failed look-up shows them without one
-    /// this time and is tried again on the next `open()`.
+    /// One season answered: its rows learn their videos. A failed look-up marks them `failed`
+    /// (never "No video on F1 TV"): a tap on one, or the next `open()`, looks it up again.
     private func seasonChecked(_ season: Int, items: [CatalogItem]?) {
         if let items { seasonItems[season] = items }
         for index in rows.indices where rows[index].race.season == season {
             rows[index].video = items.flatMap { video(for: rows[index].race, in: $0) }
             rows[index].checked = true
+            rows[index].failed = items == nil
         }
+    }
+
+    /// A row whose season's look-up failed was tapped: that season is looked up again (with any
+    /// still waiting), then the default pick.
+    func retrySeason(_ season: Int) {
+        guard phase == .list else { return }
+        var any = false
+        for index in rows.indices where rows[index].race.season == season && rows[index].failed {
+            rows[index].checked = false
+            rows[index].failed = false
+            any = true
+        }
+        if any { checkSeasons() }
     }
 
     private func mostWatchedLoaded(_ items: [CatalogItem]?) {

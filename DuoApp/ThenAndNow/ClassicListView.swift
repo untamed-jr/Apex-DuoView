@@ -5,7 +5,8 @@ import SwiftUI
 /// race. Each row: the year, the Grand Prix's name then, and "Watch" or "No video on F1 TV"; a
 /// spinner while its season is checked on F1 TV. The default pick (the one last picked here, else
 /// the most watched, else the oldest F1 TV has) is marked once every season is checked, and the
-/// list scrolls to it. A row without a video opens the classic's card.
+/// list scrolls to it. A row without a video opens the classic's card. A row whose season couldn't
+/// be looked up (offline) shows ⟳ instead, and a tap looks it up again.
 struct ClassicListView: View {
     let thenAndNow: ThenAndNowController
 
@@ -15,7 +16,11 @@ struct ClassicListView: View {
                 List {
                     ForEach(thenAndNow.rows) { row in
                         ClassicRowView(row: row, isDefault: row.id == thenAndNow.defaultRaceId) {
-                            thenAndNow.pick(row.race)
+                            if row.failed {
+                                thenAndNow.retrySeason(row.race.season)
+                            } else {
+                                thenAndNow.pick(row.race)
+                            }
                         }
                         .id(row.id)
                         .listRowBackground(Theme.surface)
@@ -44,7 +49,8 @@ struct ClassicListView: View {
     }
 }
 
-/// One race: "1991", "Brazilian Grand Prix", then "Watch", "No video on F1 TV" or a spinner.
+/// One race: "1991", "Brazilian Grand Prix", then "Watch", "No video on F1 TV", a spinner, or ⟳
+/// ("Try again") when its season couldn't be looked up.
 private struct ClassicRowView: View {
     let row: ThenAndNowController.ClassicRow
     let isDefault: Bool
@@ -66,6 +72,11 @@ private struct ClassicRowView: View {
                 Spacer(minLength: 8)
                 if !row.checked {
                     ProgressView()
+                } else if row.failed {
+                    Image(systemName: "arrow.clockwise")
+                        .font(.subheadline.bold())
+                        .foregroundStyle(Theme.textSecondary)
+                        .accessibilityLabel("Try again")
                 } else if row.video != nil {
                     Text(ClassicText.watch)
                         .font(.subheadline.bold())
