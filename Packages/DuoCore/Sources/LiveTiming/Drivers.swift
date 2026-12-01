@@ -56,9 +56,11 @@ public struct TimingSessionInfo: Sendable, Equatable {
     public var circuitKey: Int?
     public var meetingName: String
     public var year: Int?
+    /// SessionInfo's `Meeting.Circuit.ShortName` ("Interlagos"); "" when it isn't there.
+    public var circuitShortName: String
 
     public init(key: Int?, name: String, type: String, path: String, start: UTCms?, gmtOffsetSeconds: Int,
-                circuitKey: Int?, meetingName: String, year: Int?) {
+                circuitKey: Int?, meetingName: String, year: Int?, circuitShortName: String = "") {
         self.key = key
         self.name = name
         self.type = type
@@ -68,6 +70,7 @@ public struct TimingSessionInfo: Sendable, Equatable {
         self.circuitKey = circuitKey
         self.meetingName = meetingName
         self.year = year
+        self.circuitShortName = circuitShortName
     }
 
     /// Nil unless it's an object naming the session by key or path.
@@ -89,7 +92,8 @@ public struct TimingSessionInfo: Sendable, Equatable {
             gmtOffsetSeconds: offset,
             circuitKey: json["Meeting"]["Circuit"]["Key"].int,
             meetingName: json["Meeting"]["Name"].string,
-            year: year
+            year: year,
+            circuitShortName: json["Meeting"]["Circuit"]["ShortName"].string
         )
     }
 }

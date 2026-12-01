@@ -188,8 +188,37 @@ public enum PitCircle {
     /// those laps and its time in the lane (12–60 s) and its cost (10–45 s) look like one ordinary
     /// stop. Races only. Nothing after `t` is read.
     public static func sessionStops(until t: UTCms, session: LoadedSession) -> [Int] {
-        guard session.info.isRace else { return [] }
         var out: [(at: UTCms, ms: Int)] = []
+        for walk in stopWalks(until: t, session: session) {
+            let earlier = greenLaps(of: walk.car, at: walk.before, session: session).suffix(referenceLaps).sorted()
+            guard !earlier.isEmpty else { continue }
+            let typical = earlier[earlier.count / 2]
+            let loss = Int(walk.after - walk.before) - walk.spanned * typical
+            let flagged = session.flags.spans.contains { $0.start < walk.after && ($0.end ?? .max) > walk.before }
+            guard !flagged, lossRangeMs.contains(loss) else { continue }
+            out.append((walk.stop.in, loss))
+        }
+        return out.sorted { $0.at < $1.at }.map(\.ms)
+    }
+
+    /// One finished stop and the laps round it, as `stopWalks` finds them.
+    struct StopWalk {
+        var car: String
+        var stop: (in: UTCms, out: UTCms?)
+        /// The line crossing before the car went in, and the first after it came out.
+        var before: UTCms
+        var after: UTCms
+        /// How many crossings fall after `before` up to and including `after`.
+        var spanned: Int
+    }
+
+    /// Every stop finished by `t` (races only) that spans laps: its time in the lane is 12-60 s,
+    /// the car crossed the line before it went in and after it came out, and it crossed at least
+    /// once between. The walk `sessionStops` and `Strategy.safetyCarLossMs` measure from; what
+    /// each measures against, and which stops it keeps, is theirs. Nothing after `t` is read.
+    static func stopWalks(until t: UTCms, session: LoadedSession) -> [StopWalk] {
+        guard session.info.isRace else { return [] }
+        var out: [StopWalk] = []
         for number in session.timing.cars.keys {
             let line = crossings(of: number, upTo: t, timing: session.timing)
             for stop in pitStops(of: number, upTo: t, timing: session.timing) {
@@ -197,16 +226,11 @@ public enum PitCircle {
                       let before = line.last(where: { $0 <= stop.in }),
                       let after = line.first(where: { $0 >= exit }) else { continue }
                 let spanned = line.filter { $0 > before && $0 <= after }.count
-                let earlier = greenLaps(of: number, at: before, session: session).suffix(referenceLaps).sorted()
-                guard spanned > 0, !earlier.isEmpty else { continue }
-                let typical = earlier[earlier.count / 2]
-                let loss = Int(after - before) - spanned * typical
-                let flagged = session.flags.spans.contains { $0.start < after && ($0.end ?? .max) > before }
-                guard !flagged, lossRangeMs.contains(loss) else { continue }
-                out.append((stop.in, loss))
+                guard spanned > 0 else { continue }
+                out.append(StopWalk(car: number, stop: stop, before: before, after: after, spanned: spanned))
             }
         }
-        return out.sorted { $0.at < $1.at }.map(\.ms)
+        return out
     }
 
     /// The pit loss at `t`: this session's clean stops so far, else `storedMs`, else 22 s.
@@ -275,16 +299,39 @@ public enum PitCircle {
         let states = session.timing.at(t)
         guard let me = states[car], !me.inPit else { return nil }
         let gaps = gapsToLeader(states, at: t, timing: session.timing)
+        let inPit = Set(states.filter { $0.value.inPit }.keys)
+        let leader = states.first { $0.value.position == 1 }?.key
+        guard let place = rejoin(car: car, gaps: gaps, inPit: inPit, leader: leader, pitLossMs: pitLossMs) else { return nil }
+        return Rejoin(position: place.position, behind: place.behind?.car,
+                      gapMs: place.behind?.gapMs ?? place.ahead?.gapMs ?? 0)
+    }
+
+    /// A car a rejoin is next to, and how far from it.
+    struct RejoinNeighbour: Equatable {
+        var car: String
+        var gapMs: Int
+    }
+
+    /// Where a rejoin would put a car: its place, the car it would come out behind (`behind`: how
+    /// far behind it) and the next car on track behind the rejoin point (`ahead`: how far ahead
+    /// of it). Either is nil when there is no such car.
+    struct RejoinPlace: Equatable {
+        var position: Int
+        var behind: RejoinNeighbour?
+        var ahead: RejoinNeighbour?
+    }
+
+    /// `rejoin`'s walk over given gaps (ms behind the leader, cars on track): `car` comes out at
+    /// its gap plus `pitLossMs`, among the other cars not in `inPit`. Nil when `car` has no gap.
+    static func rejoin(car: String, gaps: [String: Int], inPit: Set<String>, leader: String?, pitLossMs: Int) -> RejoinPlace? {
         guard let mine = gaps[car] else { return nil }
         let out = mine + max(pitLossMs, 0)
         // A car in the pit lane (or parked in its garage) is no car to come out behind.
-        let leader = states.first { $0.value.position == 1 }?.key
-        let others = ordered(gaps.filter { $0.key != car && states[$0.key]?.inPit != true }, leader: leader)
-        let ahead = others.filter { $0.value <= out }
-        guard let behind = ahead.last else {
-            return Rejoin(position: 1, behind: nil, gapMs: others.first.map { $0.value - out } ?? 0)
-        }
-        return Rejoin(position: ahead.count + 1, behind: behind.key, gapMs: out - behind.value)
+        let others = ordered(gaps.filter { $0.key != car && !inPit.contains($0.key) }, leader: leader)
+        let before = others.filter { $0.value <= out }
+        let next = others.dropFirst(before.count).first.map { RejoinNeighbour(car: $0.key, gapMs: $0.value - out) }
+        let behind = before.last.map { RejoinNeighbour(car: $0.key, gapMs: out - $0.value) }
+        return RejoinPlace(position: before.count + 1, behind: behind, ahead: next)
     }
 
     // MARK: Shared with RaceLines

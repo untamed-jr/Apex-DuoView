@@ -140,6 +140,21 @@ public struct TrackFlags: Sendable {
         }
     }
 
+    /// True when track conditions were clear for all of [`from`, `to`]: no red flag overlaps it,
+    /// and every TrackStatus code in force during it (the one in force at `from`, then each change
+    /// up to `to`) is 1. Local sector yellows from race control are not TrackStatus and don't count.
+    /// Reads nothing after `to`.
+    func clearThroughout(from: UTCms, to: UTCms) -> Bool {
+        if redFlags.contains(where: { $0.start <= to && ($0.end.map { $0 > from } ?? true) }) { return false }
+        var code = 1
+        for (i, time) in statusTimes.enumerated() {
+            if time > to { break }
+            if time <= from { code = statusCodes[i]; continue }
+            if statusCodes[i] != 1 { return false }
+        }
+        return code == 1
+    }
+
     private func makeSpans() -> [FlagSpan] {
         func kind(_ s: TrackStatusKind) -> FlagSpan.Kind? {
             switch s {

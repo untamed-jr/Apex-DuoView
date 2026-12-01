@@ -32,7 +32,7 @@ import F1TV
             key: 11412, name: "Race", type: "Race",
             path: "2026/2026-11-08_São_Paulo_Grand_Prix/2026-11-08_Race/",
             start: 1_794_157_200_000, gmtOffsetSeconds: -10800, circuitKey: 14,
-            meetingName: "São Paulo Grand Prix", year: 2026))
+            meetingName: "São Paulo Grand Prix", year: 2026, circuitShortName: "Interlagos"))
         // check:qualiSessionInfo
         let quali = try #require(TimingSessionInfo.parse(try Fixture.json("sp26-quali/SessionInfo.json")))
         #expect(quali.key == 11408)
