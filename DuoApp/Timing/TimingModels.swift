@@ -229,23 +229,10 @@ struct TrackMap: Sendable {
         }
     }
 
-    /// Whether the cars go round in the outline's index order: a vote over a few hundred moments
-    /// of the cars with the most samples (2 s apart, as far round as a car really moves).
+    /// Whether the cars go round in the outline's index order: DuoCore's `LapGeometry.drivesForward`
+    /// (the one implementation; Mirror Lap's lap runs the same way).
     static func drivesForward(_ geometry: TrackGeometry, positions: PositionSeries) -> Bool {
-        let cars = positions.cars.values.sorted { ($0.times.count, $1.number) > ($1.times.count, $0.number) }.prefix(3)
-        var votes = 0
-        for car in cars {
-            let step = max(car.times.count / 200, 1)
-            for i in stride(from: 0, to: car.times.count, by: step) {
-                let t = car.times[i]
-                guard let a = car.mapPoint(at: t), let b = car.mapPoint(at: t + 2_000) else { continue }
-                var d = geometry.progress(of: b) - geometry.progress(of: a)
-                if d > 0.5 { d -= 1 } else if d < -0.5 { d += 1 }
-                guard abs(d) > 0.000_5, abs(d) < 0.1 else { continue }
-                votes += d > 0 ? 1 : -1
-            }
-        }
-        return votes >= 0
+        LapGeometry.drivesForward(geometry, positions: positions)
     }
 }
 

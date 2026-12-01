@@ -259,6 +259,10 @@ final class TimingController {
     /// The session in hand (read-only; the runtime checks compare against it).
     var loadedSession: LoadedSession? { loaded }
 
+    /// Which `loadedSession` this is: it moves on with every new one (a live rebuild, another
+    /// session). Mirror Lap rebuilds its distance series when it does. Not observed.
+    var sessionRevision: Int { loadedRevision }
+
     /// What the map says while loading: "Connecting to live timing…" for a live item.
     var loadingText: String {
         liveNote ?? "Loading timing\u{2026}"

@@ -48,6 +48,11 @@ final class AppModel {
     /// The haptic vocabulary (Core Haptics): the companion plays what its schedule makes due, and
     /// Settings › Haptics' "Feel it" plays one directly. Its `lastShown` draws the debug label.
     @ObservationIgnored let haptics: HapticsPlayer
+    /// The beta.5 choices (Mirror Lap, Then and Now, predictions), kept between launches.
+    @ObservationIgnored let showpieces: ShowpieceSettings
+    /// Mirror Lap: holds one of the multiview's onboards level with the other by track position.
+    /// The multiview's view attaches it while it shows.
+    @ObservationIgnored let mirrorLap: MirrorLapController
     /// Your driver (Settings › Multiview › My driver): their onboard is the second default feed.
     /// Mirrors the multiview store, which isn't observed.
     private(set) var favouriteDriver: String?
@@ -112,6 +117,9 @@ final class AppModel {
         self.multiview = MultiviewController(
             coordinator: player, store: multiviewStore, recents: recents, history: history, timing: timing,
             radio: radio, f1: session)
+        let showpieces = ShowpieceSettings(store: store)
+        self.showpieces = showpieces
+        self.mirrorLap = MirrorLapController(settings: showpieces, timing: timing)
         favouriteDriver = multiviewStore.favouriteDriver
         // Your driver's battles glow in the tower.
         timing.setFavouriteDriver(favouriteDriver)
