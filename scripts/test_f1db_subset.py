@@ -162,6 +162,27 @@ class DataTests(unittest.TestCase):
             self.assertIn(S.PINNED_COMMIT, proc.stderr)
             self.assertFalse(os.path.exists(os.path.join(d, "out.json")))
 
+    def test_refuses_dirty_clone(self):
+        with tempfile.TemporaryDirectory() as d:
+            env = dict(os.environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@example.invalid",
+                       GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@example.invalid")
+            subprocess.run(["git", "init", "-q", d], check=True, env=env)
+            subprocess.run(["git", "-C", d, "commit", "-q", "--allow-empty", "-m", "x"], check=True, env=env)
+            S.check_clean(d)  # clean: no exit
+            with open(os.path.join(d, "stray.yml"), "w") as f:
+                f.write("x: 1\n")
+            with self.assertRaises(SystemExit):
+                S.check_clean(d)
+
+    def test_race_without_laps_or_constructor_fails(self):
+        good = {"season": 1991, "laps": 71, "result": {"podium": [{"driver": "a", "constructor": "x"}]}}
+        S.check_entry(good, "1991 good")  # no exit
+        with self.assertRaises(SystemExit):
+            S.check_entry({"season": 1991}, "1991 no laps")
+        with self.assertRaises(SystemExit):
+            S.check_entry({"season": 1991, "laps": 71,
+                           "result": {"podium": [{"driver": "a", "constructor": None}]}}, "1991 no constructor")
+
 
 if __name__ == "__main__":
     unittest.main()

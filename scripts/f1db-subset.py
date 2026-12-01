@@ -387,6 +387,28 @@ def check_commit(clone):
         fail(f"cannot read the commit of {clone}: {e}")
     if head != PINNED_COMMIT:
         fail(f"refusing {head}: the clone must be at {PINNED_COMMIT}")
+    check_clean(clone)
+
+
+def check_clean(clone):
+    """Refuses a clone with local changes (tracked or not): the output must be the pinned commit's."""
+    try:
+        status = subprocess.run(["git", "-C", clone, "status", "--porcelain"], capture_output=True,
+                                text=True, check=True).stdout
+    except (subprocess.CalledProcessError, OSError) as e:
+        fail(f"cannot read the state of {clone}: {e}")
+    if status.strip():
+        fail(f"refusing {clone}: it has local changes; the clone must be clean at {PINNED_COMMIT}")
+
+
+def check_entry(entry, where):
+    """The app decodes every race's laps and each podium place's constructor as required: a race
+    without either would make the whole file unreadable there, so it fails here instead."""
+    if entry.get("laps") is None:
+        fail(f"{where}: no laps")
+    for place in entry.get("result", {}).get("podium", []):
+        if not place.get("constructor"):
+            fail(f"{where}: a podium place without a constructor")
 
 
 def build(clone, only_circuits=None):
@@ -424,6 +446,7 @@ def build(clone, only_circuits=None):
                     driver_ids.add(result["pole"])
                 if "fastestLap" in result:
                     driver_ids.add(result["fastestLap"]["driver"])
+            check_entry(entry, f"{season} {name}")
             races.append(entry)
             used_circuits.setdefault(circuit, set()).add(layout)
     races.sort(key=lambda r: (r["season"], r["round"]))
