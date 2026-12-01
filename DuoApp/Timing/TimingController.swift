@@ -635,6 +635,21 @@ final class TimingController {
         return ms.map { Int(clamping: $0) }
     }
 
+    /// This circuit's stored pit loss as the Strategy Lab reads it (`storedPitLossMs`): never one
+    /// the attached session measured itself. Read-only.
+    var storedPitLossForStrategy: Int? { storedPitLossMs }
+
+    /// The attached session's circuit, for Settings' "Pit loss"; nil with nothing attached.
+    var circuitKeyForSettings: Int? { circuitKey }
+
+    /// Settings' "Reset": forgets this circuit's stored pit loss, so the Lab and the pit circle
+    /// fall back to this session's stops or 22 s. Nothing without a circuit.
+    func resetPitLoss() {
+        guard let circuitKey else { return }
+        settings.setPitLossMs(nil, circuitKey: circuitKey)
+        publish()
+    }
+
     /// Your driver's last name (Settings › Multiview › My driver), for the radio's "My driver" and
     /// the Scrub Deck's taller ticks; `Tower.carNumber(forDriver:in:)` turns it into a racing number.
     var favouriteDriverName: String? { favouriteDriver }

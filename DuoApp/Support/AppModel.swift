@@ -53,6 +53,9 @@ final class AppModel {
     /// Mirror Lap: holds one of the multiview's onboards level with the other by track position.
     /// The multiview's view attaches it while it shows.
     @ObservationIgnored let mirrorLap: MirrorLapController
+    /// The Strategy Lab: every car's stints, pace and "Pit now?", built while the multiview's
+    /// `lab` region or the floating panel shows it.
+    @ObservationIgnored let strategy: StrategyController
     /// Your driver (Settings › Multiview › My driver): their onboard is the second default feed.
     /// Mirrors the multiview store, which isn't observed.
     private(set) var favouriteDriver: String?
@@ -120,6 +123,7 @@ final class AppModel {
         let showpieces = ShowpieceSettings(store: store)
         self.showpieces = showpieces
         self.mirrorLap = MirrorLapController(settings: showpieces, timing: timing)
+        self.strategy = StrategyController(timing: timing)
         favouriteDriver = multiviewStore.favouriteDriver
         // Your driver's battles glow in the tower.
         timing.setFavouriteDriver(favouriteDriver)
