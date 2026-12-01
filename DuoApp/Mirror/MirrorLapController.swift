@@ -131,13 +131,13 @@ final class MirrorLapController {
         updateTicking()
     }
 
-    /// The multiview went: the hold goes with it, and everything kept for its session.
+    /// The multiview went: the tick, the hold, the series being built and everything kept for its
+    /// session go with it. What the view last reported (`setShown`) stays, as the companion keeps
+    /// whether its cards show: a view that reports before it attaches isn't forgotten.
     func detach() {
         stopTicking()
         multiview?.mirrorHold = nil
         multiview = nil
-        bookShown = false
-        closedStackShown = false
         showsHint = false
         forgetSession()
     }
