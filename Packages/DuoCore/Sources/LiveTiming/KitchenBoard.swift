@@ -163,9 +163,14 @@ public enum BoardClock {
     public static let maxDelay = 600
     public static let steps = [-5, -1, 1, 5]
 
-    /// What the viewer saved, else what the app measured, else 30 s; always within 0...600.
+    /// A measured delay under this is ignored: no TV runs that close to live timing.
+    public static let minMeasuredDelay = 5
+
+    /// What the viewer saved, else what the app measured (when at least 5 s), else 30 s; always
+    /// within 0...600.
     public static func startingDelay(saved: Int?, measured: Int?) -> Int {
-        min(max(saved ?? measured ?? defaultDelay, 0), maxDelay)
+        let usable = measured.flatMap { $0 >= minMeasuredDelay ? $0 : nil }
+        return min(max(saved ?? usable ?? defaultDelay, 0), maxDelay)
     }
 
     /// `delay` moved by `by` seconds, within 0...600.

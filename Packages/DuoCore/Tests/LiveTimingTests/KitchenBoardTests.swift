@@ -381,7 +381,21 @@ private enum KitchenFixture {
         #expect(BoardClock.startingDelay(saved: nil, measured: nil) == 30)
         #expect(BoardClock.startingDelay(saved: 0, measured: 20) == 0)
         #expect(BoardClock.startingDelay(saved: 700, measured: nil) == 600)
-        #expect(BoardClock.startingDelay(saved: nil, measured: -4) == 0)
+        // A measured delay under 5 s is ignored (fix round 1, M1): -4 now starts at 30 s.
+        #expect(BoardClock.startingDelay(saved: nil, measured: -4) == 30)
+    }
+
+    /// A measured delay under 5 s is no TV's delay (a picture read at the live edge too early, or
+    /// a clock off): the start falls back to 30 s. A value the viewer saved is never ignored.
+    @Test func startingDelayIgnoresMeasuredUnderFive() {
+        #expect(BoardClock.minMeasuredDelay == 5)
+        #expect(BoardClock.startingDelay(saved: nil, measured: 4) == 30)
+        #expect(BoardClock.startingDelay(saved: nil, measured: 0) == 30)
+        #expect(BoardClock.startingDelay(saved: nil, measured: 5) == 5)
+        #expect(BoardClock.startingDelay(saved: nil, measured: 6) == 6)
+        #expect(BoardClock.startingDelay(saved: 2, measured: 4) == 2)
+        #expect(BoardClock.startingDelay(saved: 0, measured: nil) == 0)
+        #expect(BoardClock.startingDelay(saved: nil, measured: 900) == 600)
     }
 
     @Test func measuredDelayWholeSecondsNeverNegative() {
