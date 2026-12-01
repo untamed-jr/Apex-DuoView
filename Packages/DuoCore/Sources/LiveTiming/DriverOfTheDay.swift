@@ -37,5 +37,5 @@ public enum VoteText {
     public static let vote = "Vote"
     public static let notNow = "Not now"
     public static let dontAskAgain = "Don't ask again"
-    public static let setting = "Driver of the Day vote"
+    public static let setting = "Driver of the Day reminder"
 }

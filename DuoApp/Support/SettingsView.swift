@@ -100,7 +100,7 @@ struct SettingsView: View {
     /// showing goes. Through the vote controller, which keeps it ("Don't ask again" turns it off).
     private var voteSection: some View {
         Section {
-            Toggle("Driver of the Day reminder", isOn: Binding(
+            Toggle(VoteText.setting, isOn: Binding(
                 get: { model.vote.reminderOn },
                 set: { model.vote.setReminderOn($0) }))
                 .tint(Theme.accent)

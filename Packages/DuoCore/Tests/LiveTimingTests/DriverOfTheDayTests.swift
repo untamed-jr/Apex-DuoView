@@ -90,7 +90,7 @@ import Testing
         #expect(VoteText.vote == "Vote")
         #expect(VoteText.notNow == "Not now")
         #expect(VoteText.dontAskAgain == "Don't ask again")
-        #expect(VoteText.setting == "Driver of the Day vote")
+        #expect(VoteText.setting == "Driver of the Day reminder")
         #expect(DriverOfTheDay.url.absoluteString == "https://www.formula1.com/en/page/vote")
     }
 }
