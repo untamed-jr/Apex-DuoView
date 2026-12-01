@@ -50,7 +50,7 @@ struct PlayerCover: View {
     var body: some View {
         GeometryReader { safe in
             let pane = panePlace(safeSize: safe.size, insets: safe.safeAreaInsets)
-            cover(pane)
+            cover(pane, screen: Self.fullSize(safeSize: safe.size, insets: safe.safeAreaInsets))
                 // Then and Now's list, and its pane where the layout has no room for it.
                 .thenAndNowSheet(model.thenAndNow, host: controller, paneAsSheet: pane.asSheet)
                 // The Prediction Pad: always a sheet over this player.
@@ -89,8 +89,15 @@ struct PlayerCover: View {
         }
     }
 
-    /// Then and Now's layout for one feed, in this reader's (the safe area's) space: the picture,
-    /// the pane and the Now strip, with the room the controls leave for the pane.
+    /// The whole screen, from the safe area's size and insets.
+    private static func fullSize(safeSize: CGSize, insets: EdgeInsets) -> CGSize {
+        CGSize(width: safeSize.width + insets.leading + insets.trailing,
+               height: safeSize.height + insets.top + insets.bottom)
+    }
+
+    /// Then and Now's layout for one feed, in this reader's (the safe area's) space: the pane and
+    /// the Now strip, with the room the controls leave for the pane; the picture in the full
+    /// screen's space (it ignores the safe area, as it does full screen).
     private struct PanePlace {
         var picture: CGRect
         var classic: CGRect
@@ -105,8 +112,7 @@ struct PlayerCover: View {
     /// doesn't fit (no `classic`), the picture stays full screen and the pane is a sheet.
     private func panePlace(safeSize: CGSize, insets: EdgeInsets) -> (place: PanePlace?, asSheet: Bool) {
         guard model.thenAndNow.showsPane(for: controller) else { return (nil, false) }
-        let full = CGSize(width: safeSize.width + insets.leading + insets.trailing,
-                          height: safeSize.height + insets.top + insets.bottom)
+        let full = Self.fullSize(safeSize: safeSize, insets: insets)
         let safeRect = CGRect(x: insets.leading, y: insets.top, width: safeSize.width, height: safeSize.height)
         let input = MultiviewLayout.input(posture: fold.posture, foldFrame: fold.foldFrame, screen: full, safeRect: safeRect)
         let option = LayoutEngine.thenAndNowOption(posture: input.posture)
@@ -126,21 +132,22 @@ struct PlayerCover: View {
             classic: input.onScreen(classic), foldMinX: MultiviewView.bookFoldMinX(input), screen: full, safe: insets)
         // Flat splits at the middle: the pane's content keeps clear of the Duo's crease.
         let leading = input.posture == .flat ? ThenAndNowPlacement.creaseInset : 0
-        return (PanePlace(picture: local(main.rect), classic: local(classic), nowStrip: regions.nowStrip.map(local),
+        return (PanePlace(picture: input.onScreen(main.rect), classic: local(classic), nowStrip: regions.nowStrip.map(local),
                           controls: controls, paneLeadingInset: leading), false)
     }
 
-    private func cover(_ pane: (place: PanePlace?, asSheet: Bool)) -> some View {
-        ZStack {
+    private func cover(_ pane: (place: PanePlace?, asSheet: Bool), screen: CGSize) -> some View {
+        // One picture view whatever the layout, so the kept surface is never moved to another
+        // parent when the pane opens or closes: only its frame changes. Full screen, or Then and
+        // Now's picture, both in the full screen's space.
+        let picture = pane.place?.picture ?? CGRect(origin: .zero, size: screen)
+        return ZStack {
             Color.black.ignoresSafeArea()
             if let player = controller.player {
-                if let place = pane.place {
-                    PlayerView(controller: controller, player: player)
-                        .frame(width: place.picture.width, height: place.picture.height)
-                        .position(x: place.picture.midX, y: place.picture.midY)
-                } else {
-                    PlayerView(controller: controller, player: player).ignoresSafeArea()
-                }
+                PlayerView(controller: controller, player: player)
+                    .frame(width: picture.width, height: picture.height)
+                    .position(x: picture.midX, y: picture.midY)
+                    .ignoresSafeArea()
             }
             // Then and Now: the classic's pane, and the Now strip under the picture (book).
             if let place = pane.place, controller.errorText == nil {
