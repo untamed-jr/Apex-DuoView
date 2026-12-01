@@ -61,6 +61,9 @@ struct AtlasRaceList: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
+        // Season look-ups start only while an Atlas screen shows (this page alone on the closed phone).
+        .onAppear { atlas.shown() }
+        .onDisappear { atlas.hidden() }
     }
 }
 

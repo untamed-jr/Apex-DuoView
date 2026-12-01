@@ -31,6 +31,9 @@ struct AtlasView: View {
                 atlas.appear()
                 await atlas.loadFallbackIfNeeded()
             }
+            // Season look-ups start only while an Atlas screen shows.
+            .onAppear { atlas.shown() }
+            .onDisappear { atlas.hidden() }
     }
 
     @ViewBuilder

@@ -46,7 +46,7 @@ protocol ThenAndNowHost: AnyObject {
 ///   history knows a race within 3 days of the session, or its circuit by name.
 /// - `open()`: the list, "Races at {circuit}", newest first, without the session's own race. Each
 ///   season's F1 TV videos are looked up (`raceReplays` from 2018, `seasonVideos` before), at most
-///   4 seasons at a time, and kept for the app's run; `ClassicMatch.video` finds each race's.
+///   4 seasons at a time, and kept for the app's run (`SeasonLists`, shared with the Atlas); `ClassicMatch.video` finds each race's.
 /// - `pick(_:)`: remembered for the circuit. Without a video, or once F1 TV refused two videos at
 ///   once this run (`besideRefused`), the card. Otherwise the session's other feeds pause, one
 ///   fresh `playBeside` (never a kept answer: its signed link may have expired) and a
@@ -151,8 +151,9 @@ final class ThenAndNowController {
     @ObservationIgnored private let settings: ShowpieceSettings
     @ObservationIgnored private let timing: TimingController
     @ObservationIgnored private weak var host: (any ThenAndNowHost)?
-    /// Each season's F1 TV videos, kept for the app's run (a failed look-up is not kept).
-    @ObservationIgnored private var seasonItems: [Int: [CatalogItem]] = [:]
+    /// Each season's F1 TV videos, kept for the app's run and shared with the Atlas (a failed
+    /// look-up is not kept).
+    @ObservationIgnored private let seasons: SeasonLists
     /// F1 TV's most watched races (`archiveRaces()`), for the default pick; kept for the app's run.
     @ObservationIgnored private var mostWatched: [CatalogItem]?
     @ObservationIgnored private var listTask: Task<Void, Never>?
@@ -178,8 +179,9 @@ final class ThenAndNowController {
     @ObservationIgnored private var circuitKey: Int?
 
     init(history: RaceHistory?, catalogue: Catalogue, coordinator: PlayCoordinator, settings: ShowpieceSettings,
-         timing: TimingController) {
+         timing: TimingController, seasons: SeasonLists) {
         self.history = history
+        self.seasons = seasons
         self.catalogue = catalogue
         self.coordinator = coordinator
         self.settings = settings
@@ -277,7 +279,7 @@ final class ThenAndNowController {
             return true
         }
         rows = races.map { race in
-            let items = seasonItems[race.season]
+            let items = seasons.items(race.season)
             return ClassicRow(race: race, video: items.flatMap { video(for: race, in: $0) }, checked: items != nil)
         }
         defaultRaceId = nil
@@ -333,7 +335,7 @@ final class ThenAndNowController {
     /// One season answered: its rows learn their videos. A failed look-up marks them `failed`
     /// (never "No video on F1 TV"): a tap on one, or the next `open()`, looks it up again.
     private func seasonChecked(_ season: Int, items: [CatalogItem]?) {
-        if let items { seasonItems[season] = items }
+        if let items { seasons.keep(items, season: season) }
         for index in rows.indices where rows[index].race.season == season {
             rows[index].video = items.flatMap { video(for: rows[index].race, in: $0) }
             rows[index].checked = true

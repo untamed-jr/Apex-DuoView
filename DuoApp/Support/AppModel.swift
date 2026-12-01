@@ -175,13 +175,17 @@ final class AppModel {
         let predictionStore = PredictionStore(store: store)
         self.predictionStore = predictionStore
         self.predictions = PredictionController(store: predictionStore, timing: timing)
-        // The race history arrives once read (below).
+        // The race history arrives once read (below). Then and Now and the Atlas share the
+        // seasons' F1 TV videos they look up.
+        let seasonLists = SeasonLists()
         self.thenAndNow = ThenAndNowController(
-            history: nil, catalogue: catalogue, coordinator: player, settings: showpieces, timing: timing)
+            history: nil, catalogue: catalogue, coordinator: player, settings: showpieces, timing: timing,
+            seasons: seasonLists)
         let standing = StandingController(
             settings: between, timing: timing, catalogue: catalogue, calendar: calendar, history: nil)
         self.standing = standing
-        let atlas = AtlasController(history: nil, catalogue: catalogue, settings: between, showpieces: showpieces)
+        let atlas = AtlasController(history: nil, catalogue: catalogue, settings: between, showpieces: showpieces,
+                                    seasons: seasonLists)
         self.atlas = atlas
         favouriteDriver = multiviewStore.favouriteDriver
         // Your driver's battles glow in the tower.

@@ -13,8 +13,10 @@ import Observation
 ///   alert.
 /// - Nothing is asked of F1 TV until the Atlas shows (`appear()`): then the last circuit comes back
 ///   and its seasons are looked up (`raceReplays` from 2018, `seasonVideos` before), newest first,
-///   at most 4 at a time, and kept for the app's run. A failed look-up is not kept: its rows offer
-///   to look it up again (`retry(season:)`), never "No video on F1 TV".
+///   at most 4 at a time, and kept for the app's run in `SeasonLists`, shared with Then and Now.
+///   New look-ups start only while an Atlas screen shows (`shown()` / `hidden()`); those under way
+///   finish. A failed look-up is not kept: its rows offer to look it up again (`retry(season:)`),
+///   never "No video on F1 TV".
 /// - Results: none until "Show results" is on. Even then, the season of the newest race held
 ///   (`Atlas.tapToShowSeason`) shows "Show result" on each of its rows, revealed by a tap and not
 ///   remembered, so a race not watched yet is never spoiled.
@@ -82,14 +84,20 @@ final class AtlasController {
     @ObservationIgnored private let catalogue: Catalogue
     @ObservationIgnored private let settings: BetweenRacesSettings
     @ObservationIgnored private let showpieces: ShowpieceSettings
-    /// Each season's F1 TV videos, kept for the app's run (a failed look-up is not kept).
-    @ObservationIgnored private var seasonItems: [Int: [CatalogItem]] = [:]
+    /// Each season's F1 TV videos, kept for the app's run and shared with Then and Now (a failed
+    /// look-up is not kept).
+    @ObservationIgnored private let seasons: SeasonLists
+    /// Atlas screens showing now (the circuits and the races each count): look-ups start only
+    /// while there is one.
+    @ObservationIgnored private var visible = 0
     /// Seasons waiting to be looked up, newest first.
     @ObservationIgnored private var pending: [Int] = []
     @ObservationIgnored private var loadingFallback = false
 
-    init(history: RaceHistory?, catalogue: Catalogue, settings: BetweenRacesSettings, showpieces: ShowpieceSettings) {
+    init(history: RaceHistory?, catalogue: Catalogue, settings: BetweenRacesSettings, showpieces: ShowpieceSettings,
+         seasons: SeasonLists) {
         self.history = history
+        self.seasons = seasons
         self.catalogue = catalogue
         self.settings = settings
         self.showpieces = showpieces
@@ -115,6 +123,17 @@ final class AtlasController {
             rebuildRows()
             checkSeasons()
         }
+    }
+
+    /// An Atlas screen appeared: look-ups waiting go ahead.
+    func shown() {
+        visible += 1
+        pump()
+    }
+
+    /// An Atlas screen went: no new look-up starts while none shows.
+    func hidden() {
+        visible = max(visible - 1, 0)
     }
 
     /// Without a history: F1 TV's most watched races by Grand Prix, read once.
@@ -169,21 +188,21 @@ final class AtlasController {
             return
         }
         let races = Atlas.races(at: selected.id, history: history, today: Date())
-        rows = Atlas.rows(races, history: history, videos: seasonItems)
+        rows = Atlas.rows(races, history: history, videos: seasons.all)
     }
 
     // MARK: Seasons
 
     /// Looks up the picked circuit's seasons that aren't kept or being looked up, newest first.
     private func checkSeasons() {
-        let seasons = Set(rows.map(\.race.season))
-        pending = seasons.filter { seasonItems[$0] == nil && !checking.contains($0) }.sorted(by: >)
+        let wanted = Set(rows.map(\.race.season))
+        pending = wanted.filter { seasons.items($0) == nil && !checking.contains($0) }.sorted(by: >)
         failed.subtract(pending)
         pump()
     }
 
     private func pump() {
-        while checking.count < Self.seasonsAtOnce, !pending.isEmpty {
+        while visible > 0, checking.count < Self.seasonsAtOnce, !pending.isEmpty {
             let season = pending.removeFirst()
             checking.insert(season)
             let catalogue = catalogue
@@ -198,7 +217,7 @@ final class AtlasController {
     private func seasonChecked(_ season: Int, items: [CatalogItem]?) {
         checking.remove(season)
         if let items {
-            seasonItems[season] = items
+            seasons.keep(items, season: season)
         } else {
             failed.insert(season)
         }
@@ -217,7 +236,7 @@ final class AtlasController {
 
     func videoState(_ row: AtlasRow) -> VideoState {
         if let video = row.video { return .watch(video) }
-        if seasonItems[row.race.season] != nil { return .noVideo }
+        if seasons.items(row.race.season) != nil { return .noVideo }
         if failed.contains(row.race.season) { return .failed }
         return .checking
     }
@@ -237,7 +256,7 @@ final class AtlasController {
     /// "Then and Now" shows on a row with a video once every newer season at the circuit has been
     /// looked up: before that the nearest newer video may not be known (`Atlas.thenAndNowReady`).
     func showsThenAndNow(_ row: AtlasRow) -> Bool {
-        Atlas.thenAndNowReady(row, rows: rows, lookedUp: Set(seasonItems.keys))
+        Atlas.thenAndNowReady(row, rows: rows, lookedUp: seasons.lookedUp)
     }
 
     /// "Then and Now" tapped: the row's race becomes the circuit's classic pick, and the newer
