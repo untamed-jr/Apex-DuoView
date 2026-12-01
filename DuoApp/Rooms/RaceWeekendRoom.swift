@@ -169,9 +169,12 @@ struct RaceWeekendRoom: View {
         [calendar.latest?.0.key ?? "", calendar.underWay?.0.key ?? "", calendar.next?.0.key ?? ""]
     }
 
-    /// A player closed: Continue watching's places, and Up next (a video watched since).
+    /// A player closed: Continue watching's places, and Up next (a video watched since) once no
+    /// player shows and none plays in picture in picture (starting picture in picture hides the
+    /// cover, and its end reports again: one refresh for the real close only).
     private func playerClosed() {
         bookmarks = context.model.recents.all()
+        guard !context.model.watchingSession else { return }
         Task { await context.model.upNext.refresh() }
     }
 

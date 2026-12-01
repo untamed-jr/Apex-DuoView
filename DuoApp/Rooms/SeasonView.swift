@@ -77,27 +77,37 @@ struct SeasonContent: View {
     }
 }
 
-private struct MeetingRow: View {
+/// A race weekend's row, in a season's list and in the Calendar: its name, then its round, place
+/// and first day (`CalendarText.meetingLine`: a date-only value shown in UTC, so it is the same
+/// day everywhere). In the Calendar (`marked` set) a red bar marks the weekend under way, next or
+/// tapped.
+struct MeetingRow: View {
     let meeting: Meeting
+    /// nil: no bar (a season's list).
+    var marked: Bool? = nil
 
     var body: some View {
-        HStack {
+        HStack(spacing: 12) {
+            if let marked {
+                Capsule()
+                    .fill(marked ? Theme.accent : Color.clear)
+                    .frame(width: 3)
+            }
             VStack(alignment: .leading, spacing: 2) {
                 Text(meeting.name).rowTitle()
-                Text(detail).font(.caption).monospacedDigit().foregroundStyle(Theme.textSecondary)
+                Text(CalendarText.meetingLine(meeting))
+                    .font(.caption)
+                    .monospacedDigit()
+                    .foregroundStyle(Theme.textSecondary)
             }
             Spacer()
             Image(systemName: "chevron.right").foregroundStyle(Theme.textTertiary)
         }
         .padding(.vertical, 12)
+        .frame(minHeight: 44)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
-    }
-
-    private var detail: String {
-        let dates = meeting.start.formatted(.dateTime.month(.abbreviated).day())
-        let round = meeting.round.map { "Round \($0) · " } ?? ""
-        return "\(round)\(meeting.place.isEmpty ? "" : meeting.place + " · ")\(dates)"
+        .accessibilityAddTraits(marked == true ? .isSelected : [])
     }
 }
 

@@ -45,20 +45,28 @@ struct AtlasView: View {
             AtlasFallbackList(atlas: atlas)
         } else {
             GeometryReader { proxy in
-                if let split = fold.panes(in: proxy.frame(in: .global)) {
-                    HStack(spacing: 0) {
-                        CircuitGrid(atlas: atlas) { atlas.select($0) }
-                            .frame(width: split.left)
-                        Color.clear
-                            .frame(width: split.gap)
-                        AtlasRaceList(atlas: atlas, context: context)
-                            .frame(width: split.right)
+                let split = fold.panes(in: proxy.frame(in: .global))
+                Group {
+                    if let split {
+                        HStack(spacing: 0) {
+                            CircuitGrid(atlas: atlas) { atlas.select($0) }
+                                .frame(width: split.left)
+                            Color.clear
+                                .frame(width: split.gap)
+                            AtlasRaceList(atlas: atlas, context: context)
+                                .frame(width: split.right)
+                        }
+                    } else {
+                        CircuitGrid(atlas: atlas) { circuit in
+                            atlas.select(circuit)
+                            racesShown = true
+                        }
                     }
-                } else {
-                    CircuitGrid(atlas: atlas) { circuit in
-                        atlas.select(circuit)
-                        racesShown = true
-                    }
+                }
+                // Opened (flat or like a book): the picked circuit's races show on the right, so
+                // the pushed page goes and no single list crosses the fold.
+                .onChange(of: split != nil) { _, available in
+                    if available { racesShown = false }
                 }
             }
         }

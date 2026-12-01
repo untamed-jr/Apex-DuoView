@@ -1,11 +1,15 @@
 import F1TV
 import Library
+import LiveTiming
 import SwiftUI
 
 /// A session's picture, title and feeds. One feed plays straight away; otherwise the default feed
 /// comes first, then the onboards with number, driver and a bar in the team colour.
 /// A live session on air for more than a minute asks "From the start" or "Watch live" before
 /// anything plays, a feed or multiview (Android 0.97).
+/// A race or session of this season that isn't live and that you haven't finished shows as Up
+/// next's tiles do (`UpNextText.showsPlain`): its plain title (`UpNextText.plainTitle`) on a plain
+/// block, never F1 TV's title or picture, which can carry a winner's name or a podium.
 struct DetailView: View {
     let item: CatalogItem
     let context: RoomContext
@@ -26,10 +30,23 @@ struct DetailView: View {
         self.init(item: CatalogItem(contentId: contentId, title: title, picturePath: picturePath), context: context)
     }
 
+    /// Shown as Up next shows it: this season's race or session, not live, not finished.
+    private var plain: Bool {
+        let season = CalendarService.gregorian.component(.year, from: Date())
+        return UpNextText.showsPlain(item, season: season, finished: context.model.history.isFinished(item.contentId))
+    }
+
+    /// The title on the page: Up next's plain one, or F1 TV's.
+    private func shownTitle(plain: Bool) -> String {
+        plain ? UpNextText.plainTitle(item, now: Date(), calendar: CalendarService.gregorian) : item.title
+    }
+
     var body: some View {
+        let isPlain = plain
+        let title = shownTitle(plain: isPlain)
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                AsyncImage(url: item.pictureURL(width: 1200, height: 675)) { phase in
+                AsyncImage(url: isPlain ? nil : item.pictureURL(width: 1200, height: 675)) { phase in
                     switch phase {
                     case .success(let image): image.resizable().scaledToFill()
                     default: Rectangle().fill(Theme.raised)
@@ -39,7 +56,7 @@ struct DetailView: View {
                 .clipShape(RoundedRectangle(cornerRadius: Theme.cornerRadius, style: .continuous))
                 .accessibilityHidden(true)
 
-                Text(item.title)
+                Text(title)
                     .heading(.title2)
 
                 // Signed out, the play button itself reads "Sign in to watch." and opens sign-in.
@@ -65,7 +82,7 @@ struct DetailView: View {
             .padding()
         }
         .themedBackground()
-        .navigationTitle(item.title)
+        .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
         .task(id: attempt) { if !state.isLoaded { await load() } }
     }
@@ -74,7 +91,7 @@ struct DetailView: View {
     /// is a bubble pointing at the view it hangs on (on the whole page it pointed at the picture).
     private func asksStart<Content: View>(_ content: Content, when matches: @escaping (LiveChoice) -> Bool) -> some View {
         content.confirmationDialog(
-            Text(item.title),
+            Text(shownTitle(plain: plain)),
             isPresented: Binding(
                 get: { liveChoice.map(matches) ?? false },
                 set: { if !$0 { liveChoice = nil } }),

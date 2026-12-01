@@ -26,6 +26,8 @@ struct CalendarView: View {
     @State private var extraSessions: [String: WeekendContent] = [:]
     /// The page has been scrolled to Upcoming once for this season.
     @State private var scrolled = false
+    /// "Try again" was tapped: the next season load reads the calendar even if it was just read.
+    @State private var retried = false
 
     private let thisYear: Int
 
@@ -96,11 +98,13 @@ struct CalendarView: View {
         .pickerStyle(.menu)
     }
 
-    /// Opening the Calendar refreshes this season (and the reminders with it); a past season is
-    /// read once and kept.
+    /// Opening the Calendar refreshes this season (and the reminders with it), unless it was read
+    /// moments ago; "Try again" always reads it. A past season is read once and kept.
     private func loadSeason() async {
         let year = season
-        if year == thisYear { await service.refresh() }
+        let force = retried
+        retried = false
+        if year == thisYear { await service.refresh(force: force) }
         guard year >= Self.firstSeasonWithWeekends else { return }
         let service = service
         guard let result = await LoadState.run(keeping: load, { try await service.loadSeason(year) }),
@@ -110,6 +114,7 @@ struct CalendarView: View {
 
     private func retry() {
         load = .loading
+        retried = true
         attempt += 1
     }
 
@@ -184,7 +189,7 @@ struct CalendarView: View {
             VStack(alignment: .leading, spacing: 12) {
                 yourTime
                 NavigationLink(value: Route.weekend(meeting)) {
-                    CalendarMeetingRow(meeting: meeting, marked: true)
+                    MeetingRow(meeting: meeting, marked: true)
                 }
                 .buttonStyle(.plain)
                 sessionList(meeting)
@@ -205,16 +210,19 @@ struct CalendarView: View {
                             .id(Self.upcomingID)
                     }
                     ForEach(Array(page.months.enumerated()), id: \.offset) { _, month in
-                        monthSection(month, marked: page.focus?.key)
+                        monthSection(month, marked: page.focus, sessionsInline: sessionsInline
+                            && !page.upcoming.contains(where: { $0.key == page.focus?.key }))
                     }
                 }
                 .padding(.horizontal)
                 .padding(.vertical)
             }
+            // The calendar read again (never skipped), then the marked weekend's sessions if the
+            // service doesn't hold them: read again too, keeping what showed if that read fails.
             .refreshable {
-                extraSessions = [:]
                 readClock()
-                await service.refresh()
+                await service.refresh(force: true)
+                await loadExtraSessions(again: true)
             }
             .onAppear { scrollToUpcoming(proxy, page: page) }
         }
@@ -258,7 +266,7 @@ struct CalendarView: View {
                 let marked = meeting.key == page.focus?.key
                 VStack(alignment: .leading, spacing: 8) {
                     NavigationLink(value: Route.weekend(meeting)) {
-                        CalendarMeetingRow(meeting: meeting, marked: marked)
+                        MeetingRow(meeting: meeting, marked: marked)
                     }
                     .buttonStyle(.plain)
                     if marked && sessionsInline {
@@ -272,17 +280,24 @@ struct CalendarView: View {
         }
     }
 
-    private func monthSection(_ month: CalendarMonth, marked: String?) -> some View {
+    /// A month's weekends. `sessionsInline`: in one column, a marked weekend that isn't in
+    /// Upcoming (a tapped reminder's, since passed) lists its sessions under its row.
+    private func monthSection(_ month: CalendarMonth, marked: Meeting?, sessionsInline: Bool) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(month.title)
                 .sectionLabel()
                 .accessibilityAddTraits(.isHeader)
                 .padding(.bottom, 4)
             ForEach(month.meetings) { meeting in
+                let isMarked = meeting.key == marked?.key
                 NavigationLink(value: Route.weekend(meeting)) {
-                    CalendarMeetingRow(meeting: meeting, marked: meeting.key == marked)
+                    MeetingRow(meeting: meeting, marked: isMarked)
                 }
                 .buttonStyle(.plain)
+                if isMarked && sessionsInline {
+                    sessionList(meeting)
+                        .padding(.bottom, 12)
+                }
                 Divider().overlay(Theme.hairline)
             }
         }
@@ -317,20 +332,31 @@ struct CalendarView: View {
 
     /// The weekend's sessions: the service's (under way, next or latest), else read for this page.
     private func sessions(of key: String) -> WeekendContent? {
+        serviceSessions(of: key) ?? extraSessions[key]
+    }
+
+    /// The weekend's sessions as the calendar service holds them (under way, next or latest).
+    private func serviceSessions(of key: String) -> WeekendContent? {
         for pair in [service.underWay, service.next, service.latest] {
             if let pair, pair.0.key == key { return pair.1 }
         }
-        return extraSessions[key]
+        return nil
     }
 
     /// A marked weekend the service doesn't hold (a reminder's weekend since passed) is read here;
-    /// if it can't be, it shows no sessions.
-    private func loadExtraSessions() async {
-        guard let meeting = page?.focus, sessions(of: meeting.key) == nil else { return }
+    /// if it can't be, it shows no sessions. `again` (pull to refresh) reads it even if it was
+    /// read before; a failed read then keeps what showed.
+    private func loadExtraSessions(again: Bool = false) async {
+        guard let meeting = page?.focus, serviceSessions(of: meeting.key) == nil else { return }
+        guard again || extraSessions[meeting.key] == nil else { return }
         let catalogue = context.model.catalogue
-        let read = (try? await catalogue.weekend(meeting)) ?? WeekendContent()
+        let read = try? await catalogue.weekend(meeting)
         guard !Task.isCancelled else { return }
-        extraSessions[meeting.key] = read
+        if let read {
+            extraSessions[meeting.key] = read
+        } else if extraSessions[meeting.key] == nil {
+            extraSessions[meeting.key] = WeekendContent()
+        }
     }
 
     // MARK: Time zone
@@ -340,38 +366,5 @@ struct CalendarView: View {
         NSTimeZone.resetSystemTimeZone()
         zone = .current
         now = Date()
-    }
-}
-
-/// A weekend in the Calendar: name, round, place and date (a date-only value, shown in UTC so it
-/// is the same day everywhere). The marked weekend has a red bar.
-private struct CalendarMeetingRow: View {
-    let meeting: Meeting
-    let marked: Bool
-
-    var body: some View {
-        HStack(spacing: 12) {
-            Capsule()
-                .fill(marked ? Theme.accent : Color.clear)
-                .frame(width: 3)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(meeting.name).rowTitle()
-                Text(detail).font(.caption).monospacedDigit().foregroundStyle(Theme.textSecondary)
-            }
-            Spacer()
-            Image(systemName: "chevron.right").foregroundStyle(Theme.textTertiary)
-        }
-        .padding(.vertical, 12)
-        .frame(minHeight: 44)
-        .contentShape(Rectangle())
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(marked ? .isSelected : [])
-    }
-
-    private var detail: String {
-        var style = Date.FormatStyle.dateTime.month(.abbreviated).day()
-        style.timeZone = .gmt
-        let round = meeting.round.map { "Round \($0) · " } ?? ""
-        return "\(round)\(meeting.place.isEmpty ? "" : meeting.place + " · ")\(meeting.start.formatted(style))"
     }
 }

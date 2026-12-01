@@ -46,7 +46,8 @@ protocol ThenAndNowHost: AnyObject {
 ///   history knows a race within 3 days of the session, or its circuit by name.
 /// - `open()`: the list, "Races at {circuit}", newest first, without the session's own race. Each
 ///   season's F1 TV videos are looked up (`raceReplays` from 2018, `seasonVideos` before), at most
-///   4 seasons at a time, and kept for the app's run (`SeasonLists`, shared with the Atlas); `ClassicMatch.video` finds each race's.
+///   4 seasons at a time, and kept for the app's run (`SeasonLists`, shared with the Atlas);
+///   `ClassicMatch.video` finds each race's.
 /// - `pick(_:)`: remembered for the circuit. Without a video, or once F1 TV refused two videos at
 ///   once this run (`besideRefused`), the card. Otherwise the session's other feeds pause, one
 ///   fresh `playBeside` (never a kept answer: its signed link may have expired) and a

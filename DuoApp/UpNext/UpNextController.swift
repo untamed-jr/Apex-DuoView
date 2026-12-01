@@ -20,9 +20,10 @@ import Observation
 /// - **Tiles that would read the same** are dropped after the first (`UpNext.distinctTiles`): a
 ///   video that isn't live shows only its reason and plain title.
 /// - **Refreshes** come from Race Weekend only: its first showing, pull to refresh, a player
-///   closing, and the calendar's weekends changing while the room is there. A refresh publishes
-///   only if no later-started one has published: a cancelled or failed refresh never blocks an
-///   earlier one still running.
+///   closing (with nothing left watched), and the calendar's weekends changing while the room is
+///   there. Never two at once: a refresh asked for while one runs joins it, and one more run
+///   follows it (however many asked meanwhile), so what the later asks saw is read; each caller
+///   returns once the runs end.
 @MainActor
 @Observable
 final class UpNextController {
@@ -32,10 +33,10 @@ final class UpNextController {
     @ObservationIgnored private let history: WatchHistory
     @ObservationIgnored private let recents: RecentsStore
     @ObservationIgnored private let calendar: CalendarService
-    /// Numbers each refresh as it starts.
-    @ObservationIgnored private var started = 0
-    /// The number of the refresh whose picks show: an earlier-started one's are dropped.
-    @ObservationIgnored private var published = 0
+    /// The runs in flight: a caller meanwhile waits for them rather than starting another.
+    @ObservationIgnored private var running: Task<Void, Never>?
+    /// A refresh was asked for while one ran: one more run follows it.
+    @ObservationIgnored private var again = false
     /// Last season's race replays and the archive's races, for the day they were read.
     @ObservationIgnored private var daily: Daily?
 
@@ -52,10 +53,30 @@ final class UpNextController {
         self.calendar = calendar
     }
 
-    /// Reads the sources (each failure left empty), then the picks off the main actor.
+    /// Reads the sources (each failure left empty), then the picks off the main actor. While a run
+    /// is in flight, it asks for one more after it and waits for both.
     func refresh() async {
-        started += 1
-        let mine = started
+        if let running {
+            again = true
+            await running.value
+            return
+        }
+        // On the main actor: the last check of `again` and the release happen in one step, so an
+        // ask after the runs end always starts a new one.
+        let task = Task { [weak self] in
+            guard let self else { return }
+            repeat {
+                self.again = false
+                await self.load()
+            } while self.again
+            self.running = nil
+        }
+        running = task
+        await task.value
+    }
+
+    /// One run: the sources, then the picks.
+    private func load() async {
         let catalogue = catalogue
         let now = Date()
         let gregorian = CalendarService.gregorian
@@ -69,7 +90,6 @@ final class UpNextController {
         }
         async let archiveRead = Self.items(kept: kept?.archive ?? []) { try await catalogue.archiveRaces() }
         let (live, featured, lastYear, archive) = await (liveRead, featuredRead, lastYearRead, archiveRead)
-        guard !Task.isCancelled, mine > published else { return }
         daily = Daily(day: day, lastYear: lastYear, archive: archive)
         // The weekend under way, else the next to start: the focus weekend.
         let focus = calendar.underWay ?? calendar.next
@@ -79,8 +99,6 @@ final class UpNextController {
             next: focus?.0, nextContent: focus?.1, nextIsUnderWay: calendar.underWay != nil,
             lastYearRaces: lastYear, bookmarks: recents.all(), archive: archive, timeZone: .current)
         let made = await Self.picks(sources, history: history)
-        guard !Task.isCancelled, mine > published else { return }
-        published = mine
         if picks != made { picks = made }
     }
 
