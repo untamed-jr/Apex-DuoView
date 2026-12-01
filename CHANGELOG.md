@@ -13,9 +13,10 @@ and 7 once, after all three are built.
 
 Not on the phone yet. Checked on a computer only: the syntax of every changed file; the new
 `AtlasController` type-checked against DuoCore, then run on the app's own race history with a
-stand-in for F1 TV's season lists (the fallback, the season look-ups, Then and Now, the results
-rules); DuoCore's tests, with two new and two changed. The first real compile is the owner's Mac
-build.
+stand-in for F1 TV's season lists (the fallback, the season look-ups and their shared cache, look-ups
+only while an Atlas screen shows, Then and Now, the results rules); the shared two-screen split run
+on sample frames; DuoCore's tests, with seven new and two changed. The first real compile is the
+owner's Mac build.
 
 - **Archive › Atlas:** every circuit with a race since 1981, by country (A-Z), each a tile with its
   newest drawing from F1DB and its name, in the app's colours; a circuit F1DB has no drawing of is
@@ -26,17 +27,19 @@ build.
 - **The races:** "Races at {circuit}", "{n} races since 1981", then every race there since 1981
   and up to today, newest first: the year, the Grand Prix's name that year, a small drawing of that
   year's layout, and "Watch" (the race's page) where F1 TV has it, else "No video on F1 TV" with
-  nothing to tap. Each season is looked up on F1 TV only once the Atlas shows (race replays from
-  2018, the season's videos before), newest first, at most four at a time, and kept for the app's
-  run: a spinner until then, and ⟳ ("Try again") when a look-up failed, never "No video" for a
+  nothing to tap. Each season is looked up on F1 TV only while an Atlas screen shows (race replays
+  from 2018, the season's videos before), newest first, at most four at a time, and kept for the
+  app's run, shared with Then and Now (a season either looked up isn't asked for again): a spinner
+  until then, and ⟳ ("Try again") when a look-up failed, never "No video" for a
   race that wasn't looked up. No pictures from F1 TV in the Atlas: text and drawings only.
 - **Two screens:** open flat or like a book, the circuits on the left screen and the races on the
-  right; nothing crosses the fold. Closed, and on other iPhones, the circuits, then the races as a
-  page of their own. The last circuit and "Show results" are remembered.
-- **Show results** (off): adds the winner, pole and fastest lap to each race. The season of the
-  newest race held (this season, and last season in January until the first race) says "Show
-  result" on each of its races instead, shown by a tap and forgotten with another circuit, so a
-  race you haven't watched yet is never spoiled by the switch being left on.
+  right; nothing crosses the fold (the same split as the Calendar's, now one helper). Closed, and
+  on other iPhones, the circuits, then the races as a page of their own. The last circuit and "Show results" are remembered.
+- **Show results** (off): adds the winner, pole and fastest lap to each race. The newest season in
+  the app's race history (the season of its newest race held by today) says "Show result" on each
+  of its races instead, shown by a tap and forgotten with another circuit, so a race you haven't
+  watched yet is never spoiled by the switch being left on. With the bundled data that is 2026, and
+  2026 stays tap-only until the data is refreshed.
 - **Then and Now** on a race with a video, once every newer season at the circuit has been looked
   up: it compares with the nearest newer race F1 TV has. A tap makes the row's race the circuit's
   classic pick and opens the newer race's page; Then and Now there starts on that classic.
@@ -46,10 +49,11 @@ build.
 - The race history comes with the one load at launch (shared with Then and Now and the lamp); the
   Atlas shows a spinner until it is read.
 - DuoCore: the Atlas's two words are the spec's, "Atlas" and "Races by Grand Prix" (they were
-  "Archive Atlas" and "By Grand Prix"); `Atlas.tapToShowSeason`; the search also reads a circuit's
-  earlier names.
-- Words this build adds where the spec has none (for build 34's reword pass): none. "Show result"
-  and the credit line are Then and Now's; "Try again" is the app's.
+  "Archive Atlas" and "By Grand Prix"); `Atlas.tapToShowSeason`, `Atlas.result` (a row's result)
+  and `Atlas.thenAndNowReady`, with tests; the search also reads a circuit's earlier names.
+- Words this build adds where the spec has none (for build 34's reword pass): "Try again", the
+  spoken label of a race's ⟳ when its season's look-up failed (the words Then and Now's list and
+  the app's load errors already use). "Show result" and the credit line are Then and Now's.
 
 ### Untested — check later (build 30)
 
@@ -68,8 +72,9 @@ build.
   row's race.
 - **Many look-ups at once:** a circuit with 40 seasons asks F1 TV for up to 40 season lists, four
   at a time, the first time it is picked.
-- **Results at the turn of the year:** last season's races stay behind "Show result" until this
-  season's first race is held; earlier seasons follow the switch.
+- **Results and the data's age:** the newest season in the app's race history stays behind "Show
+  result"; earlier seasons follow the switch. With the bundled data that is 2026, which stays
+  tap-only until the data is refreshed, also through 2027.
 
 ### v1.0-beta.6, build 29 — Kitchen Board and Countdown Lamp
 
