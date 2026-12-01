@@ -22,7 +22,11 @@ import SwiftUI
 ///   recap until the phone is opened and closed again.
 /// - **Shown and marked only with a recap layer on screen:** the players' overlays count
 ///   themselves in and out (`overlayAppeared`/`overlayDisappeared`); a recap isn't adopted (except
-///   Debug's) or marked shown while none is mounted (picture in picture hides the cover).
+///   Debug's) or marked shown while none is mounted (picture in picture hides the cover), nor
+///   while something covers the player (`coveredInPlayer`, as the vote counts its covers: the
+///   Kitchen Board, the vote's sheet, the Prediction Pad, Then and Now, the multiview's editor and
+///   question, Mirror Lap's and Gap's pickers). Nor is the gate stepped then, so the close isn't
+///   used up: it plays once the cover goes, the phone still closed.
 /// - **Eligible** (the gate's `eligible`): "Recap after the flag" on, a race, sprint or
 ///   qualifying (`Recap.eligible`), not shown for this session (`recapShown`, keyed by the
 ///   timing session's path), and no recap showing or being built.
@@ -110,6 +114,8 @@ final class RecapController {
     @ObservationIgnored private var seekWakesLeft = 0
     /// Recap overlays mounted in the players (a cover on screen).
     @ObservationIgnored private var overlays = 0
+    /// Something is over the player the recap would show in (`setCoveredInPlayer`).
+    @ObservationIgnored private(set) var coveredInPlayer = false
 
     private struct BuildKey {
         var path: String
@@ -166,6 +172,15 @@ final class RecapController {
         overlays = max(overlays - 1, 0)
     }
 
+    /// Something came over the player or went (set by the player, as `VoteController`'s is): the
+    /// Kitchen Board over it, the vote's sheet, a sheet, alert or picker of the player's own. No
+    /// recap is adopted or marked shown under it; cards adopted before it can be marked once it goes.
+    func setCoveredInPlayer(_ covered: Bool) {
+        guard coveredInPlayer != covered else { return }
+        coveredInPlayer = covered
+        if !covered { markShown() }
+    }
+
     /// A player's view saw the posture change (or appeared). The step from closed to open
     /// dismisses the cards.
     func postureChanged(_ next: Posture) {
@@ -180,9 +195,11 @@ final class RecapController {
         foreground = front
         guard watching else { return }
         startLoop()
-        // The gate only with what it needs to judge: a known posture, a session and a picture
-        // time. Anything else would use up the step from open to closed for nothing.
-        guard next != .unknown, let session = timing.loadedSession, let t = timing.pictureTime else { return }
+        // The gate only with what it needs to judge: a known posture, a recap layer on screen with
+        // nothing over it, a session and a picture time. Anything else would use up the step from
+        // open to closed for nothing (an adopt refused under a hidden or covered layer).
+        guard next != .unknown, overlays > 0, !coveredInPlayer, let session = timing.loadedSession,
+              let t = timing.pictureTime else { return }
         let path = session.info.path
         let eligible = recapOn && Recap.eligible(session) && !settings.recapShown(sessionKey: path)
             && !isShowing && building == nil
@@ -259,9 +276,9 @@ final class RecapController {
     }
 
     /// Marks the session's recap shown once its cards are in front: in the foreground, not held,
-    /// with a recap overlay mounted. Never for Debug.
+    /// with a recap overlay mounted and nothing over the player. Never for Debug.
     private func markShown() {
-        guard let path = unmarked, isShowing, foreground, !held, overlays > 0 else { return }
+        guard let path = unmarked, isShowing, foreground, !held, overlays > 0, !coveredInPlayer else { return }
         unmarked = nil
         settings.setRecapShown(sessionKey: path)
     }
@@ -337,7 +354,7 @@ final class RecapController {
               timing.hostSeekGeneration == key.generation,
               let now = timing.pictureTime, key.t <= now, flagPassed(at: now, session: session),
               let flag = SessionFlag.time(session),
-              key.forced || (posture == .closed && overlays > 0)
+              key.forced || (posture == .closed && overlays > 0 && !coveredInPlayer)
         else { return }
         if !key.forced, settings.recapShown(sessionKey: key.path) { return }
         var radio: (utc: UTCms, text: String?)?
@@ -385,6 +402,7 @@ final class RecapController {
         dismiss()
         gate = RecapGate()
         posture = nil
+        coveredInPlayer = false
     }
 
     /// Every 250 ms: the guard while the cards show, and a step every eighth wake.

@@ -15,6 +15,8 @@ struct MirrorHeader: View {
     let timing: TimingController
     /// 0: the left screen; 1: the right.
     let side: Int
+    /// The picker came (true) or went: the multiview counts it as a cover.
+    let onPicker: @MainActor (Bool) -> Void
 
     @State private var picking = false
 
@@ -37,6 +39,7 @@ struct MirrorHeader: View {
         .sheet(isPresented: $picking) {
             if let session = timing.loadedSession {
                 picker(session: session)
+                    .countsAsPlayerCover(onPicker)
             }
         }
     }

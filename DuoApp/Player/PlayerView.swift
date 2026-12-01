@@ -57,7 +57,8 @@ struct PlayerCover: View {
                 // The Prediction Pad: always a sheet over this player.
                 .predictionsSheet(model.predictions, timing: controller.timing)
                 // Driver of the Day's ticks and F1's vote page in a sheet (the race plays on
-                // behind it). No note is offered while one of this player's sheets is up.
+                // behind it). No note is offered, and no recap played or marked, while one of this
+                // player's sheets is up.
                 .driverOfTheDay(
                     model.vote, host: controller, standing: model.standing, recap: model.recap,
                     covered: model.predictions.sheetShown

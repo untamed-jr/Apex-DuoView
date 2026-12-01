@@ -52,12 +52,14 @@ struct BoardKey: Equatable, Sendable {
 /// - **The board itself** (`board`): `KitchenBoard.state` at the timing's picture time, built at
 ///   2 Hz on the main actor (as the timing builds its tower). A guard runs every 250 ms: a seek of
 ///   the host, or a board from later than the picture (a rewind, a longer delay), clears it at once
-///   and the next is built in the same pass; `adopt` refuses a build from another seek generation
-///   or from later than the picture. Nothing shows while the timing hides a live moment it hasn't
-///   got. Your driver's racing number is found once per session (`Tower.carNumber`, F15).
+///   and the next is built in the same pass, its colour with no fade (`afterSeek`); `adopt`
+///   refuses a build from another seek generation or from later than the picture. Nothing shows
+///   while the timing hides a live moment it hasn't got. Your driver's racing number is found once
+///   per session (`Tower.carNumber`, F15).
 /// - **The lamp** (`openLamp()`, or `switchToLamp()` from the board without a video): the next
 ///   session from the calendar's snapshot (or Debug's pretend target), and the F1DB outline of the
-///   race near the next session (none without the race history).
+///   race near the next session (none without the race history). With nothing to count to, its
+///   tick asks the calendar again: each minute until a first read, then every 15 minutes.
 /// - **Readers**: each board mode registers with the timing as the reader "standing"
 ///   (`setExtraReader`), so its tick and a live rebuild keep going; the lamp reads no timing. In
 ///   the background (`setAppActive(false)`) the reader goes, and the idle timer and the players'
@@ -82,8 +84,14 @@ final class StandingController {
     static let readerName = "standing"
     /// The guard's tick: a seek clears the board within this.
     static let tickInterval: Duration = .milliseconds(250)
-    /// The lamp's tick: it only checks the outline and the stay-awake.
+    /// The lamp's tick: it checks the outline and the stay-awake, and asks the calendar again
+    /// while it has nothing to count to.
     static let lampTickInterval: Duration = .seconds(1)
+    /// With nothing to count to, the lamp asks the calendar again this often while it has never
+    /// been read (no connection at launch)...
+    static let lampRetryUnread: TimeInterval = 60
+    /// ...and this often once it has (the listed sessions are all over).
+    static let lampRetryEmpty: TimeInterval = 900
     /// The board is built at most this often (2 Hz); a seek or a nudge builds it at once.
     static let buildInterval: TimeInterval = 0.5
     /// The lamp keeps the screen awake until this long after the start it counts to.
@@ -97,6 +105,9 @@ final class StandingController {
     private(set) var delaySeconds: Int
     /// "No live session — the board needs a session to follow": the timing has none for it.
     private(set) var noLiveSession = false
+    /// A seek, or the picture moving back, dropped the board on the last tick: the board changes
+    /// its colour without a fade, so the later moment's flag never lingers. False again a tick on.
+    private(set) var afterSeek = false
     /// The lamp's circuit outline: the layout of the race near the next session; nil without one.
     private(set) var outline: HistoryLayout?
     /// "Keep the screen on" (Settings › Kitchen Board), mirrored: the settings aren't observed.
@@ -136,6 +147,9 @@ final class StandingController {
     /// The outline was found for this start (the next session's), or must be found again.
     @ObservationIgnored private var outlineStart: Date?
     @ObservationIgnored private var outlineDirty = true
+    /// When the lamp last asked the calendar to be read: it asks again while it has nothing to
+    /// count to (`lampRetryUnread`, `lampRetryEmpty`).
+    @ObservationIgnored private var lampAskedAt: Date?
     /// The app is in the front (not in the background).
     @ObservationIgnored private var appActive = true
 
@@ -193,6 +207,7 @@ final class StandingController {
     func openLamp() {
         close()
         begin(.lamp)
+        lampAskedAt = Date()
         refreshCalendar()
     }
 
@@ -202,6 +217,7 @@ final class StandingController {
         leaveBoard()
         mode = .lamp
         outlineDirty = true
+        lampAskedAt = Date()
         refreshCalendar()
         tick()
     }
@@ -275,6 +291,7 @@ final class StandingController {
         restorePlayers()
         lastGeneration = nil
         dropBoard()
+        setAfterSeek(false)
         if noLiveSession { noLiveSession = false }
     }
 
@@ -338,8 +355,10 @@ final class StandingController {
             start: pretendTarget, raceStart: real?.raceStart)
     }
 
-    /// The calendar has been read at least once: before that the lamp has nothing to say.
-    var calendarLoaded: Bool { calendar.loadedOnce }
+    /// The calendar has been read and lists no session at all: "Next season's calendar isn't on F1
+    /// TV yet". Before a read, or with sessions listed that are all over, the lamp waits (and asks
+    /// again, from its tick).
+    var calendarEmpty: Bool { calendar.loadedOnce && calendar.snapshot?.sessions.isEmpty != false }
 
     /// The outline of the race near the next listed session, found again when that session changes
     /// or the history arrives.
@@ -379,6 +398,14 @@ final class StandingController {
             return
         case .lamp:
             updateOutline(now: now)
+            // Nothing to count to: the calendar is read again, each minute until a first read
+            // succeeds, then every 15 minutes (a read in flight is joined, not repeated).
+            if lampSession(at: now) == nil,
+               now.timeIntervalSince(lampAskedAt ?? .distantPast)
+                >= (calendar.loadedOnce ? Self.lampRetryEmpty : Self.lampRetryUnread) {
+                lampAskedAt = now
+                refreshCalendar()
+            }
             let start = lampSession(at: now)?.start
             let awake = keepScreenOn && (start.map { now < $0.addingTimeInterval(Self.lampAwakeAfterStart) } ?? false)
             setIdleTimerDisabled(awake)
@@ -394,25 +421,28 @@ final class StandingController {
             close()
             return
         }
+        // A seek, scrub or jump: the host's count moved (read before the timing's guard, so a seek
+        // that lands with no picture time yet still drops the board without a fade).
+        let generation = host?.seekGeneration
+        let seeked = generation != lastGeneration
+        lastGeneration = generation
         guard let session = timing.loadedSession, timing.hasTiming, !timing.timingHidden,
               let t = timing.pictureTime
         else {
             var none = false
             if case .unavailable(let reason) = timing.status { none = reason != TimingController.retrying }
             if noLiveSession != none { noLiveSession = none }
+            setAfterSeek(seeked && board != nil)
             dropBoard()
             applyScreen(dimmed: false)
             return
         }
         if noLiveSession { noLiveSession = false }
-        // A seek, scrub or jump (the host's count moved), or a board from later than the picture
-        // (a rewind, a longer delay): it goes now, and the next is built below at once.
-        let generation = host?.seekGeneration
-        let seeked = generation != lastGeneration
-        lastGeneration = generation
-        if seeked || (build.map { $0.key.t > t } ?? false) {
-            dropBoard()
-        }
+        // A seek, or a board from later than the picture (a rewind, a longer delay): it goes now,
+        // with no fade, and the next is built below at once.
+        let cut = seeked || (build.map { $0.key.t > t } ?? false)
+        setAfterSeek(cut && board != nil)
+        if cut { dropBoard() }
         if build != nil, let lastBuildAt, now.timeIntervalSince(lastBuildAt) < Self.buildInterval {
             applyScreen(dimmed: board?.dimmed ?? false)
             return
@@ -448,6 +478,10 @@ final class StandingController {
         build = nil
         lastBuildAt = nil
         if board != nil { board = nil }
+    }
+
+    private func setAfterSeek(_ cut: Bool) {
+        if afterSeek != cut { afterSeek = cut }
     }
 
     /// Your driver's racing number in `session` (F15): found once per session and driver.

@@ -149,6 +149,8 @@ struct MirrorModePanel: View {
     let timing: TimingController
     /// Over the bottom of the tile (too little room under it): on glass.
     let overTile: Bool
+    /// A picker came (true) or went: the multiview counts it as a cover.
+    let onPicker: @MainActor (Bool) -> Void
 
     @State private var pickingCars = false
     @State private var pickingLaps = false
@@ -192,6 +194,7 @@ struct MirrorModePanel: View {
                               title: MirrorText.pickTwoCars) { picked in
                     if picked.count == 2 { mirror.setPair(picked[0], picked[1]) }
                 }
+                .countsAsPlayerCover(onPicker)
             }
         }
         .sheet(isPresented: $pickingLaps) {
@@ -200,6 +203,7 @@ struct MirrorModePanel: View {
                                 start: mirror.laps, fallbackCars: mirror.shownPair) { x, y in
                     mirror.setLaps(x, y)
                 }
+                .countsAsPlayerCover(onPicker)
             }
         }
     }

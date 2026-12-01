@@ -68,7 +68,8 @@ struct KitchenBoardView: View {
                         .accessibilityHidden(!controlsShown)
                 }
                 .animation(.easeOut(duration: 0.2), value: controlsShown)
-                .animation(.easeInOut(duration: 0.4), value: colour)
+                // A seek drops the board at once: its colour too, with no fade (`afterSeek`).
+                .animation(standing.afterSeek ? nil : .easeInOut(duration: 0.4), value: colour)
             }
             .ignoresSafeArea()
         }

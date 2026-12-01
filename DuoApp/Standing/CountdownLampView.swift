@@ -11,7 +11,8 @@ import SwiftUI
 ///   "Live now" shows with "Watch" (the session's page). Debug's pretend session has no page.
 /// - The circuit's F1DB outline glows faintly behind (`StandingController.outline`; none without
 ///   the race history).
-/// - Nothing listed: "Next season's calendar isn't on F1 TV yet".
+/// - Nothing listed: "Next season's calendar isn't on F1 TV yet". Before the calendar is read, or
+///   with the listed sessions all over, a spinner while the controller asks again.
 /// - The screen is held at its lowest brightness (`ScreenProbe`) while it shows, and put back on close.
 /// - Its controls (a tap shows them for 4 s): "Close".
 struct CountdownLampView: View {
@@ -106,7 +107,7 @@ private struct LampFace: View {
                         .tint(Theme.accent)
                     }
                 }
-            } else if standing.calendarLoaded {
+            } else if standing.calendarEmpty {
                 Text(LampText.noNextSeason)
                     .font(.title3)
                     .foregroundStyle(Theme.textSecondary)

@@ -21,6 +21,8 @@ struct GapThermometerView: View {
     let size: CGSize
     let onPageSwipe: @MainActor (CompanionModels.Swipe) -> Void
     let onBackground: @MainActor () -> Void
+    /// The pair's picker came (true) or went: the multiview counts it as a cover.
+    let onPicker: @MainActor (Bool) -> Void
 
     /// The pair chosen by a swipe or the picker (or remembered); read from Settings once.
     @State private var chosen: [String]?
@@ -67,6 +69,7 @@ struct GapThermometerView: View {
                     chosen = pair
                     settings.gapPair = pair
                 }
+                .countsAsPlayerCover(onPicker)
             }
         }
     }

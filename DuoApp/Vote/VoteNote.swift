@@ -18,12 +18,24 @@ extension MultiviewController: VoteNoteHost {}
 extension View {
     /// Driver of the Day for `host`: its ticks while this player is on screen, and F1's vote page
     /// in a sheet. The note itself is `VoteNoteLayer`, in the player's top stack under the next
-    /// live programme's prompt. `covered`: a sheet or alert of this player's own is up over it
-    /// (the Prediction Pad, Then and Now, the feeds editor, the "fewer feeds" question), so a note
-    /// offered now would not be seen.
+    /// live programme's prompt. `covered`: a sheet, alert or picker of this player's own is up over
+    /// it (the Prediction Pad, Then and Now, the feeds editor, the "fewer feeds" question, Mirror
+    /// Lap's and Gap's pickers), so a note offered now would not be seen. The recap is told the
+    /// same, with the Kitchen Board over this player and the vote's own sheet (it counts its covers
+    /// as the vote does).
     func driverOfTheDay(_ vote: VoteController, host: some VoteNoteHost, standing: StandingController,
                         recap: RecapController, covered: Bool) -> some View {
         modifier(DriverOfTheDayTicks(vote: vote, host: host, standing: standing, recap: recap, covered: covered))
+    }
+}
+
+extension View {
+    /// A picker's sheet content in a player (Mirror Lap's car and lap pickers, Gap's driver
+    /// picker): tells `onShown` it came (true) and went (false), so the player counts it as a
+    /// cover for Driver of the Day and the recap.
+    func countsAsPlayerCover(_ onShown: @escaping @MainActor (Bool) -> Void) -> some View {
+        onAppear { onShown(true) }
+            .onDisappear { onShown(false) }
     }
 }
 
@@ -42,6 +54,9 @@ private struct DriverOfTheDayTicks<Host: VoteNoteHost>: ViewModifier {
             .onChange(of: covered, initial: true) { _, covered in
                 vote.setCoveredInPlayer(covered)
             }
+            .onChange(of: recapCovered, initial: true) { _, covered in
+                recap.setCoveredInPlayer(covered)
+            }
             // Every 5 s while this player shows, every 250 ms while the note does. Cancelled when
             // the player goes.
             .task(id: ObjectIdentifier(host)) {
@@ -55,6 +70,12 @@ private struct DriverOfTheDayTicks<Host: VoteNoteHost>: ViewModifier {
                 }
             }
             .onDisappear { vote.playerGone() }
+    }
+
+    /// What covers this player for the recap: its own sheets, alerts and pickers, the Kitchen
+    /// Board over it, or F1's vote page.
+    private var recapCovered: Bool {
+        covered || standing.covers(ObjectIdentifier(host)) || vote.sheetShown
     }
 
     /// A note offered now would be seen: the app in the front, the player not in picture in
@@ -72,7 +93,8 @@ private struct DriverOfTheDayTicks<Host: VoteNoteHost>: ViewModifier {
 /// in reach. Its own view, so the note's coming and going reads only the vote controller.
 struct VoteNoteLayer: View {
     let vote: VoteController
-    /// The next live programme's prompt shows above it.
+    /// Something shows above it in the stack: the next live programme's prompt (or, in the
+    /// multiview, "Back to where you were").
     let belowPrompt: Bool
 
     /// Under the player's own top controls, as the next live programme's prompt.
@@ -89,7 +111,8 @@ struct VoteNoteLayer: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .trailing)
-        .animation(.snappy, value: vote.noteVisible)
+        // Hidden for a seek (`judging`): at once, with no slide, within the guard's 250 ms.
+        .animation(vote.judging ? nil : .snappy, value: vote.noteVisible)
         .animation(.snappy, value: belowPrompt)
     }
 }

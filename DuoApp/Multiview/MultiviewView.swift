@@ -97,6 +97,8 @@ struct MultiviewView: View {
     @State private var closedHintShown: Bool?
     /// Then and Now's layout doesn't fit this screen: its pane opens as a sheet.
     @State private var thenAndNowAsSheet = false
+    /// Mirror Lap's and the Gap page's pickers up now: covers, as the multiview's own sheets.
+    @State private var pickersShown = 0
 
     /// How long a press is held before the tile lifts and follows the finger.
     static let holdBeforeDrag: Double = 0.35
@@ -235,7 +237,8 @@ struct MultiviewView: View {
                     if controller.errorText == nil, layout.regions.hinge != nil,
                        let right = layout.tiles.first(where: { $0.entry.slot == 1 && $0.frame.visible }) {
                         let panel = Self.mirrorPanelArea(right: right.frame.rect, input: layout.input)
-                        MirrorModePanel(mirror: model.mirrorLap, timing: controller.timing, overTile: panel.overTile)
+                        MirrorModePanel(mirror: model.mirrorLap, timing: controller.timing, overTile: panel.overTile,
+                                        onPicker: { pickerShown($0) })
                             .frame(width: panel.rect.width, height: panel.rect.height,
                                    alignment: panel.overTile ? .bottom : .top)
                             .position(x: panel.rect.midX, y: panel.rect.midY)
@@ -268,7 +271,8 @@ struct MultiviewView: View {
                             onPageSwipe: { swipe in
                                 if let next = CompanionModels.page(after: swipe, from: page) { showPage(next) }
                             },
-                            onBackground: { toggleControls() })
+                            onBackground: { toggleControls() },
+                            onPicker: { pickerShown($0) })
                             .zIndex(4)
                     }
                 }
@@ -334,23 +338,12 @@ struct MultiviewView: View {
                 ClosedPhoneTipView()
             }
         }
-        // After Unfold to See's jump, in every posture: "Back to where you were", for 15 s.
+        // One stack at the top, so none sits on another: while a live programme plays, another
+        // one that went live (never in picture in picture; "Switch" opens it in multiview); after
+        // Unfold to See's jump, in every posture, "Back to where you were" for 15 s; near the end
+        // of a live Grand Prix, the Driver of the Day note (under the recap and the Kitchen Board).
         .overlay(alignment: .top) {
-            BackChip(companion: model.companionController)
-                .padding(.top, 64)
-                .animation(.snappy, value: model.companionController.backChip?.until)
-        }
-        // While a live programme plays: another one that went live, at the top (never in
-        // picture in picture). "Switch" opens it in multiview.
-        // Near the end of a live Grand Prix: the Driver of the Day note, under the prompt when both
-        // show (under the recap and the Kitchen Board).
-        .overlay(alignment: .top) {
-            let promptShows = !controller.isInPictureInPicture && model.nextLive.offer != nil
-            VStack(spacing: 0) {
-                NextLivePrompt(model: model, inPictureInPicture: controller.isInPictureInPicture)
-                VoteNoteLayer(vote: model.vote, belowPrompt: promptShows)
-            }
-            .animation(.snappy, value: model.nextLive.offer?.contentId)
+            MultiviewTopStack(model: model, inPictureInPicture: controller.isInPictureInPicture)
         }
         // Settings › Debug › "Show haptics on screen": "Haptic: Yellow flag" as one plays (its own
         // view, so this body never reads the haptics).
@@ -401,11 +394,13 @@ struct MultiviewView: View {
             model.thenAndNow.detach(host: controller)
         }
         // Driver of the Day's ticks and F1's vote page in a sheet (the race plays on behind it).
-        // No note is offered while one of this multiview's sheets or alerts is up.
+        // No note is offered, and no recap played or marked, while one of this multiview's
+        // sheets, alerts or pickers is up.
         .driverOfTheDay(
             model.vote, host: controller, standing: model.standing, recap: model.recap,
             covered: editor != nil || editorShowing || controller.asksFewerFeeds || model.predictions.sheetShown
-                || model.thenAndNow.sheetShown(for: controller, paneAsSheet: thenAndNowAsSheet))
+                || model.thenAndNow.sheetShown(for: controller, paneAsSheet: thenAndNowAsSheet)
+                || pickersShown > 0)
         // The cover reads the fold too: the root's reader sits under the cover, and may not see
         // a change while the cover is up. Both write the same full-screen values; `FoldState`
         // only publishes real changes.
@@ -475,13 +470,15 @@ struct MultiviewView: View {
         // Mirror Lap: a header over each onboard, and the gap on the hinge (Settings' "Gap on the
         // hinge" off: the pill alone, at the top of the right screen).
         if let rect = regions.leftHeader {
-            MirrorHeader(controller: controller, mirror: model.mirrorLap, timing: controller.timing, side: 0)
+            MirrorHeader(controller: controller, mirror: model.mirrorLap, timing: controller.timing, side: 0,
+                         onPicker: { pickerShown($0) })
                 .frame(width: rect.width, height: rect.height)
                 .position(x: rect.midX, y: rect.midY)
                 .transition(.opacity)
         }
         if let rect = regions.rightHeader {
-            MirrorHeader(controller: controller, mirror: model.mirrorLap, timing: controller.timing, side: 1)
+            MirrorHeader(controller: controller, mirror: model.mirrorLap, timing: controller.timing, side: 1,
+                         onPicker: { pickerShown($0) })
                 .frame(width: rect.width, height: rect.height)
                 .position(x: rect.midX, y: rect.midY)
                 .transition(.opacity)
@@ -580,6 +577,11 @@ struct MultiviewView: View {
     /// The pager's first-time hint, until the first change of page.
     private var showsClosedHint: Bool {
         !(closedHintShown ?? model.companion.closedHintShown)
+    }
+
+    /// A picker of the Gap page or of Mirror Lap came (true) or went.
+    private func pickerShown(_ shown: Bool) {
+        pickersShown = max(pickersShown + (shown ? 1 : -1), 0)
     }
 
     private func showPage(_ next: ClosedPage) {
@@ -1108,5 +1110,31 @@ private struct PickOnboardNote: View {
             .padding(.vertical, 6)
             .background(Theme.background.opacity(0.8), in: Capsule())
             .allowsHitTesting(false)
+    }
+}
+
+/// The multiview's top stack, one under the other: the next live programme's prompt, "Back to
+/// where you were" (`BackChip`, after Unfold to See's jump) and the Driver of the Day note. The
+/// first one showing sits under the multiview's own top controls; each next one just under it.
+/// Its own view, so their coming and going never redraws the multiview's body.
+private struct MultiviewTopStack: View {
+    let model: AppModel
+    let inPictureInPicture: Bool
+
+    /// Under the multiview's own top controls, where the chip has always been.
+    static let chipTopInset: CGFloat = 64
+    /// Under the prompt.
+    static let gap: CGFloat = 8
+
+    var body: some View {
+        let promptShows = !inPictureInPicture && model.nextLive.offer != nil
+        let chipShows = model.companionController.backChip != nil
+        VStack(spacing: 0) {
+            NextLivePrompt(model: model, inPictureInPicture: inPictureInPicture)
+            BackChip(companion: model.companionController, topInset: promptShows ? Self.gap : Self.chipTopInset)
+            VoteNoteLayer(vote: model.vote, belowPrompt: promptShows || chipShows)
+        }
+        .animation(.snappy, value: model.nextLive.offer?.contentId)
+        .animation(.snappy, value: model.companionController.backChip?.until)
     }
 }

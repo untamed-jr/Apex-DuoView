@@ -26,6 +26,8 @@ struct ClosedPagerView: View {
     let onPageSwipe: @MainActor (CompanionModels.Swipe) -> Void
     /// A tap on a page's background: the controls, as on the black around the tiles.
     let onBackground: @MainActor () -> Void
+    /// A page's picker came (true) or went: the multiview counts it as a cover.
+    let onPicker: @MainActor (Bool) -> Void
 
     var body: some View {
         ZStack(alignment: .topLeading) {
@@ -40,7 +42,7 @@ struct ClosedPagerView: View {
             case .gap:
                 cover {
                     GapThermometerView(timing: timing, companion: companion, settings: settings, size: bounds.size,
-                                       onPageSwipe: onPageSwipe, onBackground: onBackground)
+                                       onPageSwipe: onPageSwipe, onBackground: onBackground, onPicker: onPicker)
                 }
             }
             // Just above the middle: on two stacked feeds that is the top tile's lower right

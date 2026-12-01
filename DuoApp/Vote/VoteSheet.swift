@@ -18,7 +18,7 @@ extension View {
 /// `SFSafariViewController` on `DriverOfTheDay.url`, made only when the sheet opens. Its "Done"
 /// closes the sheet.
 struct VoteSheet: UIViewControllerRepresentable {
-    let onDone: @MainActor () -> Void
+    let onDone: @MainActor @Sendable () -> Void
 
     func makeCoordinator() -> Coordinator {
         Coordinator(onDone: onDone)
@@ -32,17 +32,18 @@ struct VoteSheet: UIViewControllerRepresentable {
 
     func updateUIViewController(_ controller: SFSafariViewController, context: Context) {}
 
-    /// The delegate is main-actor: "Done" closes the sheet directly.
-    @MainActor
+    /// "Done" closes the sheet. The delegate method is `nonisolated` and hops to the main actor,
+    /// so it compiles with no warning whether or not the SDK's protocol is main-actor.
     final class Coordinator: NSObject, SFSafariViewControllerDelegate {
-        let onDone: @MainActor () -> Void
+        let onDone: @MainActor @Sendable () -> Void
 
-        init(onDone: @escaping @MainActor () -> Void) {
+        init(onDone: @escaping @MainActor @Sendable () -> Void) {
             self.onDone = onDone
         }
 
-        func safariViewControllerDidFinish(_ controller: SFSafariViewController) {
-            onDone()
+        nonisolated func safariViewControllerDidFinish(_ controller: SFSafariViewController) {
+            let done = onDone
+            Task { @MainActor in done() }
         }
     }
 }

@@ -5,7 +5,8 @@ extension View {
     /// The recap over a player: its cards while the phone is closed and `recap` shows them, under
     /// the Kitchen Board (applied before it, so the board hides the recap while it is open). It
     /// also tells `recap` the posture, on appearing and on every change. `onShowingChange` hears
-    /// the recap starting and ending (the multiview puts its closed Picture page under it).
+    /// the recap starting and ending (the multiview puts its closed Picture page under it). What
+    /// covers the player reaches `recap` with the vote's (`driverOfTheDay`).
     func recapOverlay(_ recap: RecapController, fold: FoldState,
                       onShowingChange: @escaping () -> Void = {}) -> some View {
         modifier(RecapOverlay(recap: recap, fold: fold, onShowingChange: onShowingChange))
@@ -36,7 +37,8 @@ private struct RecapLayer: View {
     let fold: FoldState
 
     var body: some View {
-        // Hidden while a seek is judged against the flag (`judging`).
+        // Hidden while a seek is judged against the flag (`judging`): at once, with no fade, so
+        // nothing of the later moment stays on screen past the guard's 250 ms.
         let shows = fold.posture == .closed && recap.isShowing && !recap.judging
         ZStack {
             if shows {
@@ -44,7 +46,7 @@ private struct RecapLayer: View {
                     .transition(.opacity)
             }
         }
-        .animation(.easeInOut(duration: 0.3), value: shows)
+        .animation(recap.judging ? nil : .easeInOut(duration: 0.3), value: shows)
     }
 }
 
