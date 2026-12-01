@@ -63,7 +63,8 @@ public struct HistoryCircuit: Sendable, Equatable, Identifiable {
 
 public struct HistoryResult: Sendable, Equatable {
     /// The places F1DB has, in finishing order. A disqualified or missing place is skipped, so
-    /// this can hold fewer than three and an index is not a finishing position.
+    /// this can hold fewer than three and an index is not a finishing position. The first is always
+    /// the winner: a race without one has no result (`scripts/f1db-subset.py`, `build_result`).
     public var podium: [HistoryPodiumPlace]
     public var winnerTimeMs: Int?
     public var winnerLaps: Int?

@@ -20,6 +20,6 @@ Also: `Index-2026.json` (the season index with only the Mexico City and São Pau
 - `sp26-quali-long/` — qualifying's whole TeamRadio, TrackStatus, SessionStatus, RaceControlMessages, ExtrapolatedClock, DriverList, SessionInfo and Heartbeat. 36 clips from 15 drivers. No TimingData, so no qualifying part.
 The script scans both for tokens, signed URLs and account data and prints `check:secretScan:` lines (all must read 0 hits). Rebuild with `python3 spike/trim_fixtures.py <absolute path to the raw folder>`.
 
-Total: 3.12 MB (the script refuses anything over 3.3 MB).
+Total: 3.20 MB with `race-history-sample.json` below (the script refuses anything over 3.3 MB).
 
 `race-history-sample.json` is the race-history index (format 1) for three circuits only (Interlagos, Monaco, Silverstone: 125 races, 11 layouts, about 74 KB), built from F1DB (https://github.com/f1db/f1db, CC BY 4.0) at commit 4e06358bab6493eec219e9479283cced5f40c8e3. Rebuild with `python3 -I scripts/f1db-subset.py --f1db <F1DB clone at that commit> --circuits interlagos,monaco,silverstone --out Packages/DuoCore/Tests/LiveTimingTests/Fixtures/race-history-sample.json`. The full index is `DuoApp/Resources/RaceHistory.json`.
