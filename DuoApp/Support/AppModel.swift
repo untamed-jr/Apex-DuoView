@@ -126,6 +126,11 @@ final class AppModel {
             guard let calendar, let reminders else { return }
             Task { await reminders.sync(calendar, now: Date()) }
         }
+        // And saves the next sessions for the widget (nothing without the App Group).
+        calendar.onRefresh { [weak calendar] in
+            guard let snapshot = calendar?.snapshot else { return }
+            WidgetShare.write(snapshot)
+        }
         // Its own client: longer timeouts for the archive's large files, and the token never
         // follows a redirect to another host. The token is read from the session when needed.
         let timingHTTP = TimingHTTPClient()
