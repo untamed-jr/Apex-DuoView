@@ -203,6 +203,30 @@ final class MultiviewController {
     @ObservationIgnored private var rivalsPending = false
     /// Rivals' own placing is under way: the slot changes it makes don't start it again.
     @ObservationIgnored private var placingRivals = false
+    /// The layout shows Mirror Lap (book), as the view reports: a feed added while it shows keeps
+    /// the layout (`keepDataLayout`).
+    @ObservationIgnored private(set) var mirrorShown = false
+    /// Mirror Lap's held feed: how far behind the main feed it runs and how fast that lag moves
+    /// (`MirrorLapController` sets it twice a second). nil: every feed level, as before.
+    struct MirrorHold: Equatable {
+        var channelId: Int
+        /// Seconds behind the main feed, ≥ 0.
+        var lagSeconds: Double
+        /// The lag's rate of change, seconds per second of picture time (`MirrorSmoother`).
+        var lagRate: Double
+    }
+    /// The held feed runs `lagSeconds` behind the main one (`trackerLag`) and is kept there by
+    /// `MirrorSync` in `sync()`. A hold for another feed, or none, starts the alignment again
+    /// (every feed's `mirrorAligned` cleared), so the next sync seeks once.
+    @ObservationIgnored var mirrorHold: MirrorHold? {
+        didSet {
+            guard mirrorHold?.channelId != oldValue?.channelId || mirrorHold == nil else { return }
+            for feed in feeds.values {
+                feed.mirrorAligned = false
+                feed.mirrorNudging = false
+            }
+        }
+    }
     /// The swap Race Engineer made by itself to bring an onboard up to the top screen: that
     /// onboard and the feed that was the main one. Undone when the console goes, unless the slots
     /// changed since (a tap, the editor); forgotten then.
@@ -520,6 +544,8 @@ final class MultiviewController {
         rivalsShown = false
         rivals = nil
         rivalsPending = false
+        mirrorShown = false
+        mirrorHold = nil
         topSwap = nil
         formerMain = nil
         placedAt = [:]
@@ -642,13 +668,17 @@ final class MultiviewController {
     /// Onboard and Logbook (`logbook`) follows the same top-onboard rules on the book's left screen;
     /// Rivals (`rivals`) coming up puts the two rivals' onboards in slots 0 and 1 (`placeRivals`).
     /// Leaving Rivals keeps the feeds as they are (the two onboards stay at the front).
-    func setRaceViews(console: Bool, deck: Bool, logbook: Bool = false, rivals showsRivals: Bool = false) {
+    /// Mirror Lap (`mirror`) places its own pair (`placeMirrorPair`, from `MirrorLapController`);
+    /// here it is only remembered, so a feed it adds keeps the layout.
+    func setRaceViews(console: Bool, deck: Bool, logbook: Bool = false, rivals showsRivals: Bool = false,
+                      mirror: Bool = false) {
         let wasTop = onboardOnTop
         let wasRivals = rivalsShown
         raceEngineerShown = console
         deckShown = deck
         logbookShown = logbook
         rivalsShown = showsRivals
+        mirrorShown = mirror
         // Leaving the Logbook or Race Engineer first: its own swap is undone before Rivals places
         // its pair (else the undo, run from Rivals' own slot changes, would take the left rival off).
         if !onboardOnTop, wasTop {
@@ -751,6 +781,11 @@ final class MultiviewController {
     private func putRival(_ racingNumber: Int, side: Int, keeping: Int? = nil) -> RivalOutcome {
         let step = RivalsSlots.step(racingNumber: racingNumber, side: side, slots: slots, channels: channels,
                                     audioChannelId: audioChannelId, keeping: keeping)
+        return applyStep(step, racingNumber: racingNumber, side: side)
+    }
+
+    /// Does one `RivalsSlots.step` for `racingNumber`'s onboard on `side` (Rivals and Mirror Lap).
+    private func applyStep(_ step: RivalsSlots.Step, racingNumber: Int, side: Int) -> RivalOutcome {
         switch step {
         case .none:
             return .placed
@@ -765,6 +800,30 @@ final class MultiviewController {
             return .refused
         }
         return onboardNumber(inSlot: side) == String(racingNumber) ? .placed : .notYet
+    }
+
+    // MARK: Mirror Lap
+
+    /// Mirror Lap's pair: `main`'s onboard (the car that keeps the real moment) in slot 0 and
+    /// `held`'s in slot 1, by the same steps as Rivals (`RivalsSlots.step`: a feed makes way only
+    /// if it doesn't have the sound, and neither car's onboard makes way for the other's), then
+    /// the sound on slot 0. Returns the notice when a car can't be placed ("No onboard for car 44
+    /// in this session."), as `setRival` does; nil otherwise, also when a step can't be done yet
+    /// (a live feed whose PLAY hasn't answered): the caller tries again later.
+    @discardableResult
+    func placeMirrorPair(main: Int, held: Int) -> String? {
+        guard main != held, currentItem != nil, !refreshing, errorText == nil else { return nil }
+        for (side, car, other) in [(0, main, held), (1, held, main)] {
+            let step = RivalsSlots.step(racingNumber: car, side: side, slots: slots, channels: channels,
+                                        audioChannelId: audioChannelId, keeping: other)
+            if case .refused(let placement) = step {
+                if let message = placement.message { showNotice(message) }
+                return placement.message
+            }
+            _ = applyStep(step, racingNumber: car, side: side)
+        }
+        if onboardNumber(inSlot: 0) == String(main), let id = slots[0]?.id { setAudio(channelId: id) }
+        return nil
     }
 
     /// Race Engineer: a car tapped (ahead or behind on the console, its mini map, the map or the
@@ -1113,9 +1172,10 @@ final class MultiviewController {
     private func keepDataLayout(fromCount before: Int) {
         let after = effectiveFeedCount
         let old = Self.layoutCount(before), new = Self.layoutCount(after)
-        // The book's two keep themselves the same way (a tap in the Logbook that fills an empty
-        // spot, a rival put in one), so the layout doesn't change under the tap.
-        if let option = LayoutChoice.keptBookLayout(logbook: logbookShown, rivals: rivalsShown, oldCount: old, newCount: new) {
+        // The book's three keep themselves the same way (a tap in the Logbook that fills an empty
+        // spot, a rival or Mirror Lap's pair put in one), so the layout doesn't change under the tap.
+        if let option = LayoutChoice.keptBookLayout(logbook: logbookShown, rivals: rivalsShown, mirror: mirrorShown,
+                                                    oldCount: old, newCount: new) {
             store.setLayoutChoice(option, for: LayoutKey(posture: .book, feedCount: new))
             layoutRevision += 1
         }
@@ -2064,12 +2124,25 @@ final class MultiviewController {
                     feed.lead = min(max(feed.lead - offset / rate, 0), Self.maximumLead)
                 }
             }
-            switch SyncPolicy.action(offset: offset, baseRate: rate) {
+            // Mirror Lap's held feed follows a lag that keeps moving: mostly by rate, a seek only to
+            // align it first or past 1 s (`MirrorSync`). Every other feed as before.
+            let hold = mirrorHold.flatMap { $0.channelId == feed.channelId ? $0 : nil }
+            let action = hold.map {
+                MirrorSync.action(error: offset, lagRate: $0.lagRate, baseRate: rate,
+                                  aligned: feed.mirrorAligned, nudging: feed.mirrorNudging)
+            } ?? SyncPolicy.action(offset: offset, baseRate: rate)
+            switch action {
             case .none:
+                if hold != nil { feed.mirrorNudging = false }
                 setRunningRate(feed, rate)
             case .nudge(rate: let nudged):
+                if hold != nil { feed.mirrorNudging = !isPaused }
                 if !isPaused { setRunningRate(feed, nudged) }
             case .seek(by: let shift):
+                if hold != nil {
+                    feed.mirrorAligned = true
+                    feed.mirrorNudging = false
+                }
                 let time = feed.player.currentTime()
                 guard time.isNumeric else { continue }
                 setRunningRate(feed, rate)
@@ -2098,11 +2171,16 @@ final class MultiviewController {
     }
 
     /// How far behind the main feed this feed should run: the tracker delay for a TRACKER or DATA
-    /// feed while the main feed is neither, else 0.
+    /// feed while the main feed is neither, else 0; plus Mirror Lap's lag for its held feed (never
+    /// for the main feed, the reference every other feed lines up with).
     private func trackerLag(_ feed: MultiviewFeed) -> Double {
+        var mirror = 0.0
+        if let hold = mirrorHold, hold.channelId == feed.channelId, !isMain(feed), hold.lagSeconds.isFinite {
+            mirror = max(hold.lagSeconds, 0)
+        }
         let delay = TrackerDelay.seconds(halfSeconds: timing.trackerDelayHalfSeconds)
-        guard delay > 0 else { return 0 }
-        return TrackerDelay.lag(
+        guard delay > 0 else { return mirror }
+        return mirror + TrackerDelay.lag(
             feedDelayed: TrackerDelay.applies(to: slots.first(where: { $0?.id == feed.channelId }).flatMap { $0 }),
             mainDelayed: TrackerDelay.applies(to: slots[0]),
             delay: delay)
@@ -2778,6 +2856,10 @@ private final class MultiviewFeed {
     var lead: Double
     /// The next sync check measures where the last seek landed.
     var measureLead = false
+    /// Mirror Lap: this feed, held, was seeked into place since its hold began (`MirrorSync`'s
+    /// first alignment), and whether its last sync action was a nudge (`MirrorSync`'s hysteresis).
+    var mirrorAligned = false
+    var mirrorNudging = false
     /// The access log's dropped-frame count at the last sample.
     var droppedTotal: Int?
     /// The stream's audible options (languages, Track FX), once loaded.

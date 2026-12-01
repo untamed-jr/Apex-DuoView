@@ -258,13 +258,14 @@ extension LayoutChoice {
         return nil
     }
 
-    /// A feed added while a book data layout shows (Onboard and Logbook, or Rivals): that layout,
-    /// to keep for the new feed count, as `keptDataLayout` keeps the laptop's. Nil when neither
-    /// shows, or the count didn't change.
-    static func keptBookLayout(logbook: Bool, rivals: Bool, oldCount: Int, newCount: Int) -> String? {
+    /// A feed added while a book data layout shows (Onboard and Logbook, Rivals, or Mirror Lap):
+    /// that layout, to keep for the new feed count, as `keptDataLayout` keeps the laptop's. Nil
+    /// when none shows, or the count didn't change.
+    static func keptBookLayout(logbook: Bool, rivals: Bool, mirror: Bool = false, oldCount: Int, newCount: Int) -> String? {
         guard oldCount != newCount else { return nil }
         if logbook { return "book.logbook" }
         if rivals { return "book.rivals" }
+        if mirror { return "book.mirror" }
         return nil
     }
 }
