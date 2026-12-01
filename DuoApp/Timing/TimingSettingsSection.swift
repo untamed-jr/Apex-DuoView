@@ -75,7 +75,8 @@ private struct StrategyPitLossSection: View {
 
     private func read() async {
         let stored = timing.storedPitLossForStrategy
-        canReset = stored != nil
+        // Any value stored for the circuit, this session's own too (the Lab never reads that one).
+        canReset = timing.hasStoredPitLoss
         guard let session = timing.loadedSession else { return }
         // Up to the picture: never a stop it hasn't reached.
         let t = timing.pictureTime ?? .min

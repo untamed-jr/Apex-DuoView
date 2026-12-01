@@ -642,6 +642,13 @@ final class TimingController {
     /// The attached session's circuit, for Settings' "Pit loss"; nil with nothing attached.
     var circuitKeyForSettings: Int? { circuitKey }
 
+    /// Any pit loss is stored for the attached session's circuit, this session's own included:
+    /// Settings' "Reset" has something to forget.
+    var hasStoredPitLoss: Bool {
+        guard let circuitKey else { return false }
+        return settings.pitLossMs(circuitKey: circuitKey) != nil
+    }
+
     /// Settings' "Reset": forgets this circuit's stored pit loss, so the Lab and the pit circle
     /// fall back to this session's stops or 22 s. Nothing without a circuit.
     func resetPitLoss() {
