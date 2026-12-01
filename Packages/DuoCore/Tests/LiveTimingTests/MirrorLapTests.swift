@@ -346,7 +346,10 @@ enum MirrorFixture {
 
     /// Racing at picture time gives the same reading from series that stop at each car's first
     /// sample after `t` (the one-sample read-ahead `distance(at:)` interpolates with) as from the
-    /// whole slice's: nothing later is read. Every 2 s over the slice, for the close pair.
+    /// whole slice's, every 2 s over the slice, for the close pair. The engine may read a little
+    /// further: the outlier consensus looks up to 2 samples past a sample to accept it (ruled,
+    /// positions only); at these steps on this slice no reading depends on it. So this checks that
+    /// nothing beyond those bounded read-aheads is read, not that nothing at all after `t` is.
     @Test func racingReadsNothingAfterT() throws {
         let race = try MirrorFixture.race()
         let pair = try #require(MirrorFixture.closestPair(race.session))
@@ -524,7 +527,9 @@ enum MirrorFixture {
 
     /// One position sample 0.4 laps behind car 2 is skipped too, and isn't the base for the
     /// samples after it: the distance stays on the car, and racing reads as on the clean
-    /// series, except at most one step.
+    /// series, except at most one 250 ms step. That bound is this square's (its speed, sample
+    /// spacing and the glitch's size), not a general one: elsewhere a skipped sample can change a
+    /// reading for up to about two interpolation steps.
     @Test func oneBadSampleBehindIsSkipped() throws {
         let L = MirrorFixture.lightsOut
         let S = L + 60_000
