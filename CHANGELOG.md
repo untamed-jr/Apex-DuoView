@@ -101,6 +101,12 @@ real compile is the owner's Mac build.
 - **Mirror Lap after a rewind:** drag back in `book.mirror` while a pause line shows ("Mirror paused
   — {CODE} in the pits"): it goes at once; the headers blank for a moment, then read the earlier
   lap. The hinge colour drops to neutral without a fade.
+- **The timing views after a rewind:** drag back past a lap in the multiview and in the single-feed
+  player: the tower, the driver cards and Race Engineer's console show the earlier moment within
+  250 ms.
+- **Ask-again in the single-feed player:** after F1 TV refuses the classic while the feed stopped,
+  the feed is asked for with a fresh PLAY (not the answer that stopped) and plays from where it
+  was.
 - Mirror Lap: a new pair or mode while mirroring (no jump back in the picture); "Fastest laps" (up
   to 3 s before the jump while the pair is placed); a tap on the right onboard (nothing happens).
 - **Live in the single-feed player** with only the Strategy panel or the Predictions sheet open (no

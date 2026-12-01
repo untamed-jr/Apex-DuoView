@@ -2391,6 +2391,9 @@ final class MultiviewController {
             teardownAll()
             isLoading = false
             errorText = Self.message(for: error)
+            // A refresh runs only after the playing feeds' link died (or ask-again after such a
+            // stop): its failure is the session's stop.
+            mainStopEnded = true
         case .success(let info):
             feedURLs = info.feeds
             channels = Self.playable(sessionChannels, in: info.feeds)
