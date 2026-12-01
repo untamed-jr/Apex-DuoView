@@ -103,6 +103,9 @@ final class ReminderService: NSObject, UNUserNotificationCenterDelegate {
         content.userInfo = ["weekendKey": reminder.weekendKey, "contentId": reminder.contentId]
         let calendar = CalendarService.gregorian
         var when = calendar.dateComponents([.year, .month, .day, .hour, .minute, .second], from: reminder.fireAt)
+        // The components are Gregorian: without their calendar, a phone set to the Japanese or
+        // Buddhist calendar would read the year in its own era and never fire.
+        when.calendar = calendar
         when.timeZone = calendar.timeZone
         let trigger = UNCalendarNotificationTrigger(dateMatching: when, repeats: false)
         return UNNotificationRequest(identifier: reminder.id, content: content, trigger: trigger)
