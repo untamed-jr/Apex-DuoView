@@ -14,14 +14,13 @@ at once, a live track map, timing and team radio, all kept in sync with the pict
 
 ## Status
 
-**v1.0-beta.5 — Showpieces** is built (builds 23 to 27; see the [changelog](CHANGELOG.md)).
-Build 23 adds Mirror Lap: in book pose, two onboards held level by track position, with the gap
-between them on the hinge, for two cars racing or two laps side by side. Build 24 adds the
-Strategy Lab: every car's stints, a pace trend and "Pit now?". Build 25 adds Then and Now: today's
-race beside a classic one at the same circuit, from 1981 on, with the starts lined up. Build 26
-adds the Prediction Pad: your calls for a race, locked at lights out and scored as the picture
-reaches each answer, kept on the phone. Build 27 brings the fixes from the beta's review. None of
-it has run on the phone yet.
+**v1.0-beta.5 — Showpieces** is built (builds 23 to 27; see the [changelog](CHANGELOG.md)) but
+not yet compiled on a Mac or tried on the phone. It adds four set pieces. Mirror Lap, in book
+pose: two onboards held level by track position, with the gap between them on the hinge, for two
+cars racing or two laps side by side. Strategy Lab, open flat: every car's stints, a pace trend
+and "Pit now?". Then and Now: today's race beside a classic one at the same circuit, from 1981
+on, with the starts lined up. Prediction Pad, half-open like a laptop: your calls for a race,
+locked at lights out and scored as the picture reaches each answer, kept only on the phone.
 
 **v1.0-beta.4 — Radio and the closed phone** is built (builds 17 to 22; see the
 [changelog](CHANGELOG.md)) and waits to be tested on the phone after the Las Vegas race. It adds
@@ -53,13 +52,15 @@ Each pose has its own way of watching:
 
 - **Laptop (half-open on a table):** the picture on the upright half and a race engineer's console
   on the half lying flat. Or scrub through a replay on a touch timeline of flags, overtakes, pit
-  stops and radio.
+  stops and radio. Or make your race calls on the Prediction Pad (built, not yet tried).
 - **Book (half-open, fold upright):** two onboards side by side, kept level on track so both cars
-  reach each corner together, with the gap between them on the fold.
+  reach each corner together, with the gap between them on the fold (Mirror Lap, built, not yet
+  tried). Or today's race beside a classic one at the same circuit (Then and Now, the same).
 - **Closed:** a glanceable companion with one driver's team radio and transcript, a gap meter,
   and an alert that jumps you to the moment when you open the phone.
 - **Open flat:** a director's desk with the main picture, a tray of feeds, the timing tower and
-  the map. Or lay it between two people, with each half facing its viewer.
+  the map, or the Strategy Lab with every car's tyre stints (built, not yet tried). Or lay it
+  between two people, with each half facing its viewer.
 - **Standing on its edges:** a large-type timing board you can read across the room, which turns
   yellow or red on a flag.
 
