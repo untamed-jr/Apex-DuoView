@@ -427,7 +427,7 @@ struct MultiviewView: View {
             RivalsListener(controller: controller, radio: controller.radio, settings: model.companion)
         }
         // Mirror Lap: a header over each onboard, and the gap on the hinge (Settings' "Gap on the
-        // hinge" off: the pill alone, over the right screen's header).
+        // hinge" off: the pill alone, at the top of the right screen).
         if let rect = regions.leftHeader {
             MirrorHeader(controller: controller, mirror: model.mirrorLap, timing: controller.timing, side: 0)
                 .frame(width: rect.width, height: rect.height)
@@ -448,9 +448,12 @@ struct MultiviewView: View {
                     .zIndex(1)
                     .transition(.opacity)
             } else if let header = regions.rightHeader {
+                // At the top of the right screen region (the hinge's top is that region's: the
+                // safe area's top plus the margin), centred over its onboard.
                 MirrorPill(mirror: model.mirrorLap, timing: controller.timing)
                     .fixedSize()
-                    .position(x: header.midX, y: header.minY - 6 - 14)
+                    .frame(height: 28)
+                    .position(x: header.midX, y: rect.minY + 14)
                     .transition(.opacity)
             }
         }

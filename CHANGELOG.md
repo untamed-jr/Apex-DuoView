@@ -21,8 +21,8 @@ owner's Mac build.
   - a strip down the fold in the Gap Thermometer's colours (blue at 3 s or more, amber at 2 s,
     red at 1 s or less) with a pill at its top: "+0.84", and ▼ closing or ▲ growing over the last
     3 s of the picture. VoiceOver reads "LEC is 0.84 s behind here".
-  - Settings › Mirror Lap › "Gap on the hinge" (on). Off, the pill sits over the right screen's
-    header and no strip runs down the fold.
+  - Settings › Mirror Lap › "Gap on the hinge" (on). Off, the pill moves to the top of the right
+    screen and no strip runs down the fold.
   - Tap a header to change the pair (racing) or the laps (lap against lap).
 - **Racing:** two cars in the race. The first pair is the one you last picked, else your driver
   and the nearer car ahead or behind (as the Gap Thermometer's). The car behind keeps the real
