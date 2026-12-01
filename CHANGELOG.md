@@ -79,6 +79,8 @@ owner's Mac build.
   can be many minutes back), and no pill until the held car has come as far round.
 - The closed pill over the seam, and whether the top bar with the Mirror Lap toggle still fits
   the outer screen.
+- Mirror Lap's controls drawn over the foot of the right onboard when less than 120 pt is free
+  under it: with a pause line and the first-time hint as well, they may not fit.
 - **The hinge strip on the real Duo (Q3):** whether it reads in the crease.
 - **Whether two onboards decode at once** in book on the real Duo (O7), with the other feeds
   playing out of sight.
