@@ -59,7 +59,10 @@ struct BoardKey: Equatable, Sendable {
 ///   session from the calendar's snapshot (or Debug's pretend target), and the F1DB outline of the
 ///   race near the next session (none without the race history).
 /// - **Readers**: each board mode registers with the timing as the reader "standing"
-///   (`setExtraReader`), so its tick and a live rebuild keep going; the lamp reads no timing.
+///   (`setExtraReader`), so its tick and a live rebuild keep going; the lamp reads no timing. In
+///   the background (`setAppActive(false)`) the reader goes, and the idle timer and the players'
+///   stay-awake are put back; on activation they are taken up again.
+/// - **The tick**: every 250 ms while a board shows, once a second for the lamp.
 /// - **The screen**: while the board shows, `isIdleTimerDisabled = keepScreenOn && !dimmed`. With a
 ///   video the player keeps the display awake by itself, so once the board dims its AVPlayers'
 ///   `preventsDisplaySleepDuringVideoPlayback` goes false (again each tick, as feeds change). The
@@ -79,6 +82,8 @@ final class StandingController {
     static let readerName = "standing"
     /// The guard's tick: a seek clears the board within this.
     static let tickInterval: Duration = .milliseconds(250)
+    /// The lamp's tick: it only checks the outline and the stay-awake.
+    static let lampTickInterval: Duration = .seconds(1)
     /// The board is built at most this often (2 Hz); a seek or a nudge builds it at once.
     static let buildInterval: TimeInterval = 0.5
     /// The lamp keeps the screen awake until this long after the start it counts to.
@@ -132,6 +137,8 @@ final class StandingController {
     /// The outline was found for this start (the next session's), or must be found again.
     @ObservationIgnored private var outlineStart: Date?
     @ObservationIgnored private var outlineDirty = true
+    /// The app is in the front (not in the background).
+    @ObservationIgnored private var appActive = true
 
     init(settings: BetweenRacesSettings, timing: TimingController, catalogue: Catalogue, calendar: CalendarService,
          history: RaceHistory?) {
@@ -233,9 +240,30 @@ final class StandingController {
         mode = next
         if noLiveSession { noLiveSession = false }
         outlineDirty = true
-        if next != .lamp { timing.setExtraReader(Self.readerName, true) }
+        if next != .lamp, appActive { timing.setExtraReader(Self.readerName, true) }
         startTicking()
         tick()
+    }
+
+    private var showsBoard: Bool {
+        mode == .boardWithVideo || isBoardOnly
+    }
+
+    /// The app went to the background (`false`) or came back to the front (`true`). Away, the
+    /// board's timing reader goes (no tick and no live rebuild for a screen nobody sees), and the
+    /// idle timer and the players' stay-awake are put back; back, the tick takes them up again.
+    func setAppActive(_ active: Bool) {
+        guard appActive != active else { return }
+        appActive = active
+        guard mode != .off else { return }
+        if active {
+            if showsBoard { timing.setExtraReader(Self.readerName, true) }
+            tick()
+        } else {
+            if showsBoard { timing.setExtraReader(Self.readerName, false) }
+            restorePlayers()
+            setIdleTimerDisabled(savedIdleTimer)
+        }
     }
 
     /// Everything a board holds: its attach (board only), the reader, the players' display sleep
@@ -332,8 +360,9 @@ final class StandingController {
         guard tickTask == nil else { return }
         tickTask = Task { [weak self] in
             while !Task.isCancelled {
+                let interval = self?.mode == .lamp ? StandingController.lampTickInterval : StandingController.tickInterval
                 do {
-                    try await Task.sleep(for: StandingController.tickInterval)
+                    try await Task.sleep(for: interval)
                 } catch {
                     return
                 }
@@ -343,6 +372,8 @@ final class StandingController {
     }
 
     private func tick() {
+        // In the background nothing is held: activation ticks again.
+        guard appActive else { return }
         let now = Date()
         switch mode {
         case .off:
@@ -402,7 +433,7 @@ final class StandingController {
     /// A board, dropped when superseded: no board shows, another session, a seek since it was
     /// built, or the picture is now before its moment (nothing from ahead of the picture).
     private func adopt(_ made: BoardState, key: BoardKey) {
-        guard mode == .boardWithVideo || isBoardOnly, timing.sessionRevision == key.session,
+        guard showsBoard, timing.sessionRevision == key.session,
               key.generation == host?.seekGeneration, let now = timing.pictureTime, key.t <= now
         else { return }
         build = (key, made)

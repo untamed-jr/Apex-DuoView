@@ -29,6 +29,13 @@ struct DuoApp: App {
                     // Transcripts only while radio is on screen: not in the background (picture in
                     // picture, audio).
                     model.radio.setAppActive(phase != .background)
+                    // The Kitchen Board's timing reader and the screen's stay-awake: let go in the
+                    // background, taken up again on activation.
+                    if phase == .background {
+                        model.standing.setAppActive(false)
+                    } else if phase == .active {
+                        model.standing.setAppActive(true)
+                    }
                     guard phase == .active else { return }
                     Task { await model.revalidate() }
                     Task { await model.calendar.refresh() }
