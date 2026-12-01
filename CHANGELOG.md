@@ -2,9 +2,90 @@
 
 Versions follow the standard in [docs/roadmap.md](docs/roadmap.md).
 
-## Unreleased
+## v1.0-beta.5 — Showpieces (not released yet)
 
-Nothing yet beyond beta.4.
+Beta 5 is being built: the four set pieces only a folding phone does well (Mirror Lap, Strategy
+Lab, Then and Now and the Prediction Pad). The logic for all four is in DuoCore and tested on
+Linux; build 23, Mirror Lap, is the first app build. Nothing here has been compiled for the phone
+or run on it: the owner tests betas 5, 6 and 7 once, after all three are built.
+
+### v1.0-beta.5, build 23 — Mirror Lap
+
+Not on the phone yet. Checked on a computer only (the syntax of every changed file; the engine
+underneath against the São Paulo race data in DuoCore's tests); the first real compile is the
+owner's Mac build.
+
+- **Mirror Lap** (book, ⟳ with timing and two feeds or more): one onboard on each screen, as
+  large as fits, a one-line header over each (code, team colour, position, lap) and the gap on
+  the hinge:
+  - a strip down the fold in the Gap Thermometer's colours (blue at 3 s or more, amber at 2 s,
+    red at 1 s or less) with a pill at its top: "+0.84", and ▼ closing or ▲ growing over the last
+    3 s of the picture. VoiceOver reads "LEC is 0.84 s behind here".
+  - Settings › Mirror Lap › "Gap on the hinge" (on). Off, the pill sits over the right screen's
+    header and no strip runs down the fold.
+  - Tap a header to change the pair (racing) or the laps (lap against lap).
+- **Racing:** two cars in the race. The first pair is the one you last picked, else your driver
+  and the nearer car ahead or behind (as the Gap Thermometer's). The car behind keeps the real
+  moment: its onboard is on the left, with the sound, and picture time follows it. The car ahead
+  is replayed beside it, held back to when it was where the car behind is now, never ahead. An
+  overtake swaps the screens after 1 s.
+- **Lap against lap:** "Pick two laps" (one lap each of two cars, from the laps the picture has
+  reached) or "Fastest laps". Every feed jumps to 3 s before the later lap's start; both onboards
+  leave the line together and stay level, and the pill shows the running lap-time difference
+  ("−0.21"). 2 s after the later lap's line the mirror stops and "Pick two laps" stands out. One
+  driver's two laps (the spec's "lap 10 and lap 50") isn't offered: a multiview holds one player
+  per feed.
+- **Pauses,** with the spec's lines: a car in the pits ("Mirror paused — {CODE} in the pits"), out
+  ("{CODE} is out — pick another car"), no positions for over 5 s ("Mirror paused"), more than a
+  lap apart ("Too far apart to mirror — pick a closer car"), and before both cars have crossed
+  the line after the start (nothing said). The held onboard then plays in plain step. With no
+  start/finish line on the map, no positions or fewer than two onboards: "Mirror Lap needs two
+  onboards and timing — not available for this race".
+- **How it stays level:** each car's race distance from its positions on the circuit and its line
+  crossings, built in the background (again as live timing grows, at most every 5 s); the lag
+  smoothed over 1 s of picture time; the held onboard seeked once into place, then kept there by
+  its speed (within ±10 %, an error closed over 2 s, 0.05 s left alone), and seeked again only
+  when more than 1 s out.
+- **Feeds:** the pair's onboards go in the first two spots by Rivals' rules (a feed makes way only
+  if it doesn't have the sound), then the sound moves to the left onboard. A feed added for the
+  pair keeps the Mirror Lap layout. A car with no onboard in the session gets the usual notice.
+- **Closed phone:** with two stacked feeds, a "Mirror Lap" toggle (an icon) in the top bar. On,
+  the two are held level and the pill sits over the seam between them (the line instead while
+  paused).
+- The first time only: "Both cars reach each corner together. The gap on the hinge is the time
+  between them."
+- **The exit test's pair** (from the São Paulo race slice in DuoCore's tests, `sp26-race`): **LEC
+  and LIN, cars 16 and 41**, within 2 s of each other at all 7 laps both finished in the slice
+  (mean gap 0.54 s). Against the difference of their line crossings, the mirror's gap was off by
+  a median of 71 ms and at most 152 ms (gates: 150 and 400 ms).
+- Strategy's and the Prediction Pad's layouts stay out of ⟳ until builds 24 and 26 draw them.
+- The track map's direction check is now DuoCore's, the one copy that Mirror Lap uses too.
+- Version: 1.0-beta.5 (build 23).
+
+### Untested — check later (build 23)
+
+- The zero-warnings build (`xcodegen generate` first: a new folder, `DuoApp/Mirror`). Not compiled
+  here: the new views and sheets, the segmented picker, the controller's background builds and
+  their Swift 6 isolation.
+- **Exit-test step 1 at Turn 1 (O1, by eye):** the São Paulo race replay, Mirror Lap on the pair
+  **LEC/LIN (cars 16 and 41)**. Each time LIN's onboard turns into the Senna S, LEC's does too,
+  within about a quarter of a second, and the pill changes as one gains. Then "Lap against lap"
+  with "Fastest laps": both leave the line together and stay level.
+- The onboards' timing offset (O2): whether every onboard matches timing at the same −7 s as the
+  world feed.
+- Jitter of the held onboard under its speed changes: does it stutter? (At 2× the smoothing is all
+  but gone: the lag moves twice as fast per tick.)
+- Lap against lap's seek: the jump to 3 s before the later lap, the held onboard's first seek (it
+  can be many minutes back), and no pill until the held car has come as far round.
+- The closed pill over the seam, and whether the top bar with the Mirror Lap toggle still fits
+  the outer screen.
+- **The hinge strip on the real Duo (Q3):** whether it reads in the crease.
+- **Whether two onboards decode at once** in book on the real Duo (O7), with the other feeds
+  playing out of sight.
+- Live Mirror Lap at the first live weekend after this build: one alignment seek when "Started"
+  arrives (the distance series start again from the grid then), not more.
+- The rare case where three agreeing bad position samples ahead of a car swap the pair for tens
+  of seconds (none in the São Paulo slice).
 
 ## v1.0-beta.4 — Radio and the closed phone (not released yet)
 

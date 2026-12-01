@@ -14,6 +14,11 @@ at once, a live track map, timing and team radio, all kept in sync with the pict
 
 ## Status
 
+**v1.0-beta.5 — Showpieces** is being built (build 23 so far; see the
+[changelog](CHANGELOG.md)). Build 23 adds Mirror Lap: in book pose, two onboards held level by
+track position, with the gap between them on the hinge, for two cars racing or two laps side by
+side. None of it has run on the phone yet.
+
 **v1.0-beta.4 — Radio and the closed phone** is built (builds 17 to 22; see the
 [changelog](CHANGELOG.md)) and waits to be tested on the phone after the Las Vegas race. It adds
 team radio on replays, with each clip turned into text on the phone and shown only once the
