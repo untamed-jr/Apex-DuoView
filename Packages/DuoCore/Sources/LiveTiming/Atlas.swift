@@ -46,13 +46,15 @@ public struct AtlasRow: Sendable, Equatable, Identifiable {
 /// The Archive Atlas: the race history by country and circuit.
 public enum Atlas {
     /// Countries A-Z, circuits A-Z. A circuit is kept only with a race since `firstSeason` on or
-    /// before `today`. `query` matches name, full name, place or country, ignoring case and accents.
+    /// before `today`. `query` matches name, full name, an earlier name, place or country, ignoring
+    /// case and accents ("interlagos" finds José Carlos Pace by "Autódromo de Interlagos").
     public static func countries(_ history: RaceHistory, query: String, today: Date) -> [AtlasCountry] {
         let wanted = RaceHistory.fold(query)
         var byCountry: [String: [AtlasCircuit]] = [:]
         for circuit in history.circuits {
             if !wanted.isEmpty,
-               ![circuit.name, circuit.fullName, circuit.place, circuit.country].contains(where: { RaceHistory.fold($0).contains(wanted) }) {
+               !([circuit.name, circuit.fullName, circuit.place, circuit.country] + circuit.previousNames)
+                .contains(where: { RaceHistory.fold($0).contains(wanted) }) {
                 continue
             }
             let races = Self.races(at: circuit.id, history: history, today: today)

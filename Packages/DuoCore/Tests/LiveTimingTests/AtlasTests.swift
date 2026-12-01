@@ -122,6 +122,7 @@ import F1TV
         #expect(ids("jose carlos") == ["interlagos"])      // full name's accents
         #expect(ids("circuit de") == ["monaco"])           // full name
         #expect(ids("kingdom") == ["silverstone"])         // country
+        #expect(ids("INTERLAGOS") == ["interlagos"])       // an earlier name
         #expect(ids("   ") == ["interlagos", "monaco", "silverstone"])
         #expect(ids("nowhere").isEmpty)
     }
