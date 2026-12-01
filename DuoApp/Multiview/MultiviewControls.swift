@@ -9,8 +9,9 @@ import SwiftUI
 /// - Top: Close, the session title, "Switch layout" (only with more than one usable layout), the
 ///   closed phone's "Mirror Lap" toggle (two stacked feeds, with timing), "Map", "Strategy" (its
 ///   icon alone on the closed phone; hidden while flat's Strategy layout shows the Lab), "Then and
-///   Now" (only where the session has a circuit; icons alone while its pane shows) and "Radio"
-///   (only with timing) and "Feeds".
+///   Now" (only where the session has a circuit; icons alone while its pane shows), "Predictions"
+///   (a race or sprint with timing, Settings' "Predictions" on, outside laptop's own layout for it:
+///   opens the pad as a sheet), "Radio" (only with timing) and "Feeds".
 /// - Bottom: one scrubber for every feed with the elapsed and remaining time, play/pause, LIVE for
 ///   live sessions, the speed (not at the live edge) and the audio language of the feed with the
 ///   sound (only with more than one option).
@@ -51,6 +52,8 @@ struct MultiviewControls: View {
     var strategy: StrategyController?
     /// Then and Now, for its button beside Strategy (only where the session has a circuit).
     var thenAndNow: ThenAndNowController?
+    /// The Prediction Pad, for its "Predictions" button (a sheet); nil hides the button.
+    var predictions: PredictionController?
     /// The closed phone's narrow bar: the "Strategy" button is its icon alone.
     var narrowBar = false
 
@@ -69,6 +72,7 @@ struct MultiviewControls: View {
                         mirror: mirror,
                         strategy: strategy,
                         thenAndNow: thenAndNow,
+                        predictions: predictions,
                         narrowBar: narrowBar)
                     Spacer(minLength: 0)
                     MultiviewPlaybackBar(controller: controller, scrubbing: $scrubbing, onInteraction: onInteraction)
@@ -122,6 +126,8 @@ struct MultiviewTopBar: View {
     var strategy: StrategyController?
     /// Then and Now, for its button beside Strategy (only where the session has a circuit).
     var thenAndNow: ThenAndNowController?
+    /// The Prediction Pad, for its "Predictions" button (a sheet); nil hides the button.
+    var predictions: PredictionController?
     /// The closed phone's narrow bar: the "Strategy" button is its icon alone.
     var narrowBar = false
 
@@ -183,6 +189,10 @@ struct MultiviewTopBar: View {
             if let thenAndNow {
                 ThenAndNowButton(thenAndNow: thenAndNow, host: controller, timing: controller.timing,
                                  iconOnly: narrowBar, onInteraction: onInteraction)
+            }
+            if let predictions {
+                PredictionsButton(predictions: predictions, timing: controller.timing, iconOnly: narrowBar,
+                                  onInteraction: onInteraction)
             }
             RadioButton(radio: controller.radio, timing: controller.timing, onInteraction: onInteraction)
             if !controller.channels.isEmpty {

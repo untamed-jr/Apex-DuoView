@@ -7,8 +7,9 @@ import SwiftUI
 /// The same look as the multiview's:
 ///
 /// - Top: one ✕ and mute; on the right, Map, Strategy (its icon) and Radio (only with timing),
-///   Then and Now (its icon, only where the session has a circuit), picture in picture (when it
-///   can start) and AirPlay.
+///   Then and Now (its icon, only where the session has a circuit), Predictions (its icon, a race
+///   or sprint with timing and Settings' "Predictions" on: the pad as a sheet), picture in picture
+///   (when it can start) and AirPlay.
 /// - Bottom: the scrubber with the elapsed and remaining time (live: how far behind), play/pause,
 ///   back and forward 10 s, LIVE for live video (red at the live point; outlined behind it, and a
 ///   tap goes live), the speed (not at the live point), and one menu for the commentary language
@@ -27,6 +28,8 @@ struct PlayerChrome: View {
     let strategy: StrategyController
     /// Then and Now, for its button (only where the session has a circuit).
     let thenAndNow: ThenAndNowController
+    /// The Prediction Pad, for its "Predictions" button (a sheet); nil hides the button.
+    var predictions: PredictionController?
 
     @State private var shown = true
     /// Bumped by every use of the controls: the 4 s start again.
@@ -59,8 +62,8 @@ struct PlayerChrome: View {
                 PlayerPanelsLayer(controller: controller, fold: fold, strategy: strategy, onInteraction: noteUse)
             }
             VStack(spacing: 0) {
-                PlayerTopBar(controller: controller, strategy: strategy, thenAndNow: thenAndNow, showsTiming: ready,
-                             onInteraction: noteUse)
+                PlayerTopBar(controller: controller, strategy: strategy, thenAndNow: thenAndNow,
+                             predictions: predictions, showsTiming: ready, onInteraction: noteUse)
                     .opacity(shown ? 1 : 0)
                     .allowsHitTesting(shown)
                     .accessibilityHidden(!shown)
@@ -110,12 +113,15 @@ struct PlayerChrome: View {
 
 // MARK: - Top bar
 
-/// ✕ and mute on the left; Map, Strategy and Then and Now (their icons alone; Then and Now only
-/// where the session has a circuit), Radio, picture in picture and AirPlay on the right.
+/// ✕ and mute on the left; Map, Strategy, Then and Now and Predictions (their icons alone; Then and
+/// Now only where the session has a circuit, Predictions only for a race or sprint), Radio,
+/// picture in picture and AirPlay on the right.
 private struct PlayerTopBar: View {
     let controller: PlayerController
     let strategy: StrategyController
     let thenAndNow: ThenAndNowController
+    /// nil: Settings' "Predictions" is off.
+    let predictions: PredictionController?
     /// Playing (not loading): mute, Map, Radio, picture in picture and AirPlay show. ✕ always does.
     let showsTiming: Bool
     let onInteraction: @MainActor () -> Void
@@ -148,6 +154,10 @@ private struct PlayerTopBar: View {
                                    onInteraction: onInteraction)
                     ThenAndNowButton(thenAndNow: thenAndNow, host: controller, timing: controller.timing,
                                      iconOnly: true, onInteraction: onInteraction)
+                    if let predictions {
+                        PredictionsButton(predictions: predictions, timing: controller.timing, iconOnly: true,
+                                          onInteraction: onInteraction)
+                    }
                     RadioButton(radio: controller.radio, timing: controller.timing, onInteraction: onInteraction)
                     PictureInPictureButton(controller: controller, transport: controller.transport)
                     AirPlayButton()

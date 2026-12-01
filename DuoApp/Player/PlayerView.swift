@@ -43,7 +43,8 @@ struct PlayerCover: View {
     let controller: PlayerController
     let fold: FoldState
     /// For the next live programme's prompt, the haptics debug label, the companion (haptics),
-    /// the Strategy Lab (its panel and button in the chrome, and its seek guard) and Then and Now.
+    /// the Strategy Lab (its panel and button in the chrome, and its seek guard), Then and Now and
+    /// the Prediction Pad (its button and sheet, and its seek guard).
     let model: AppModel
 
     var body: some View {
@@ -52,6 +53,8 @@ struct PlayerCover: View {
             cover(pane)
                 // Then and Now's list, and its pane where the layout has no room for it.
                 .thenAndNowSheet(model.thenAndNow, host: controller, paneAsSheet: pane.asSheet)
+                // The Prediction Pad: always a sheet over this player.
+                .predictionsSheet(model.predictions, timing: controller.timing)
         }
         .overlay(alignment: .top) {
             VStack(spacing: 0) {
@@ -69,16 +72,18 @@ struct PlayerCover: View {
         }
         .statusBarHidden(controller.player != nil)
         // The companion follows this player while it shows: haptics only (no pager, no cards); the
-        // Radio panel is the chrome's. The Strategy Lab's panel follows its seeks; Then and Now
-        // follows this player, and closes with the cover (the classic stops).
+        // Radio panel is the chrome's. The Strategy Lab's panel and the Prediction Pad follow its
+        // seeks; Then and Now follows this player, and closes with the cover (the classic stops).
         .onAppear {
             model.companionController.attach(host: controller)
             model.strategy.attach(host: controller)
+            model.predictions.attach(host: controller)
             model.thenAndNow.attach(host: controller)
         }
         .onDisappear {
             model.companionController.detach(host: controller)
             model.strategy.detach(host: controller)
+            model.predictions.detach(host: controller)
             model.thenAndNow.detach(host: controller)
         }
     }
@@ -168,7 +173,8 @@ struct PlayerCover: View {
             // The error has its own Close. With Then and Now's pane, the controls stay over the
             // session's picture, clear of the pane.
             if controller.errorText == nil {
-                PlayerChrome(controller: controller, fold: fold, strategy: model.strategy, thenAndNow: model.thenAndNow)
+                PlayerChrome(controller: controller, fold: fold, strategy: model.strategy, thenAndNow: model.thenAndNow,
+                             predictions: model.showpieces.predictions ? model.predictions : nil)
                     .padding(pane.place?.controls ?? EdgeInsets())
             }
         }

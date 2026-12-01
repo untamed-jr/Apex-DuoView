@@ -31,7 +31,10 @@ import SwiftUI
 /// main onboard's logbook (`LogbookView`) on the right screen and follows the same top-onboard
 /// rules; Rivals draws a strip under each screen's onboard (`RivalsStrip`) and its listener
 /// (`RivalsListener`). Flat's Strategy (build 24) draws the Strategy Lab (`StrategyLabView`) on the
-/// right half, 20 pt in from its leading edge (F9), and tells `StrategyController` it shows. Regions glide with the tiles (the
+/// right half, 20 pt in from its leading edge (F9), and tells `StrategyController` it shows. Laptop's
+/// Predictions (build 26) draws the Prediction Pad (`PredictionPadView`) on the bottom half and tells
+/// `PredictionController` it shows (offered only for a race or sprint with Settings' "Predictions"
+/// on; elsewhere the controls' "Predictions" opens it as a sheet). Regions glide with the tiles (the
 /// same views, frames animated); a region the layout doesn't have is not drawn at all. Without
 /// timing a remembered data layout shows the posture's default, and on the laptop with one feed
 /// the bottom half says why ("Loading timing…", "No timing for this session"). Regions and that
@@ -297,6 +300,11 @@ struct MultiviewView: View {
                 .onChange(of: layout.regions.lab != nil, initial: true) { _, labShown in
                     model.strategy.show(labShown, owner: controller)
                 }
+                // Predictions: the pad's calls are built while laptop.predictions shows it (the
+                // sheet and its button give way meanwhile).
+                .onChange(of: layout.regions.pad != nil, initial: true) { _, padShown in
+                    model.predictions.show(padShown, owner: controller)
+                }
                 // Then and Now: its pane is a sheet when the posture's layout for it doesn't fit.
                 .onChange(of: layout.paneAsSheet, initial: true) { _, asSheet in
                     thenAndNowAsSheet = asSheet
@@ -378,6 +386,8 @@ struct MultiviewView: View {
         }
         // Then and Now's list, and its pane where the layout has no room for it.
         .thenAndNowSheet(model.thenAndNow, host: controller, paneAsSheet: thenAndNowAsSheet)
+        // The Prediction Pad outside laptop's own layout.
+        .predictionsSheet(model.predictions, timing: controller.timing)
         .fewerFeedsPrompt(controller, enabled: !editorShowing)
         .task(id: HideTimer(touch: controlsTouch, shown: controlsShown, pinned: controlsPinned)) {
             await hideControlsLater()
@@ -391,11 +401,12 @@ struct MultiviewView: View {
         .onChange(of: controller.audioChannelId) { _, _ in noteInteraction() }
         .statusBarHidden(true)
         // The companion follows this multiview while it shows (the single-feed player takes it
-        // when that shows instead); so does the Strategy Lab's seek guard.
+        // when that shows instead); so do the Strategy Lab's and the Prediction Pad's seek guards.
         .onAppear {
             model.companionController.attach(host: controller)
             model.mirrorLap.attach(controller)
             model.strategy.attach(host: controller)
+            model.predictions.attach(host: controller)
             model.thenAndNow.attach(host: controller)
         }
         .onDisappear {
@@ -403,6 +414,8 @@ struct MultiviewView: View {
             model.mirrorLap.detach()
             model.strategy.show(false, owner: controller)
             model.strategy.detach(host: controller)
+            model.predictions.show(false, owner: controller)
+            model.predictions.detach(host: controller)
             // Then and Now closes with the cover (the classic stops).
             model.thenAndNow.detach(host: controller)
         }
@@ -522,6 +535,17 @@ struct MultiviewView: View {
             }
             .accessibilityElement(children: .contain)
             .accessibilityLabel(StrategyText.title)
+            .frame(width: rect.width, height: rect.height)
+            .position(x: rect.midX, y: rect.midY)
+            .transition(.opacity)
+        }
+        // Predictions (laptop): the pad on the bottom half, under the video.
+        if let rect = regions.pad {
+            DataRegionFrame {
+                PredictionPadView(predictions: model.predictions, timing: controller.timing)
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel(PredictionText.title)
             .frame(width: rect.width, height: rect.height)
             .position(x: rect.midX, y: rect.midY)
             .transition(.opacity)
@@ -663,10 +687,11 @@ struct MultiviewView: View {
         let count = shown.count
         // Read once, so the choice, the usable list and the regions agree.
         let hasTiming = controller.timing.hasTiming
-        // The Prediction Pad stays hidden until its build draws it (F15); Strategy is drawn (build 24).
+        // Both showpieces are drawn: Strategy (build 24) and the Prediction Pad (build 26, F15). The
+        // pad is offered for a race or sprint with Settings' "Predictions" on.
         let hidden = ShowpieceOptions.hidden(
             isRace: controller.timing.isRace, predictionsOn: model.showpieces.predictions,
-            strategyBuilt: true, predictionsBuilt: false)
+            strategyBuilt: true, predictionsBuilt: true)
         // Then and Now: while its pane shows, the posture's own Then and Now layout (`input.posture`
         // is the one the tiles really use) overrides the chosen one, which stays remembered (it is
         // never stored). When that layout doesn't fit (`classic` nil), the pane is a sheet instead.
@@ -874,6 +899,10 @@ struct MultiviewView: View {
         let handle = layout.thenAndNow ? noHalf : handleSpan(layout, half: half)
         // Closed with two stacked feeds and timing: the "Mirror Lap" toggle.
         let mirrorToggle: MirrorLapController? = posture == .closed && hasTiming && layout.visibleCount >= 2 ? model.mirrorLap : nil
+        // "Predictions" (a sheet) with Settings' "Predictions" on, outside laptop where ⟳ reaches
+        // the pad's own layout.
+        let padInLayouts = posture == .laptop && usable.contains("laptop.predictions")
+        let predictionsButton: PredictionController? = model.showpieces.predictions && !padInLayouts ? model.predictions : nil
         return MultiviewControls(
             controller: controller,
             visible: controlsShown || controlsPinned,
@@ -896,6 +925,7 @@ struct MultiviewView: View {
             mirror: mirrorToggle,
             strategy: model.strategy,
             thenAndNow: model.thenAndNow,
+            predictions: predictionsButton,
             // Closed, or cut to the session's side by Then and Now's pane: icons only.
             narrowBar: posture == .closed || layout.thenAndNow)
     }
