@@ -6,6 +6,19 @@ struct SeasonView: View {
     let season: Int
     let context: RoomContext
 
+    var body: some View {
+        SeasonContent(season: season, context: context)
+            .navigationTitle(String(season))
+            .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// A season's page without its title: the Calendar shows it under its own title for the seasons
+/// before 2018.
+struct SeasonContent: View {
+    let season: Int
+    let context: RoomContext
+
     @State private var weekends: LoadState<[Meeting]> = .loading
     @State private var videos: LoadState<[CatalogItem]> = .loading
     @State private var attempt = 0
@@ -40,8 +53,6 @@ struct SeasonView: View {
             }
         }
         .themedBackground()
-        .navigationTitle(String(season))
-        .navigationBarTitleDisplayMode(.inline)
         .task(id: attempt) {
             if !(hasWeekends ? weekends.isLoaded : videos.isLoaded) { await load() }
         }

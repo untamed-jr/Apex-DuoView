@@ -7,11 +7,18 @@ enum Route: Hashable {
     case collection(pageId: Int, title: String)
     case season(Int)
     case weekend(Meeting)
+    /// The season calendar, on a weekend (by its key) or on the one under way or next (nil).
+    case calendar(focus: String?)
 
     static func forItem(_ item: CatalogItem) -> Route {
         if let pageId = item.pageId { return .collection(pageId: pageId, title: item.title) }
         return .detail(item)
     }
+}
+
+/// The three rooms, for the tab bar's selection (a reminder's tap shows Race Weekend).
+enum RoomTab: Hashable {
+    case raceWeekend, paddock, archive
 }
 
 /// What every room needs from the root: the model and the actions only the root can do.
@@ -55,6 +62,8 @@ extension View {
                 SeasonView(season: year, context: context)
             case .weekend(let meeting):
                 WeekendView(meeting: meeting, context: context)
+            case .calendar(let focus):
+                CalendarView(context: context, focus: focus)
             }
         }
     }

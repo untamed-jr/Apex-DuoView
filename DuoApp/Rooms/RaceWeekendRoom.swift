@@ -19,9 +19,11 @@ struct RaceWeekendRoom: View {
     @State private var now = Date()
     /// "Clear all" on Continue watching asks first.
     @State private var confirmClear = false
+    /// The room's pushed screens; a tapped reminder adds the Calendar or a live session's page.
+    @State private var path: [Route] = []
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     resumeBanner
@@ -39,7 +41,21 @@ struct RaceWeekendRoom: View {
             }
             .themedBackground()
             .navigationTitle("Race Weekend")
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    NavigationLink(value: Route.calendar(focus: nil)) {
+                        Label(CalendarText.title, systemImage: "bell")
+                            .labelStyle(.titleAndIcon)
+                    }
+                }
+            }
             .roomChrome(context)
+            // A tapped reminder's place, also when it came before the room was first shown.
+            .onChange(of: context.model.pendingRoute, initial: true) { _, route in
+                guard let route else { return }
+                context.model.pendingRoute = nil
+                path.append(route)
+            }
             .onAppear { bookmarks = context.model.recents.all() }
             // Back from the player: the bookmark has moved.
             .onChange(of: context.model.playback.isPresented) { _, presented in

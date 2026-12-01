@@ -242,14 +242,14 @@ struct RootView: View {
     }
 
     private var rooms: some View {
-        TabView {
-            Tab("Race Weekend", systemImage: "flag.checkered") {
+        TabView(selection: Binding(get: { model.selectedTab }, set: { model.selectedTab = $0 })) {
+            Tab("Race Weekend", systemImage: "flag.checkered", value: RoomTab.raceWeekend) {
                 RaceWeekendRoom(context: context).tint(Theme.textPrimary)
             }
-            Tab("Paddock", systemImage: "person.2") {
+            Tab("Paddock", systemImage: "person.2", value: RoomTab.paddock) {
                 PaddockRoom(context: context).tint(Theme.textPrimary)
             }
-            Tab("Archive", systemImage: "clock.arrow.circlepath") {
+            Tab("Archive", systemImage: "clock.arrow.circlepath", value: RoomTab.archive) {
                 ArchiveRoom(context: context).tint(Theme.textPrimary)
             }
         }

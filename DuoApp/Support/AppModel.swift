@@ -84,6 +84,12 @@ final class AppModel {
     /// Session reminders (local notifications only), re-planned after each calendar refresh. It is
     /// the notification centre's delegate from launch, so a tapped reminder reaches the app.
     @ObservationIgnored let reminders: ReminderService
+    /// The room the tab bar shows.
+    var selectedTab: RoomTab = .raceWeekend
+    /// A place for Race Weekend to push (a tapped reminder); the room takes it and sets it back to nil.
+    var pendingRoute: Route?
+    /// The tapped reminder's "live now" check.
+    @ObservationIgnored private var reminderOpen: Task<Void, Never>?
 
     init() {
         let session = F1TVSession(http: URLSessionHTTPClient())
@@ -175,6 +181,30 @@ final class AppModel {
         Task {
             let history = await Task.detached(priority: .utility) { RaceHistoryLoad.bundled() }.value
             historyReader.historyLoaded(history)
+        }
+        reminders.onOpen = { [weak self] weekendKey, contentId in
+            self?.openFromReminder(weekendKey: weekendKey, contentId: contentId)
+        }
+    }
+
+    // MARK: Reminders
+
+    /// A tapped reminder: Race Weekend shows, then the session's page if it is live now, else the
+    /// Calendar on its weekend ("" opens the Calendar on the weekend under way or next).
+    func openFromReminder(weekendKey: String, contentId: Int) {
+        selectedTab = .raceWeekend
+        reminderOpen?.cancel()
+        reminderOpen = Task { [weak self] in
+            guard let self else { return }
+            // The test reminder (0) is never live; a failed check opens the Calendar.
+            var live: [CatalogItem] = []
+            if contentId > 0, let read = try? await catalogue.liveNow() { live = read }
+            guard !Task.isCancelled else { return }
+            if let item = live.first(where: { $0.contentId == contentId }) {
+                pendingRoute = .detail(item)
+            } else {
+                pendingRoute = .calendar(focus: weekendKey.isEmpty ? nil : weekendKey)
+            }
         }
     }
 
