@@ -8,9 +8,12 @@ import UIKit
 ///
 /// It reports to `ThenAndNowController` (and so to `BesideCheck`) only what can mean F1 TV refused
 /// two videos at once (F8):
-/// - `onStop`: the item failed, or ended; once;
+/// - `onStop`: the item failed, or ended; once. `endedAfterSeek`: it ended after the viewer moved
+///   it (its scrubber, "Line up the starts"), which says nothing about F1 TV;
 /// - `stalledSeconds(now:)`: how long it has been stalled. Only after it played (initial
 ///   buffering, and the buffering after a seek, are not stalls) and only while it should play.
+/// And `onSystemPause`: the system paused it while it should play (the app left for the
+/// background, an interruption, a route change); it then counts as paused here.
 ///
 /// The stream URL is never logged or shown.
 @MainActor
@@ -18,14 +21,20 @@ final class ClassicPlayer {
     let player: AVPlayer
     /// The picture, kept here so it survives the pane moving between a region and a sheet.
     let surface: PlayerSurfaceView
-    /// The item failed or ended. Called once, never after `stop()`.
-    var onStop: (@MainActor () -> Void)?
+    /// The item failed or ended (`endedAfterSeek`: it ended after a seek). Called once, never
+    /// after `stop()`.
+    var onStop: (@MainActor (_ endedAfterSeek: Bool) -> Void)?
+    /// The system paused it while it should play; `wantsPlay` is false from then. Not for a
+    /// failed or ended item (`onStop`), nor after `stop()`.
+    var onSystemPause: (@MainActor () -> Void)?
 
     /// It should be playing (not paused here).
     private(set) var wantsPlay = true
     private let item: AVPlayerItem
     /// It played since the start or the last seek: a wait after that is a stall.
     private var hasPlayed = false
+    /// The viewer moved it at least once (`seek(toSeconds:)`).
+    private var seeked = false
     /// When the running stall began (system uptime); nil while not stalled.
     private var stallStart: TimeInterval?
     private var stopped = false
@@ -75,6 +84,7 @@ final class ClassicPlayer {
         if let duration { target = min(target, duration) }
         // The buffering a seek brings is not a stall.
         hasPlayed = false
+        seeked = true
         stallStart = nil
         player.seek(to: CMTime(seconds: target, preferredTimescale: 600),
                     toleranceBefore: CMTime(value: 1, timescale: 2),
@@ -104,6 +114,7 @@ final class ClassicPlayer {
         guard !stopped else { return }
         stopped = true
         onStop = nil
+        onSystemPause = nil
         removeObservers()
         player.pause()
         player.replaceCurrentItem(with: nil)
@@ -132,12 +143,12 @@ final class ClassicPlayer {
         tokens.append(center.addObserver(
             forName: AVPlayerItem.failedToPlayToEndTimeNotification, object: item, queue: .main
         ) { @Sendable [weak self] _ in
-            Task { @MainActor [weak self] in self?.report() }
+            Task { @MainActor [weak self] in self?.report(ended: false) }
         })
         tokens.append(center.addObserver(
             forName: AVPlayerItem.didPlayToEndTimeNotification, object: item, queue: .main
         ) { @Sendable [weak self] _ in
-            Task { @MainActor [weak self] in self?.report() }
+            Task { @MainActor [weak self] in self?.report(ended: true) }
         })
     }
 
@@ -152,7 +163,7 @@ final class ClassicPlayer {
 
     private func statusChanged() {
         guard !stopped, item.status == .failed else { return }
-        report()
+        report(ended: false)
     }
 
     private func timeControlChanged() {
@@ -165,15 +176,27 @@ final class ClassicPlayer {
             if hasPlayed, wantsPlay, stallStart == nil { stallStart = ProcessInfo.processInfo.systemUptime }
         case .paused:
             stallStart = nil
+            // Paused while it should play, and not by the item failing or reaching its end (those
+            // also pause it, and report through `onStop`): the system paused it.
+            if wantsPlay, item.status != .failed, !atEnd {
+                wantsPlay = false
+                onSystemPause?()
+            }
         @unknown default:
             stallStart = nil
         }
     }
 
+    /// At (or within half a second of) the video's end.
+    private var atEnd: Bool {
+        guard let duration else { return false }
+        return seconds >= duration - 0.5
+    }
+
     /// A failed or ended item, once.
-    private func report() {
+    private func report(ended: Bool) {
         guard !stopped, let onStop else { return }
         self.onStop = nil
-        onStop()
+        onStop(ended && seeked)
     }
 }

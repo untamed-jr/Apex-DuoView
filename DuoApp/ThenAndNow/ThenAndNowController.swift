@@ -55,7 +55,10 @@ protocol ThenAndNowHost: AnyObject {
 ///     Remembered for the app's run.
 ///   - A DRM answer (`.protectedContent`, F16), or a PLAY that failed otherwise (the network, a
 ///     server error, signed out): the card, without the refusal line; nothing is remembered.
-///   - A failure or end after the 30 s: the card, without the refusal line.
+///   - A failure or end after the 30 s, or an end after the viewer moved the classic: the card,
+///     without the refusal line.
+/// - The system pausing the classic (background, an interruption, a route change): it shows as
+///   paused, and the sound goes back to the session.
 /// - One sound at a time: the session's (at first) or the classic's (`moveSound()`).
 /// - "Line up the starts": Now jumps to lights out (`SessionStatusTimeline.started`), Then to its
 ///   mark, both at normal speed. Without a mark, "Mark lights out" stores the classic's place.
@@ -388,9 +391,13 @@ final class ThenAndNowController {
         switch result {
         case .success(let url):
             let classic = ClassicPlayer(url: url)
-            classic.onStop = { [weak self, weak classic] in
+            classic.onStop = { [weak self, weak classic] endedAfterSeek in
                 guard let self, let classic, self.player === classic else { return }
-                self.classicStopped()
+                self.classicStopped(endedAfterSeek: endedAfterSeek)
+            }
+            classic.onSystemPause = { [weak self, weak classic] in
+                guard let self, let classic, self.player === classic else { return }
+                self.classicSystemPaused()
             }
             player = classic
             check = BesideCheck(startedAt: Self.now())
@@ -414,15 +421,25 @@ final class ThenAndNowController {
         }
     }
 
-    /// The classic failed or ended: a refusal within 30 s of its start, else only the card.
-    private func classicStopped() {
-        guard var check else {
+    /// The classic failed or ended: a refusal within 30 s of its start, else only the card. An end
+    /// after the viewer moved it (its scrubber, "Line up the starts") is the viewer's: the card,
+    /// nothing remembered.
+    private func classicStopped(endedAfterSeek: Bool) {
+        guard !endedAfterSeek, var check else {
             showCard(refused: false)
             return
         }
         let isRefusal = check.stopped(at: Self.now())
         self.check = check
         if isRefusal { refused() } else { showCard(refused: false) }
+    }
+
+    /// The system paused the classic (the app left for the background, an interruption, a route
+    /// change): it shows as paused (its first tap plays it), and the sound is the session's again,
+    /// so nothing plays at volume 0 in picture in picture.
+    private func classicSystemPaused() {
+        if !classicPaused { classicPaused = true }
+        soundOnClassic = false
     }
 
     /// F1 TV won't play two races at once on this account: the classic stops, the card says so,
