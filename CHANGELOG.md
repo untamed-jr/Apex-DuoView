@@ -29,21 +29,23 @@ The first real compile is the owner's Mac build.
   sound play on underneath. When it ends, or the phone opens, the closed Picture page shows.
 - **Only on the step from open to closed:** watching the whole race on the outer screen, closed
   from before the flag, gives no recap; neither does a player opened with the phone already
-  closed for the first time. The last posture is kept across picture in picture and a player
-  closing, so a player that comes back with the phone closed counts as that step: a finished
-  session reopened on the outer screen plays its recap once, if it hasn't been shown.
+  closed, until the phone is opened and closed again. The last posture is kept across picture in
+  picture (the session is still watched), and starts afresh when a player closes.
 - **Closed in the background** (the screen going off as the phone shuts): the recap waits, and
   plays the next time the app is in the front with the phone closed, within 30 minutes. If the app
   goes to the background just after the close, while the recap is being made or showing, its
   cards go back to the first and are held (none runs out unseen); back in the front within 30
   minutes they play from the first card. The session is marked shown only once its cards are in
-  front.
+  front, with a player on screen. A banner or Control Centre keeps a pause you made.
 - **Never ahead of the picture:** the cards are built at picture time from what the session holds
   up to then, off the main actor; the radio card's words are read at that moment too. They show
   only if nothing moved while they were built (the same session, no seek, picture time not
   behind it); only then is the session marked shown (the last 50 sessions are remembered). While
-  they show, the guard runs four times a second: picture time back before the flag ends the
-  recap, back before the radio clip takes that card out.
+  they show, the guard runs four times a second. A seek (the player's seek count, so a drag on
+  the Lock Screen's scrubber counts at once, before it lands) takes the radio card out and hides
+  the cards; about a second later picture time is judged: before the flag ends the recap, else
+  the cards come back. Picture time back before the flag otherwise ends the recap, back before
+  the radio clip takes that card out. Taking a later card out doesn't restart the card showing.
 - **Settings › Closed phone:** "Recap after the flag" (on; off ends a recap showing).
 - **Settings › Debug:** "Play the recap now" plays it at once, past the close and "Recap after the
   flag", never past the flag: nothing unless a player's picture has reached the session's flag. It
@@ -63,21 +65,25 @@ The first real compile is the owner's Mac build.
   "waveform", "play.fill", "car.fill", "car", "flag.fill" and "flag.checkered".
 - **Exit test step 5:** on the race replay, drag past the chequered flag, then close the phone. The
   recap plays on the outer screen; closing again does nothing. On the simulator, Settings is
-  reached only from outside the player, so either: picture in picture, Settings › Debug ›
-  Simulate fold › Closed, then back to the player; or close the player, Simulate fold › Closed,
-  and open the session again (this needs the replay to resume past the flag before the first step
-  with a picture time). "Play the recap now" likewise needs a player still holding the session
-  (picture in picture). Whether the players' `onChange` of the posture fires on appearing and on a
-  simulated close.
+  reached only from outside the player, so: picture in picture, Settings › Debug › Simulate fold ›
+  Closed, then back to the player. "Play the recap now" likewise needs a player still holding the
+  session (picture in picture). Whether the players' `onChange` of the posture fires on appearing,
+  on a restore from picture in picture and on a simulated close.
 - **The screen-off wait** (O2, beta.4's O6): whether closing turns the screen off and sends the app
   to the background, and whether the recap then plays the next time the outer screen shows the
-  app.
+  app. The 30 minutes hold only if the players' posture change reaches the app while it is in the
+  background; delivered only on return, it reads as a new close.
 - **The cards at 466 × 678:** the podium with P4 to P10, the story strip with many safety cars
   (its marks don't shrink), a long transcript.
 - **The radio card's transcript:** a clip after the flag has words only if it was transcribed
   (the Radio panel or a radio page open after the flag, Transcripts on), or kept from before.
 - **The Kitchen Board hides the recap by design:** it is an overlay inside the players, over the
   recap. A recap that starts while the board is open plays under it and counts as shown.
+- **The single player's layout under its cover:** with `.foldTracking` on the single-feed
+  player's cover, its layout (Then and Now's pane, where the controls end, the map panels by
+  posture) follows a real close or open made while the cover is up.
+- **The podium video under the cards:** the cards sit on a 0.85 black, so the video playing
+  underneath may be too dim to see; checked on the phone.
 
 ### v1.0-beta.6, build 31 — Island Flag Ring and the countdown widget
 
