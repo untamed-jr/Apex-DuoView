@@ -522,6 +522,60 @@ enum MirrorFixture {
         }
     }
 
+    /// One position sample 0.4 laps behind car 2 is skipped too, and isn't the base for the
+    /// samples after it: the distance stays on the car, and racing reads as on the clean
+    /// series, except at most one step.
+    @Test func oneBadSampleBehindIsSkipped() throws {
+        let L = MirrorFixture.lightsOut
+        let S = L + 60_000
+        func line(_ u: UTCms) -> Double { -0.03 + Double(u - L) / 40_000 }
+        let a = MirrorFixture.Run(car: "1", knots: MirrorFixture.steady(from: L, d0: -0.01))
+        let square = try MirrorFixture.square([
+            a,
+            MirrorFixture.Run(car: "2", knots: [(L, -0.03), (S - 1, line(S - 1)), (S, line(S) - 0.4), (S + 1, line(S + 1)),
+                                                (MirrorFixture.end, line(MirrorFixture.end))]),
+        ])
+        let clean = try MirrorFixture.square([a, MirrorFixture.Run(car: "2", knots: MirrorFixture.steady(from: L, d0: -0.03))])
+        let s2 = try #require(square.series["2"])
+        #expect(!s2.times.contains(S))
+        #expect(s2.clamped == 0)
+        for (u, d) in zip(s2.times, s2.distance) where u >= L {
+            #expect(abs(d - line(u)) < 0.01, "u \(u - L)")
+        }
+        var differ = 0
+        for t in stride(from: S - 5_000, through: S + 70_000, by: 250) {
+            let glitched = MirrorLap.racing("1", "2", at: t, session: square.session, series: square.series)
+            if glitched != MirrorLap.racing("1", "2", at: t, session: clean.session, series: clean.series) { differ += 1 }
+        }
+        #expect(differ <= 1)
+    }
+
+    /// The feed's own jump: car 2's position steps 130 m (0.325 laps of the square) in one 0.25 s
+    /// step and carries on from there. Out of reach of 100 m/s, the new place is taken once
+    /// three samples agree, from the first of them. Read with the data 0.75 s past picture time,
+    /// the distance is right throughout and the mirror never pauses.
+    @Test func realStepIsAcceptedAfterConsensus() throws {
+        let L = MirrorFixture.lightsOut
+        let S = L + 60_000
+        func truth(_ u: UTCms) -> Double { -0.03 + Double(u - L) / 40_000 + (u >= S ? 0.325 : 0) }
+        let square = try MirrorFixture.square([
+            MirrorFixture.Run(car: "1", knots: MirrorFixture.steady(from: L, d0: -0.01)),
+            MirrorFixture.Run(car: "2", knots: [(L, -0.03), (S - 1, truth(S - 1)), (S, truth(S)),
+                                                (MirrorFixture.end, truth(MirrorFixture.end))]),
+        ])
+        let full = try #require(square.series["2"])
+        #expect(full.times.contains(S) && full.clamped == 0)
+        var live: [String: DistanceSeries] = ["1": try #require(square.series["1"])]
+        var s2 = DistanceSeries.build(car: "2", session: square.session, lap: square.lap, upTo: S - 2_000)
+        for t in stride(from: S - 1_000, through: S + 5_000, by: 250) {
+            s2.extend(car: "2", session: square.session, lap: square.lap, upTo: t + 750)
+            #expect(abs((s2.distance(at: t) ?? -9) - truth(t)) < 0.01, "t \(t - S)")
+            live["2"] = s2
+            #expect(MirrorFixture.reading(MirrorLap.racing("1", "2", at: t, session: square.session, series: live)) != nil,
+                    "t \(t - S)")
+        }
+    }
+
     // MARK: Racing on the square
 
     @Test func racingGapIsTheTimeBetween() throws {

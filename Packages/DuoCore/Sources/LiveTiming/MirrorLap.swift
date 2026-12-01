@@ -72,16 +72,22 @@ public struct LapGeometry: Sendable {
 ///   on the formation lap. A car whose
 ///   first fraction is past half a lap with no lap done sits on the grid behind the line, so it
 ///   starts just under 0 (only when lights out is known; otherwise the lap count stands).
-/// - (0,0) samples (F1's first ones) are skipped, and so is a sample further round than the car
-///   could have gone since the last one kept (100 m/s plus 0.02 laps): one bad projection would
-///   otherwise hold the distance too high, through the clamp, until the car caught it up.
+/// - (0,0) samples (F1's first ones) are skipped. A sample whose step from the last one kept
+///   is outside [−0.02 laps, 100 m/s × dt + 0.02 laps] is held back: one bad projection, ahead
+///   or behind, would otherwise throw the distance off (ahead, held high by the clamp; behind,
+///   as the base for every step after it). Three held-back samples in a row that step
+///   consistently with each other (each inside the same window) are the car's new place (a real
+///   jump in the feed), and are taken from the first of them. So a sample is taken, or not, once
+///   the two after it are known: like `distance(at:)`, read a series extended past picture time.
 /// - Built before lights out was known (a live race whose SessionStatus hadn't said "Started"),
 ///   the series starts again from the grid once it is.
 public struct DistanceSeries: Sendable, Equatable {
     /// The fastest a car goes, in archive units (1/10 m) a second: 100 m/s.
     static let maxSpeed = 1_000.0
-    /// Allowed on top of `maxSpeed`, in laps (projection noise near corners and crossovers).
-    static let forwardMarginLaps = 0.02
+    /// Allowed either side of a step, in laps (projection noise near corners and crossovers).
+    static let marginLaps = 0.02
+    /// Held-back samples that, stepping consistently, are taken as the car's new place.
+    static let consensus = 3
 
     public private(set) var times: [UTCms] = []
     public private(set) var distance: [Double] = []
@@ -93,8 +99,17 @@ public struct DistanceSeries: Sendable, Equatable {
     private var anchoredAt: UTCms?
     /// The race's lights out as known when the series was built (nil outside races).
     private var startedAt: UTCms?
+    /// The last sample looked at, taken or not.
+    private var seen: UTCms?
+    /// Samples held back since the last one taken, consistent with each other (time, fraction).
+    private var held: [Held] = []
     /// How many samples the never-decreasing clamp raised (for the tests).
     internal private(set) var clamped = 0
+
+    private struct Held: Sendable, Equatable {
+        var at: UTCms
+        var p: Double
+    }
 
     /// `car`'s distance from its samples at or before `t`.
     public static func build(car: String, session: LoadedSession, lap: LapGeometry, upTo t: UTCms) -> DistanceSeries {
@@ -112,8 +127,8 @@ public struct DistanceSeries: Sendable, Equatable {
             startedAt = started
         }
         let from: Int
-        if let last = times.last {
-            from = (F1Values.lastIndex(in: track.times, atOrBefore: last) ?? -1) + 1
+        if let seen {
+            from = (F1Values.lastIndex(in: track.times, atOrBefore: seen) ?? -1) + 1
         } else if let started {
             // From the last real sample at or before lights out (the car on the grid), so the
             // distance is known at lights out itself.
@@ -123,52 +138,71 @@ public struct DistanceSeries: Sendable, Equatable {
         } else {
             from = 0
         }
-        let crossings = session.timing.completedLaps(of: car, upTo: t)
-            .filter { c in anchoredAt.map { c.crossedAt > $0 } ?? true }
-        var next = 0
+        var crossings = session.timing.completedLaps(of: car, upTo: t)
+            .filter { c in anchoredAt.map { c.crossedAt > $0 } ?? true }[...]
         for i in from..<track.times.count {
             let u = track.times[i]
             guard u <= t else { break }
+            seen = u
             let point = track.point(i)
             if point.x == 0 && point.y == 0 { continue }
             let p = lap.fraction(of: point)
-            if let previous, let before = times.last {
-                var step = p - previous
-                if step < -0.5 { step += 1 } else if step > 0.5 { step -= 1 }
-                let reach = Self.maxSpeed * Double(u - before) / 1_000 / lap.length + Self.forwardMarginLaps
-                if step > reach { continue }
+            guard let previous, let before = times.last,
+                  !Self.fits(from: previous, to: p, overMs: u - before, lap: lap) else {
+                held = []
+                take(u, p, started: started, crossings: &crossings)
+                continue
             }
-            // The crossings reached since the last sample; the latest re-anchors.
-            var crossing: CompletedLap?
-            while next < crossings.count, crossings[next].crossedAt <= u {
-                crossing = crossings[next]
-                next += 1
+            if let last = held.last, !Self.fits(from: last.p, to: p, overMs: u - last.at, lap: lap) { held = [] }
+            held.append(Held(at: u, p: p))
+            if held.count == Self.consensus {
+                let run = held
+                held = []
+                for sample in run { take(sample.at, sample.p, started: started, crossings: &crossings) }
             }
-            if let c = crossing { anchoredAt = c.crossedAt }
-            var d: Double
-            if let previous {
-                if p - previous < -0.5 { base += 1 } else if p - previous > 0.5 { base -= 1 }
-                d = Double(base) + p
-                if let c = crossing, abs(d - Double(c.lap)) > 0.5 {
-                    let fix = (Double(c.lap) - d).rounded()
-                    base += Int(fix)
-                    d += fix
-                }
-            } else {
-                // The first sample: the laps done so far (crossings up to here are counted, not
-                // re-anchored to), or the grid behind the line at lights out.
-                let k = crossing?.lap ?? 0
-                base = started != nil && k == 0 && p > 0.5 ? -1 : k
-                d = Double(base) + p
-            }
-            previous = p
-            if let last = distance.last, d < last {
-                clamped += 1
-                d = last
-            }
-            times.append(u)
-            distance.append(d)
         }
+    }
+
+    /// Whether a step from fraction `a` to `b` in `ms` is one the car could make: no more than
+    /// `marginLaps` back, no further on than `maxSpeed` allows plus `marginLaps`.
+    private static func fits(from a: Double, to b: Double, overMs ms: Int64, lap: LapGeometry) -> Bool {
+        var step = b - a
+        if step < -0.5 { step += 1 } else if step > 0.5 { step -= 1 }
+        return step >= -marginLaps && step <= maxSpeed * Double(ms) / 1_000 / lap.length + marginLaps
+    }
+
+    /// Adds the sample at `u` (fraction `p`): wrapped at the line, re-anchored on the latest
+    /// crossing reached since the last sample, clamped never to decrease.
+    private mutating func take(_ u: UTCms, _ p: Double, started: UTCms?, crossings: inout ArraySlice<CompletedLap>) {
+        var crossing: CompletedLap?
+        while let c = crossings.first, c.crossedAt <= u {
+            crossing = c
+            crossings.removeFirst()
+        }
+        if let c = crossing { anchoredAt = c.crossedAt }
+        var d: Double
+        if let previous {
+            if p - previous < -0.5 { base += 1 } else if p - previous > 0.5 { base -= 1 }
+            d = Double(base) + p
+            if let c = crossing, abs(d - Double(c.lap)) > 0.5 {
+                let fix = (Double(c.lap) - d).rounded()
+                base += Int(fix)
+                d += fix
+            }
+        } else {
+            // The first sample: the laps done so far (crossings up to here are counted, not
+            // re-anchored to), or the grid behind the line at lights out.
+            let k = crossing?.lap ?? 0
+            base = started != nil && k == 0 && p > 0.5 ? -1 : k
+            d = Double(base) + p
+        }
+        previous = p
+        if let last = distance.last, d < last {
+            clamped += 1
+            d = last
+        }
+        times.append(u)
+        distance.append(d)
     }
 
     /// The distance at `t`, between the samples either side. Nil outside the series and between
