@@ -56,6 +56,9 @@ final class PlayerController {
     /// The feed's own level, set by the radio (0 while a clip plays), as `player.volume`; kept for
     /// the next player (tap-a-car). The viewer's mute is `isMuted` (`wantsMuted`), never this.
     @ObservationIgnored private var feedVolume: Float = 1
+    /// Then and Now's silence factor: 0 while the classic has the sound, else 1. It multiplies the
+    /// radio's level, never replaces it; the viewer's mute is apart from both.
+    @ObservationIgnored private var classicSilence: Float = 1
     /// Goes up on every seek (the controls, the lock screen) and on the item's own time jumps (a
     /// seek from anywhere, the system's included): the radio tells a seek from normal play by it.
     @ObservationIgnored private(set) var seekGeneration = 0
@@ -344,6 +347,7 @@ final class PlayerController {
         // The radio's clip stops (the feed gets its volume back) before the audio session goes.
         radio.detach(host: self)
         feedVolume = 1
+        classicSilence = 1
         teardownPlayback()
         timing.detach(owner: self)
         currentItem = nil
@@ -381,6 +385,7 @@ final class PlayerController {
     private func dismiss() {
         radio.detach(host: self)
         feedVolume = 1
+        classicSilence = 1
         teardownPlayback()
         timing.detach(owner: self)
         currentItem = nil
@@ -518,7 +523,7 @@ final class PlayerController {
         audioGroup = nil
         subtitleGroup = nil
         player.isMuted = wantsMuted
-        player.volume = feedVolume
+        player.volume = feedVolume * classicSilence
         transport.setMuted(wantsMuted)
         transportTask = Task { [weak self] in
             while !Task.isCancelled {
@@ -1166,9 +1171,59 @@ struct PlayerOnboard: Equatable, Sendable {
 extension PlayerController: PlaybackHost {
     var playbackRate: Double { transport.rate }
 
-    /// The feed's `player.volume` only: the viewer's mute (`isMuted`) stays as it is.
+    /// The feed's `player.volume` only (times Then and Now's silence): the viewer's mute
+    /// (`isMuted`) stays as it is.
     func setFeedVolume(_ volume: Float) {
         feedVolume = volume
-        if let player, player.volume != volume { player.volume = volume }
+        let level = volume * classicSilence
+        if let player, player.volume != level { player.volume = level }
+    }
+}
+
+// MARK: - Then and Now's host
+
+extension PlayerController: ThenAndNowHost {
+    var sessionItem: CatalogItem? { currentItem }
+
+    /// The feed stopped (or its PLAY failed): the error shows.
+    var sessionStopped: Bool { errorText != nil }
+
+    /// As the multiview's: the feed to picture time `t` (one clock reading, kept inside the
+    /// scrubber's span). False when nothing moved (no player, no picture time).
+    func jump(toPictureTime t: UTCms) -> Bool {
+        guard player != nil, let reading = timing.clockReading,
+              let seconds = CompanionModels.seekSeconds(
+                  to: t, pictureTime: reading.t, playerSeconds: reading.playerSeconds, timeline: transport.timeline)
+        else { return false }
+        seek(toSeconds: seconds)
+        return true
+    }
+
+    /// One feed: nothing else to hold.
+    func holdOthers(_ on: Bool) {}
+
+    /// 0 on the feed while the classic has the sound; the radio's level stays underneath.
+    func setSilencedForClassic(_ silenced: Bool) {
+        let factor: Float = silenced ? 0 : 1
+        guard classicSilence != factor else { return }
+        classicSilence = factor
+        let level = feedVolume * factor
+        if let player, player.volume != level { player.volume = level }
+    }
+
+    /// After F1 TV refused the classic while this feed stopped: the same feed again, once, from
+    /// the bookmark saved as it stopped (a live one at the live edge). False with nothing to ask.
+    func askAgainAfterStop() -> Bool {
+        guard errorText != nil, let item = currentItem, let channel = currentChannel else { return false }
+        Task { await self.play(item: item, channel: channel) }
+        return true
+    }
+
+    /// "Line up the starts": 1× for this video, and playing.
+    func playAtNormalSpeed() {
+        guard let player else { return }
+        setRate(1)
+        if player.timeControlStatus == .paused { player.play() }
+        refreshTransport()
     }
 }

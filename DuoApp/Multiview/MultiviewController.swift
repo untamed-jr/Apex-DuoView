@@ -135,6 +135,12 @@ final class MultiviewController {
     /// The feeds' own level, set by the radio (0 while a clip plays): the feed with the sound gets
     /// it, as `player.volume`. Never the mute rule (only that feed is heard), which `isMuted` keeps.
     @ObservationIgnored private var feedVolume: Float = 1
+    /// Then and Now's silence factor: 0 while the classic has the sound, else 1. It multiplies the
+    /// radio's level on the feed with the sound, never replaces it.
+    @ObservationIgnored private var classicSilence: Float = 1
+    /// Then and Now holds the other feeds (`holdOthers`): paused on their last frame through the
+    /// freeze path, with the sound on the main feed, until it lets them go.
+    @ObservationIgnored private var heldForClassic = false
     /// Goes up on every seek (the scrubber, the deck, LIVE), when the main feed lands, and on the
     /// main feed's own time jumps: the radio tells a seek from normal play by it.
     @ObservationIgnored private(set) var seekGeneration = 0
@@ -498,6 +504,7 @@ final class MultiviewController {
         // The radio's clip stops (the feeds get their volume back) before the audio session goes.
         radio.detach(host: self)
         feedVolume = 1
+        classicSilence = 1
         teardownAll()
         timing.detach(owner: self)
         currentItem = nil
@@ -525,6 +532,7 @@ final class MultiviewController {
     private func dismiss() {
         radio.detach(host: self)
         feedVolume = 1
+        classicSilence = 1
         teardownAll()
         timing.detach(owner: self)
         currentItem = nil
@@ -546,6 +554,8 @@ final class MultiviewController {
         rivalsPending = false
         mirrorShown = false
         mirrorHold = nil
+        // Then and Now's hold goes with the session (it asks again for the next one).
+        heldForClassic = false
         topSwap = nil
         formerMain = nil
         placedAt = [:]
@@ -598,8 +608,10 @@ final class MultiviewController {
     /// Moves the sound to this feed: it alone is unmuted. Only a feed in a slot that is playing
     /// (not stopped, not at its end) can take it.
     func setAudio(channelId: Int) {
-        // In picture in picture the window shows the feed with the sound: it stays there.
-        guard channelId != audioChannelId, !isInPictureInPicture, slots.contains(where: { $0?.id == channelId }),
+        // In picture in picture the window shows the feed with the sound: it stays there. Held for
+        // Then and Now, the sound stays on the main feed (the others are paused).
+        guard channelId != audioChannelId, !isInPictureInPicture, !heldForClassic,
+              slots.contains(where: { $0?.id == channelId }),
               let feed = feeds[channelId], !feed.ended, feedProblems[channelId] == nil,
               !refreshing, errorText == nil else { return }
         // Brought back first, so a frozen feed taking the sound is lined up again before it plays
@@ -1363,7 +1375,8 @@ final class MultiviewController {
     /// Brings frozen feeds back (a tap, a slot change, 30 s without a stall, or a slower speed
     /// after a hold), lined up with the main feed.
     private func bringBackFrozen() {
-        guard othersFrozen else { return }
+        // Held for Then and Now: only `holdOthers(false)` brings them back.
+        guard othersFrozen, !heldForClassic else { return }
         // The feed with the sound kept playing in step: only the frozen ones are lined up again.
         let frozen = otherFeeds.filter { isFrozen($0) }
         othersFrozen = false
@@ -1588,7 +1601,8 @@ final class MultiviewController {
         let muted = feed.channelId != audioChannelId
         if feed.player.isMuted != muted { feed.player.isMuted = muted }
         // The radio's level goes with the sound: a feed that takes it over while a clip plays is quiet too.
-        let volume = muted ? 1 : feedVolume
+        // Then and Now's silence multiplies it while the classic has the sound.
+        let volume = muted ? 1 : feedVolume * classicSilence
         if feed.player.volume != volume { feed.player.volume = volume }
         if isMain(feed) {
             feed.item.preferredMaximumResolution = .zero
@@ -2278,6 +2292,11 @@ final class MultiviewController {
     /// the main feed smooth", as for any freeze.
     private func updateSpeedHold() {
         guard started, !refreshing, !isInPictureInPicture else { return }
+        // Then and Now holds the others whatever the speed; frozen again after a refresh's start.
+        if heldForClassic {
+            if !othersFrozen { freezeOthers(Date()) }
+            return
+        }
         if struggledSpeeds.holds(speed: rate, feedCount: slotFeeds.count) {
             startSpeedHold()
             if !othersFrozen { freezeOthers(Date()) }
@@ -2947,11 +2966,80 @@ private final class MultiviewPictureInPictureDelegate: NSObject, AVPictureInPict
 extension MultiviewController: PlaybackHost {
     var playbackRate: Double { rate }
 
-    /// The feed with the sound gets `volume` (`player.volume`); its mute (the role rule) stays.
+    /// The feed with the sound gets `volume` (`player.volume`, times Then and Now's silence); its
+    /// mute (the role rule) stays.
     func setFeedVolume(_ volume: Float) {
         feedVolume = volume
         guard let id = audioChannelId, let feed = feeds[id] else { return }
-        if feed.player.volume != volume { feed.player.volume = volume }
+        let level = volume * classicSilence
+        if feed.player.volume != level { feed.player.volume = level }
+    }
+}
+
+// MARK: - Then and Now's host
+
+extension MultiviewController: ThenAndNowHost {
+    var sessionItem: CatalogItem? { currentItem }
+
+    /// The main feed stopped: the multiview ended with an error, or slot 0's feed has a problem.
+    var sessionStopped: Bool {
+        if errorText != nil { return true }
+        guard let main = slots[0]?.id else { return false }
+        return feedProblems[main] != nil
+    }
+
+    /// Then and Now shows the main feed alone: the others pause on their last frame through the
+    /// freeze path (`othersFrozen`), and the sound goes to the main feed. No tap, 30 s without a
+    /// stall or slower speed brings them back meanwhile; after a refresh they freeze again once
+    /// the feeds start. `false` brings them back lined up with the main feed (unless held for the
+    /// speed).
+    func holdOthers(_ on: Bool) {
+        guard heldForClassic != on else { return }
+        heldForClassic = on
+        if on {
+            if let main = slots[0]?.id, audioChannelId != main {
+                audioChannelId = main
+                applyRoles()
+            }
+            if !othersFrozen { freezeOthers(Date()) }
+        } else {
+            if !speedHeld { bringBackFrozen() }
+            updateSpeedHold()
+        }
+    }
+
+    /// 0 on the feed with the sound while the classic has it; the radio's level stays underneath.
+    func setSilencedForClassic(_ silenced: Bool) {
+        let factor: Float = silenced ? 0 : 1
+        guard classicSilence != factor else { return }
+        classicSilence = factor
+        applyRoles()
+    }
+
+    /// After F1 TV refused the classic while the session's video stopped: one fresh multiview PLAY
+    /// at the place it had reached, as an expired link's refresh (not held to the one a minute).
+    /// When the main feed's stop ended the multiview, it starts again from the bookmark saved as
+    /// it stopped. Not for a live multiview asked feed by feed: its error offers the main feed.
+    /// False when nothing stopped or nothing could be asked.
+    func askAgainAfterStop() -> Bool {
+        guard sessionStopped, let item = currentItem, !refreshing, !playsFeedsAlone else { return false }
+        if errorText != nil {
+            // The stop tore everything down (`teardownAll`): the error goes, and the tick and the
+            // app's notifications come back for the new start.
+            errorText = nil
+            mainFeedFallback = nil
+            pendingStart = resumeStart(for: item)
+            observeApp()
+            startTicking()
+        }
+        refreshLinks()
+        return true
+    }
+
+    /// "Line up the starts": playing at 1×, the speed remembered for next time left alone.
+    func playAtNormalSpeed() {
+        if rate != 1 { setRate(1, remember: false) }
+        play()
     }
 }
 
