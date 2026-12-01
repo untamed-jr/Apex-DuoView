@@ -16,6 +16,9 @@ struct RootView: View {
     @State private var settingsPanelOpen = false
     /// The drivers for the first-run "Pick your driver" sheet, once loaded.
     @State private var driverChoices: [Channel] = []
+    /// Settings was closed by a tapped reminder: the close offers no "Pick your driver" over the
+    /// Calendar the reminder opens (the next close does).
+    @State private var closedForReminder = false
 
     /// The live programme playing (the timing's live item) and whether in multiview.
     private struct LiveWatch: Equatable {
@@ -105,6 +108,10 @@ struct RootView: View {
     /// Shows "Pick your driver" once nothing else is up: no other sheet, no Settings panel, and
     /// never over the player or the multiview (it waits until they close).
     private func offerDriverPrompt() {
+        if closedForReminder {
+            closedForReminder = false
+            return
+        }
         guard !driverChoices.isEmpty, case .signedIn(let account) = model.auth, account.hasMultiview,
               !model.driverPromptShown,
               sheet == nil, !settingsPanelOpen, !model.playback.isPresented, !model.playback.isInPictureInPicture,
@@ -216,7 +223,11 @@ struct RootView: View {
                 MultiviewView(controller: model.multiview, fold: fold, model: model)
             }
             // A tapped reminder opens Race Weekend's Calendar: Settings mustn't cover it.
-            .onChange(of: model.reminderTaps) { _, _ in closeSettings() }
+            .onChange(of: model.reminderTaps) { _, _ in
+                guard settingsPanelOpen || sheet == .settings else { return }
+                closedForReminder = true
+                closeSettings()
+            }
             // The next live programme: checked every 60 s only while a live one plays.
             .onChange(of: LiveWatch(contentId: model.timing.liveContentId, multiview: model.multiview.isPresented),
                       initial: true) { _, watch in

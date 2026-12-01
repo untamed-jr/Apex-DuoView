@@ -50,11 +50,12 @@ struct RaceWeekendRoom: View {
                 }
             }
             .roomChrome(context)
-            // A tapped reminder's place, also when it came before the room was first shown.
+            // A tapped reminder's place, also when it came before the room was first shown. It
+            // replaces what was pushed, so a second tap never stacks a second Calendar.
             .onChange(of: context.model.pendingRoute, initial: true) { _, route in
                 guard let route else { return }
                 context.model.pendingRoute = nil
-                path.append(route)
+                path = [route]
             }
             .onAppear { bookmarks = context.model.recents.all() }
             // Back from the player: the bookmark has moved.
