@@ -1,10 +1,11 @@
 import F1TV
+import LiveTiming
 import SwiftUI
 
 /// Settings: account, multiview, the track map, team radio, the closed phone, haptics (only on a
-/// phone that can play them), a live fold readout, About, credits, and Debug (the fold simulator,
-/// the screen's size in points for measuring the outer screen, "Show haptics on screen", and
-/// build 17's "Transcribe a test clip").
+/// phone that can play them), Mirror Lap, a live fold readout, About, credits, and Debug (the fold
+/// simulator, the screen's size in points for measuring the outer screen, "Show haptics on
+/// screen", and build 17's "Transcribe a test clip").
 /// Shown in the system sheet on a narrow screen, and in the app's own `SettingsPanel` on a wide
 /// one, so it closes through `onDone` rather than the environment's dismiss action.
 struct SettingsView: View {
@@ -48,6 +49,7 @@ struct SettingsView: View {
                     HapticsSettingsSection(settings: model.companion, haptics: model.haptics)
                         .listRowBackground(Theme.surface)
                 }
+                mirrorSection.listRowBackground(Theme.surface)
                 foldSection.listRowBackground(Theme.surface)
                 watchingSection.listRowBackground(Theme.surface)
                 helpSection.listRowBackground(Theme.surface)
@@ -67,6 +69,21 @@ struct SettingsView: View {
         }
         .fullScreenCover(isPresented: $showTour) {
             WelcomeTourView { showTour = false }
+        }
+    }
+
+    // MARK: Mirror Lap
+
+    /// "Gap on the hinge" (on): off moves the gap's pill to the top of the right screen, with no
+    /// strip down the fold. Through the Mirror Lap controller, which keeps it.
+    private var mirrorSection: some View {
+        Section {
+            Toggle(MirrorText.gapOnHinge, isOn: Binding(
+                get: { model.mirrorLap.gapOnHinge },
+                set: { model.mirrorLap.gapOnHinge = $0 }))
+                .tint(Theme.accent)
+        } header: {
+            Text(MirrorText.title).sectionLabel()
         }
     }
 
