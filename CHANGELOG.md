@@ -9,6 +9,90 @@ logic is in DuoCore and tested on Linux; the app builds start with build 28 (Cal
 reminders). Nothing here has been compiled for the phone or run on it: the owner tests betas 5, 6
 and 7 once, after all three are built.
 
+### v1.0-beta.6, build 29 — Kitchen Board and Countdown Lamp
+
+Not on the phone yet. Checked on a computer only: the syntax of every changed file; the new
+`StandingController` type-checked against DuoCore and the real `CalendarService`, with stand-ins
+for the timing, the players, UIKit's idle timer and AVPlayer; the lamp's outline drawing run on
+sample points; DuoCore's tests, with two new. The first real compile is the owner's Mac build.
+
+- **Kitchen Board** (stand the phone half-open like a book, the inner screen facing the room): the
+  timing as one big board. The tower is on the left screen: P1 to P10, then your driver's row if
+  lower (highlighted), with the team's colour, the code, the gap in big digits and the tyre's
+  letter. The right screen has the lap ("LAP 23/71") or the session clock, the track in one word
+  ("GREEN", "YELLOW", "SAFETY CAR", "VSC", "RED FLAG", "CHEQUERED"), the leader, and your driver's
+  place and gap. Nothing crosses the fold; away from book pose the screen splits at the middle of
+  its longer side. On a flag the whole board turns yellow (yellow, safety car, VSC) or red (red
+  flag) with dark type, and back to black when the track clears; the red lasts until the next
+  green light. Ten minutes after the session's flag it dims and lets the screen sleep.
+- **Opening it:** "Kitchen Board" after Radio in the player's and the multiview's top bars (with
+  timing) puts the board over that player and follows its picture: a rewind or a jump shows the
+  board at the new moment at once, never a later one. In Race Weekend, "Kitchen Board" shows while
+  something is live (not while a video plays, picture in picture included): the board by itself,
+  on live timing held back to match your TV.
+- **Its controls:** a tap shows them for 4 s. "Close"; and on the board by itself, "Countdown
+  Lamp" and "Match my TV": −5, −1, +1, +5 seconds, with "Timing 30 s behind live". The delay is
+  remembered. Until you nudge it, it starts at how far F1 TV's live picture ran behind live timing
+  the last time a live video played at the live edge in the app (checked every minute while one
+  plays), else at 30 s; always within 0 to 600 s.
+- **Keeping the screen on:** while the board shows the screen stays on ("Keep the screen on", on by
+  default), until it dims. Over a video, the player's own stay-awake is let go when the board dims
+  and put back when it closes.
+- **Countdown Lamp** (Race Weekend's "Countdown Lamp", or the board's): a nearly black screen at
+  the lowest brightness, counting to the next session of any kind: "Next: Qualifying", the
+  weekend, the race's day in small type ("Race Sun 22 Nov"), "Lights out in" and "2 d 4 h",
+  "4:12:09" under a day. In the last five minutes five red lights come on, one a minute; at the
+  start they go out and "Live now" shows with "Watch" (the session's page). The circuit's outline
+  from the race history glows faintly behind it. With nothing listed: "Next season's calendar isn't
+  on F1 TV yet". It keeps the screen on until 10 minutes after the start, and puts the brightness
+  back when it closes.
+- **Settings › Kitchen Board:** "Match my TV" with the delay and "Reset" (back to the measured
+  delay, else 30 s); "Keep the screen on".
+- **Debug:** "Pretend the next session is in 6 minutes": the lamp counts to a start 6 minutes
+  ahead the next time it shows (named after the next session, or "Test session" of "Apex DuoView"
+  with nothing listed; no "Watch"). Forgotten when the lamp closes after that start.
+- DuoCore: the TV delay is measured only off a player's picture from a real program date. The
+  board's own clock is made from your delay, so measuring it would only give your delay back.
+- Words this build adds where the spec has none (for build 34's reword pass): the steps "−5",
+  "−1", "+1", "+5"; the board's "P1 VER" for the leader and "P4 NOR  +3.2" for your driver.
+  The lamp's pretend session with nothing listed reuses the test reminder's "Test session" and
+  "Apex DuoView".
+
+### Untested — check later (build 29)
+
+- **The zero-warnings build:** `xcodegen generate` first, for the new folder `DuoApp/Standing`. Not
+  compiled here: the views (`StandingCover`, `KitchenBoardView`, `CountdownLampView`,
+  `StandingSettingsSection`, the players' and Race Weekend's buttons), `ScreenProbe`, and the real
+  UIKit and AVFoundation calls under Swift 6's checks. iOS 27 deprecation risk to check:
+  `UIScreen.brightness`, `UIApplication.isIdleTimerDisabled`,
+  `AVPlayer.preventsDisplaySleepDuringVideoPlayback`, `Glass.tint`.
+- **Exit test step 2:** on the race replay, "Kitchen Board": the board fills the screen in large
+  type, turns yellow at the yellow flags on laps 17 and 20 and back; on the qualifying replay the
+  two red flags turn it red.
+- **Exit test step 3:** Race Weekend › "Countdown Lamp" shows the next session (or "Next season's
+  calendar isn't on F1 TV yet"); Settings › Debug › "Pretend the next session is in 6 minutes",
+  close Settings, open the lamp: the five lights come on one a minute and go out at the start.
+- **The standing pose** (Q3, adopted without the T-S check): half-open like a book, the inner screen
+  facing the room, reported as book.
+- **Readability across a room:** the tower's and the facts' type sizes, the team bars and the tyre
+  letters on yellow and red.
+- **The board by itself on a live session:** its clock (now minus the delay) and the measured TV
+  delay (O9), at the next live weekend. Whether a live tile without a timing reference gets one
+  from the video's details.
+- **The next-live offer while the board by itself shows:** attaching the live item starts the
+  root's 60 s check, and its offer shows only in the players, so it isn't seen while the board
+  shows (accepted).
+- **The board is a full screen cover over the players (by design):** the recap, the vote note, the
+  closed phone's pages and the next-live offer sit under it until it closes. Presenting a full
+  screen cover may also run the player's own `onDisappear`: if it does, Then and Now closes (its
+  classic stops), the Prediction Pad's sheet hides and haptics pause until the board closes.
+- **Closing on every path:** "Close", "Countdown Lamp", the player closing under the board (an
+  error, a sign-out) and the app going to the background: the idle timer, the players'
+  stay-awake and the timing's reader are put back.
+- **The lamp's brightness** goes back when it closes; what iOS does with it when the app leaves the
+  foreground or the phone locks while the lamp shows.
+- **The dim level, burn-in, heat and battery** with the board on for a race (O7, beta.7).
+
 ### v1.0-beta.6, build 28 — Calendar and reminders
 
 Not on the phone yet. Checked on a computer only: the syntax of every changed file; the calendar
