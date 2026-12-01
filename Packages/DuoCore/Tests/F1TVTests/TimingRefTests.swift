@@ -68,4 +68,41 @@ private func items(in json: JSONValue) -> [CatalogItem] {
         #expect(!ref("2026 São Paulo Grand Prix", key: " ").isSession)
         #expect(!ref("2026 São Paulo Grand Prix", key: "11412a").isSession)
     }
+
+    /// The session's own name from the real pages: practice, qualifying and the race replays;
+    /// never anything else, whatever its title says.
+    @Test func sessionNamesInTheRealPages() throws {
+        var names: [String: String] = [:]
+        var others: [TimingRef] = []
+        for name in ["weekend-saopaulo", "home", "archive-races"] {
+            for ref in items(in: try fixture(name)).compactMap(\.timingRef) {
+                if let session = ref.sessionName { names[ref.title] = session } else { others.append(ref) }
+            }
+        }
+        #expect(names == [
+            "2026 São Paulo Grand Prix": "Race", "2025 São Paulo Grand Prix": "Race",
+            "2024 São Paulo Grand Prix": "Race", "2026 Mexico City Grand Prix": "Race",
+            "2026 United States Grand Prix": "Race", "2021 Abu Dhabi Grand Prix": "Race",
+            "2026 São Paulo GP - Practice 2": "Practice 2", "2026 São Paulo GP - Practice 3": "Practice 3",
+            "2026 São Paulo GP - Qualifying": "Qualifying",
+        ])
+        #expect(others.allSatisfy { !$0.isSession })
+        #expect(others.contains { $0.title == "Race Highlights - São Paulo" })
+    }
+
+    @Test func sessionNameShapes() {
+        func ref(_ title: String, key: String? = "11412") -> TimingRef {
+            TimingRef(year: 2026, meetingKey: "1299", sessionKey: key, meetingName: "Miami Grand Prix", title: title)
+        }
+        // The list's own spelling, whatever the title's case.
+        #expect(ref("2026 Miami GP - race").sessionName == "Race")
+        #expect(ref("2026 Miami GP - SPRINT QUALIFYING").sessionName == "Sprint Qualifying")
+        #expect(ref("2024 Miami GP - Sprint Shootout").sessionName == "Sprint Shootout")
+        #expect(ref("2026 Miami GP - Practice 1").sessionName == "Practice 1")
+        #expect(ref(" 2026 Emilia-Romagna Grand Prix ").sessionName == "Race")
+        // Not a session: no name, even with a session's words in the title.
+        #expect(ref("Sprint Highlights - Miami").sessionName == nil)
+        #expect(ref("Inside: 2026 Miami Grand Prix").sessionName == nil)
+        #expect(ref("2026 Miami Grand Prix", key: nil).sessionName == nil)
+    }
 }

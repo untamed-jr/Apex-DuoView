@@ -265,4 +265,65 @@ import Library
         #expect(UpNext.maxPicks == 7)
         #expect(UpNext.missedWindow == 172_800 && UpNext.buildUpWindow == 604_800 && UpNext.resumeWindow == 259_200)
     }
+
+    // MARK: Plain tiles
+
+    static func ref(_ title: String, key: String? = "11412", year: Int = 2026,
+                    meeting: String = "São Paulo Grand Prix") -> TimingRef {
+        TimingRef(year: year, meetingKey: "1299", sessionKey: key, meetingName: meeting, title: title)
+    }
+
+    static var zoneCalendar: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = zone
+        return calendar
+    }
+
+    static func plain(_ item: CatalogItem) -> String {
+        UpNextText.plainTitle(item, now: now, calendar: zoneCalendar)
+    }
+
+    @Test func plainTitleNamesSessionAndWeekend() {
+        // A session: its own name, never F1 TV's title.
+        let fp2 = CatalogItem(contentId: 1, title: "2026 São Paulo GP - Practice 2", genre: "Practice", year: 2026,
+                              meeting: "São Paulo Grand Prix", timingRef: Self.ref("2026 São Paulo GP - Practice 2"))
+        #expect(Self.plain(fp2) == "Practice 2 · 2026 São Paulo Grand Prix")
+        let fp3 = CatalogItem(contentId: 2, title: "2026 São Paulo GP - Practice 3", genre: "Practice", year: 2026,
+                              meeting: "São Paulo Grand Prix", timingRef: Self.ref("2026 São Paulo GP - Practice 3"))
+        #expect(Self.plain(fp3) == "Practice 3 · 2026 São Paulo Grand Prix")
+        let race = CatalogItem(contentId: 3, title: "2025 São Paulo Grand Prix", genre: "Race", year: 2025,
+                               meeting: "São Paulo Grand Prix",
+                               timingRef: Self.ref("2025 São Paulo Grand Prix", year: 2025))
+        #expect(Self.plain(race) == "Race · 2025 São Paulo Grand Prix")
+        // A video about a session (it carries the race's own key): F1 TV's kind, not its title.
+        let highlights = CatalogItem(contentId: 4, title: "NOR wins in Brazil", genre: "Race Highlights", year: 2026,
+                                     meeting: "São Paulo Grand Prix", timingRef: Self.ref("NOR wins in Brazil"))
+        #expect(Self.plain(highlights) == "Race Highlights · 2026 São Paulo Grand Prix")
+        // The weekend from the timing reference when the tile has none.
+        let noMeeting = CatalogItem(contentId: 5, title: "Winner's interview", genre: "Post-Race Show",
+                                    timingRef: Self.ref("Winner's interview", key: nil))
+        #expect(Self.plain(noMeeting) == "Post-Race Show · 2026 São Paulo Grand Prix")
+        // No weekend: the kind alone (no bare year).
+        #expect(Self.plain(CatalogItem(contentId: 6, title: "Winner", genre: "Drivers", year: 2026)) == "Drivers")
+        // Nothing to go on: F1 TV's kind in words, never the title.
+        #expect(Self.plain(CatalogItem(contentId: 7, title: "Winner", subtype: "PRESS_CONFERENCE")) == "Press conference")
+    }
+
+    @Test func distinctTilesDropsSameReadingVideos() {
+        func video(_ id: Int, live: Bool = false) -> CatalogItem {
+            CatalogItem(contentId: id, title: "Conference \(id)", subtype: live ? "LIVE" : "REPLAY",
+                        genre: "Press Conference", year: 2026, meeting: "São Paulo Grand Prix")
+        }
+        let picks: [UpNextPick] = [
+            .item(reason: "Live now", video(1, live: true)), .item(reason: "Live now", video(2, live: true)),
+            .item(reason: "After the race", video(3)), .item(reason: "After the race", video(4)),
+            .item(reason: "Featured on F1 TV", video(5)),
+            .weekend(reason: "Next race weekend · Nov 27 to Nov 29", Self.comingSoon),
+            .resume(reason: "Pick up where you left off", Self.bookmark(60, savedAgo: 3_600)),
+        ]
+        let kept = UpNext.distinctTiles(picks, now: Self.now, calendar: Self.zoneCalendar)
+        // Live videos show their own titles, and another reason reads differently: both kept. The
+        // second "After the race" conference would read as the first: dropped.
+        #expect(Self.ids(kept) == [1, 2, 3, 5, -1, 60])
+    }
 }

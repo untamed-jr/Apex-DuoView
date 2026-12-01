@@ -52,4 +52,18 @@ extension TimingRef {
         }
         return text.lowercased().hasSuffix(" grand prix")
     }
+
+    /// The session's own name, for a session (`isSession`) only: the one of `sessionTitles` after
+    /// the title's last " - ", as that list writes it ("Practice 2", "Sprint Qualifying"), or
+    /// "Race" for a race replay ("2026 São Paulo Grand Prix"). Only those fixed words come out,
+    /// never the rest of F1 TV's title. nil for anything else.
+    public var sessionName: String? {
+        guard isSession else { return nil }
+        let text = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let dash = text.range(of: " - ", options: .backwards) {
+            let tail = text[dash.upperBound...].trimmingCharacters(in: .whitespaces)
+            return Self.sessionTitles.first { tail.caseInsensitiveCompare($0) == .orderedSame }
+        }
+        return "Race"
+    }
 }

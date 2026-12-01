@@ -161,6 +161,18 @@ public enum UpNext {
         return Array(picks.prefix(maxPicks))
     }
 
+    /// The picks as their tiles read, with a pick dropped when its tile would read the same as an
+    /// earlier one's: a video that isn't live shows only its reason and `UpNextText.plainTitle`,
+    /// so two of them can match (two press conferences after the race). A live video, the schedule
+    /// card and a saved place are never dropped this way. `calendar` is `plainTitle`'s.
+    public static func distinctTiles(_ picks: [UpNextPick], now: Date, calendar: Calendar) -> [UpNextPick] {
+        var seen = Set<String>()
+        return picks.filter { pick in
+            guard case .item(let reason, let item) = pick, !item.isLive else { return true }
+            return seen.insert(reason + "\n" + UpNextText.plainTitle(item, now: now, calendar: calendar)).inserted
+        }
+    }
+
     /// "Nov 20": a meeting's date-only start or end is a UTC date, shown as F1 published it.
     private static func dayText(_ date: Date) -> String {
         var calendar = Calendar(identifier: .gregorian)
@@ -193,4 +205,19 @@ public enum UpNextText {
     public static func lastYear(_ place: String) -> String { "Last year in \(place)" }
     public static func nextSession(title: String, when: String) -> String { "Next: \(title) · \(when)" }
     public static func nextWeekend(from: String, to: String) -> String { "Next race weekend · \(from) to \(to)" }
+
+    /// A video's tile title that can't name a result, for any pick that isn't live: F1 TV's own
+    /// title or picture can carry a winner's name or a podium. The session's name for a session
+    /// (`TimingRef.sessionName`: "Practice 2", "Race"), else F1 TV's kind of video (its genre:
+    /// "Post-Race Show"), then the weekend with its season ("2026 São Paulo Grand Prix"), joined
+    /// by " · ". Without either, F1 TV's kind in words (`CatalogItem.subtitle`, in `calendar`).
+    public static func plainTitle(_ item: CatalogItem, now: Date, calendar: Calendar) -> String {
+        let name = item.timingRef?.sessionName ?? item.genre.trimmingCharacters(in: .whitespaces)
+        var weekend = item.meeting.trimmingCharacters(in: .whitespaces)
+        if weekend.isEmpty, let ref = item.timingRef { weekend = ref.meetingName.trimmingCharacters(in: .whitespaces) }
+        if !weekend.isEmpty, let year = item.year ?? item.timingRef?.year { weekend = "\(year) \(weekend)" }
+        let parts = [name, weekend].filter { !$0.isEmpty }
+        if parts.isEmpty { return item.subtitle(now: now, calendar: calendar) }
+        return parts.joined(separator: " · ")
+    }
 }
