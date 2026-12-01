@@ -7,7 +7,7 @@ Versions follow the standard in [docs/roadmap.md](docs/roadmap.md).
 Beta 5 is built (builds 23 to 27) and has not been tried on the phone. It holds the four set
 pieces only a folding phone does well. Everything here was checked on a computer only: the
 syntax of every changed file, the controllers type-checked against DuoCore, and DuoCore's tests
-(1,188 on the review's last full run, against the São Paulo race data and synthetic laps). The owner's Mac
+(1,183 on main at the beta.5 tag, against the São Paulo race data and synthetic laps). The owner's Mac
 build is the first real compile of the app changes. The owner tests betas 5, 6 and 7 once, after
 all three are built.
 
