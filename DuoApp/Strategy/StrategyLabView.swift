@@ -11,7 +11,8 @@ import SwiftUI
 ///   to "In 3 laps" (estimates from each car's pace; only while the picked car has a pace trend),
 ///   "A free stop", and under a safety car or VSC "A stop now costs less (safety car)". With no
 ///   stop under one measured this session, the note shows alone, with no line and no number.
-/// - The pit loss in use, small (not while that safety-car note shows alone).
+/// - The pit loss in use, small (never under a safety car or VSC: the lines above then use the
+///   safety car's loss, and the green one would contradict them).
 ///
 /// Outside races only Stints, then "Pit now? works in races and sprints.". Without timing or stints:
 /// "Strategy needs timing — not available for this session". Only this view reads the Lab's state,
@@ -57,10 +58,9 @@ struct StrategyLabView: View {
             if state.isRace {
                 paceSection(state, codes: codes)
                 pitNowSection(state, codes: codes)
-                // Under a safety car or VSC with no stop under one measured, no number at all (also
-                // for a car that can't stop now): the green pit loss would read as what a stop now
-                // costs.
-                if !Self.safetyCarNoteAlone(state) {
+                // Under a safety car or VSC, never the green pit loss: with a stop under one
+                // measured the lines above use that loss, and with none no number shows at all.
+                if !state.neutralised {
                     Text(StrategyText.pitLoss(state.pitLoss, circuit: timing.loadedSession?.info.circuitShortName ?? ""))
                         .font(.caption2)
                         .foregroundStyle(Theme.textTertiary)
