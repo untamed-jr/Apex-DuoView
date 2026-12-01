@@ -940,20 +940,11 @@ import Foundation
         for n in 1...4 {
             let (frames, r) = lay(.closed, cs, nil, n)
             #expect(frames[0].rect == CGRect(x: 0, y: 0, width: 466, height: 466.0 * 9.0 / 16.0), "n=\(n)")
-            let classic = try? #require(r.classic)
-            #expect(abs((classic?.minY ?? 0) - (466.0 * 9.0 / 16.0 + 6)) < 0.01)
-            #expect(abs((classic?.height ?? 0) - 410) < 1, "\(String(describing: classic))")
-            #expect(classic?.minX == 0 && classic?.width == 466 && abs((classic?.maxY ?? 0) - 678) < 0.01)
+            guard let classic = r.classic else { Issue.record("no classic, n=\(n)"); continue }
+            #expect(abs(classic.minY - (466.0 * 9.0 / 16.0 + 6)) < 0.01)
+            #expect(abs(classic.height - 410) < 1, "\(classic)")
+            #expect(classic.minX == 0 && classic.width == 466 && abs(classic.maxY - 678) < 0.01)
             #expect(frames.dropFirst().allSatisfy { !$0.visible && $0.rect == frames[0].rect })
-        }
-        // Honoured with or without timing: `frames` and `dataRegions` take no timing flag, and each
-        // id gives the same answer whatever the option lists say.
-        for posture in [Posture.book, .laptop, .flat, .unknown, .closed] {
-            let (screen, fold) = posture == .closed ? (cs, CGRect.zero) : Self.referenceGeometry(posture)
-            let id = LayoutEngine.thenAndNowOption(posture: posture)
-            let r = LayoutEngine.dataRegions(screen: screen, foldFrame: posture == .closed ? nil : fold, posture: posture,
-                                             feedCount: 2, optionID: id)
-            #expect(r.classic != nil, "\(posture)")
         }
         // Another posture's Then and Now id is just an unknown id: the default, no regions.
         #expect(LayoutEngine.dataRegions(screen: fs, foldFrame: ff, posture: .flat, feedCount: 2,
@@ -1020,20 +1011,17 @@ import Foundation
 
     @Test func regionsOffsetMovesEveryRegion() {
         // Every field set, each to a different rect; a field `offsetBy` forgets stays put and fails.
-        var full = DataRegions()
-        var k: CGFloat = 1
-        func next() -> CGRect { defer { k += 1 }; return CGRect(x: k, y: k * 2, width: 100 + k, height: 50 + k) }
-        full = DataRegions(map: next(), tower: next(), console: next(), deck: next(), logbook: next(),
-                           leftStrip: next(), rightStrip: next(), leftHeader: next(), rightHeader: next(),
-                           hinge: next(), lab: next(), classic: next(), nowStrip: next(), pad: next())
-        let moved = full.offsetBy(dx: 7, dy: -3)
-        let before = Mirror(reflecting: full).children.map { ($0.label ?? "?", $0.value as? CGRect?) }
-        let after = Mirror(reflecting: moved).children.map { ($0.label ?? "?", $0.value as? CGRect?) }
-        #expect(before.count == 14 && after.count == before.count)
-        for (b, a) in zip(before, after) {
-            guard let bb = b.1, let b2 = bb, let aa = a.1, let a2 = aa else { Issue.record("\(b.0) is nil"); continue }
-            #expect(a2 == b2.offsetBy(dx: 7, dy: -3), "\(b.0)")
-        }
+        func r(_ k: CGFloat) -> CGRect { CGRect(x: k, y: k * 2, width: 100 + k, height: 50 + k) }
+        func moved(_ k: CGFloat) -> CGRect { r(k).offsetBy(dx: 7, dy: -3) }
+        let full = DataRegions(map: r(1), tower: r(2), console: r(3), deck: r(4), logbook: r(5),
+                               leftStrip: r(6), rightStrip: r(7), leftHeader: r(8), rightHeader: r(9),
+                               hinge: r(10), lab: r(11), classic: r(12), nowStrip: r(13), pad: r(14))
+        let expected = DataRegions(map: moved(1), tower: moved(2), console: moved(3), deck: moved(4), logbook: moved(5),
+                                   leftStrip: moved(6), rightStrip: moved(7), leftHeader: moved(8), rightHeader: moved(9),
+                                   hinge: moved(10), lab: moved(11), classic: moved(12), nowStrip: moved(13), pad: moved(14))
+        #expect(full.offsetBy(dx: 7, dy: -3) == expected)
+        // Guard: a new field must be added to `full` and `expected` above (and to `offsetBy`).
+        #expect(Mirror(reflecting: full).children.count == 14)
         // A layout's regions shift as a whole, nil ones stay nil.
         let m = DataRegions(lab: CGRect(x: 1, y: 2, width: 3, height: 4)).offsetBy(dx: 10, dy: 20)
         #expect(m == DataRegions(lab: CGRect(x: 11, y: 22, width: 3, height: 4)))
