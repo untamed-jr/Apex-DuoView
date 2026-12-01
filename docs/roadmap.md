@@ -41,8 +41,9 @@ Beta.4's feature-complete commit is `b659707`. All testing happens in one round 
 ## Duo ideas and where they land
 
 Ideas 1 to 23 each have a beta. 1 to 3, 11, 19 and 20 have landed; 4, 6, 7, 8, 9, 16 and 17
-landed in beta.4, which is built and waits for the phone. 24 to 28 are experiments for beta.7,
-tried on the real device.
+landed in beta.4, and 13, 15, 18 and 21 landed in beta.5. Beta.4 and beta.5 are built and wait for
+the phone. Beta.6 and beta.7 are in progress. 24 to 28 are experiments for beta.7, tried on the
+real device.
 
 | # | Idea | Pose | Beta |
 |---|---|---|---|
@@ -58,15 +59,15 @@ tried on the real device.
 | 10 | Island Flag Ring: flag, lap and position in the Dynamic Island (needs device test) | Closed | 6 |
 | 11 | Director's Desk: big picture, thumbnail feeds, tower and map (needs device test) | Open | 3 (landed in beta.3) |
 | 12 | Race Table: flat between two people, each half faces its viewer | Open | 7 (moved from 2 on 2026-11-13: needs the real hardware) |
-| 13 | Strategy Lab: tyre stints and a "pit now?" rejoin estimate | Open | 5 |
+| 13 | Strategy Lab: tyre stints and a "pit now?" rejoin estimate | Open | 5 (landed in beta.5) |
 | 14 | Archive Atlas: pick a circuit, every race there since 1981 | Open | 6 |
-| 15 | Mirror Lap: two onboards synced by track position, gap on the hinge (replays first) | Book | 5 |
+| 15 | Mirror Lap: two onboards synced by track position, gap on the hinge (replays first) | Book | 5 (landed in beta.5) |
 | 16 | Onboard and Logbook: onboard plus that driver's radio, sectors and stops | Book | 4 (landed in beta.4) |
 | 17 | Ear-Matched Rivals: each rival's radio in one AirPod | Book | 4 (landed in beta.4) |
-| 18 | Then and Now: today's race beside a classic at the same circuit (needs test) | Book | 5 |
+| 18 | Then and Now: today's race beside a classic at the same circuit (needs test) | Book | 5 (landed in beta.5) |
 | 19 | Race Engineer: onboard upright, engineer's console below | Laptop | 3 (landed in beta.3) |
 | 20 | Scrub Deck: video upright, touch timeline of race events below | Laptop | 3 (landed in beta.3) |
-| 21 | Prediction Pad: tap your calls, scored privately | Laptop | 5 |
+| 21 | Prediction Pad: tap your calls, scored privately | Laptop | 5 (landed in beta.5) |
 | 22 | Kitchen Board: large-type timing board, screen turns yellow or red on a flag | Standing | 6 |
 | 23 | Countdown Lamp: next circuit and countdown between races | Standing | 6 |
 | 24 | Hinge as a picture/data dial | Experiment | 7 |
