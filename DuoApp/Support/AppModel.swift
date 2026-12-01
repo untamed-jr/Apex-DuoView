@@ -74,6 +74,12 @@ final class AppModel {
     @ObservationIgnored let liveTiming: LiveConnection
     /// The 60 s "live now" check, only while a live programme is watched.
     @ObservationIgnored private var nextLiveTask: Task<Void, Never>?
+    /// The beta.6 choices (reminders, the Kitchen Board, the recap, the Dynamic Island, Driver of
+    /// the Day, the Atlas), kept between launches.
+    @ObservationIgnored let between: BetweenRacesSettings
+    /// The weekend under way, the next and the latest, refreshed when the app comes to the front
+    /// and when the Calendar opens. Observed by the screens that show it.
+    @ObservationIgnored let calendar: CalendarService
 
     init() {
         let session = F1TVSession(http: URLSessionHTTPClient())
@@ -87,6 +93,8 @@ final class AppModel {
         self.player = player
         self.recents = recents
         self.history = history
+        self.between = BetweenRacesSettings(store: store)
+        self.calendar = CalendarService(catalogue: catalogue)
         // Its own client: longer timeouts for the archive's large files, and the token never
         // follows a redirect to another host. The token is read from the session when needed.
         let timingHTTP = TimingHTTPClient()

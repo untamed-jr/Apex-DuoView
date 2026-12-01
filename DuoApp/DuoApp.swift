@@ -20,13 +20,18 @@ struct DuoApp: App {
                 .preferredColorScheme(.dark)
                 .tint(Theme.textPrimary)
                 .foregroundStyle(Theme.textPrimary)
-                .task { await model.restore() }
+                .task {
+                    await model.restore()
+                    // Once F1 TV is prepared: the calendar, and what hangs on it.
+                    await model.calendar.refresh()
+                }
                 .onChange(of: scenePhase) { _, phase in
                     // Transcripts only while radio is on screen: not in the background (picture in
                     // picture, audio).
                     model.radio.setAppActive(phase != .background)
                     guard phase == .active else { return }
                     Task { await model.revalidate() }
+                    Task { await model.calendar.refresh() }
                 }
                 // Under the opening, so the opening fades out onto the tour's first card.
                 .overlay {
