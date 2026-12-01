@@ -4,6 +4,7 @@ import Library
 import LiveTiming
 import Multiview
 import Observation
+import UserNotifications
 
 enum AuthState: Equatable {
     case signedOut
@@ -80,6 +81,9 @@ final class AppModel {
     /// The weekend under way, the next and the latest, refreshed when the app comes to the front
     /// and when the Calendar opens. Observed by the screens that show it.
     @ObservationIgnored let calendar: CalendarService
+    /// Session reminders (local notifications only), re-planned after each calendar refresh. It is
+    /// the notification centre's delegate from launch, so a tapped reminder reaches the app.
+    @ObservationIgnored let reminders: ReminderService
 
     init() {
         let session = F1TVSession(http: URLSessionHTTPClient())
@@ -93,8 +97,19 @@ final class AppModel {
         self.player = player
         self.recents = recents
         self.history = history
-        self.between = BetweenRacesSettings(store: store)
-        self.calendar = CalendarService(catalogue: catalogue)
+        let between = BetweenRacesSettings(store: store)
+        self.between = between
+        let calendar = CalendarService(catalogue: catalogue)
+        self.calendar = calendar
+        let reminders = ReminderService(settings: between)
+        self.reminders = reminders
+        // Before any notification is handed over: the model is made at launch.
+        UNUserNotificationCenter.current().delegate = reminders
+        // Each refresh re-plans the reminders, so a moved session moves and a vanished one goes.
+        calendar.onRefresh { [weak calendar, weak reminders] in
+            guard let calendar, let reminders else { return }
+            Task { await reminders.sync(calendar, now: Date()) }
+        }
         // Its own client: longer timeouts for the archive's large files, and the token never
         // follows a redirect to another host. The token is read from the session when needed.
         let timingHTTP = TimingHTTPClient()
