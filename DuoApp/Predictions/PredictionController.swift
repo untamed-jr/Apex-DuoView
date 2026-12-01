@@ -95,9 +95,10 @@ struct PadKey: Equatable, Sendable {
 ///   or cross the picture hasn't reached.
 /// - Locks never wait for a build: the guard locks the pre-start calls on the main actor as soon
 ///   as the picture passes lights out (a compare and an assignment), and keeps running for that
-///   while a player is attached and a call is still unlocked, even with the pad hidden. So a
-///   rewind before lights out can never reopen a call, whatever was showing when the picture
-///   passed it.
+///   while a player is attached and a call is still unlocked, even with the pad hidden. From a
+///   player's attach it runs at least until it has looked up the session's card (after a launch,
+///   or another race opened in between, the card isn't in memory yet). So a rewind before lights
+///   out can never reopen a call, whatever was showing when the picture passed it.
 @MainActor
 @Observable
 final class PredictionController {
@@ -139,6 +140,9 @@ final class PredictionController {
     @ObservationIgnored private var lastGeneration: Int?
     /// When the last build started; nil: the next one starts at once.
     @ObservationIgnored private var lastBuildAt: Date?
+    /// Since the host attached, a tick has looked up the session's card (or found there is none to
+    /// find: not a race, no timing for it, or the player closed). Until then the guard runs.
+    @ObservationIgnored private var cardChecked = false
 
     init(store: PredictionStore, timing: TimingController) {
         self.store = store
@@ -158,6 +162,7 @@ final class PredictionController {
         if let host, host !== newHost { drop() }
         host = newHost
         lastGeneration = nil
+        cardChecked = false
         updateTicking()
     }
 
@@ -166,6 +171,7 @@ final class PredictionController {
         guard let host, host === candidate else { return }
         self.host = nil
         lastGeneration = nil
+        cardChecked = false
         drop()
         updateTicking()
     }
@@ -237,10 +243,10 @@ final class PredictionController {
         padShown || sheetShown
     }
 
-    /// The guard runs while the pad shows, or while a player is attached and a call still waits
-    /// for lights out.
+    /// The guard runs while the pad shows, or while a player is attached and its session's card is
+    /// still to be looked up or has a call waiting for lights out.
     private var guarding: Bool {
-        active || (host != nil && hasUnlockedCall)
+        active || (host != nil && (!cardChecked || hasUnlockedCall))
     }
 
     private var hasUnlockedCall: Bool {
@@ -298,12 +304,20 @@ final class PredictionController {
         guard let session = timing.loadedSession, timing.hasTiming else {
             // Nothing attached (the player closed): the sheet goes, as the Strategy panel does.
             if timing.status == .idle, sheetShown { sheetShown = false }
+            // No card to look up: the player closed, or the session has no timing (a load still
+            // under way, or being tried again, keeps the guard waiting).
+            switch timing.status {
+            case .idle: cardChecked = true
+            case .unavailable(let reason) where reason != TimingController.retrying: cardChecked = true
+            default: break
+            }
             drop()
             return
         }
         guard session.info.isRace else {
             if card != nil { card = nil }
             if driver != nil { driver = nil }
+            cardChecked = true
             drop()
             return
         }
@@ -314,6 +328,7 @@ final class PredictionController {
                                   isReplay: !timing.isLiveContent)
             drop()
         }
+        cardChecked = true
         let favourite = timing.favouriteDriverName.flatMap { Tower.carNumber(forDriver: $0, in: session) }
         if driver != favourite { driver = favourite }
         guard let t = timing.pictureTime else {
