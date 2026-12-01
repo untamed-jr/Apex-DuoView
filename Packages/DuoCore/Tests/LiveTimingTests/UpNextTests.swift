@@ -97,6 +97,22 @@ import Library
         #expect(picks(raceStartedAgo: UpNext.missedWindow - 1).map(\.reason) == ["In case you missed it"])
     }
 
+    @Test func latestSessionIsTheNewestStartedNotLiveOne() {
+        let latest = Self.item(11, "Race", start: Self.ago(Self.day))
+        let older = Self.item(10, "Qualifying", start: Self.ago(2 * Self.day))
+        let oldest = Self.item(9, "Practice 3", start: Self.ago(3 * Self.day))
+        // Started later than the race, but it is live now (and a future one is upcoming): neither is "latest".
+        let live = Self.item(12, "Sprint", subtype: "LIVE", start: Self.ago(3_600))
+        let upcoming = Self.item(13, "Warm-up", subtype: "LIVE_EVENT", start: Self.now.addingTimeInterval(3_600))
+        // The newest first, in the middle and last of the array: the answer does not depend on the order.
+        for sessions in [[latest, live, upcoming, older, oldest], [older, live, latest, oldest, upcoming],
+                         [oldest, older, upcoming, live, latest]] {
+            let picks = UpNext.picks(Self.input(latestContent: WeekendContent(sessions: sessions)))
+            #expect(Self.ids(picks) == [11])
+            #expect(picks.map(\.reason) == ["In case you missed it"])
+        }
+    }
+
     @Test func afterTheRaceRanked() {
         let race = Self.item(11, "Race", start: Self.ago(Self.day))
         let videos = [

@@ -39,14 +39,76 @@ import F1TV
     }
 
     @Test func circuitsSortedByNameWithinACountry() throws {
+        // One country, the circuits in the file in reverse (Silverstone, Monaco, Interlagos).
         let history = try Self.sample { json in
             var circuits = json["circuits"] as! [[String: Any]]
-            for i in circuits.indices where circuits[i]["id"] as? String == "monaco" { circuits[i]["country"] = "Brazil" }
-            json["circuits"] = circuits
+            for i in circuits.indices { circuits[i]["country"] = "Everywhere" }
+            json["circuits"] = Array(circuits.reversed())
+        }
+        #expect(history.circuits.map(\.id) == ["silverstone", "monaco", "interlagos"])
+        let countries = Atlas.countries(history, query: "", today: Self.today)
+        #expect(countries.map(\.name) == ["Everywhere"])
+        // By name: "José Carlos Pace", "Monaco", "Silverstone".
+        #expect(countries[0].circuits.map(\.id) == ["interlagos", "monaco", "silverstone"])
+    }
+
+    @Test func countriesSortedWhateverTheFileOrder() throws {
+        // Eight countries, listed in the file from Z down to a name that starts with an accent.
+        let names = ["Zambia", "Yemen", "Wales", "Peru", "Ecuador", "Chad", "Åland", "Austria"]
+        let history = try Self.sample { json in
+            let circuits = json["circuits"] as! [[String: Any]]
+            let races = json["races"] as! [[String: Any]]
+            let monaco = circuits.first { $0["id"] as? String == "monaco" }!
+            var extra: [[String: Any]] = []
+            var extraRaces: [[String: Any]] = []
+            for (k, name) in names.enumerated() {
+                var c = monaco
+                c["id"] = "extra-\(k)"; c["name"] = "Circuit \(k)"; c["country"] = name
+                extra.append(c)
+                for var r in races where r["circuit"] as? String == "monaco" { r["circuit"] = "extra-\(k)"; extraRaces.append(r) }
+            }
+            json["circuits"] = extra + circuits
+            json["races"] = races + extraRaces
         }
         let countries = Atlas.countries(history, query: "", today: Self.today)
-        #expect(countries.map(\.name) == ["Brazil", "United Kingdom"])
-        #expect(countries[0].circuits.map(\.id) == ["interlagos", "monaco"])
+        // Accents are ignored: "Åland" sorts as "aland", before "Austria".
+        #expect(countries.map(\.name) == ["Åland", "Austria", "Brazil", "Chad", "Ecuador", "Monaco", "Peru",
+                                          "United Kingdom", "Wales", "Yemen", "Zambia"])
+    }
+
+    @Test func drawingIsTheNewestRacesLayout() throws {
+        let history = try Self.sample()
+        let circuits = Atlas.countries(history, query: "", today: Self.today).flatMap(\.circuits)
+        // Monaco has 3 layouts and Silverstone 7: the newest race's is not the first or the last of the file.
+        #expect(try #require(circuits.first { $0.id == "monaco" }).drawing?.id == "monaco-6")
+        #expect(try #require(circuits.first { $0.id == "silverstone" }).drawing?.id == "silverstone-8")
+        // Held to `today`: before the 2026 Monaco race the newest one is 2025's.
+        let earlier = Atlas.countries(history, query: "", today: Self.date("2026-05-01")).flatMap(\.circuits)
+        let newest2025 = try #require(history.races(at: "monaco").first { $0.season == 2025 })
+        #expect(try #require(earlier.first { $0.id == "monaco" }).drawing?.id == newest2025.layoutId)
+    }
+
+    @Test func racesBeforeFirstSeasonAreLeftOut() throws {
+        let history = try Self.sample { json in
+            var races = json["races"] as! [[String: Any]]
+            var old = races.first { $0["circuit"] as? String == "monaco" }!
+            old["season"] = 1980; old["round"] = 5; old["date"] = "1980-05-18"
+            var onlyOld = old
+            onlyOld["circuit"] = "ghost"; onlyOld["date"] = "1979-05-27"; onlyOld["season"] = 1979
+            races += [old, onlyOld]
+            var circuits = json["circuits"] as! [[String: Any]]
+            var ghost = circuits.first { $0["id"] as? String == "monaco" }!
+            ghost["id"] = "ghost"; ghost["name"] = "Ghost"; ghost["country"] = "Ghostland"
+            circuits.append(ghost)
+            json["circuits"] = circuits
+            json["races"] = races
+        }
+        #expect(history.races(at: "monaco").count == 46)
+        #expect(Atlas.races(at: "monaco", history: history, today: Self.today).count == 45)
+        let listed = Atlas.countries(history, query: "", today: Self.today)
+        #expect(listed.flatMap(\.circuits).first { $0.id == "monaco" }?.raceCount == 45)
+        // A circuit whose only races are before the first season is not listed.
+        #expect(!listed.map(\.name).contains("Ghostland"))
     }
 
     @Test func searchFoldsDiacritics() throws {

@@ -14,7 +14,8 @@ public enum DriverOfTheDay {
         info.isRace && info.name.trimmingCharacters(in: .whitespaces).caseInsensitiveCompare("Race") == .orderedSame
     }
 
-    /// Reads only its arguments. `flagAt` counts once `pictureTime >= flagAt`; from then on the offer
+    /// Reads only its arguments. `now` is unused (the picture clock decides); it is kept for the signature.
+    ///`flagAt` counts once `pictureTime >= flagAt`; from then on the offer
     /// follows the flag's window, not the laps (the lap counter stays on the last lap).
     public static func shouldOffer(isLive: Bool, isGrandPrix: Bool, lap: Int?, totalLaps: Int?, flagAt: UTCms?,
                                    pictureTime: UTCms, now: Date, settingOn: Bool, noteOpen: Bool,

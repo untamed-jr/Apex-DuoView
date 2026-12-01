@@ -51,6 +51,19 @@ import Testing
         #expect(!Self.offer(lap: 71, total: 71, flagAt: flag, picture: flag + 16 * 60_000))
     }
 
+    @Test func flagWindowKeepsEveryGuard() {
+        let flag = Self.flag, inWindow = flag + 60_000
+        #expect(Self.offer(flagAt: flag, picture: inWindow))
+        #expect(!Self.offer(isLive: false, flagAt: flag, picture: inWindow))
+        #expect(!Self.offer(grandPrix: false, flagAt: flag, picture: inWindow))
+        #expect(!Self.offer(flagAt: flag, picture: inWindow, settingOn: false))
+        #expect(!Self.offer(flagAt: flag, picture: inWindow, noteOpen: true))
+        #expect(!Self.offer(flagAt: flag, picture: inWindow, askedFor: 1234, contentId: 1234))
+        // The window does not need the lap counter.
+        #expect(Self.offer(lap: nil, total: nil, flagAt: flag, picture: inWindow))
+        #expect(Self.offer(lap: 3, total: 71, flagAt: flag, picture: inWindow))
+    }
+
     @Test func flagNotReachedInPicture() {
         let flag = Self.flag
         // The flag is ahead of the picture: it counts as no flag, so the laps decide.
