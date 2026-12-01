@@ -92,6 +92,14 @@ public enum Atlas {
         }
     }
 
+    /// The season whose results show only on a tap, never in a list (whatever "Show results" says):
+    /// that of the newest race on or before `today`'s UTC day, so a race not watched yet is never
+    /// spoiled, in January too. Every later season counts as well. nil when no race has been held.
+    public static func tapToShowSeason(_ history: RaceHistory, today: Date) -> Int? {
+        let day = Int((today.timeIntervalSince1970 / 86_400).rounded(.down))
+        return history.races.filter { RaceHistory.dayNumber($0.date).map { $0 <= day } ?? false }.map(\.season).max()
+    }
+
     /// The fallback without an index: items grouped by Grand Prix, A-Z, each group newest first.
     public static func byGrandPrix(_ items: [CatalogItem]) -> [(grandPrix: String, items: [CatalogItem])] {
         let groups = Dictionary(grouping: items, by: grandPrix)
@@ -122,12 +130,12 @@ public enum Atlas {
 
 /// Every word of the Atlas.
 public enum AtlasText {
-    public static let title = "Archive Atlas"
+    public static let title = "Atlas"
     public static let pickCircuit = "Pick a circuit"
     public static let watch = "Watch"
     public static let noVideo = "No video on F1 TV"
     public static let showResults = "Show results"
-    public static let byGrandPrix = "By Grand Prix"
+    public static let byGrandPrix = "Races by Grand Prix"
     public static let thenAndNow = "Then and Now"
 
     /// "12 races since 1981", "1 race since 1981".

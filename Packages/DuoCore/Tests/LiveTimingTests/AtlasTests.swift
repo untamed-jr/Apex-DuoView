@@ -238,6 +238,28 @@ import F1TV
         #expect(Self.interlagosRows([:], history: history).allSatisfy { $0.thenAndNowWith == nil })
     }
 
+    // MARK: Results only on a tap
+
+    @Test func tapToShowSeasonIsTheNewestRaceHeld() throws {
+        let history = try Self.sample()
+        // The sample's newest race on or before 2026-12-01 is São Paulo 2026 (2026-11-08).
+        #expect(Atlas.tapToShowSeason(history, today: Self.today) == 2026)
+        // The day before the sample's first 2026 race (Monaco, 2026-06-07) it is still 2025; on the day, 2026.
+        #expect(Atlas.tapToShowSeason(history, today: Self.date("2026-06-06")) == 2025)
+        #expect(Atlas.tapToShowSeason(history, today: Self.date("2026-06-07")) == 2026)
+        // In January, before any race of the new year, last season's races stay behind a tap.
+        #expect(Atlas.tapToShowSeason(history, today: Self.date("2027-01-10")) == 2026)
+    }
+
+    @Test func noTapToShowSeasonBeforeAnyRace() throws {
+        let history = try Self.sample()
+        let first = try #require(history.races.map(\.date).min())
+        #expect(Atlas.tapToShowSeason(history, today: Self.date("1950-01-01")) == nil)
+        #expect(Atlas.tapToShowSeason(history, today: Self.date(first)) != nil)
+        let empty = try Self.sample { $0["races"] = [[String: Any]]() }
+        #expect(Atlas.tapToShowSeason(empty, today: Self.today) == nil)
+    }
+
     // MARK: Fallback
 
     @Test func byGrandPrixWithoutIndex() {
@@ -260,12 +282,12 @@ import F1TV
         #expect(AtlasText.racesSince(12) == "12 races since 1981")
         #expect(AtlasText.racesSince(1) == "1 race since 1981")
         #expect(AtlasText.racesSince(0) == "0 races since 1981")
-        #expect(AtlasText.title == "Archive Atlas")
+        #expect(AtlasText.title == "Atlas")
         #expect(AtlasText.pickCircuit == "Pick a circuit")
         #expect(AtlasText.watch == "Watch")
         #expect(AtlasText.noVideo == "No video on F1 TV")
         #expect(AtlasText.showResults == "Show results")
-        #expect(AtlasText.byGrandPrix == "By Grand Prix")
+        #expect(AtlasText.byGrandPrix == "Races by Grand Prix")
         #expect(AtlasText.thenAndNow == "Then and Now")
     }
 }
