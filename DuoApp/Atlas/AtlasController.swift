@@ -37,14 +37,6 @@ final class AtlasController {
         case failed
     }
 
-    /// What a row shows of its result.
-    enum ResultState: Equatable {
-        case hidden
-        /// "Show result": this season's results show only on a tap.
-        case tapToShow
-        case lines([String])
-    }
-
     /// Seasons looked up at once.
     static let seasonsAtOnce = 4
 
@@ -231,14 +223,10 @@ final class AtlasController {
     }
 
     /// The result lines when "Show results" is on; "Show result" for this season's races until
-    /// tapped; nothing otherwise (or without a result).
-    func result(for row: AtlasRow) -> ResultState {
-        guard showResults, let result = row.race.result else { return .hidden }
-        if let season = tapToShowSeason, row.race.season >= season, !revealed.contains(row.id) {
-            return .tapToShow
-        }
-        let lines = ClassicText.resultLines(result)
-        return lines.isEmpty ? .hidden : .lines(lines)
+    /// tapped; nothing otherwise (or without a result). The rule is `Atlas.result`.
+    func result(for row: AtlasRow) -> AtlasResult {
+        Atlas.result(row.race, showResults: showResults, tapToShowSeason: tapToShowSeason,
+                     revealed: revealed.contains(row.id))
     }
 
     /// "Show result" tapped on a row: its result shows until another circuit is picked.
@@ -247,10 +235,9 @@ final class AtlasController {
     }
 
     /// "Then and Now" shows on a row with a video once every newer season at the circuit has been
-    /// looked up: before that the nearest newer video may not be known.
+    /// looked up: before that the nearest newer video may not be known (`Atlas.thenAndNowReady`).
     func showsThenAndNow(_ row: AtlasRow) -> Bool {
-        guard row.thenAndNowWith != nil else { return false }
-        return rows.allSatisfy { $0.race.season < row.race.season || seasonItems[$0.race.season] != nil }
+        Atlas.thenAndNowReady(row, rows: rows, lookedUp: Set(seasonItems.keys))
     }
 
     /// "Then and Now" tapped: the row's race becomes the circuit's classic pick, and the newer

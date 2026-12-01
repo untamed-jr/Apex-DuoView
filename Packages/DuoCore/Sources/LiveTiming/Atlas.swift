@@ -43,6 +43,15 @@ public struct AtlasRow: Sendable, Equatable, Identifiable {
     }
 }
 
+/// What an Atlas row shows of its race's result.
+public enum AtlasResult: Sendable, Equatable {
+    case hidden
+    /// "Show result": the race's result shows only on a tap.
+    case tapToShow
+    /// `ClassicText.resultLines`: the winner, pole and fastest lap.
+    case lines([String])
+}
+
 /// The Archive Atlas: the race history by country and circuit.
 public enum Atlas {
     /// Countries A-Z, circuits A-Z. A circuit is kept only with a race since `firstSeason` on or
@@ -92,6 +101,23 @@ public enum Atlas {
             }
             return AtlasRow(race: race, layout: history.layout(race.layoutId), video: found[i], thenAndNowWith: newer?.video)
         }
+    }
+
+    /// Whether "Then and Now" can show on `row`: it has a newer video to compare with, and every
+    /// season of `rows` as new as its own has been looked up (`lookedUp`), so that newer video is
+    /// the nearest one.
+    public static func thenAndNowReady(_ row: AtlasRow, rows: [AtlasRow], lookedUp: Set<Int>) -> Bool {
+        guard row.thenAndNowWith != nil else { return false }
+        return rows.allSatisfy { $0.race.season < row.race.season || lookedUp.contains($0.race.season) }
+    }
+
+    /// A row's result: nothing with "Show results" off (or without a result); "Show result" for a
+    /// race of `tapToShowSeason` or later until it is `revealed`; otherwise its lines.
+    public static func result(_ race: HistoryRace, showResults: Bool, tapToShowSeason: Int?, revealed: Bool) -> AtlasResult {
+        guard showResults, let result = race.result else { return .hidden }
+        if let season = tapToShowSeason, race.season >= season, !revealed { return .tapToShow }
+        let lines = ClassicText.resultLines(result)
+        return lines.isEmpty ? .hidden : .lines(lines)
     }
 
     /// The season whose results show only on a tap, never in a list (whatever "Show results" says):

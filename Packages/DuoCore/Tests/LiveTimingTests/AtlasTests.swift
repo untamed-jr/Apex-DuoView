@@ -239,6 +239,72 @@ import F1TV
         #expect(Self.interlagosRows([:], history: history).allSatisfy { $0.thenAndNowWith == nil })
     }
 
+    @Test func thenAndNowNotReadyWhileANewerSeasonIsUnknown() throws {
+        let history = try Self.sample()
+        let videos: [Int: [CatalogItem]] = [
+            1991: [Self.video(9_101, "1991 Brazilian Grand Prix", year: 1991)],
+            1995: [Self.video(9_501, "1995 Brazilian Grand Prix", year: 1995)],
+        ]
+        let rows = Self.interlagosRows(videos, history: history)
+        let all = Set(rows.map(\.race.season))
+        let r91 = try #require(rows.first { $0.race.id == "1991-02" })
+        #expect(r91.thenAndNowWith?.contentId == 9_501)
+        #expect(Atlas.thenAndNowReady(r91, rows: rows, lookedUp: all))
+        // A newer season not looked up yet (2001) could hold a nearer video: not ready.
+        #expect(!Atlas.thenAndNowReady(r91, rows: rows, lookedUp: all.subtracting([2001])))
+        // So could its own season; an older one can't.
+        #expect(!Atlas.thenAndNowReady(r91, rows: rows, lookedUp: all.subtracting([1991])))
+        #expect(Atlas.thenAndNowReady(r91, rows: rows, lookedUp: all.subtracting([1990])))
+        // Nothing to compare with: never ready.
+        let r93 = try #require(rows.first { $0.race.season == 1993 })
+        #expect(!Atlas.thenAndNowReady(r93, rows: rows, lookedUp: all))
+        #expect(!Atlas.thenAndNowReady(r91, rows: rows, lookedUp: []))
+    }
+
+    // MARK: Results
+
+    static func race(_ id: String) throws -> HistoryRace {
+        try #require(try Self.sample().races.first { $0.id == id && $0.circuitId == "interlagos" }, "no race \(id)")
+    }
+
+    @Test func resultHiddenWithTheSwitchOff() throws {
+        for id in ["1991-02", "2026-20"] {
+            let race = try Self.race(id)
+            for revealed in [false, true] {
+                for season in [nil, 2026] as [Int?] {
+                    #expect(Atlas.result(race, showResults: false, tapToShowSeason: season, revealed: revealed) == .hidden)
+                }
+            }
+        }
+    }
+
+    @Test func resultLinesForAnOlderSeason() throws {
+        let race = try Self.race("1991-02")
+        let lines = ClassicText.resultLines(try #require(race.result))
+        #expect(!lines.isEmpty)
+        #expect(Atlas.result(race, showResults: true, tapToShowSeason: 2026, revealed: false) == .lines(lines))
+        #expect(Atlas.result(race, showResults: true, tapToShowSeason: nil, revealed: false) == .lines(lines))
+        // Without a result there is nothing to show.
+        var none = race
+        none.result = nil
+        #expect(Atlas.result(none, showResults: true, tapToShowSeason: 2026, revealed: true) == .hidden)
+    }
+
+    @Test func resultTapToShowForTheNewestSeasonAndLater() throws {
+        let race = try Self.race("2026-20")
+        #expect(Atlas.result(race, showResults: true, tapToShowSeason: 2026, revealed: false) == .tapToShow)
+        #expect(Atlas.result(race, showResults: true, tapToShowSeason: 2025, revealed: false) == .tapToShow)
+        // A season before it follows the switch.
+        let lines = ClassicText.resultLines(try #require(race.result))
+        #expect(Atlas.result(race, showResults: true, tapToShowSeason: 2027, revealed: false) == .lines(lines))
+    }
+
+    @Test func revealedResultShowsLines() throws {
+        let race = try Self.race("2026-20")
+        let lines = ClassicText.resultLines(try #require(race.result))
+        #expect(Atlas.result(race, showResults: true, tapToShowSeason: 2026, revealed: true) == .lines(lines))
+    }
+
     // MARK: Results only on a tap
 
     @Test func tapToShowSeasonIsTheNewestRaceHeld() throws {
