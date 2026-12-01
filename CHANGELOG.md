@@ -6,10 +6,118 @@ Versions follow the standard in [docs/roadmap.md](docs/roadmap.md).
 
 Beta 5 is being built: the four set pieces only a folding phone does well (Mirror Lap, Strategy
 Lab, Then and Now and the Prediction Pad). The logic for all four is in DuoCore and tested on
-Linux; the app builds so far are 23 (Mirror Lap), 24 (Strategy Lab), 25 (Then and Now) and 26
-(Prediction Pad).
+Linux; the app builds are 23 (Mirror Lap), 24 (Strategy Lab), 25 (Then and Now), 26 (Prediction
+Pad) and 27 (the fixes from the beta's review).
 Nothing here has been compiled for the phone or run on it: the owner tests betas 5, 6 and 7 once,
 after all three are built.
+
+### v1.0-beta.5, build 27 — fixes from the beta.5 review
+
+Not on the phone yet. The fixes from the whole-beta review, in three areas. Checked on a computer
+only (the syntax of every changed file; the Mirror Lap, Strategy, Prediction Pad, timing and Then
+and Now controllers type-checked against DuoCore; the rule changes in DuoCore's tests); the first
+real compile is the owner's Mac build.
+
+- **Mirror Lap:**
+  - **A rewind clears it at once.** The mirror now checks the multiview's seek count every 250 ms
+    (was a 0.5 s tick that ignored seeks): after a seek, scrub or jump, the pill, the hinge's
+    colour, ▼/▲ and the pause's line (which could say a car was in the pits or out before the
+    picture got there) go within 250 ms, and the headers show no position or lap until the
+    mirror reads again. The hinge's colour no longer fades out from the later moment's.
+  - **No step back after a change.** Picking another pair, other laps or the other mode lets go of
+    the held onboard: for 1 s it isn't made the main feed, so it is brought level first and the
+    picture doesn't jump back by the old lag. "Pick two laps" and "Fastest laps" now put the pair
+    on its screens first, then jump to 3 s before the later lap.
+  - A tap on the right screen's onboard no longer swaps the pair while Mirror Lap places it (the
+    mirror put it straight back, with two seeks and a step back).
+  - Closing the multiview forgets what Mirror Lap was showing, so the next session doesn't place a
+    pair on a layout without it.
+  - The held onboard's alignment seek no longer aims ahead to cover the seek's cost, so a lag of 0
+    never lands it ahead of the main feed.
+- **Live, in the single-feed player:** the Strategy Lab (while it shows) and the Prediction Pad
+  (while it has a call to lock or settle) now keep the live session current on their own. Before,
+  with no map, tower or radio open, the session stayed as it was when it loaded: lights out never
+  arrived, so pre-start calls stayed open after the start, in-race calls never opened, and the
+  stints stood still.
+- **A rewind clears the timing views within 250 ms** (was up to 0.5 s): the tower, its header, the
+  driver cards, Race Engineer's console, the Scrub Deck and the pit circle. The timing's tick now
+  wakes every 250 ms; it still publishes at 2 Hz, and at once when the player's seek count moves.
+- **Prediction Pad:**
+  - Two cars giving the same place at the flag (it happens in timing): a retired or stopped car is
+    left out, then the lower racing number takes it. Before, which one counted could change from
+    one look to the next, and the points written were permanent.
+  - A live race joined during a red flag (timing reads "Inactive", and the restart reads as lights
+    out) no longer opens the five pre-start calls: once any car has a lap done, it is not before
+    the start.
+  - Answers reached with the pad closed now count in "Your calls": while a player is open and a
+    locked call has no answer yet, the pad checks about every 10 s in the background and keeps the
+    points the picture has reached. Nothing shows meanwhile.
+  - "1 point" (was "1 points").
+  - Each call's result is worked out once per update (was twice).
+- **Strategy Lab:** under a safety car or VSC the small "Pit loss" line no longer shows (it gave the
+  green-flag loss while the lines above used the safety car's). Settings › Strategy's "Pit loss"
+  now fills in once the session's timing has loaded (it stayed blank if Settings opened first).
+- **Then and Now:**
+  - **What counts as F1 TV refusing two videos at once:** only F1 TV's own no to the classic's PLAY
+    (a refusal, or another 4xx answer). A network failure, a server error (5xx), being signed out
+    or an answer that couldn't be read gives the card without the refusal line and is not
+    remembered. A stall now counts from when it began: one that began within the 30 s is a refusal
+    even if it passes 8 s after them. Only the session's playing video stopping counts: a
+    tap-a-car onboard whose PLAY fails no longer does.
+  - **Asking for the session's video again** after a refusal, in the single-feed player, now sends
+    F1 TV a fresh PLAY (it replayed the answer that had stopped).
+  - **The system pausing the classic** (the app going to the background, a call, headphones
+    unplugged): the pane shows it paused (its first tap plays it) and the sound goes back to the
+    session, so picture in picture never plays the session at volume 0.
+  - **An error on the session's side** that isn't a refusal (a stop after the 30 s, a failed PLAY):
+    the classic pauses and gives the sound back, rather than play on under the error.
+  - Scrubbing the classic to its end within its first 30 s gives the card without the refusal line
+    and remembers nothing (it counted as a refusal).
+  - **Offline:** a season whose F1 TV look-up failed no longer reads "No video on F1 TV": its rows
+    show ⟳, and a tap looks the season up again.
+  - The single-feed player keeps one picture view whether the pane shows or not (it moved the
+    picture to a new parent each time the pane opened or closed).
+- **The multiview's layout reports** (which feeds show, the docked panels, the race views, Mirror
+  Lap, the Lab, the pad, the pane as a sheet, the posture) moved into a modifier of their own,
+  unchanged and in the same order, so the Mac compiler doesn't time out on the view's long chain.
+- **The race-history script** (`scripts/f1db-subset.py`) refuses an F1DB clone with local changes,
+  and a race without laps or a podium place without a constructor (the app reads both as
+  required: either would make the whole file unreadable). At the pinned commit it still writes
+  `RaceHistory.json` byte for byte.
+- Tidy-ups: DuoCore's Multiview tests name F1TV as a dependency; the fixtures README's total (3.20
+  MB); a note that the first podium place is always the winner; two Mirror Lap test notes say
+  exactly what they check.
+- Words this build adds where the spec has none: "1 point" (the singular of "{n} points"), and the
+  existing "Try again" as the spoken label of a list row's ⟳.
+- Version: 1.0-beta.5 (build 27).
+
+### Untested — check later (build 27)
+
+- The build. Not compiled here: the multiview's new `MultiviewLayoutReports` modifier (its types
+  are `fileprivate` now); the single-feed player's one picture view (framed and positioned in the
+  full screen's space, ignoring the safe area): full screen, in Then and Now's layout, rotation,
+  picture in picture start and restore; `errorText`'s new `didSet` in both players; the classic's
+  system-pause report; the list row's ⟳.
+- **Mirror Lap after a rewind:** drag back in `book.mirror` while a pause line shows ("Mirror paused
+  — {CODE} in the pits"): it goes at once; the headers blank for a moment, then read the earlier
+  lap. The hinge colour drops to neutral without a fade.
+- Mirror Lap: a new pair or mode while mirroring (no jump back in the picture); "Fastest laps" (up
+  to 3 s before the jump while the pair is placed); a tap on the right onboard (nothing happens).
+- **Live in the single-feed player** with only the Strategy panel or the Predictions sheet open (no
+  map, tower or radio): stints move on, the pre-start calls lock at lights out, the in-race calls
+  open. At the first live weekend.
+- The timing's tick waking every 250 ms, and the Strategy Lab and Prediction Pad keeping it running
+  in the single-feed player (the pad for the whole race while a call has no answer yet): battery
+  and heat on a long session.
+- "Your calls" after watching a race to the flag with the pad closed (the points arrive within
+  about 10 s of each answer).
+- The classic paused by the system: the app to the background without picture in picture, a phone
+  call, headphones unplugged, the lock screen. And a session error while the classic plays after
+  its first 30 s (it pauses).
+- Which errors F1 TV actually sends when it won't play two videos at once (only `.refused` and other
+  4xx answers count now).
+- The ⟳ rows with the phone offline, and a tap bringing the season in once back online.
+- Settings › Strategy › "Pit loss" opened before the session's timing loads.
 
 ### v1.0-beta.5, build 26 — Prediction Pad
 
@@ -66,7 +174,8 @@ DuoCore's tests); the first real compile is the owner's Mac build.
   - a finishing place picked shows as "P{n}";
   - a card's title, "{meeting} · {session}" (for example "São Paulo Grand Prix · Race");
   - "Done" on the sheet;
-  - the digits on the podium's cells (1, 2, 3) and the finish grid's places.
+  - the digits on the podium's cells (1, 2, 3) and the finish grid's places;
+  - "Yes" and "No" for the two safety-car calls (the spec has the calls' questions only).
 - Version: 1.0-beta.5 (build 26).
 
 ### Untested — check later (build 26)
@@ -84,7 +193,8 @@ DuoCore's tests); the first real compile is the owner's Mac build.
 - **Live calls at the first live weekend:** pre-start calls before lights out (the feed's
   "Inactive"), their lock at lights out, the in-race calls after it, and no "Replay" on the card.
 - A live join during a red flag whose snapshot reads "Inactive" counts as before the start (an
-  existing DuoCore edge): pre-start calls would be offered and lock at the restart.
+  existing DuoCore edge): pre-start calls would be offered and lock at the restart. (Fixed in
+  build 27: not once a car has a lap done.)
 - The "Predictions" button on the closed phone's bar beside the other icons (room for all of them),
   and over the single-feed player.
 - The sheet over the multiview and the single-feed player, with Then and Now's sheet on the same
@@ -128,21 +238,32 @@ first real compile is the owner's Mac build.
   - **The card (Q9's fallback):** instead of the picture, the circuit drawn large with the strip
     and "Show result": for a race with "No video on F1 TV", for a protected classic (no extra
     line), and when F1 TV won't play two videos at once.
-- **When F1 TV refuses the second video:** its PLAY fails, either video fails or ends within 30 s
-  of the classic starting, or the classic stalls for more than 8 s after it has played (initial
-  buffering never counts; the session's own stalls are not watched, only its stop). The classic stops, the card says "F1 TV won't play two races at once on
-  this account", and that is remembered for the app's run (every later pick gives the card). If the
+- **When F1 TV refuses the second video:** its PLAY fails, or within 30 s of the classic starting
+  either video fails or ends, or the classic stalls for more than 8 s after it has played
+  (initial buffering never counts; the session's own stalls are not watched, only its stop).
+  Build 27 narrows this: only F1 TV's own no to the PLAY counts, and a stall counts if it began
+  within the 30 s. The classic stops, the card says "F1 TV won't play two races at once on this
+  account", and that is remembered for the app's run (every later pick gives the card). If the
   session's own video stopped too, it is asked for again once, from where it was.
 - Each pick asks F1 TV afresh for the classic, so a signed link kept from an earlier pick is never
   replayed. A failure after the first 30 s gives the card without the refusal line.
 - **The race history** is F1DB's (CC BY 4.0): a file in the app, read once at launch off the main
   actor, never fetched. Without it (missing or unreadable), the button stays hidden. Settings ›
   About: "Race history: F1DB, CC BY 4.0" (a link to F1DB's page); Credits: "F1DB", "CC BY 4.0 ·
-  race history and circuit drawings"; the README's Credits and Privacy say the same.
+  race history and circuit drawings", and the licence's own row, "Creative Commons Attribution
+  4.0 International" with "F1DB, changed: a subset of the fields; circuit drawings resampled to
+  normalised points" (a link to the licence); the README's Credits and Privacy say the same.
 - **Settings › Then and Now › "Forget lights-out marks".**
 - Accessibility labels made from existing words: "Sound on Then" / "Sound on Now", "Races at
   {circuit}" on the pane's list button, and the players' own "Play", "Pause", "Position" and
   "Close".
+- Words this build adds where the spec has none (listed in build 27):
+  - "Show result"'s lines: "Winner {name} · {constructor}", "Pole {name}" and "Fastest lap {name}
+    {time}";
+  - Credits: "CC BY 4.0 · race history and circuit drawings"; the licence row, "Creative Commons
+    Attribution 4.0 International" and "F1DB, changed: a subset of the fields; circuit drawings
+    resampled to normalised points";
+  - the speakers' spoken labels, "Sound on Then" and "Sound on Now".
 - Version: 1.0-beta.5 (build 25).
 
 ### Untested — check later (build 25)
@@ -178,6 +299,18 @@ first real compile is the owner's Mac build.
   is not in the window and the system may pause it).
 - The flat crease over the pane's first 17.5 pt (its content 20 pt in), and the book controls
   ending at the fold.
+- **Exit-test step 3:** the São Paulo race replay, in book, "Then and Now". The list shows the
+  classic races at Interlagos that F1 TV has; pick one. Today's race plays on the left, the classic
+  on the right; "Line up the starts" puts both at lights out. If F1 TV refuses two videos at once,
+  the right screen shows the card.
+- AirPlay while Then and Now shows (the classic stays on the phone).
+- A phone call or other interruption, and a pause from the lock screen or a headset, while the
+  classic has the sound (Now Playing holds only the session's player).
+- The plain single-feed player with Then and Now never opened, after the cover's rework: full
+  screen, picture in picture start and restore, rotation, the overlays at the top.
+- Tap a car while the pane shows.
+- Settings: "Forget lights-out marks", the About link to F1DB and the two Credits rows.
+- The list's default pick: its mark and the scroll to it.
 
 ### v1.0-beta.5, build 24 — Strategy Lab
 
@@ -216,8 +349,8 @@ first real compile is the owner's Mac build.
   count), and a build started before it is never shown; the next build starts at once. Live, a
   session whose tyre data hasn't arrived yet shows an empty Lab, not "Strategy needs timing".
 - **Settings › Strategy › "Pit loss":** the value in use, with "Reset", which forgets the circuit's
-  stored value (whenever one is stored, this session's own measurement included). It shows only while a session is attached (in practice, with the video in picture
-  in picture).
+  stored value (whenever one is stored, this session's own measurement included). It shows only
+  while a session is attached (in practice, with the video in picture in picture).
 - **The fuel allowance (Task 2's check):** the trend adds back 51.2 ms a lap (0.032 s/kg × 1.6 kg)
   before the fit. The São Paulo slice in DuoCore's tests (`sp26-race`) cannot check it: every car
   is on intermediates there, so no lap is clean and no car has a trend (the test
@@ -225,6 +358,12 @@ first real compile is the owner's Mac build.
   the slice's last line (laps 2–8): 21 cars had a trend, median slope −294.1 ms a lap raw and
   −242.9 ms a lap with the allowance. That is a drying track getting faster, not tyre wear, so it
   says nothing about the allowance's size: 51.2 stays a labelled estimate.
+- Words this build adds where the spec has none (listed in build 27):
+  - the pit loss's sources beyond the spec's "(this race, 6 stops)" and "(Interlagos, stored)":
+    "(this race, 1 stop)", "(stored)" with no circuit name, and "(typical)";
+  - "estimate" alone after the "In 1 lap" to "In 3 laps" lines;
+  - the panel's ✕, spoken "Close Strategy" (as "Close Map");
+  - a stint row spoken as "{CODE}, {position}" with its sets ("medium, hard").
 - Version: 1.0-beta.5 (build 24).
 
 ### Untested — check later (build 24)
@@ -305,6 +444,9 @@ owner's Mac build.
   a median of 71 ms and at most 152 ms (gates: 150 and 400 ms).
 - Strategy's and the Prediction Pad's layouts stay out of ⟳ until builds 24 and 26 draw them.
 - The track map's direction check is now DuoCore's, the one copy that Mirror Lap uses too.
+- Words this build adds where the spec has none (listed in build 27):
+  - "Cancel" and "Done" on the pair's and the laps' pickers;
+  - the pill's spoken gap in seconds: "{CODE} is 0.84 s behind here" (the spec's "{gap}").
 - Version: 1.0-beta.5 (build 23).
 
 ### Untested — check later (build 23)

@@ -14,12 +14,14 @@ at once, a live track map, timing and team radio, all kept in sync with the pict
 
 ## Status
 
-**v1.0-beta.5 — Showpieces** is being built (builds 23 to 25 so far; see the
-[changelog](CHANGELOG.md)). Build 23 adds Mirror Lap: in book pose, two onboards held level by
-track position, with the gap between them on the hinge, for two cars racing or two laps side by
-side. Build 24 adds the Strategy Lab: every car's stints, a pace trend and "Pit now?". Build 25
-adds Then and Now: today's race beside a classic one at the same circuit, from 1981 on, with the
-starts lined up. None of it has run on the phone yet.
+**v1.0-beta.5 — Showpieces** is built (builds 23 to 27; see the [changelog](CHANGELOG.md)).
+Build 23 adds Mirror Lap: in book pose, two onboards held level by track position, with the gap
+between them on the hinge, for two cars racing or two laps side by side. Build 24 adds the
+Strategy Lab: every car's stints, a pace trend and "Pit now?". Build 25 adds Then and Now: today's
+race beside a classic one at the same circuit, from 1981 on, with the starts lined up. Build 26
+adds the Prediction Pad: your calls for a race, locked at lights out and scored as the picture
+reaches each answer, kept on the phone. Build 27 brings the fixes from the beta's review. None of
+it has run on the phone yet.
 
 **v1.0-beta.4 — Radio and the closed phone** is built (builds 17 to 22; see the
 [changelog](CHANGELOG.md)) and waits to be tested on the phone after the Las Vegas race. It adds
