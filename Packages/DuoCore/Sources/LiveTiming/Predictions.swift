@@ -96,7 +96,7 @@ public struct PredictionCard: Codable, Sendable, Equatable {
 /// Making, locking, resolving and scoring calls. Every result is a function of picture time `t`:
 /// nothing after it is read, so rewinding hides a result again. The one thing read over the
 /// whole session is the lights-out time (`SessionStatusTimeline.started`), which only decides
-/// when calls lock and is never shown as data.
+/// when calls can be made and lock, and is never shown as data.
 public enum Predictions {
     public static let winnerPoints = 5
     public static let podiumExact = 3
@@ -109,9 +109,26 @@ public enum Predictions {
     public static let safetyCarInTenPoints = 2
     public static let tenLaps = 10
 
-    /// Lights out; nil when the feed joined after it (no call can be made then).
+    /// Lights out; nil when the feed joined after it, or (live) before it has happened.
     public static func lightsOut(_ session: LoadedSession) -> UTCms? {
         session.sessionStatus.started
+    }
+
+    /// Whether `t` is before the start, so the pre-start calls can be made. With lights out known
+    /// (`lightsOut`, read over the whole session as everywhere here, never shown): `t` before it.
+    /// Without it: only while there is at least one status change at or before `t` and every one
+    /// of them is "Inactive" (a live feed joined before the start, still waiting for it). A feed
+    /// that joined with the session under way, or an empty status timeline, is never before the
+    /// start. Apart from the lights-out time, nothing after `t` is read.
+    public static func beforeStart(_ session: LoadedSession, at t: UTCms) -> Bool {
+        if let start = lightsOut(session) { return t < start }
+        var waiting = false
+        for change in session.sessionStatus.changes {
+            guard change.at <= t else { break }
+            guard change.status == "Inactive" else { return false }
+            waiting = true
+        }
+        return waiting
     }
 
     /// The chequered flag: the first "Finished" after lights out, once it is at or before `t`.
@@ -127,14 +144,16 @@ public enum Predictions {
     // MARK: Making and locking
 
     /// Makes a call; false when it can't be made. Races and sprints only. A pre-start kind needs
-    /// a known lights out, `t` before it, and no lock on that kind yet (making it again replaces
-    /// it). `myDriverFinish` needs a driver. An in-race kind is made from lights out until the
-    /// flag, one open call of each kind at a time, and is locked as it is made.
+    /// `t` before the start (`beforeStart`: before a known lights out, or a live feed still
+    /// waiting for it) and no lock on that kind yet (making it again replaces it). `myDriverFinish`
+    /// needs a driver. An in-race kind needs a known lights out: it is made from lights out until
+    /// the flag, one open call of each kind at a time, and is locked as it is made. A feed that
+    /// joined with the session under way gets no call of either kind.
     public static func make(_ kind: CallKind, pick: CallPick, driver: String?, card: inout PredictionCard,
                             at t: UTCms, session: LoadedSession) -> Bool {
-        guard session.info.isRace, fits(pick, kind), let start = lightsOut(session) else { return false }
+        guard session.info.isRace, fits(pick, kind) else { return false }
         if kind.isPreStart {
-            guard t < start else { return false }
+            guard beforeStart(session, at: t) else { return false }
             var who: String?
             if kind == .myDriverFinish {
                 guard let driver, !driver.isEmpty else { return false }
@@ -149,7 +168,7 @@ public enum Predictions {
             }
             return true
         }
-        guard t >= start, flag(session, upTo: t) == nil else { return false }
+        guard let start = lightsOut(session), t >= start, flag(session, upTo: t) == nil else { return false }
         if card.calls.contains(where: { $0.kind == kind && outcome($0, at: t, session: session) == .locked }) { return false }
         var call = Call(kind: kind, pick: pick, madeAt: t, lockedAt: t)
         if kind == .safetyCarInTen { call.startLap = leaderLaps(at: t, session: session) + 1 }

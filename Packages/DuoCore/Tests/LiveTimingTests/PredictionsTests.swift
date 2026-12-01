@@ -233,7 +233,8 @@ enum PredictionFixture {
     }
 
     @Test func noLightsOutNoPreStartCalls() {
-        // A feed that joined with no "Started" in it: lights out is unknown.
+        // A feed that joined with no "Started" in it and nothing saying it was still waiting (no
+        // "Inactive"): lights out is unknown and the session may be under way, so no call (F13).
         let session = F.session(status: lines(#"00:05:00.000{"Status":"Finished"}"#))
         #expect(Predictions.lightsOut(session) == nil)
         var card = F.card()
@@ -241,6 +242,105 @@ enum PredictionFixture {
             let pick: CallPick = kind == .podium ? .podium(["1", "44", "16"]) : kind == .safetyCar || kind == .safetyCarInTen
                 ? .yesNo(true) : kind == .myDriverFinish ? .finish(3) : .car("1")
             #expect(!Predictions.make(kind, pick: pick, driver: "44", card: &card, at: F.start + 1_000, session: session))
+        }
+        #expect(card.calls.isEmpty)
+    }
+
+    // MARK: Before the start (live joins)
+
+    /// Every kind's pick, for the "all kinds refused" checks.
+    static func pick(_ kind: CallKind) -> CallPick {
+        switch kind {
+        case .podium: return .podium(["1", "44", "16"])
+        case .safetyCar, .safetyCarInTen: return .yesNo(true)
+        case .myDriverFinish: return .finish(3)
+        case .winner, .fastestLap, .nextToPit: return .car("1")
+        }
+    }
+
+    /// The synthetic race with these status changes in place of its own.
+    static func withStatus(_ changes: [SessionStatusTimeline.Change]) -> LoadedSession {
+        var session = F.session()
+        session.sessionStatus = SessionStatusTimeline(changes: changes)
+        return session
+    }
+
+    @Test func liveJoinBeforeStartTakesPreStartCalls() {
+        // A live feed joined before the start: its snapshot is "Inactive" and no "Started" yet.
+        let session = Self.withStatus([.init(at: F.start, status: "Inactive", isSnapshot: true)])
+        #expect(Predictions.lightsOut(session) == nil)
+        #expect(Predictions.beforeStart(session, at: F.start + 30_000))
+        #expect(!Predictions.beforeStart(session, at: F.start - 1))
+        var card = F.card()
+        #expect(Predictions.make(.winner, pick: .car("44"), driver: nil, card: &card, at: F.start + 30_000, session: session))
+        #expect(Predictions.make(.myDriverFinish, pick: .finish(2), driver: "44", card: &card, at: F.start + 31_000,
+                                 session: session))
+        #expect(card.calls.count == 2 && card.calls.allSatisfy { $0.lockedAt == nil })
+        // In-race calls wait for a known lights out.
+        #expect(!Predictions.make(.nextToPit, pick: .car("1"), driver: nil, card: &card, at: F.start + 32_000,
+                                  session: session))
+        // Nothing locks without a lights out.
+        Predictions.lock(&card, at: F.start + 40_000, session: session)
+        #expect(card.calls.allSatisfy { $0.lockedAt == nil })
+        #expect(outcome(card, at: F.start + 40_000, session) == .open)
+    }
+
+    @Test func liveJoinLocksOnceStartedArrives() {
+        // The same feed once "Started" has come in: lights out is known and the calls lock at it.
+        let waiting = Self.withStatus([.init(at: F.start, status: "Inactive", isSnapshot: true)])
+        var card = F.card()
+        #expect(Predictions.make(.winner, pick: .car("44"), driver: nil, card: &card, at: F.start + 30_000, session: waiting))
+        let started = Self.withStatus([.init(at: F.start, status: "Inactive", isSnapshot: true),
+                                       .init(at: F.lightsOut, status: "Started")])
+        #expect(Predictions.lightsOut(started) == F.lightsOut)
+        #expect(Predictions.beforeStart(started, at: F.lightsOut - 1))
+        #expect(!Predictions.beforeStart(started, at: F.lightsOut))
+        Predictions.lock(&card, at: F.lightsOut - 1, session: started)
+        #expect(card.calls[0].lockedAt == nil)
+        Predictions.lock(&card, at: F.lightsOut + 1_000, session: started)
+        #expect(card.calls[0].lockedAt == F.lightsOut)
+        #expect(!Predictions.make(.winner, pick: .car("1"), driver: nil, card: &card, at: F.lightsOut + 2_000, session: started))
+        #expect(Predictions.make(.nextToPit, pick: .car("1"), driver: nil, card: &card, at: F.lightsOut + 2_000, session: started))
+    }
+
+    @Test func joinUnderWayRefusesEveryKind() {
+        // Joined with the session already under way (the snapshot isn't "Inactive"): no lights out,
+        // and no call of any kind, before or after a later change.
+        let session = Self.withStatus([.init(at: F.start, status: "Started", isSnapshot: true),
+                                       .init(at: F.start + 120_000, status: "Inactive")])
+        #expect(Predictions.lightsOut(session) == nil)
+        for t in [F.start + 1_000, F.start + 200_000] {
+            #expect(!Predictions.beforeStart(session, at: t))
+            var card = F.card()
+            for kind in CallKind.allCases {
+                #expect(!Predictions.make(kind, pick: Self.pick(kind), driver: "44", card: &card, at: t, session: session))
+            }
+            #expect(card.calls.isEmpty)
+        }
+    }
+
+    @Test func abortedThenInactiveIsNotBeforeTheStart() {
+        // "Started" → "Aborted" → "Inactive": lights out is known and passed; the later "Inactive"
+        // never reopens the pre-start calls.
+        let session = Self.withStatus([.init(at: F.start, status: "Inactive"), .init(at: F.lightsOut, status: "Started"),
+                                       .init(at: F.lightsOut + 60_000, status: "Aborted"),
+                                       .init(at: F.lightsOut + 120_000, status: "Inactive")])
+        let t = F.lightsOut + 180_000
+        #expect(!Predictions.beforeStart(session, at: t))
+        var card = F.card()
+        for kind in CallKind.allCases where kind.isPreStart {
+            #expect(!Predictions.make(kind, pick: Self.pick(kind), driver: "44", card: &card, at: t, session: session))
+        }
+        #expect(card.calls.isEmpty)
+    }
+
+    @Test func emptyStatusTimelineRefuses() {
+        let session = Self.withStatus([])
+        #expect(!Predictions.beforeStart(session, at: F.start + 1_000))
+        var card = F.card()
+        for kind in CallKind.allCases {
+            #expect(!Predictions.make(kind, pick: Self.pick(kind), driver: "44", card: &card, at: F.start + 1_000,
+                                      session: session))
         }
         #expect(card.calls.isEmpty)
     }
