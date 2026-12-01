@@ -26,6 +26,12 @@ final class CalendarService {
     @ObservationIgnored private let catalogue: Catalogue
     /// The refresh in flight: a second caller waits for it rather than starting another.
     @ObservationIgnored private var inFlight: Task<Void, Never>?
+    /// When the last successful refresh finished.
+    @ObservationIgnored private var lastSuccess: Date?
+
+    /// A refresh this soon after a successful one is skipped (the launch's and the activation's
+    /// at a cold start), unless forced.
+    static let freshFor: TimeInterval = 30
 
     init(catalogue: Catalogue) {
         self.catalogue = catalogue
@@ -38,12 +44,14 @@ final class CalendarService {
 
     /// The seasons `NextWeekends.seasonsToAsk` names, then the weekend under way, the next and the
     /// latest with their sessions, then the snapshot, then the handlers. A failed refresh keeps
-    /// what it had and calls no handler.
-    func refresh() async {
+    /// what it had and calls no handler. Within `freshFor` of a successful one it does nothing,
+    /// unless `force` (pull to refresh, "Try again"); a refresh in flight is joined either way.
+    func refresh(force: Bool = false) async {
         if let inFlight {
             await inFlight.value
             return
         }
+        if !force, let lastSuccess, Date().timeIntervalSince(lastSuccess) < Self.freshFor { return }
         let task = Task { await self.load() }
         inFlight = task
         await task.value
@@ -102,6 +110,7 @@ final class CalendarService {
             latest = paired(picked.latest)
             snapshot = NextSessionsSnapshot.make(weekends: [underWay, next].compactMap { $0 }, now: now)
             loadedOnce = true
+            lastSuccess = Date()
         } catch {
             // A failed refresh (or one cancelled) keeps what it had.
             return

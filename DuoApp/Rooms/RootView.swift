@@ -5,6 +5,7 @@ import SwiftUI
 /// needs a sign-in). Sign-in lives behind a button and the Settings sheet.
 struct RootView: View {
     let model: AppModel
+    @Environment(\.scenePhase) private var scenePhase
     @State private var planDismissed = false
     @State private var sheet: ActiveSheet?
     /// The fold, tracked from the root so its frame is in root coordinates. The Settings panel and
@@ -247,6 +248,13 @@ struct RootView: View {
                 guard settingsPanelOpen || sheet == .settings else { return }
                 closedForReminder = true
                 closeSettings()
+            }
+            // A player opening or closing (picture in picture counts as watching): closing ends
+            // the Island's activity at once, and the recap's cards and loop. Here, in a view's body,
+            // where the model's reads are observed; the scene-phase changes reach both from the app.
+            .onChange(of: model.watchingSession, initial: true) { _, watching in
+                model.island.appPhase(scenePhase, watching: watching)
+                model.recap.appPhase(scenePhase, watching: watching)
             }
             // The next live programme: checked every 60 s only while a live one plays.
             .onChange(of: LiveWatch(contentId: model.timing.liveContentId, multiview: model.multiview.isPresented),

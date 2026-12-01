@@ -112,6 +112,10 @@ final class AppModel {
     private(set) var reminderTaps = 0
     /// The tapped reminder's "live now" check.
     @ObservationIgnored private var reminderOpen: Task<Void, Never>?
+    /// Pushes the Calendar once the check has taken `liveCheckWait`; true when it did.
+    @ObservationIgnored private var reminderFallback: Task<Bool, Never>?
+    /// How long a tapped reminder waits for "live now" before the Calendar shows anyway.
+    static let liveCheckWait: Duration = .seconds(3)
 
     init() {
         let session = F1TVSession(http: URLSessionHTTPClient())
@@ -260,18 +264,35 @@ final class AppModel {
     /// A session to open (a tapped reminder, the Countdown Lamp's "Watch"): Race Weekend shows,
     /// then the session's page from F1 TV's "live now" list if it is live (so it plays live, not
     /// as a replay), else the Calendar on its weekend ("" opens the weekend under way or next).
+    /// A check slower than `liveCheckWait` pushes the Calendar meanwhile; a late answer that the
+    /// session is live still opens its page.
     func openSession(weekendKey: String, contentId: Int) {
         selectedTab = .raceWeekend
         reminderOpen?.cancel()
+        reminderFallback?.cancel()
+        // The test reminder (0) is never live: no check, so nothing to wait for.
+        let fallback: Task<Bool, Never>? = contentId > 0 ? Task { [weak self] in
+            do {
+                try await Task.sleep(for: AppModel.liveCheckWait)
+            } catch {
+                return false
+            }
+            guard let self else { return false }
+            self.pendingRoute = .calendar(focus: weekendKey.isEmpty ? nil : weekendKey)
+            return true
+        } : nil
+        reminderFallback = fallback
         reminderOpen = Task { [weak self] in
             guard let self else { return }
-            // The test reminder (0) is never live; a failed check opens the Calendar.
+            // A failed check opens the Calendar.
             var live: [CatalogItem] = []
             if contentId > 0, let read = try? await catalogue.liveNow() { live = read }
+            fallback?.cancel()
+            let calendarShown = await fallback?.value ?? false
             guard !Task.isCancelled else { return }
             if let item = live.first(where: { $0.contentId == contentId }) {
                 pendingRoute = .detail(item)
-            } else {
+            } else if !calendarShown {
                 pendingRoute = .calendar(focus: weekendKey.isEmpty ? nil : weekendKey)
             }
         }
@@ -516,9 +537,11 @@ final class AppModel {
         restorePending = false
         auth = .signedOut
         message = Self.signInPrompt
-        // Closing also stops the play session and keeps the bookmark.
+        // Closing also stops the play session and keeps the bookmark. The board by itself or the
+        // lamp goes too: nothing covers the signed-out rooms.
         playback.close()
         multiview.close()
+        if standing.coversRoot { standing.close() }
         let session = session
         let player = player
         Task {
@@ -555,9 +578,11 @@ final class AppModel {
     private func expire(message newMessage: String) async {
         Keychain.deleteToken()
         restorePending = false
-        // Saves the bookmark first, then closes the players and stops the play session.
+        // Saves the bookmark first, then closes the players (and the board by itself or the lamp)
+        // and stops the play session.
         playback.close()
         multiview.close()
+        if standing.coversRoot { standing.close() }
         await player.stop()
         await session.signOut()
         auth = .signedOut
