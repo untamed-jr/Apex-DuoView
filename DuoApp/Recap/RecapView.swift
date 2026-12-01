@@ -24,6 +24,9 @@ private struct RecapOverlay: ViewModifier {
                 recap.postureChanged(posture)
             }
             .onChange(of: recap.isShowing) { _, _ in onShowingChange() }
+            // Counted in and out: a recap is adopted and marked shown only with one mounted.
+            .onAppear { recap.overlayAppeared() }
+            .onDisappear { recap.overlayDisappeared() }
     }
 }
 
@@ -33,7 +36,8 @@ private struct RecapLayer: View {
     let fold: FoldState
 
     var body: some View {
-        let shows = fold.posture == .closed && recap.isShowing
+        // Hidden while a seek is judged against the flag (`judging`).
+        let shows = fold.posture == .closed && recap.isShowing && !recap.judging
         ZStack {
             if shows {
                 RecapView(recap: recap)
@@ -51,11 +55,11 @@ private struct RecapLayer: View {
 struct RecapView: View {
     let recap: RecapController
 
-    /// What restarts the card's timer: another card, a pause or a card taken out.
+    /// What restarts the card's timer: another card, or a pause (the viewer's or the system's
+    /// hold). A later card taken out leaves the current card's timer running.
     private struct Advance: Equatable {
         var index: Int
         var paused: Bool
-        var count: Int
     }
 
     var body: some View {
@@ -99,8 +103,8 @@ struct RecapView: View {
         .accessibilityElement(children: .contain)
         .accessibilityAction { recap.togglePause() }
         .accessibilityScrollAction { _ in recap.next() }
-        .task(id: Advance(index: index, paused: recap.paused, count: cards.count)) {
-            guard !recap.paused else { return }
+        .task(id: Advance(index: index, paused: recap.paused || recap.held)) {
+            guard !recap.paused, !recap.held else { return }
             try? await Task.sleep(for: .seconds(Recap.cardSeconds))
             guard !Task.isCancelled else { return }
             recap.next()

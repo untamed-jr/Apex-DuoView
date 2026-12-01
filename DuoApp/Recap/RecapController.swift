@@ -16,10 +16,13 @@ import SwiftUI
 ///   step every 2 s, while a session is watched or the cards show. A step runs the gate only with
 ///   a known posture (not `.unknown`), a loaded session and a picture time, so a closing step
 ///   taken mid-seek or mid-load never uses up the step from open to closed.
-/// - **Kept across a player closing and picture in picture:** the last posture and the gate. A
-///   player that comes back with the phone closed (picture in picture restored, or the session
-///   opened again) is the step from open to closed, so a finished session reopened on the outer
-///   screen plays its recap once, if it has not been shown.
+/// - **Kept across picture in picture only:** the last posture and the gate (a session is still
+///   watched there). A player closing resets both, so the next player's first known step is no
+///   transition (`RecapGate`'s rule): a session opened with the phone already closed plays no
+///   recap until the phone is opened and closed again.
+/// - **Shown and marked only with a recap layer on screen:** the players' overlays count
+///   themselves in and out (`overlayAppeared`/`overlayDisappeared`); a recap isn't adopted (except
+///   Debug's) or marked shown while none is mounted (picture in picture hides the cover).
 /// - **Eligible** (the gate's `eligible`): "Recap after the flag" on, a race, sprint or
 ///   qualifying (`Recap.eligible`), not shown for this session (`recapShown`, keyed by the
 ///   timing session's path), and no recap showing or being built.
@@ -34,10 +37,14 @@ import SwiftUI
 ///   front, or during the build): the cards go back to the first and are held, and no card timer
 ///   moves them meanwhile. Back in the front within `RecapGate.waitSeconds` they play from the
 ///   first card and the session is marked shown then; later, they go unmarked.
-/// - **While the cards show** (every 250 ms): picture time back before the flag dismisses them;
-///   back before the radio card's clip drops that card (everything else is read at the flag); a
-///   new session, the player going, the step from closed to open and the setting going off
-///   dismiss them.
+/// - **While the cards show** (every 250 ms): a changed seek count (`PlaybackHost.seekGeneration`,
+///   the convention: the clock can read the old time until the seek lands) drops the radio card at
+///   once (the only card read after the flag) and hides the cards (`judging`); after
+///   `seekWakes` wakes with a picture time (the companion's two 500 ms seek ticks), picture time
+///   before the flag dismisses them, else they show again. A landing bumps the count again and
+///   re-arms the wait. Without a seek count, picture time back before the flag dismisses them and
+///   back before the radio card's clip drops that card. A new session, the player going, the step
+///   from closed to open and the setting going off dismiss them.
 /// - **"Play the recap now"** (Debug) skips the gate and the posture, not the flag: nothing
 ///   without a passed flag at picture time. It doesn't mark the session shown, so the real close
 ///   can still be tried after it.
@@ -48,10 +55,19 @@ final class RecapController {
     static let guardInterval: Duration = .milliseconds(250)
     /// A step every this many wakes (every 2 s).
     static let wakesPerStep = 8
+    /// After a seek, the cards stay hidden this many wakes with a picture time before picture time
+    /// is judged: the companion's two 500 ms seek ticks (`CompanionController.seekTicks`).
+    static let seekWakes = 4
 
     private(set) var cards: [RecapCard] = []
     private(set) var index = 0
+    /// The viewer's pause (a tap).
     private(set) var paused = false
+    /// The system's hold: the app went to the background with the cards up. Cleared only when it
+    /// comes back (`resume`); the viewer's pause is left as it was.
+    private(set) var held = false
+    /// A seek while the cards show: they are hidden until picture time is judged against the flag.
+    private(set) var judging = false
     /// The radio card's words: its clip's transcript at the picture time it was built at.
     private(set) var radioText: String?
     /// "Recap after the flag", mirrored: the settings aren't observed.
@@ -88,6 +104,12 @@ final class RecapController {
     @ObservationIgnored private var unmarked: String?
     /// When the app last went to the background; nil in the front.
     @ObservationIgnored private var backgroundSince: Date?
+    /// The seek count the showing cards were last judged at (`hostSeekGeneration`).
+    @ObservationIgnored private var shownGeneration: Int?
+    /// Wakes with a picture time left before a seek is judged.
+    @ObservationIgnored private var seekWakesLeft = 0
+    /// Recap overlays mounted in the players (a cover on screen).
+    @ObservationIgnored private var overlays = 0
 
     private struct BuildKey {
         var path: String
@@ -131,6 +153,17 @@ final class RecapController {
         }
         startLoop()
         if let posture { step(posture: posture, foreground: foreground) }
+    }
+
+    /// A player's recap overlay came on screen: cards adopted while none was can be marked now.
+    func overlayAppeared() {
+        overlays += 1
+        markShown()
+    }
+
+    /// A player's recap overlay went (its cover closed, or picture in picture hid it).
+    func overlayDisappeared() {
+        overlays = max(overlays - 1, 0)
     }
 
     /// A player's view saw the posture change (or appeared). The step from closed to open
@@ -186,9 +219,13 @@ final class RecapController {
         shownFlag = nil
         radioUtc = nil
         unmarked = nil
+        shownGeneration = nil
+        seekWakesLeft = 0
         if !cards.isEmpty { cards = [] }
         if index != 0 { index = 0 }
         if paused { paused = false }
+        if held { held = false }
+        if judging { judging = false }
         if radioText != nil { radioText = nil }
     }
 
@@ -197,30 +234,34 @@ final class RecapController {
     private func hold() {
         guard isShowing else { return }
         if index != 0 { index = 0 }
-        if !paused { paused = true }
+        if !held { held = true }
     }
 
-    /// Back in the front: held cards play from the first if the app was away no longer than a
-    /// pending recap waits (`RecapGate.waitSeconds`), and only then is the session marked shown;
-    /// longer, they go.
+    /// Back in the front (also after a banner or Control Centre, which never held them): held
+    /// cards play from the first if the app was away no longer than a pending recap waits
+    /// (`RecapGate.waitSeconds`), and the session is marked shown then; longer, they go. Only the
+    /// hold is cleared: the viewer's pause stays.
     private func resume() {
         guard isShowing else { return }
-        // Away too long, or the phone opened meanwhile (Debug's cards wait for a close).
-        if let since = backgroundSince, Date().timeIntervalSince(since) > RecapGate.waitSeconds {
-            dismiss()
-            return
+        if held {
+            // Away too long, or the phone opened meanwhile (Debug's cards wait for a close).
+            if let since = backgroundSince, Date().timeIntervalSince(since) > RecapGate.waitSeconds {
+                dismiss()
+                return
+            }
+            if unmarked != nil, posture != .closed {
+                dismiss()
+                return
+            }
+            held = false
         }
-        if unmarked != nil, posture != .closed {
-            dismiss()
-            return
-        }
-        if paused { paused = false }
         markShown()
     }
 
-    /// Marks the session's recap shown, once its cards are in front (never for Debug).
+    /// Marks the session's recap shown once its cards are in front: in the foreground, not held,
+    /// with a recap overlay mounted. Never for Debug.
     private func markShown() {
-        guard let path = unmarked else { return }
+        guard let path = unmarked, isShowing, foreground, !held, overlays > 0 else { return }
         unmarked = nil
         settings.setRecapShown(sessionKey: path)
     }
@@ -296,7 +337,7 @@ final class RecapController {
               timing.hostSeekGeneration == key.generation,
               let now = timing.pictureTime, key.t <= now, flagPassed(at: now, session: session),
               let flag = SessionFlag.time(session),
-              key.forced || posture == .closed
+              key.forced || (posture == .closed && overlays > 0)
         else { return }
         if !key.forced, settings.recapShown(sessionKey: key.path) { return }
         var radio: (utc: UTCms, text: String?)?
@@ -307,11 +348,15 @@ final class RecapController {
         shownFlag = flag
         radioUtc = radio?.utc
         radioText = radio?.text
+        shownGeneration = key.generation
+        seekWakesLeft = 0
+        judging = false
         index = 0
-        paused = !foreground
+        paused = false
+        held = !foreground
         cards = made
         unmarked = key.forced ? nil : key.path
-        if foreground { markShown() }
+        markShown()
     }
 
     // MARK: The loop
@@ -331,11 +376,15 @@ final class RecapController {
         }
     }
 
-    /// Stops the loop and dismisses the cards: nothing is watched.
+    /// Stops the loop and dismisses the cards: nothing is watched (the player closed; picture in
+    /// picture still counts as watched). The gate and the last posture start afresh, so the next
+    /// player's first step is no transition.
     private func stop() {
         loopTask?.cancel()
         loopTask = nil
         dismiss()
+        gate = RecapGate()
+        posture = nil
     }
 
     /// Every 250 ms: the guard while the cards show, and a step every eighth wake.
@@ -349,20 +398,36 @@ final class RecapController {
         if wakes % Self.wakesPerStep == 0, let posture { step(posture: posture, foreground: foreground) }
     }
 
-    /// The cards never show a moment the picture hasn't reached: picture time before the flag
-    /// dismisses them, before the radio card's clip drops that card. A new session or the player
-    /// going dismisses them too. With no picture time (mid-seek) the judgement waits for one.
+    /// The cards never show a moment the picture hasn't reached. A changed seek count drops the
+    /// radio card and hides the cards at once, then waits `seekWakes` wakes with a picture time
+    /// (the clock can read the old time until the seek lands; the landing bumps the count again
+    /// and re-arms the wait) before judging. Picture time before the flag dismisses them; before
+    /// the radio card's clip drops that card. A new session or the player going dismisses them.
+    /// With no picture time the judgement waits for one.
     private func guardShowing() {
         guard let session = timing.loadedSession, session.info.path == shownPath, timing.attachedToPlayer else {
             dismiss()
             return
         }
+        let generation = timing.hostSeekGeneration
+        if generation != shownGeneration {
+            shownGeneration = generation
+            seekWakesLeft = Self.seekWakes
+            dropRadioCard()
+            guard isShowing else { return }
+            if !judging { judging = true }
+        }
         guard let t = timing.pictureTime else { return }
+        if seekWakesLeft > 0 {
+            seekWakesLeft -= 1
+            guard seekWakesLeft == 0 else { return }
+        }
         if let flag = shownFlag, t < flag {
             dismiss()
             return
         }
         if let utc = radioUtc, t < utc { dropRadioCard() }
+        if isShowing, judging { judging = false }
     }
 
     /// Takes the radio card out; past the last card, the recap ends.
