@@ -200,6 +200,17 @@ import F1TV
         #expect(f.step(at: 1_000_000, approaches: [CornerApproach(car: "1", metres: -61)], onboards: ["1"]) == nil)
     }
 
+    /// A car 50 m past the corner and another 20 m before it, in the same step: the one still
+    /// to arrive is cut to.
+    @Test func nearestNotPastOnTheSquare() throws {
+        let sq = try MirrorFixture.square([Self.parked("1", metresBefore: -50), Self.parked("2", metresBefore: 20)])
+        let t = Self.L + 5_000
+        let a = CornerWatch.approaches(at: t, corner: 0.5, lap: sq.lap, series: sq.series, session: sq.session)
+        #expect(a.map(\.car) == ["1", "2"], "\(a)")
+        var d = CornerDirector()
+        #expect(d.step(at: t, approaches: a, onboards: ["1", "2"]) == "2")
+    }
+
     @Test func cornerTexts() {
         let c = CornerChoice(number: 6, letter: "A")
         #expect(CornerText.turn(c) == "Turn 6A")
@@ -207,9 +218,9 @@ import F1TV
         #expect(CornerText.into(tla: "NOR", corner: c) == "NOR into Turn 6A")
         #expect(CornerText.waiting(c) == "Waiting for a car at Turn 6A")
         #expect(CornerText.pickCorner == "Pick a corner")
-        #expect(CornerText.onboardsOnly == "Onboards only")
+        #expect(CornerText.onboardsOnly == "Only cars with an onboard playing")
         #expect(CornerText.stop == "Stop")
-        #expect(!CornerText.notAvailable.isEmpty)
+        #expect(CornerText.notAvailable == "Watch This Corner needs the circuit map and two onboards \u{2014} not available for this session")
     }
 
     // MARK: The race slice

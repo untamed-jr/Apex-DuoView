@@ -33,7 +33,7 @@ public struct CornerApproach: Sendable, Equatable {
 
 /// Watch This Corner: which cars are near a corner, and which one to show.
 public enum CornerWatch {
-    private static let edgeSlack = 1e-6
+    static let edgeSlack = 1e-6
 
     /// A car counts from this far before the corner.
     public static let approachMetres = 150.0
@@ -98,13 +98,13 @@ public struct CornerDirector: Sendable {
         if let last, t < last || t - last > CornerWatch.jumpMs { current = nil; since = nil }
         last = t
         if let current, let since {
-            let stillThere = approaches.first { $0.car == current }.map { $0.metres >= -CornerWatch.exitMetres } ?? false
+            let stillThere = approaches.first { $0.car == current }.map { $0.metres >= -CornerWatch.exitMetres - CornerWatch.edgeSlack } ?? false
             if stillThere || t - since < CornerWatch.minHoldMs { return nil }
             // It has left the window: forget it, so the same car can be cut to on its next lap.
             self.current = nil
             self.since = nil
         }
-        let candidates = approaches.filter { onboards.contains($0.car) && $0.metres >= -CornerWatch.exitMetres }
+        let candidates = approaches.filter { onboards.contains($0.car) && $0.metres >= -CornerWatch.exitMetres - CornerWatch.edgeSlack }
         let next = candidates.filter { $0.metres >= 0 }.min { $0.metres < $1.metres }
             ?? candidates.max { $0.metres < $1.metres }
         guard let next else { return nil }
@@ -117,9 +117,9 @@ public struct CornerDirector: Sendable {
 /// The words of Watch This Corner.
 public enum CornerText {
     public static let pickCorner = "Pick a corner"
-    public static let onboardsOnly = "Onboards only"
+    public static let onboardsOnly = "Only cars with an onboard playing"
     public static let stop = "Stop"
-    public static let notAvailable = "Watch This Corner needs a track map and timing \u{2014} not available for this race"
+    public static let notAvailable = "Watch This Corner needs the circuit map and two onboards \u{2014} not available for this session"
 
     /// "Turn 6A".
     public static func turn(_ c: CornerChoice) -> String {
