@@ -106,6 +106,9 @@ public enum Recap {
     ///   chequered flag at the session's flag (qualifying's earlier parts' flags are left out);
     /// - radio: the winner's last clip in (flag, t] that has a transcript. Skipped without one.
     ///
+    /// `hasTranscript` is called while the script is built, which the app does off the main actor:
+    /// build it from a Sendable value (a set of clip paths), not from a main-actor object.
+    ///
     /// Qualifying keeps the podium, the fastest lap, the story and the radio.
     public static func script(at t: UTCms, session: LoadedSession, favourite: String?,
                               hasTranscript: (RadioClip) -> Bool) -> [RecapCard] {

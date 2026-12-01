@@ -50,7 +50,9 @@ public enum RaceEvents {
         func lap(_ u: UTCms, finished: Bool = false) -> Int? {
             guard race else { return nil }
             let done = session.timing.at(u).values.compactMap(\.numberOfLaps).max() ?? 0
-            if finished { return max(done, 1) }
+            // The leader's last NumberOfLaps can arrive after "Finished" (about 0.26 s on São
+            // Paulo 2026), leaving the count one short: LapCount's lap at that moment is read too.
+            if finished { return max(done, session.header.at(u).lap ?? 0, 1) }
             let total = session.header.at(u).totalLaps
             return total.map { min(done + 1, $0) } ?? done + 1
         }

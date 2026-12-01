@@ -46,9 +46,10 @@ public struct FlagRingState: Codable, Sendable, Hashable {
         self.paused = paused
     }
 
-    /// The ring, its label, the lap, the position and `paused`: only a change in these is a push.
+    /// The ring, its label, the car's number, the lap, the position and `paused`: only a change in
+    /// these is a push (the number so that a new leader, with no favourite, shows at once).
     public var key: [String] {
-        [ring.rawValue, ringLabel ?? "", lap.map(String.init) ?? "", position.map(String.init) ?? "", paused ? "paused" : "moving"]
+        [ring.rawValue, ringLabel ?? "", number, lap.map(String.init) ?? "", position.map(String.init) ?? "", paused ? "paused" : "moving"]
     }
 }
 
@@ -112,6 +113,8 @@ public struct IslandThrottle: Sendable {
     public static let keepAliveSeconds: TimeInterval = 30
 
     private var pushed: FlagRingState?
+    /// The key of the last push; nil before the first.
+    var lastPushedKey: [String]? { pushed?.key }
     private var pushedAt: TimeInterval = 0
 
     public init() {}
@@ -187,14 +190,17 @@ public struct IslandPush: Sendable, Equatable {
 /// wires it to ActivityKit.
 ///
 /// - lifecycle: `idle` (no activity), `running` (a request was issued; ticks push), `ended` (the
-///   session's end came; no new activity until the wish to run has gone away and come back);
+///   session's end came; it follows picture time: back to `idle` when picture time is no longer
+///   past the end (`sessionOver(false)`), so rewatching after a seek back starts again);
 /// - a request is only issued on a step with the app in the foreground, once leftover
 ///   activities from an earlier run are ended (`leftoversEnded()`), while the activity is wanted;
 /// - a request that throws (`requestFailed()`) leaves it idle for the rest of that stay in the
 ///   foreground: no retry until the app has left the foreground and come back;
 /// - an alert is worked out against the previous tick's reading, held while the throttle holds
 ///   its push back, and goes out with that push, only if the flag it was for still holds and the
-///   push comes within two throttle intervals.
+///   push is still waiting (the throttle's last push has another key), within a loose 10 s;
+/// - with no tower (`state` nil) nothing is pushed and the activity goes stale, so the Lock Screen
+///   reads "Paused" until the tower is back: there is nothing true to refresh it with.
 public struct IslandTicker: Sendable {
     public enum Phase: Sendable, Equatable { case idle, running, ended }
 
@@ -203,6 +209,7 @@ public struct IslandTicker: Sendable {
     private var throttle = IslandThrottle()
     private var leftoversDone = false
     private var failedThisForeground = false
+    private var sessionID = ""
     private var reading: FlagRingState?
     private var readingT: UTCms?
     private var held: (text: String, ring: RingColour, label: String?, at: TimeInterval)?
@@ -219,8 +226,21 @@ public struct IslandTicker: Sendable {
     /// session being watched and loaded. Leaving the foreground keeps a running activity.
     /// Returns `.request` (the ticker is then `running`; report a throw with `requestFailed()`),
     /// `.end` when it was running and is no longer wanted, or nil.
-    public mutating func update(active: Bool, wanted: Bool) -> IslandCommand? {
+    ///
+    /// `session` names what is watched (the timing session's path). A different one is a new
+    /// session: whatever ran or ended for the old one is forgotten, `.end` is returned if it was
+    /// running, and the next `update` asks for an activity for the new one. Keep passing the same
+    /// text for the same session.
+    public mutating func update(active: Bool, wanted: Bool, session: String = "") -> IslandCommand? {
         if !active { failedThisForeground = false }
+        if session != sessionID {
+            sessionID = session
+            let wasRunning = phase == .running
+            phase = .idle
+            failedThisForeground = false
+            clearReadings()
+            if wasRunning { return .end }
+        }
         if !wanted {
             let wasRunning = phase == .running
             phase = .idle
@@ -242,12 +262,21 @@ public struct IslandTicker: Sendable {
         clearReadings()
     }
 
-    /// The session's end (`FlagRing.shouldEnd`): `.end` once, then `ended`.
-    public mutating func finish() -> IslandCommand? {
-        guard phase == .running else { return nil }
-        phase = .ended
-        clearReadings()
-        return .end
+    /// Whether picture time is past the session's end (`FlagRing.shouldEnd`), on every tick. The
+    /// step to over while running gives `.end` once (phase `ended`); the step back (a seek to
+    /// before the end) rearms: `ended` becomes `idle`, and the next foreground `update` asks again.
+    public mutating func sessionOver(_ over: Bool) -> IslandCommand? {
+        switch (phase, over) {
+        case (.running, true):
+            phase = .ended
+            clearReadings()
+            return .end
+        case (.ended, false):
+            phase = .idle
+            return nil
+        default:
+            return nil
+        }
     }
 
     /// One reading at picture time `t` (`now` is a monotonic clock in seconds). A push, or nil.
@@ -262,10 +291,10 @@ public struct IslandTicker: Sendable {
         if alertsOn, let text = IslandAlert.text(previous: reading, current: state, previousT: readingT, t: t) {
             held = (text, state.ring, state.ringLabel, now)
         }
-        // An alert the throttle would have released long ago (two throttle intervals, so a slow
-        // tick still delivers) is not coming: what it waited for already went out. Dropped, not
-        // delivered late by a refresh.
-        if let h = held, now - h.at > 2 * IslandThrottle.minInterval || now < h.at { held = nil }
+        // An alert waits for a push of a new key. When the last push already has this key there
+        // is nothing waiting (it went out, or this is a blip): dropped, not delivered late by a
+        // refresh. A loose age cap is the backstop; a late tick still delivers.
+        if let h = held, throttle.lastPushedKey == state.key || now - h.at > 10 || now < h.at { held = nil }
         if let h = held, h.ring != state.ring || h.label != state.ringLabel { held = nil }
 
         guard let pushed = throttle.offer(state, now: now) else { return nil }

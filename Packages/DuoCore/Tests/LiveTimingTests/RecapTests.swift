@@ -169,14 +169,14 @@ enum RecapFixture {
         return nil
     }
 
-    /// The most laps any car's NumberOfLaps reached in the raw TimingData up to `t`.
-    private static func rawLaps(upTo t: UTCms) throws -> Int {
-        var best = 0
-        for line in try Fixture.lines("sp26-race-long/TimingData.jsonStream") where F1Values.add(Fixture.raceStart, line.offsetMs) <= t {
-            guard case .object(let cars) = line.json["Lines"] else { continue }
-            for (_, delta) in cars { best = max(best, F1Values.lapCount(delta["NumberOfLaps"]) ?? 0) }
+    /// LapCount's CurrentLap at `t`, from the raw lines.
+    private static func rawLapCount(upTo t: UTCms) throws -> (lap: Int, total: Int) {
+        var lap = 0, total = 0
+        for line in try Fixture.lines("sp26-race-long/LapCount.jsonStream") where F1Values.add(Fixture.raceStart, line.offsetMs) <= t {
+            lap = F1Values.lapCount(line.json["CurrentLap"]) ?? lap
+            total = F1Values.lapCount(line.json["TotalLaps"]) ?? total
         }
-        return best
+        return (lap, total)
     }
 
     // MARK: The São Paulo race
@@ -211,8 +211,11 @@ enum RecapFixture {
         let flag = try #require(SessionFlag.time(session))
         let started = try #require(session.sessionStatus.started)
         let beats = try #require(Self.story(Self.script(session, at: flag)))
-        let laps = try Self.rawLaps(upTo: flag)
-        #expect(laps >= 70)
+        // The chequered flag's lap is LapCount's: 71 of 71 (the leader's NumberOfLaps for it comes
+        // after "Finished", so counting those alone gave 70).
+        let (laps, total) = try Self.rawLapCount(upTo: flag)
+        #expect(laps == total)
+        #expect(total == 71)
         #expect(beats.first == .lightsOut)
         #expect(beats.last == .chequered(lap: laps))
         // One beat per safety car, VSC or red span starting before the flag, in order. This slice
@@ -465,6 +468,27 @@ enum RecapFixture {
             track: lines(#"00:55:00.000{"Status":"4"}"#, #"00:57:00.000{"Status":"1"}"#),
             status: RecapFixture.statuses([("00:00:10.000", "Started"), ("00:50:00.000", "Finished")]), numbers: ["1", "2"])
         #expect(Self.story(Self.script(later, at: RecapFixture.raceFlag + 3_600_000)) == [.lightsOut, .chequered(lap: 1)])
+    }
+
+    @Test func chequeredLapWhenFinishedComesBeforeTheLastLapCount() throws {
+        // "Finished" at 00:50:00, then the leader's NumberOfLaps 50 at 00:50:00.3; LapCount says
+        // lap 50 from 00:48:00. NumberOfLaps alone would say 49.
+        let session = RecapFixture.session(
+            timing: [RecapFixture.grid("00:00:00.000", ["1", "2"]),
+                     timingLine("00:48:00.000", [("1", #""NumberOfLaps":49"#)]),
+                     timingLine("00:50:00.300", [("1", #""NumberOfLaps":50"#)])],
+            status: RecapFixture.statuses([("00:00:10.000", "Started"), ("00:50:00.000", "Finished")]),
+            lapCount: [line(#"00:00:01.000{"CurrentLap":1,"TotalLaps":50}"#), line(#"00:48:00.000{"CurrentLap":50}"#)],
+            numbers: ["1", "2"])
+        #expect(Self.story(Self.script(session, at: RecapFixture.raceFlag)) == [.lightsOut, .chequered(lap: 50)])
+        let event = RaceEvents.list(until: RecapFixture.raceFlag, session: session).last
+        #expect(event?.kind == .chequered)
+        #expect(event?.lap == 50)
+        // Without LapCount the lap count at the flag stands.
+        let bare = RecapFixture.session(
+            timing: [RecapFixture.grid("00:00:00.000", ["1", "2"]), timingLine("00:48:00.000", [("1", #""NumberOfLaps":49"#)])],
+            status: RecapFixture.statuses([("00:00:10.000", "Started"), ("00:50:00.000", "Finished")]), numbers: ["1", "2"])
+        #expect(Self.story(Self.script(bare, at: RecapFixture.raceFlag)) == [.lightsOut, .chequered(lap: 49)])
     }
 
     @Test func qualifyingHasFourKinds() throws {
