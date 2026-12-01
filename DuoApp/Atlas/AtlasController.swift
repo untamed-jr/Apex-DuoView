@@ -125,9 +125,12 @@ final class AtlasController {
         }
     }
 
-    /// An Atlas screen appeared: look-ups waiting go ahead.
+    /// An Atlas screen appeared: the rows take in any season kept meanwhile (Then and Now shares
+    /// the cache), and look-ups still needed go ahead.
     func shown() {
         visible += 1
+        rebuildRows()
+        pending.removeAll { seasons.items($0) != nil }
         pump()
     }
 
@@ -204,6 +207,8 @@ final class AtlasController {
     private func pump() {
         while visible > 0, checking.count < Self.seasonsAtOnce, !pending.isEmpty {
             let season = pending.removeFirst()
+            // Kept meanwhile (by Then and Now): never asked for again.
+            if seasons.items(season) != nil { continue }
             checking.insert(season)
             let catalogue = catalogue
             Task { [weak self] in
