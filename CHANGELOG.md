@@ -6,9 +6,86 @@ Versions follow the standard in [docs/roadmap.md](docs/roadmap.md).
 
 Beta 5 is being built: the four set pieces only a folding phone does well (Mirror Lap, Strategy
 Lab, Then and Now and the Prediction Pad). The logic for all four is in DuoCore and tested on
-Linux; the app builds so far are 23 (Mirror Lap), 24 (Strategy Lab) and 25 (Then and Now).
+Linux; the app builds so far are 23 (Mirror Lap), 24 (Strategy Lab), 25 (Then and Now) and 26
+(Prediction Pad).
 Nothing here has been compiled for the phone or run on it: the owner tests betas 5, 6 and 7 once,
 after all three are built.
+
+### v1.0-beta.5, build 26 — Prediction Pad
+
+Not on the phone yet. Checked on a computer only (the syntax of every changed file, and the pad's
+controller type-checked against DuoCore; the calls, locking, scoring and the store underneath in
+DuoCore's tests); the first real compile is the owner's Mac build.
+
+- **Prediction Pad** (laptop, ⟳ "Predictions", for races and sprints with timing): the video on the
+  upright half, the pad on the flat half. Five calls before the start, two during the race (Q10):
+  - **Before the start** (they lock at lights out in the picture; until then a call can be
+    changed): "Winner", "Podium" (three taps, in order), "Fastest lap", "Safety car?" ("Yes" /
+    "No") and "{CODE} finishes" for your driver (Settings › Multiview › My driver; a place or
+    "Out"; hidden with no driver picked).
+  - **During the race** (lights out to the flag; locked as it is made, one open of each kind at a
+    time): "Next to pit" (resolves at the next pit entry) and "Safety car in the next 10 laps?"
+    (resolves after 10 laps or at a safety car).
+  - Each call shows its pick, "Locks at lights out" or "Locked", then a tick or a cross and
+    "{n} points" once the picture reaches its answer ("Next to pit" with no stop before the flag:
+    "0 points" alone). The header: "{n} points" at picture time, with "Replay" on a card made on a
+    replay. The footer: "Your calls stay on this iPhone.".
+  - The cars are a grid of codes in team colours in the tower's order (before the start, the
+    starting grid); "{CODE} finishes" has a grid of places and "Out". Every cell is at least
+    44 pt.
+  - Points (Q11): winner 5; each podium place 3 exact, 1 on the podium in the wrong place; fastest
+    lap 3; safety car 2; your driver 3 exact, 1 within two places; next to pit 2; safety car in the
+    next 10 laps 2. A VSC is not a safety car. Finishing places, fastest lap and your driver are
+    timing's at the chequered flag.
+- **Anywhere else:** a "Predictions" button beside Then and Now opens the pad as a sheet (its icon
+  alone on the closed phone's bar and over the single-feed player). Not in laptop while ⟳ can reach
+  the pad's own layout.
+- **Nothing ahead of the picture:** the outcomes and the score are worked out in the background at
+  picture time, at most once a second, while the pad or its sheet shows. A seek, scrub or jump
+  clears them within 250 ms (a check every 250 ms of the player's seek count), and a result
+  started before it, or for a later moment than the picture, is never shown. Rewinding before the
+  flag turns ticks back to "Locked"; rewinding before lights out never unlocks a call (the check
+  locks the calls as the picture passes lights out, also with the pad hidden while a player is
+  open).
+- **Points kept:** a call's points are kept for the season once the picture has reached its answer
+  (they stay after a rewind), and only then written to the phone: a result worked out for a moment
+  the picture has since left is dropped, not stored. They are kept only while the pad or its sheet
+  shows: open it again after the race (anywhere past the flag) to count answers reached while it
+  was closed.
+- **No lights-out time, no calls (F13):** when the timing has no lights-out time, every call is
+  refused and the pad offers none. That is the case for a live join after the start, and also,
+  as built, for a **live race watched before lights out**: live timing has no lights-out time until
+  the lights go out, so pre-start calls can't be made live (and in-race calls only once it is
+  known). Replays are not affected.
+- **Settings › Predictions:** "Predictions" (on; off hides the layout and the button), "Your calls"
+  (per season, newest first, "{n} points", then each race's card with its points and "Replay"),
+  "Clear my calls" (asks first). Your calls stay in the app's own storage on this iPhone, never
+  shared or sent (Q11).
+- Words this build adds where the spec has none (for build 27's reword pass): the confirmation's
+  "Clear my calls?" and "Clear"; a finishing place picked shows as "P{n}".
+- Version: 1.0-beta.5 (build 26).
+
+### Untested — check later (build 26)
+
+- The build: `xcodegen generate` first (a new folder, `DuoApp/Predictions`). Not compiled here: the
+  pad, its grids, the sheet, "Your calls" and the Settings section; the controller's Swift 6
+  isolation (type-checked here against DuoCore with stand-ins for the app's types only).
+- **Exit-test step 4:** a race replay, laptop before lights out (rewind to the formation lap), ⟳
+  "Predictions". Make the calls; they lock at lights out. Play or drag past the answers: the ticks
+  and points come as the picture passes them, and go back to "Locked" on a rewind. Close and open
+  the app: the calls are still there.
+- The laptop pose on the real hinge: the pad on the flat half, the video upright.
+- The 44 pt targets: the grid's cells and the call rows, at larger text sizes too (codes scale down
+  a little before they cut).
+- **Live calls at the first live weekend:** known not to work before lights out as built (above);
+  check that a live race offers the in-race calls after lights out, and that its card has no
+  "Replay".
+- The "Predictions" button on the closed phone's bar beside the other icons (room for all of them),
+  and over the single-feed player.
+- The sheet over the multiview and the single-feed player, with Then and Now's sheet on the same
+  cover; and the sheet giving way when laptop's layout shows the pad.
+- "Your calls" and its season totals after several races; "Clear my calls" while a session is open
+  (its card starts again empty).
 
 ### v1.0-beta.5, build 25 — Then and Now
 
