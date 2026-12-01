@@ -9,6 +9,67 @@ logic is in DuoCore and tested on Linux; the app builds start with build 28 (Cal
 reminders). Nothing here has been compiled for the phone or run on it: the owner tests betas 5, 6
 and 7 once, after all three are built.
 
+### v1.0-beta.6, build 30 — Archive Atlas
+
+Not on the phone yet. Checked on a computer only: the syntax of every changed file; the new
+`AtlasController` type-checked against DuoCore, then run on the app's own race history with a
+stand-in for F1 TV's season lists (the fallback, the season look-ups, Then and Now, the results
+rules); DuoCore's tests, with two new and two changed. The first real compile is the owner's Mac
+build.
+
+- **Archive › Atlas:** every circuit with a race since 1981, by country (A-Z), each a tile with its
+  newest drawing from F1DB and its name, in the app's colours; a circuit F1DB has no drawing of is
+  a plain row in its country. A search field finds a circuit by its name, full name, an earlier
+  name ("Interlagos"), its place or its country, ignoring case and accents. "Pick a circuit" until
+  one is picked; F1DB's credit ("Race history: F1DB, CC BY 4.0") sits under the circuits.
+- **The races:** "Races at {circuit}", "{n} races since 1981", then every race there since 1981
+  and up to today, newest first: the year, the Grand Prix's name that year, a small drawing of that
+  year's layout, and "Watch" (the race's page) where F1 TV has it, else "No video on F1 TV" with
+  nothing to tap. Each season is looked up on F1 TV only once the Atlas shows (race replays from
+  2018, the season's videos before), newest first, at most four at a time, and kept for the app's
+  run: a spinner until then, and ⟳ ("Try again") when a look-up failed, never "No video" for a
+  race that wasn't looked up. No pictures from F1 TV in the Atlas: text and drawings only.
+- **Two screens:** open flat or like a book, the circuits on the left screen and the races on the
+  right; nothing crosses the fold. Closed, and on other iPhones, the circuits, then the races as a
+  page of their own. The last circuit and "Show results" are remembered.
+- **Show results** (off): adds the winner, pole and fastest lap to each race. The season of the
+  newest race held (this season, and last season in January until the first race) says "Show
+  result" on each of its races instead, shown by a tap and forgotten with another circuit, so a
+  race you haven't watched yet is never spoiled by the switch being left on.
+- **Then and Now** on a race with a video, once every newer season at the circuit has been looked
+  up: it compares with the nearest newer race F1 TV has. A tap makes the row's race the circuit's
+  classic pick and opens the newer race's page; Then and Now there starts on that classic.
+- **Without the race history** (the app's file missing or unreadable) the Atlas is "Races by Grand
+  Prix": F1 TV's most watched races grouped by Grand Prix name, each group newest first, as text
+  rows. Never a crash or an alert; a failed load says "Couldn't load F1 TV" with "Try again".
+- The race history comes with the one load at launch (shared with Then and Now and the lamp); the
+  Atlas shows a spinner until it is read.
+- DuoCore: the Atlas's two words are the spec's, "Atlas" and "Races by Grand Prix" (they were
+  "Archive Atlas" and "By Grand Prix"); `Atlas.tapToShowSeason`; the search also reads a circuit's
+  earlier names.
+- Words this build adds where the spec has none (for build 34's reword pass): none. "Show result"
+  and the credit line are Then and Now's; "Try again" is the app's.
+
+### Untested — check later (build 30)
+
+- **The zero-warnings build:** `xcodegen generate` first, for the new folder `DuoApp/Atlas`. Not
+  compiled here: the views (`AtlasView`, `CircuitGrid`, `AtlasRaceList`, `CircuitDrawing`, the
+  Archive row), `.searchable` on the grid, and `navigationDestination(item:)` and
+  `(isPresented:)` inside the Archive's stack.
+- **Exit test step 4 at Interlagos:** Archive › Atlas, pick Interlagos (José Carlos Pace, under
+  Brazil, or search "Interlagos"): every race there since 1981 is listed, those F1 TV has with
+  "Watch"; one plays.
+- **Which classics F1 TV has** (beta.5 O4): "No video on F1 TV" rows are expected, before 2018
+  most of all; whether the titles match by name.
+- **The grid's look on the flat screen:** the tiles' size, the drawings in the app's colours, the
+  search field across both screens, and the races list on the right.
+- **Then and Now from a row:** the newer race's page opens, and Then and Now there starts on the
+  row's race.
+- **Many look-ups at once:** a circuit with 40 seasons asks F1 TV for up to 40 season lists, four
+  at a time, the first time it is picked.
+- **Results at the turn of the year:** last season's races stay behind "Show result" until this
+  season's first race is held; earlier seasons follow the switch.
+
 ### v1.0-beta.6, build 29 — Kitchen Board and Countdown Lamp
 
 Not on the phone yet. Checked on a computer only: the syntax of every changed file; the new
