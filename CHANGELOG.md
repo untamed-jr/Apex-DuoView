@@ -6,9 +6,86 @@ Versions follow the standard in [docs/roadmap.md](docs/roadmap.md).
 
 Beta 5 is being built: the four set pieces only a folding phone does well (Mirror Lap, Strategy
 Lab, Then and Now and the Prediction Pad). The logic for all four is in DuoCore and tested on
-Linux; the app builds so far are 23 (Mirror Lap) and 24 (Strategy Lab). Nothing here has been
-compiled for the phone or run on it: the owner tests betas 5, 6 and 7 once, after all three are
-built.
+Linux; the app builds so far are 23 (Mirror Lap), 24 (Strategy Lab) and 25 (Then and Now).
+Nothing here has been compiled for the phone or run on it: the owner tests betas 5, 6 and 7 once,
+after all three are built.
+
+### v1.0-beta.5, build 25 — Then and Now
+
+Not on the phone yet. Checked on a computer only (the syntax of every changed file; the race
+history, the catalogue match, the words and the refusal rules underneath in DuoCore's tests); the
+first real compile is the owner's Mac build.
+
+- **Then and Now** (a "Then and Now" button beside Map and Strategy, in the multiview and over the
+  single-feed player, only where the session has a circuit in the race history): today's session
+  beside a classic race at the same circuit, from 1981 on.
+  - **The list** (a sheet): "Races at {circuit}", newest first, without the session's own race.
+    Each row: the year, the Grand Prix's name then, and "Watch" or "No video on F1 TV"; a spinner
+    while its season is looked up on F1 TV (2018 on: the season's race replays; before: the
+    season's videos), at most 4 seasons at a time, kept for the app's run. The race it opens on
+    (the one last picked at this circuit, else F1 TV's most watched there, else the oldest F1 TV
+    has) is marked and scrolled to. A pick is remembered per circuit.
+  - **In book:** the session's main feed on the left screen with the Now strip under it ("2026 ·
+    Lap 23/71" and a speaker), the other feeds paused; the classic on the right screen. On laptop
+    the classic takes the bottom half; flat and a landscape iPhone split at the middle; closed it
+    sits under the picture (the pages step aside). Where the posture's layout doesn't fit, the pane
+    opens as a sheet over the session. The controls keep to the session's side, as icons;
+    "Switch layout" hides until Then and Now closes, and the layout chosen before comes back.
+  - **The pane:** the classic's picture, then "1991 · Brazilian Grand Prix" with the circuit as it
+    was drawn that year, its own play/pause and scrubber (to find lights out), "Mark lights out"
+    (stores the classic's place) or, once marked and with the session's lights out in timing,
+    "Line up the starts": Now jumps to lights out, Then to its mark, both at 1× from there. Then
+    "About lap {n} (estimate)" from the mark and the winner's time. "Show result" shows the
+    winner, pole and fastest lap only when tapped; a new pick hides them again.
+  - **One sound at a time:** each side's speaker takes it. The classic's sound silences the
+    session's feed on top of the radio's ducking, never instead of it.
+  - **The card (Q9's fallback):** instead of the picture, the circuit drawn large with the strip
+    and "Show result": for a race with "No video on F1 TV", for a protected classic (no extra
+    line), and when F1 TV won't play two videos at once.
+- **When F1 TV refuses the second video:** its PLAY fails, either video fails or ends within 30 s
+  of the classic starting, or either stalls for more than 8 s after it has played (initial
+  buffering never counts). The classic stops, the card says "F1 TV won't play two races at once on
+  this account", and that is remembered for the app's run (every later pick gives the card). If the
+  session's own video stopped too, it is asked for again once, from where it was.
+- Each pick asks F1 TV afresh for the classic, so a signed link kept from an earlier pick is never
+  replayed. A failure after the first 30 s gives the card without the refusal line.
+- **The race history** is F1DB's (CC BY 4.0): a file in the app, read once at launch off the main
+  actor, never fetched. Without it (missing or unreadable), the button stays hidden. Settings ›
+  About: "Race history: F1DB, CC BY 4.0" (a link to F1DB's page); Credits: "F1DB", "CC BY 4.0 ·
+  race history and circuit drawings"; the README's Credits and Privacy say the same.
+- **Settings › Then and Now › "Forget lights-out marks".**
+- Accessibility labels made from existing words: "Sound on Then" / "Sound on Now", "Races at
+  {circuit}" on the pane's list button, and the players' own "Play", "Pause", "Position" and
+  "Close".
+- Version: 1.0-beta.5 (build 25).
+
+### Untested — check later (build 25)
+
+- The build: `xcodegen generate` first (a new folder, `DuoApp/ThenAndNow`; the resource
+  `DuoApp/Resources/RaceHistory.json` must be in Copy Bundle Resources). Not compiled here: the
+  controller's Swift 6 isolation, the season look-ups, the second `AVPlayer` and its observers,
+  the pane, list and card views, and the player cover's new layout.
+- **Two videos at once on one account (O3, was T-C1): the card fallback is the only check here.**
+- **Which classic races F1 TV has, and their titles (O4, was T-C2): matched at runtime; rows with
+  "No video on F1 TV" are expected.**
+- A protected classic (F1 TV answering with DRM): the card without the refusal line, nothing
+  remembered (F16).
+- Asking for the session's video again after a refusal: the multiview's fresh PLAY from its
+  bookmark (not for a live multiview asked feed by feed, which keeps its own "Watch the main
+  feed"), and the single-feed player's restart at the same place.
+- The subset's size on the phone, and the one-off read at launch.
+- The drawings' look (the pane's small one and the card's).
+- "Line up the starts": both at lights out, both at 1×; the classic's scrubber and "Mark lights
+  out".
+- The sound hand-over between the two speakers, with and without a team radio clip playing.
+- Two videos decoding at once in book.
+- A live "Now" with FairPlay beside a clear classic.
+- The pane in every posture: book (and the Now strip), laptop's bottom half, flat and a landscape
+  iPhone's halves, closed under the picture with the pager stepping aside, and the sheet where a
+  layout doesn't fit; the controls cut to the session's side (their icons fitting the book's left
+  screen).
+- The list sheet and the pane-as-sheet: dismissing closes Then and Now; a pick moves the pane into
+  its region.
 
 ### v1.0-beta.5, build 24 — Strategy Lab
 
