@@ -70,13 +70,28 @@ public struct CatalogItem: Sendable, Hashable, Identifiable {
     }
 
     static func sessionTime(_ date: Date, calendar: Calendar) -> String {
-        // A value-type format style: no shared formatter to cache or lock (Swift 6 safe).
+        let format: Date.FormatString =
+            "\(weekday: .abbreviated), \(month: .abbreviated) \(day: .defaultDigits) · \(hour: .defaultDigits(clock: .twelveHour, hourCycle: .oneBased)):\(minute: .twoDigits) \(dayPeriod: .standard(.abbreviated))"
+        return DateText.format(date, format, calendar: calendar)
+    }
+}
+
+/// The module's one builder of English date texts: a value-type format style in `en_US_POSIX`
+/// for `calendar`'s time zone (no shared formatter to cache or lock, Swift 6 safe). Each caller
+/// passes its own layout.
+enum DateText {
+    static func format(_ date: Date, _ format: Date.FormatString, calendar: Calendar) -> String {
         let style = Date.VerbatimFormatStyle(
-            format: "\(weekday: .abbreviated), \(month: .abbreviated) \(day: .defaultDigits) · \(hour: .defaultDigits(clock: .twelveHour, hourCycle: .oneBased)):\(minute: .twoDigits) \(dayPeriod: .standard(.abbreviated))",
-            locale: Locale(identifier: "en_US_POSIX"),
-            timeZone: calendar.timeZone,
-            calendar: calendar)
+            format: format, locale: Locale(identifier: "en_US_POSIX"),
+            timeZone: calendar.timeZone, calendar: calendar)
         return date.formatted(style)
+    }
+
+    /// A Gregorian calendar fixed to `timeZone`.
+    static func calendar(_ timeZone: TimeZone) -> Calendar {
+        var c = Calendar(identifier: .gregorian)
+        c.timeZone = timeZone
+        return c
     }
 }
 
