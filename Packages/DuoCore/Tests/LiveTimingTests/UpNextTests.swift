@@ -167,6 +167,15 @@ import Library
         #expect(done.map(\.reason) == ["Next race weekend · Nov 20 to Nov 22"])
     }
 
+    @Test func meetingDatesAreUTCNotThePhonesZone() {
+        // 20 to 22 Nov at UTC midnight; in Sao Paulo (UTC-3) those instants are the evenings before.
+        let next = Self.meeting(start: Date(timeIntervalSince1970: 1_795_132_800),  // 2026-11-20 00:00 UTC
+                                end: Date(timeIntervalSince1970: 1_795_305_600))    // 2026-11-22 00:00 UTC
+        let picks = UpNext.picks(Self.input(next: next, underWay: false))
+        #expect(Self.zone.secondsFromGMT(for: next.start) == -10_800)
+        #expect(picks.map(\.reason) == ["Next race weekend · Nov 20 to Nov 22"])
+    }
+
     @Test func upNextWithoutNextWeekend() {
         let picks = UpNext.picks(Self.input(
             featured: [Self.item(1)],

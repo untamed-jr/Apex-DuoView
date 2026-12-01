@@ -136,7 +136,7 @@ public enum UpNext {
             if let s = coming {
                 reason = UpNextText.nextSession(title: s.title, when: s.subtitle(now: now, calendar: calendar))
             } else {
-                reason = UpNextText.nextWeekend(from: dayText(next.start, calendar), to: dayText(next.end, calendar))
+                reason = UpNextText.nextWeekend(from: dayText(next.start), to: dayText(next.end))
             }
             cardIndex = picks.count
             picks.append(.weekend(reason: reason, next))
@@ -161,12 +161,15 @@ public enum UpNext {
         return Array(picks.prefix(maxPicks))
     }
 
-    /// "Nov 20" in `calendar`'s zone.
-    private static func dayText(_ date: Date, _ calendar: Calendar) -> String {
+    /// "Nov 20": a meeting's date-only start or end is a UTC date, shown as F1 published it.
+    private static func dayText(_ date: Date) -> String {
+        var calendar = Calendar(identifier: .gregorian)
+        let utc = TimeZone(identifier: "UTC")!
+        calendar.timeZone = utc
         let style = Date.VerbatimFormatStyle(
             format: "\(month: .abbreviated) \(day: .defaultDigits)",
             locale: Locale(identifier: "en_US_POSIX"),
-            timeZone: calendar.timeZone,
+            timeZone: utc,
             calendar: calendar)
         return date.formatted(style)
     }
