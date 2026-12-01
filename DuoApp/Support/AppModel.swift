@@ -88,6 +88,9 @@ final class AppModel {
     var selectedTab: RoomTab = .raceWeekend
     /// A place for Race Weekend to push (a tapped reminder); the room takes it and sets it back to nil.
     var pendingRoute: Route?
+    /// Counts tapped reminders, at the tap: the root closes Settings, which would cover the room
+    /// (the Debug test reminder is scheduled from there).
+    private(set) var reminderTaps = 0
     /// The tapped reminder's "live now" check.
     @ObservationIgnored private var reminderOpen: Task<Void, Never>?
 
@@ -192,6 +195,7 @@ final class AppModel {
     /// A tapped reminder: Race Weekend shows, then the session's page if it is live now, else the
     /// Calendar on its weekend ("" opens the Calendar on the weekend under way or next).
     func openFromReminder(weekendKey: String, contentId: Int) {
+        reminderTaps += 1
         selectedTab = .raceWeekend
         reminderOpen?.cancel()
         reminderOpen = Task { [weak self] in

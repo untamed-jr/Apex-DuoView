@@ -35,7 +35,8 @@ first real compile is the owner's Mac build.
   switch goes back off and "Notifications are off for Apex DuoView — turn them on in Settings"
   shows. Local notifications only: the app has no server and nothing goes to Apple's push service.
 - **Tapping a reminder** opens Race Weekend: the session's page if it is live now, else the
-  Calendar on that weekend.
+  Calendar on that weekend. Settings closes first if it is open (the Debug reminder is scheduled
+  from there).
 - **Debug:** "Test reminder in 1 minute" schedules a made-up session's reminder ("Test session
   starts in 15 minutes", "Apex DuoView") through the same path. It needs notifications allowed and
   never asks.
@@ -52,7 +53,9 @@ first real compile is the owner's Mac build.
   `pendingNotificationRequests()`, `add(_:)`) under Swift 6's checks.
 - **Exit test step 1 with the Debug reminder:** turn on Session reminders and allow notifications,
   then Settings › Debug › "Test reminder in 1 minute"; lock the simulator; it fires; tapping it
-  opens the Calendar.
+  closes Settings and opens the Calendar. The tap's handler is `nonisolated async`, so iOS's
+  completion may come back off the main thread; if the tap asserts or the app stalls there, mark
+  that one method `@MainActor`.
 - **A real reminder** at the next session F1 TV lists (O3), and a tap on it while that session is
   live opens its page.
 - **The time-zone change in the simulator** (Settings › General › Date & Time): the session times

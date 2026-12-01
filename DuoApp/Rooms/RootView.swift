@@ -215,6 +215,8 @@ struct RootView: View {
             ) {
                 MultiviewView(controller: model.multiview, fold: fold, model: model)
             }
+            // A tapped reminder opens Race Weekend's Calendar: Settings mustn't cover it.
+            .onChange(of: model.reminderTaps) { _, _ in closeSettings() }
             // The next live programme: checked every 60 s only while a live one plays.
             .onChange(of: LiveWatch(contentId: model.timing.liveContentId, multiview: model.multiview.isPresented),
                       initial: true) { _, watch in
