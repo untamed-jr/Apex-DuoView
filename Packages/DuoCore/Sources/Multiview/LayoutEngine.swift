@@ -34,9 +34,26 @@ public struct DataRegions: Equatable, Sendable {
     /// Rivals' strips, each under its screen's tile.
     public var leftStrip: CGRect?
     public var rightStrip: CGRect?
+    /// Mirror Lap's headers, each as wide as its tile and sitting 6 pt above it.
+    public var leftHeader: CGRect?
+    public var rightHeader: CGRect?
+    /// Mirror Lap's hinge strip: the fold and both gaps, the whole inset height. The one region
+    /// allowed in the fold and under 200 pt wide (Q3); `rects` leaves it out and `fits` checks it
+    /// on its own.
+    public var hinge: CGRect?
+    /// Strategy's Lab: the right half of the flat screen.
+    public var lab: CGRect?
+    /// Then and Now's classic pane.
+    public var classic: CGRect?
+    /// Then and Now's Now strip under tile 0 (book).
+    public var nowStrip: CGRect?
+    /// The Prediction Pad: the bottom half of the laptop screen.
+    public var pad: CGRect?
 
     public init(map: CGRect? = nil, tower: CGRect? = nil, console: CGRect? = nil, deck: CGRect? = nil,
-                logbook: CGRect? = nil, leftStrip: CGRect? = nil, rightStrip: CGRect? = nil) {
+                logbook: CGRect? = nil, leftStrip: CGRect? = nil, rightStrip: CGRect? = nil,
+                leftHeader: CGRect? = nil, rightHeader: CGRect? = nil, hinge: CGRect? = nil,
+                lab: CGRect? = nil, classic: CGRect? = nil, nowStrip: CGRect? = nil, pad: CGRect? = nil) {
         self.map = map
         self.tower = tower
         self.console = console
@@ -44,9 +61,29 @@ public struct DataRegions: Equatable, Sendable {
         self.logbook = logbook
         self.leftStrip = leftStrip
         self.rightStrip = rightStrip
+        self.leftHeader = leftHeader
+        self.rightHeader = rightHeader
+        self.hinge = hinge
+        self.lab = lab
+        self.classic = classic
+        self.nowStrip = nowStrip
+        self.pad = pad
     }
 
-    var rects: [CGRect] { [map, tower, console, deck, logbook, leftStrip, rightStrip].compactMap { $0 } }
+    /// Every region but the hinge, which is checked separately.
+    var rects: [CGRect] {
+        [map, tower, console, deck, logbook, leftStrip, rightStrip, leftHeader, rightHeader,
+         lab, classic, nowStrip, pad].compactMap { $0 }
+    }
+
+    /// The same regions shifted by `dx`, `dy`, every one of them (the hinge too).
+    public func offsetBy(dx: CGFloat, dy: CGFloat) -> DataRegions {
+        func m(_ r: CGRect?) -> CGRect? { r?.offsetBy(dx: dx, dy: dy) }
+        return DataRegions(map: m(map), tower: m(tower), console: m(console), deck: m(deck),
+                           logbook: m(logbook), leftStrip: m(leftStrip), rightStrip: m(rightStrip),
+                           leftHeader: m(leftHeader), rightHeader: m(rightHeader), hinge: m(hinge),
+                           lab: m(lab), classic: m(classic), nowStrip: m(nowStrip), pad: m(pad))
+    }
 }
 
 /// Pure layout engine: 16:9 tiles that use as much of the screen as possible.
@@ -58,6 +95,25 @@ public enum LayoutEngine {
     static let aspect: CGFloat = 9.0 / 16.0
     /// Rivals' strip: at least this tall.
     static let minStripHeight: CGFloat = 64
+    /// Mirror Lap's header above each tile (44 pt: it is tappable).
+    static let mirrorHeaderHeight: CGFloat = 44
+    /// The closed Then and Now falls back when its classic pane would be shorter than this.
+    static let minClassicHeight: CGFloat = 200
+
+    /// The four Then and Now ids, one per posture. None is ever in `optionIDs`: Then and Now
+    /// picks them.
+    public static let thenAndNowIDs: Set<String> =
+        ["book.thenAndNow", "laptop.thenAndNow", "flat.thenAndNow", "closed.thenAndNow"]
+
+    /// The Then and Now id of a posture (flat and unknown share one).
+    public static func thenAndNowOption(posture: Posture) -> String {
+        switch posture {
+        case .book: return "book.thenAndNow"
+        case .laptop: return "laptop.thenAndNow"
+        case .closed: return "closed.thenAndNow"
+        case .flat, .unknown: return "flat.thenAndNow"
+        }
+    }
 
     // MARK: Options
 
@@ -67,19 +123,21 @@ public enum LayoutEngine {
     }
 
     /// The posture's options, default first. With timing data the data layouts follow the
-    /// others; laptop with one feed then offers only Scrub Deck (the default) and Race Engineer.
+    /// others; laptop with one feed then offers only Scrub Deck (the default), Race Engineer and the
+    /// Prediction Pad.
     public static func optionIDs(posture: Posture, feedCount: Int, hasTiming: Bool) -> [String] {
         let plain = plainOptionIDs(posture: posture, feedCount: feedCount)
         guard hasTiming else { return plain }
         switch posture {
         case .closed: return plain
-        case .flat, .unknown: return plain + ["flat.director"]
+        case .flat, .unknown: return plain + ["flat.director", "flat.strategy"]
         case .book:
-            // Rivals needs two feeds, one per screen.
-            return plain + ["book.dataScreen", "book.logbook"] + (min(max(feedCount, 1), 4) >= 2 ? ["book.rivals"] : [])
+            // Rivals and Mirror Lap need two feeds, one per screen.
+            let two = min(max(feedCount, 1), 4) >= 2
+            return plain + ["book.dataScreen", "book.logbook"] + (two ? ["book.rivals", "book.mirror"] : [])
         case .laptop:
-            if min(max(feedCount, 1), 4) == 1 { return ["laptop.scrubDeck", "laptop.raceEngineer"] }
-            return plain + ["laptop.raceEngineer", "laptop.scrubDeck"]
+            if min(max(feedCount, 1), 4) == 1 { return ["laptop.scrubDeck", "laptop.raceEngineer", "laptop.predictions"] }
+            return plain + ["laptop.raceEngineer", "laptop.scrubDeck", "laptop.predictions"]
         }
     }
 
@@ -212,7 +270,15 @@ public enum LayoutEngine {
             $0.width >= minWidth - 0.01 && bounds.contains($0)
         } && layout.regions.rects.allSatisfy {
             $0.width >= minWidth - 0.01 && $0.height > 0 && bounds.contains($0)
-        }
+        } && hingeFits(layout, bounds: bounds)
+    }
+
+    /// The hinge is inside the screen and between the two tiles; nothing else about it is checked.
+    private static func hingeFits(_ layout: Layout, bounds: CGRect) -> Bool {
+        guard let h = layout.regions.hinge else { return true }
+        guard h.width > 0, h.height > 0, bounds.contains(h), layout.tiles.count >= 2 else { return false }
+        let (a, b) = (layout.tiles[0].rect, layout.tiles[1].rect)
+        return a.maxX <= h.minX + 0.01 && b.minX >= h.maxX - 0.01
     }
 
     /// The options a chosen id is looked up and falls back among: the posture's list with timing
@@ -230,11 +296,16 @@ public enum LayoutEngine {
     private static func compute(screen: CGSize, foldFrame: CGRect?, posture: Posture,
                                 n: Int, optionID: String?) -> Layout {
         if posture == .closed {
+            if optionID == "closed.thenAndNow", let l = closedThenAndNow(screen: screen, n: n) { return l }
             // "closed.main" asked by name keeps one tile; anything else is the count's default.
             if n >= 2, optionID != "closed.main" { return Layout(tiles: closedStack(screen: screen, n: n)) }
             return Layout(tiles: closed(screen: screen, n: n))
         }
         let (effective, fold) = resolve(screen: screen, foldFrame: foldFrame, posture: posture)
+        // The posture's Then and Now id is looked up before its lists; when it doesn't fit, the
+        // layout falls back to the default and `classic` is nil.
+        if let id = optionID, id == thenAndNowOption(posture: effective),
+           let l = build(id: id, screen: screen, fold: fold, n: n), fits(l, screen: screen) { return l }
         let options = candidates(posture: effective, n: n, optionID: optionID)
         let chosen = optionID.flatMap { options.contains($0) ? $0 : nil } ?? options[0]
         for id in [chosen] + options.filter({ $0 != chosen }) {
@@ -263,6 +334,18 @@ public enum LayoutEngine {
         let y = (screen.height - (2 * s.height + gap)) / 2
         let pair = [tile(x, y, s.width), tile(x, y + s.height + gap, s.width)]
         return (0..<n).map { $0 < 2 ? TileFrame(rect: pair[$0]) : TileFrame(rect: pair[0], visible: false) }
+    }
+
+    /// The closed phone's Then and Now: tile 0 the full width at the top (no side margin, as
+    /// `closedStack`), `classic` everything below it after one gap. Nil when `classic` would be
+    /// under 200 pt tall. The other feeds are hidden under tile 0.
+    private static func closedThenAndNow(screen: CGSize, n: Int) -> Layout? {
+        let main = tile(0, 0, screen.width)
+        let classicY = main.maxY + gap
+        let classic = CGRect(x: 0, y: classicY, width: screen.width, height: screen.height - classicY)
+        guard classic.height >= minClassicHeight - 0.01, classic.width >= minWidth - 0.01 else { return nil }
+        let tiles = (0..<n).map { TileFrame(rect: main, visible: $0 == 0) }
+        return Layout(tiles: tiles, regions: DataRegions(classic: classic))
     }
 
     // MARK: Shapes
@@ -401,17 +484,92 @@ public enum LayoutEngine {
     /// 2 x 2 grid); on the right screen the map on top, as tall as a 16:9 box of that width but at
     /// most half the height, and the tower below it.
     private static func dataScreen(_ l: Region, _ r: Region, _ n: Int) -> Layout? {
-        let feeds: [CGRect]
-        switch n {
-        case 1: feeds = [one(l)]
-        case 2: feeds = column(l, 2)
-        default: feeds = Array(gridCells(l).cells.prefix(n))
-        }
+        let feeds = leftFeeds(l, n)
         let mapHeight = min(r.w * aspect, (r.h - gap) / 2)
         guard mapHeight > 0 else { return nil }
         let map = CGRect(x: r.x, y: r.y, width: r.w, height: mapHeight)
         let tower = CGRect(x: r.x, y: r.y + mapHeight + gap, width: r.w, height: r.h - mapHeight - gap)
         return Layout(tiles: feeds.map { TileFrame(rect: $0) }, regions: DataRegions(map: map, tower: tower))
+    }
+
+    /// Strategy's feeds: on the left, as `dataScreen`'s left screen (one alone, two stacked,
+    /// three or four in a 2 x 2 grid).
+    private static func leftFeeds(_ l: Region, _ n: Int) -> [CGRect] {
+        switch n {
+        case 1: return [one(l)]
+        case 2: return column(l, 2)
+        default: return Array(gridCells(l).cells.prefix(n))
+        }
+    }
+
+    /// The inset screen split at its middle with one gap.
+    private static func middleSplit(_ whole: Region) -> (Region, Region) {
+        let w = (whole.w - gap) / 2
+        return (Region(x: whole.x, y: whole.y, w: w, h: whole.h),
+                Region(x: whole.x + w + gap, y: whole.y, w: w, h: whole.h))
+    }
+
+    /// Strategy (flat): the inset screen split at its middle with a 6 pt gap; the feeds on the
+    /// left as `dataScreen`'s, the Lab the whole right half.
+    ///
+    /// Declared, untested exception (F9): on the Duo the crease (x 456 to 496 on the reference
+    /// screen) lies under both halves in flat. The left half (6 to 472.5) crosses it by 16.5 pt
+    /// and the Lab (from 478.5) by 17.5 pt. The Lab's own inset belongs to Task 9.
+    private static func strategy(_ whole: Region, _ n: Int) -> Layout {
+        let (l, r) = middleSplit(whole)
+        return Layout(tiles: leftFeeds(l, n).map { TileFrame(rect: $0) }, regions: DataRegions(lab: r.rect))
+    }
+
+    /// Mirror Lap: on each screen a header, one gap, then the largest 16:9 tile, as one block
+    /// centred vertically. Tile 0 left, tile 1 right, the others hidden under tile 0. The hinge
+    /// runs from the left region's right edge to the right region's left edge, the whole inset
+    /// height.
+    private static func mirror(_ l: Region, _ r: Region, _ n: Int) -> Layout? {
+        guard n >= 2 else { return nil }
+        func pair(_ region: Region) -> (header: CGRect, tile: CGRect)? {
+            let available = region.h - mirrorHeaderHeight - gap
+            guard available > 0 else { return nil }
+            let s = fit(region.w, available)
+            let block = mirrorHeaderHeight + gap + s.height
+            let y = region.y + (region.h - block) / 2
+            let x = region.x + (region.w - s.width) / 2
+            return (CGRect(x: x, y: y, width: s.width, height: mirrorHeaderHeight),
+                    tile(x, y + mirrorHeaderHeight + gap, s.width))
+        }
+        guard let left = pair(l), let right = pair(r) else { return nil }
+        let tiles = (0..<n).map { $0 < 2 ? TileFrame(rect: [left.tile, right.tile][$0]) : TileFrame(rect: left.tile, visible: false) }
+        let hinge = CGRect(x: l.x + l.w, y: l.y, width: r.x - (l.x + l.w), height: l.h)
+        return Layout(tiles: tiles, regions: DataRegions(leftHeader: left.header, rightHeader: right.header, hinge: hinge))
+    }
+
+    /// Then and Now (book): tile 0 the largest 16:9 on the left screen that leaves a Now strip of
+    /// at least 64 pt under it (as Rivals' `pair`); `classic` the whole right screen; the other
+    /// feeds hidden under tile 0.
+    private static func bookThenAndNow(_ l: Region, _ r: Region, _ n: Int) -> Layout? {
+        let available = l.h - gap - minStripHeight
+        guard available > 0 else { return nil }
+        let s = fit(l.w, available)
+        let main = tile(l.x + (l.w - s.width) / 2, l.y, s.width)
+        let stripY = main.maxY + gap
+        let strip = CGRect(x: main.minX, y: stripY, width: main.width, height: l.y + l.h - stripY)
+        let tiles = (0..<n).map { TileFrame(rect: main, visible: $0 == 0) }
+        return Layout(tiles: tiles, regions: DataRegions(classic: r.rect, nowStrip: strip))
+    }
+
+    /// Then and Now (laptop): tile 0 in the top half, `classic` the bottom half.
+    private static func laptopThenAndNow(top: Region, bottom: Region, n: Int) -> Layout {
+        let main = one(top)
+        return Layout(tiles: (0..<n).map { TileFrame(rect: main, visible: $0 == 0) },
+                      regions: DataRegions(classic: bottom.rect))
+    }
+
+    /// Then and Now (flat, unknown, and a landscape iPhone): split at the middle as Strategy;
+    /// tile 0 the largest 16:9 in the left half, `classic` the right half.
+    private static func flatThenAndNow(_ whole: Region, _ n: Int) -> Layout {
+        let (l, r) = middleSplit(whole)
+        let main = one(l)
+        return Layout(tiles: (0..<n).map { TileFrame(rect: main, visible: $0 == 0) },
+                      regions: DataRegions(classic: r.rect))
     }
 
     /// Onboard and Logbook: the main feed on the left screen, the logbook the whole right screen;
@@ -440,13 +598,19 @@ public enum LayoutEngine {
         return Layout(tiles: tiles, regions: DataRegions(leftStrip: left.strip, rightStrip: right.strip))
     }
 
-    /// Race Engineer and Scrub Deck: the main feed in the top half, the others hidden under it;
-    /// the console or deck is the whole bottom half inside the margins.
-    private static func laptopData(top: Region, bottom: Region, n: Int, console: Bool) -> Layout {
+    /// Race Engineer, Scrub Deck and the Prediction Pad: the main feed in the top half, the others
+    /// hidden under it; the console, deck or pad is the whole bottom half inside the margins.
+    private static func laptopData(top: Region, bottom: Region, n: Int, kind: LaptopData) -> Layout {
         let main = one(top)
         let tiles = (0..<n).map { TileFrame(rect: main, visible: $0 == 0) }
-        return Layout(tiles: tiles, regions: console ? DataRegions(console: bottom.rect) : DataRegions(deck: bottom.rect))
+        switch kind {
+        case .console: return Layout(tiles: tiles, regions: DataRegions(console: bottom.rect))
+        case .deck: return Layout(tiles: tiles, regions: DataRegions(deck: bottom.rect))
+        case .pad: return Layout(tiles: tiles, regions: DataRegions(pad: bottom.rect))
+        }
     }
+
+    private enum LaptopData { case console, deck, pad }
 
     // MARK: Option builder
 
@@ -493,6 +657,8 @@ public enum LayoutEngine {
         case "flat.mainBesideBelow": rects = mainBesideBelow(whole)
         case "flat.grid": rects = gridCells(whole).cells
         case "flat.director": return director(whole, n)
+        case "flat.strategy": return strategy(whole, n)
+        case "flat.thenAndNow": return flatThenAndNow(whole, n)
         case "book.across":
             guard fold != nil else { return nil }
             let main = one(whole)
@@ -507,8 +673,12 @@ public enum LayoutEngine {
         case "book.dataScreen": return s().flatMap { dataScreen($0.0, $0.1, n) }
         case "book.logbook": return s().map { logbook($0.0, $0.1, n) }
         case "book.rivals": return s().flatMap { rivals($0.0, $0.1, n) }
-        case "laptop.raceEngineer", "laptop.scrubDeck":
-            return h().map { laptopData(top: $0.0, bottom: $0.1, n: n, console: id == "laptop.raceEngineer") }
+        case "book.mirror": return s().flatMap { mirror($0.0, $0.1, n) }
+        case "book.thenAndNow": return s().flatMap { bookThenAndNow($0.0, $0.1, n) }
+        case "laptop.raceEngineer", "laptop.scrubDeck", "laptop.predictions":
+            let kind: LaptopData = id == "laptop.raceEngineer" ? .console : id == "laptop.scrubDeck" ? .deck : .pad
+            return h().map { laptopData(top: $0.0, bottom: $0.1, n: n, kind: kind) }
+        case "laptop.thenAndNow": return h().map { laptopThenAndNow(top: $0.0, bottom: $0.1, n: n) }
         case "book.oneLeftTwoRight": rects = s().map { [one($0.0)] + column($0.1, 2) }
         case "book.twoPerScreen": rects = s().map { column($0.0, 2) + column($0.1, 2) }
         case "laptop.mainUp": rects = h().map { [one($0.0)] }

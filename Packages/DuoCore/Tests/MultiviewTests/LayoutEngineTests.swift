@@ -344,10 +344,14 @@ import Foundation
     // MARK: Data layouts (beta.3)
 
     static let dataIDs = ["flat.director", "book.dataScreen", "book.logbook", "book.rivals",
-                         "laptop.raceEngineer", "laptop.scrubDeck"]
+                         "laptop.raceEngineer", "laptop.scrubDeck",
+                         "book.mirror", "flat.strategy", "laptop.predictions",
+                         "book.thenAndNow", "laptop.thenAndNow", "flat.thenAndNow", "closed.thenAndNow"]
 
+    /// Every region but the hinge, which lies in the fold by design (`onlyHingeInTheFold`).
     static func regionRects(_ r: DataRegions) -> [CGRect] {
-        [r.map, r.tower, r.console, r.deck, r.logbook, r.leftStrip, r.rightStrip].compactMap { $0 }
+        [r.map, r.tower, r.console, r.deck, r.logbook, r.leftStrip, r.rightStrip,
+         r.leftHeader, r.rightHeader, r.lab, r.classic, r.nowStrip, r.pad].compactMap { $0 }
     }
 
     static func near(_ a: CGRect?, _ b: CGRect, _ tol: CGFloat = 0.01) -> Bool {
@@ -454,10 +458,10 @@ import Foundation
     @Test func laptopOneFeedDefaultsToScrubDeck() {
         let (screen, fold) = Self.referenceGeometry(.laptop)
         #expect(LayoutEngine.optionIDs(posture: .laptop, feedCount: 1, hasTiming: true)
-                == ["laptop.scrubDeck", "laptop.raceEngineer"])
+                == ["laptop.scrubDeck", "laptop.raceEngineer", "laptop.predictions"])
         #expect(LayoutEngine.usableOptionIDs(screen: screen, foldFrame: fold, posture: .laptop,
                                              feedCount: 1, hasTiming: true)
-                == ["laptop.scrubDeck", "laptop.raceEngineer"])
+                == ["laptop.scrubDeck", "laptop.raceEngineer", "laptop.predictions"])
         let frames = LayoutEngine.frames(screen: screen, foldFrame: fold, posture: .laptop,
                                          feedCount: 1, optionID: "laptop.scrubDeck")
         let mainUp = LayoutEngine.frames(screen: screen, foldFrame: fold, posture: .laptop,
@@ -490,7 +494,7 @@ import Foundation
             }
         }
         #expect(LayoutEngine.optionIDs(posture: .laptop, feedCount: 2, hasTiming: true)
-                == ["laptop.oneUpOneDown", "laptop.raceEngineer", "laptop.scrubDeck"])
+                == ["laptop.oneUpOneDown", "laptop.raceEngineer", "laptop.scrubDeck", "laptop.predictions"])
     }
 
     @Test func noDataOptionsWithoutTiming() {
@@ -501,17 +505,18 @@ import Foundation
                 #expect(plain.allSatisfy { !Self.dataIDs.contains($0) }, "\(posture) n=\(n)")
                 let timed = LayoutEngine.optionIDs(posture: posture, feedCount: n, hasTiming: true)
                 if posture == .laptop && min(max(n, 1), 4) == 1 {
-                    #expect(timed == ["laptop.scrubDeck", "laptop.raceEngineer"])
+                    #expect(timed == ["laptop.scrubDeck", "laptop.raceEngineer", "laptop.predictions"])
                 } else {
                     // Data options are appended after the existing ones.
                     #expect(Array(timed.prefix(plain.count)) == plain, "\(posture) n=\(n)")
                     let extra = Array(timed.dropFirst(plain.count))
                     switch posture {
                     case .closed: #expect(extra.isEmpty)
-                    case .flat, .unknown: #expect(extra == ["flat.director"])
+                    case .flat, .unknown: #expect(extra == ["flat.director", "flat.strategy"])
                     case .book:
-                        #expect(extra == ["book.dataScreen", "book.logbook"] + (min(max(n, 1), 4) >= 2 ? ["book.rivals"] : []))
-                    case .laptop: #expect(extra == ["laptop.raceEngineer", "laptop.scrubDeck"])
+                        #expect(extra == ["book.dataScreen", "book.logbook"]
+                                + (min(max(n, 1), 4) >= 2 ? ["book.rivals", "book.mirror"] : []))
+                    case .laptop: #expect(extra == ["laptop.raceEngineer", "laptop.scrubDeck", "laptop.predictions"])
                     }
                 }
                 for p in [Posture.flat, .book, .laptop] {
@@ -526,13 +531,15 @@ import Foundation
         // On the reference screens every data option fits.
         let (s, f) = Self.referenceGeometry(.flat)
         #expect(LayoutEngine.usableOptionIDs(screen: s, foldFrame: f, posture: .flat, feedCount: 4, hasTiming: true)
-                == ["flat.mainBelow", "flat.mainBesideBelow", "flat.grid", "flat.director"])
+                == ["flat.mainBelow", "flat.mainBesideBelow", "flat.grid", "flat.director", "flat.strategy"])
         let (bs, bf) = Self.referenceGeometry(.book)
         #expect(LayoutEngine.usableOptionIDs(screen: bs, foldFrame: bf, posture: .book, feedCount: 4, hasTiming: true)
-                == ["book.twoPerScreen", "book.perScreen", "book.across", "book.dataScreen", "book.logbook", "book.rivals"])
+                == ["book.twoPerScreen", "book.perScreen", "book.across", "book.dataScreen", "book.logbook",
+                    "book.rivals", "book.mirror"])
         let (ls, lf) = Self.referenceGeometry(.laptop)
         #expect(LayoutEngine.usableOptionIDs(screen: ls, foldFrame: lf, posture: .laptop, feedCount: 3, hasTiming: true)
-                == ["laptop.twoStacked", "laptop.twoSideBySide", "laptop.raceEngineer", "laptop.scrubDeck"])
+                == ["laptop.twoStacked", "laptop.twoSideBySide", "laptop.raceEngineer", "laptop.scrubDeck",
+                    "laptop.predictions"])
     }
 
     @Test func dataRegionsNeverOverlapTiles() {
@@ -601,8 +608,8 @@ import Foundation
             }
         }
         // Every data option fits the reference screens with every feed count.
-        for (posture, ids) in [(Posture.flat, ["flat.director"]), (.book, ["book.dataScreen", "book.logbook"]),
-                               (.laptop, ["laptop.raceEngineer", "laptop.scrubDeck"])] {
+        for (posture, ids) in [(Posture.flat, ["flat.director", "flat.strategy"]), (.book, ["book.dataScreen", "book.logbook"]),
+                               (.laptop, ["laptop.raceEngineer", "laptop.scrubDeck", "laptop.predictions"])] {
             let (screen, fold) = Self.referenceGeometry(posture)
             for n in 1...4 {
                 let usable = LayoutEngine.usableOptionIDs(screen: screen, foldFrame: fold, posture: posture,
@@ -696,7 +703,7 @@ import Foundation
         #expect(LayoutEngine.optionIDs(posture: .book, feedCount: 1, hasTiming: true).contains("book.logbook"))
         for n in 2...4 {
             let ids = LayoutEngine.optionIDs(posture: .book, feedCount: n, hasTiming: true)
-            #expect(Array(ids.suffix(2)) == ["book.logbook", "book.rivals"], "n=\(n)")
+            #expect(Array(ids.suffix(3)) == ["book.logbook", "book.rivals", "book.mirror"], "n=\(n)")
         }
         // Asked for with one feed it is not built: no strips.
         let (_, regions, _, _) = Self.bookFrames(1, "book.rivals")
@@ -738,6 +745,332 @@ import Foundation
                         #expect(r.width >= 200 - 0.01 && r.height > 0, "\(tag) \(r)")
                         for f in frames where f.visible { #expect(!r.intersects(f.rect), "\(tag) \(r) \(f.rect)") }
                         for o in rects.dropFirst(i + 1) { #expect(!r.intersects(o), "\(tag)") }
+                    }
+                }
+            }
+        }
+    }
+
+    // MARK: Showpiece layouts (beta.5)
+
+    @Test func mirrorOneOnboardPerScreen() {
+        for n in 2...5 {
+            let (frames, regions, _, fold) = Self.bookFrames(n, "book.mirror")
+            #expect(frames.count == n)
+            #expect(frames[0].visible && frames[1].visible)
+            #expect(frames.dropFirst(2).allSatisfy { !$0.visible && $0.rect == frames[0].rect }, "n=\(n)")
+            let (a, b) = (frames[0].rect, frames[1].rect)
+            #expect(a.maxX <= fold.minX - 6 + 0.01 && b.minX >= fold.maxX + 6 - 0.01, "\(a) \(b)")
+            guard let lh = regions.leftHeader, let rh = regions.rightHeader else { Issue.record("headers missing"); return }
+            for (tile, header) in [(a, lh), (b, rh)] {
+                // 44 pt header, 6 pt gap, as wide as its tile.
+                #expect(abs(header.height - 44) < 0.01 && abs(header.width - tile.width) < 0.01)
+                #expect(abs(header.minX - tile.minX) < 0.01)
+                #expect(abs(tile.minY - header.maxY - 6) < 0.01, "header 6 pt above its tile")
+                #expect(abs(tile.height - tile.width * 9 / 16) < 0.01)
+                // The block (header, gap, tile) is centred vertically in the inset height.
+                #expect(abs(header.minY - (669 - (tile.maxY))) < 0.01, "block centred \(header) \(tile)")
+            }
+            // Reference screen: 444 and 443 wide.
+            #expect(abs(a.width - 444) < 0.01 && abs(b.width - 443) < 0.01, "\(a) \(b)")
+            #expect(regions.hinge == CGRect(x: 450, y: 6, width: 52, height: 657))
+            #expect(regions.map == nil && regions.logbook == nil && regions.leftStrip == nil)
+        }
+    }
+
+    @Test func mirrorNeedsTwoFeeds() {
+        #expect(!LayoutEngine.optionIDs(posture: .book, feedCount: 1, hasTiming: true).contains("book.mirror"))
+        for n in 2...4 {
+            #expect(LayoutEngine.optionIDs(posture: .book, feedCount: n, hasTiming: true).last == "book.mirror")
+            #expect(!LayoutEngine.optionIDs(posture: .book, feedCount: n, hasTiming: false).contains("book.mirror"))
+        }
+        // Asked for with one feed it is not built: no headers, no hinge.
+        let (_, regions, _, _) = Self.bookFrames(1, "book.mirror")
+        #expect(regions == DataRegions())
+    }
+
+    @Test func hingeExemptWithSimulatedFold() {
+        let screen = CGSize(width: 951, height: 669)
+        let fold = CGRect(x: 475, y: 0, width: 1, height: 669)
+        for n in 2...4 {
+            let usable = LayoutEngine.usableOptionIDs(screen: screen, foldFrame: fold, posture: .book,
+                                                      feedCount: n, hasTiming: true)
+            #expect(usable.contains("book.mirror"), "n=\(n) \(usable)")
+            let regions = LayoutEngine.dataRegions(screen: screen, foldFrame: fold, posture: .book,
+                                                   feedCount: n, optionID: "book.mirror")
+            // Under 200 wide, and still kept.
+            #expect(regions.hinge == CGRect(x: 469, y: 6, width: 13, height: 657), "\(String(describing: regions.hinge))")
+        }
+    }
+
+    @Test func onlyHingeInTheFold() {
+        for screen in Self.screens + Self.oddScreens {
+            let fold = Self.fold(for: .book, screen: screen)
+            guard let usable = Self.usableFold(fold, posture: .book, screen: screen) else { continue }
+            for n in 2...4 {
+                guard LayoutEngine.usableOptionIDs(screen: screen, foldFrame: fold, posture: .book,
+                                                   feedCount: n, hasTiming: true).contains("book.mirror") else { continue }
+                let frames = LayoutEngine.frames(screen: screen, foldFrame: fold, posture: .book, feedCount: n, optionID: "book.mirror")
+                let regions = LayoutEngine.dataRegions(screen: screen, foldFrame: fold, posture: .book,
+                                                       feedCount: n, optionID: "book.mirror")
+                let tag = "n=\(n) \(screen)"
+                guard let hinge = regions.hinge else { Issue.record("no hinge \(tag)"); continue }
+                #expect(hinge.intersects(usable), "\(tag)")
+                #expect(hinge.minX <= usable.minX - 6 + 0.01 && hinge.maxX >= usable.maxX + 6 - 0.01, "\(tag) \(hinge)")
+                #expect(frames[0].rect.maxX <= hinge.minX + 0.01 && frames[1].rect.minX >= hinge.maxX - 0.01, "\(tag)")
+                for r in Self.regionRects(regions) + frames.filter(\.visible).map(\.rect) {
+                    #expect(!r.intersects(usable), "\(tag) \(r)")
+                }
+            }
+        }
+        // No other layout has a hinge.
+        for id in Self.dataIDs where id != "book.mirror" {
+            for posture in Posture.allCases {
+                for (screen, fold) in [Self.referenceGeometry(.book), Self.referenceGeometry(.laptop)] {
+                    #expect(LayoutEngine.dataRegions(screen: screen, foldFrame: fold, posture: posture,
+                                                     feedCount: 3, optionID: id).hinge == nil, "\(id) \(posture)")
+                }
+            }
+        }
+    }
+
+    @Test func strategyFeedsLeftLabRight() {
+        let (screen, fold) = Self.referenceGeometry(.flat)
+        for n in 1...5 {
+            let frames = LayoutEngine.frames(screen: screen, foldFrame: fold, posture: .flat, feedCount: n, optionID: "flat.strategy")
+            let regions = LayoutEngine.dataRegions(screen: screen, foldFrame: fold, posture: .flat, feedCount: n, optionID: "flat.strategy")
+            #expect(frames.count == n)
+            #expect(regions.lab == CGRect(x: 478.5, y: 6, width: 466.5, height: 657), "n=\(n)")
+            #expect(Self.regionRects(regions).count == 1, "only the Lab, n=\(n)")
+            let visible = frames.filter(\.visible)
+            #expect(visible.count == min(n, 4), "n=\(n)")
+            for f in visible {
+                #expect(f.rect.minX >= 6 - 0.01 && f.rect.maxX <= 472.5 + 0.01, "n=\(n) \(f.rect)")
+                #expect(f.rect.minY >= 6 - 0.01 && f.rect.maxY <= 663 + 0.01, "n=\(n) \(f.rect)")
+            }
+        }
+        // Laid out as dataScreen's left screen: one alone, two stacked, 3 or 4 in a 2 x 2 grid.
+        func feeds(_ n: Int, _ id: String, _ posture: Posture, _ screen: CGSize, _ fold: CGRect) -> [CGRect] {
+            LayoutEngine.frames(screen: screen, foldFrame: fold, posture: posture, feedCount: n, optionID: id)
+                .filter(\.visible).map(\.rect)
+        }
+        let (bs, bf) = Self.referenceGeometry(.book)
+        for n in 2...4 {
+            // Same shape, one half narrower: the same row/column structure as dataScreen's left screen.
+            let s = feeds(n, "flat.strategy", .flat, screen, fold)
+            let d = feeds(n, "book.dataScreen", .book, bs, bf)
+            #expect(Set(s.map { ($0.minX * 100).rounded() }).count == Set(d.map { ($0.minX * 100).rounded() }).count, "n=\(n)")
+            #expect(Set(s.map { ($0.minY * 100).rounded() }).count == Set(d.map { ($0.minY * 100).rounded() }).count, "n=\(n)")
+        }
+        // No fold needed; it simply is the flat layout.
+        #expect(LayoutEngine.dataRegions(screen: screen, foldFrame: nil, posture: .flat, feedCount: 2, optionID: "flat.strategy").lab
+                == CGRect(x: 478.5, y: 6, width: 466.5, height: 657))
+        // A screen too narrow for two 200 pt halves falls back, with no Lab.
+        #expect(LayoutEngine.dataRegions(screen: CGSize(width: 400, height: 700), foldFrame: nil, posture: .flat,
+                                         feedCount: 2, optionID: "flat.strategy") == DataRegions())
+    }
+
+    @Test func thenAndNowPerPosture() {
+        // None is ever in an options list, with or without timing, for any posture or count.
+        for posture in Posture.allCases {
+            for n in 0...6 {
+                for timing in [false, true] {
+                    let ids = LayoutEngine.optionIDs(posture: posture, feedCount: n, hasTiming: timing)
+                    #expect(Set(ids).isDisjoint(with: LayoutEngine.thenAndNowIDs), "\(posture) n=\(n)")
+                }
+            }
+        }
+        #expect(LayoutEngine.thenAndNowIDs == ["book.thenAndNow", "laptop.thenAndNow", "flat.thenAndNow", "closed.thenAndNow"])
+        #expect(LayoutEngine.thenAndNowOption(posture: .book) == "book.thenAndNow")
+        #expect(LayoutEngine.thenAndNowOption(posture: .laptop) == "laptop.thenAndNow")
+        #expect(LayoutEngine.thenAndNowOption(posture: .flat) == "flat.thenAndNow")
+        #expect(LayoutEngine.thenAndNowOption(posture: .unknown) == "flat.thenAndNow")
+        #expect(LayoutEngine.thenAndNowOption(posture: .closed) == "closed.thenAndNow")
+
+        func lay(_ posture: Posture, _ screen: CGSize, _ fold: CGRect?, _ n: Int)
+            -> (frames: [TileFrame], regions: DataRegions) {
+            let id = LayoutEngine.thenAndNowOption(posture: posture)
+            return (LayoutEngine.frames(screen: screen, foldFrame: fold, posture: posture, feedCount: n, optionID: id),
+                    LayoutEngine.dataRegions(screen: screen, foldFrame: fold, posture: posture, feedCount: n, optionID: id))
+        }
+        // Book: tile 0 and the Now strip on the left screen, classic the whole right screen.
+        let (bs, bf) = Self.referenceGeometry(.book)
+        for n in 1...5 {
+            let (frames, r) = lay(.book, bs, bf, n)
+            #expect(frames.count == n && frames[0].visible)
+            #expect(frames.dropFirst().allSatisfy { !$0.visible && $0.rect == frames[0].rect }, "n=\(n)")
+            #expect(Self.near(frames[0].rect, CGRect(x: 6, y: 6, width: 444, height: 249.75)), "\(frames[0].rect)")
+            #expect(Self.near(r.nowStrip, CGRect(x: 6, y: 261.75, width: 444, height: 401.25)), "\(String(describing: r.nowStrip))")
+            #expect((r.nowStrip?.height ?? 0) >= 64)
+            #expect(r.classic == CGRect(x: 502, y: 6, width: 443, height: 657), "n=\(n)")
+            #expect(r.leftStrip == nil && r.hinge == nil)
+        }
+        // A short book screen: the Now strip is 64 pt, as Rivals'.
+        let short = CGSize(width: 951, height: 300)
+        let sr = LayoutEngine.dataRegions(screen: short, foldFrame: Self.fold(for: .book, screen: short), posture: .book,
+                                          feedCount: 2, optionID: "book.thenAndNow")
+        #expect(abs((sr.nowStrip?.height ?? 0) - 64) < 0.01)
+        // Laptop: tile 0 in the top half, classic the bottom half.
+        let (ls, lf) = Self.referenceGeometry(.laptop)
+        for n in 1...4 {
+            let (frames, r) = lay(.laptop, ls, lf, n)
+            #expect(frames[0].visible && frames[0].rect.maxY <= lf.minY - 6 + 0.01 && abs(frames[0].rect.width - 657) < 0.01)
+            #expect(frames.dropFirst().allSatisfy { !$0.visible && $0.rect == frames[0].rect })
+            #expect(r.classic == CGRect(x: 6, y: 502, width: 657, height: 443), "n=\(n)")
+            #expect(r.nowStrip == nil && r.deck == nil)
+        }
+        // Flat and unknown: split at the middle, tile 0 the largest 16:9 in the left half.
+        let (fs, ff) = Self.referenceGeometry(.flat)
+        for posture in [Posture.flat, .unknown] {
+            for n in 1...4 {
+                let (frames, r) = lay(posture, fs, ff, n)
+                #expect(frames[0].visible && abs(frames[0].rect.width - 466.5) < 0.01 && frames[0].rect.minX == 6, "\(posture) n=\(n)")
+                #expect(abs(frames[0].rect.height - 466.5 * 9.0 / 16.0) < 0.01)
+                #expect(r.classic == CGRect(x: 478.5, y: 6, width: 466.5, height: 657), "\(posture) n=\(n)")
+                #expect(frames.dropFirst().allSatisfy { !$0.visible && $0.rect == frames[0].rect })
+            }
+        }
+        // A landscape iPhone is served by the same one.
+        let phone = CGSize(width: 844, height: 390)
+        let (pf, pr) = lay(.flat, phone, nil, 2)
+        #expect(pr.classic == CGRect(x: 425, y: 6, width: 413, height: 378))
+        #expect(pf[0].visible && pf[0].rect.maxX <= 419 + 0.01)
+        // Closed (466 x 678): tile 0 the full width at the top, classic the rest after one gap.
+        let cs = CGSize(width: 466, height: 678)
+        for n in 1...4 {
+            let (frames, r) = lay(.closed, cs, nil, n)
+            #expect(frames[0].rect == CGRect(x: 0, y: 0, width: 466, height: 466.0 * 9.0 / 16.0), "n=\(n)")
+            let classic = try? #require(r.classic)
+            #expect(abs((classic?.minY ?? 0) - (466.0 * 9.0 / 16.0 + 6)) < 0.01)
+            #expect(abs((classic?.height ?? 0) - 410) < 1, "\(String(describing: classic))")
+            #expect(classic?.minX == 0 && classic?.width == 466 && abs((classic?.maxY ?? 0) - 678) < 0.01)
+            #expect(frames.dropFirst().allSatisfy { !$0.visible && $0.rect == frames[0].rect })
+        }
+        // Honoured with or without timing: `frames` and `dataRegions` take no timing flag, and each
+        // id gives the same answer whatever the option lists say.
+        for posture in [Posture.book, .laptop, .flat, .unknown, .closed] {
+            let (screen, fold) = posture == .closed ? (cs, CGRect.zero) : Self.referenceGeometry(posture)
+            let id = LayoutEngine.thenAndNowOption(posture: posture)
+            let r = LayoutEngine.dataRegions(screen: screen, foldFrame: posture == .closed ? nil : fold, posture: posture,
+                                             feedCount: 2, optionID: id)
+            #expect(r.classic != nil, "\(posture)")
+        }
+        // Another posture's Then and Now id is just an unknown id: the default, no regions.
+        #expect(LayoutEngine.dataRegions(screen: fs, foldFrame: ff, posture: .flat, feedCount: 2,
+                                         optionID: "book.thenAndNow") == DataRegions())
+    }
+
+    @Test func thenAndNowLaptopKeepsFold() {
+        let (screen, fold) = Self.referenceGeometry(.laptop)
+        for n in 1...4 {
+            let frames = LayoutEngine.frames(screen: screen, foldFrame: fold, posture: .laptop, feedCount: n,
+                                             optionID: "laptop.thenAndNow")
+            let r = LayoutEngine.dataRegions(screen: screen, foldFrame: fold, posture: .laptop, feedCount: n,
+                                             optionID: "laptop.thenAndNow")
+            guard let classic = r.classic else { Issue.record("no classic"); continue }
+            #expect(classic.minY >= 502 - 0.01 && !classic.intersects(fold), "n=\(n)")
+            for f in frames where f.visible { #expect(f.rect.maxY <= 450 + 0.01 && !f.rect.intersects(fold), "n=\(n)") }
+        }
+    }
+
+    @Test func thenAndNowFallbackHasNoClassic() {
+        // Closed, too short for 200 pt under a full-width tile: the closed default, no classic.
+        let short = CGSize(width: 466, height: 400)
+        #expect(LayoutEngine.dataRegions(screen: short, foldFrame: nil, posture: .closed, feedCount: 2,
+                                         optionID: "closed.thenAndNow").classic == nil)
+        #expect(LayoutEngine.frames(screen: short, foldFrame: nil, posture: .closed, feedCount: 2, optionID: "closed.thenAndNow")
+                == LayoutEngine.frames(screen: short, foldFrame: nil, posture: .closed, feedCount: 2, optionID: nil))
+        // A landscape closed screen as well.
+        #expect(LayoutEngine.dataRegions(screen: CGSize(width: 844, height: 390), foldFrame: nil, posture: .closed,
+                                         feedCount: 1, optionID: "closed.thenAndNow") == DataRegions())
+        // Just enough: classic exactly 200 tall stays.
+        let edge = CGSize(width: 466, height: 466.0 * 9.0 / 16.0 + 6 + 200)
+        #expect(LayoutEngine.dataRegions(screen: edge, foldFrame: nil, posture: .closed, feedCount: 1,
+                                         optionID: "closed.thenAndNow").classic != nil)
+        // Flat, too narrow for two 200 pt halves.
+        let narrow = CGSize(width: 400, height: 700)
+        #expect(LayoutEngine.dataRegions(screen: narrow, foldFrame: nil, posture: .flat, feedCount: 2,
+                                         optionID: "flat.thenAndNow") == DataRegions())
+        // Book on a screen whose halves are under 200 wide: lays out as the default, no classic.
+        let thin = CGSize(width: 440, height: 669)
+        let r = LayoutEngine.dataRegions(screen: thin, foldFrame: Self.fold(for: .book, screen: thin), posture: .book,
+                                         feedCount: 2, optionID: "book.thenAndNow")
+        #expect(r.classic == nil && r.nowStrip == nil)
+    }
+
+    @Test func predictionsBottomHalf() {
+        let (screen, fold) = Self.referenceGeometry(.laptop)
+        for n in 1...5 {
+            let frames = LayoutEngine.frames(screen: screen, foldFrame: fold, posture: .laptop, feedCount: n,
+                                             optionID: "laptop.predictions")
+            let regions = LayoutEngine.dataRegions(screen: screen, foldFrame: fold, posture: .laptop, feedCount: n,
+                                                   optionID: "laptop.predictions")
+            #expect(regions.pad == CGRect(x: 6, y: 502, width: 657, height: 443), "n=\(n)")
+            #expect(regions == DataRegions(pad: CGRect(x: 6, y: 502, width: 657, height: 443)), "n=\(n)")
+            let deck = LayoutEngine.frames(screen: screen, foldFrame: fold, posture: .laptop, feedCount: n,
+                                           optionID: "laptop.scrubDeck")
+            #expect(frames == deck, "as laptopData, n=\(n)")
+            #expect(frames[0].visible && frames[0].rect.maxY <= fold.minY - 6 + 0.01)
+        }
+        // Last in the laptop list.
+        for n in 1...4 {
+            #expect(LayoutEngine.optionIDs(posture: .laptop, feedCount: n, hasTiming: true).last == "laptop.predictions")
+        }
+    }
+
+    @Test func regionsOffsetMovesEveryRegion() {
+        // Every field set, each to a different rect; a field `offsetBy` forgets stays put and fails.
+        var full = DataRegions()
+        var k: CGFloat = 1
+        func next() -> CGRect { defer { k += 1 }; return CGRect(x: k, y: k * 2, width: 100 + k, height: 50 + k) }
+        full = DataRegions(map: next(), tower: next(), console: next(), deck: next(), logbook: next(),
+                           leftStrip: next(), rightStrip: next(), leftHeader: next(), rightHeader: next(),
+                           hinge: next(), lab: next(), classic: next(), nowStrip: next(), pad: next())
+        let moved = full.offsetBy(dx: 7, dy: -3)
+        let before = Mirror(reflecting: full).children.map { ($0.label ?? "?", $0.value as? CGRect?) }
+        let after = Mirror(reflecting: moved).children.map { ($0.label ?? "?", $0.value as? CGRect?) }
+        #expect(before.count == 14 && after.count == before.count)
+        for (b, a) in zip(before, after) {
+            guard let bb = b.1, let b2 = bb, let aa = a.1, let a2 = aa else { Issue.record("\(b.0) is nil"); continue }
+            #expect(a2 == b2.offsetBy(dx: 7, dy: -3), "\(b.0)")
+        }
+        // A layout's regions shift as a whole, nil ones stay nil.
+        let m = DataRegions(lab: CGRect(x: 1, y: 2, width: 3, height: 4)).offsetBy(dx: 10, dy: 20)
+        #expect(m == DataRegions(lab: CGRect(x: 11, y: 22, width: 3, height: 4)))
+        #expect(DataRegions().offsetBy(dx: 5, dy: 5) == DataRegions())
+    }
+
+    @Test func newRegionsNeverOverlapTiles() {
+        let screens = Self.screens + Self.oddScreens + [CGSize(width: 520, height: 900), CGSize(width: 466, height: 678)]
+        for screen in screens {
+            let bounds = CGRect(origin: .zero, size: screen).insetBy(dx: -0.01, dy: -0.01)
+            let folds = Self.oddFolds + [Self.fold(for: .book, screen: screen), Self.fold(for: .laptop, screen: screen)]
+            for fold in folds {
+                for posture in Posture.allCases {
+                    let usable = Self.usableFold(fold, posture: posture, screen: screen)
+                    for n in 1...5 {
+                        for id in Self.dataIDs {
+                            let tag = "\(posture) \(id) n=\(n) \(screen) \(String(describing: fold))"
+                            let frames = LayoutEngine.frames(screen: screen, foldFrame: fold, posture: posture, feedCount: n, optionID: id)
+                            let regions = LayoutEngine.dataRegions(screen: screen, foldFrame: fold, posture: posture,
+                                                                   feedCount: n, optionID: id)
+                            let rects = Self.regionRects(regions)
+                            for (i, r) in rects.enumerated() {
+                                #expect(bounds.contains(r), "\(tag) \(r)")
+                                #expect(r.width >= 200 - 0.01 && r.height > 0, "\(tag) \(r)")
+                                for f in frames where f.visible { #expect(!r.intersects(f.rect), "\(tag) \(r) \(f.rect)") }
+                                for o in rects.dropFirst(i + 1) { #expect(!r.intersects(o), "\(tag) \(r) \(o)") }
+                                if let usable { #expect(!r.intersects(usable), "\(tag) \(r)") }
+                            }
+                            // The hinge: inside the screen, between the tiles, over no region or tile.
+                            if let h = regions.hinge {
+                                #expect(bounds.contains(h) && frames.count >= 2, "\(tag) \(h)")
+                                #expect(frames[0].rect.maxX <= h.minX + 0.01 && frames[1].rect.minX >= h.maxX - 0.01, "\(tag)")
+                                for r in rects { #expect(r.intersection(h).width <= 0.01 || r.intersection(h).height <= 0.01 || r.intersection(h).isNull, "\(tag) \(r) \(h)") }
+                            }
+                            // No region at all means the layout fell back: then no classic either.
+                            if id.hasSuffix("thenAndNow") && rects.isEmpty { #expect(regions == DataRegions(), "\(tag)") }
+                        }
                     }
                 }
             }
