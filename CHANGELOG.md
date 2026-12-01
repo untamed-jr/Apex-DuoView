@@ -52,17 +52,21 @@ DuoCore's tests); the first real compile is the owner's Mac build.
   the picture has since left is dropped, not stored. They are kept only while the pad or its sheet
   shows: open it again after the race (anywhere past the flag) to count answers reached while it
   was closed.
-- **No lights-out time, no calls (F13):** when the timing has no lights-out time, every call is
-  refused and the pad offers none. That is the case for a live join after the start, and also,
-  as built, for a **live race watched before lights out**: live timing has no lights-out time until
-  the lights go out, so pre-start calls can't be made live (and in-race calls only once it is
-  known). Replays are not affected.
+- **Live, and joining late (F13, as revised):** a live race watched before lights out takes the
+  pre-start calls while the timing still says the session is waiting ("Inactive"), and they lock
+  when the lights go out; the in-race calls come once lights out is in the timing. A feed that
+  joined with the session already under way has no lights-out time and gets no calls at all.
+  Replays are not affected.
 - **Settings › Predictions:** "Predictions" (on; off hides the layout and the button), "Your calls"
   (per season, newest first, "{n} points", then each race's card with its points and "Replay"),
   "Clear my calls" (asks first). Your calls stay in the app's own storage on this iPhone, never
   shared or sent (Q11).
-- Words this build adds where the spec has none (for build 27's reword pass): the confirmation's
-  "Clear my calls?" and "Clear"; a finishing place picked shows as "P{n}".
+- Words this build adds where the spec has none (for build 27's reword pass):
+  - the confirmation's "Clear my calls?" and "Clear";
+  - a finishing place picked shows as "P{n}";
+  - a card's title, "{meeting} · {session}" (for example "São Paulo Grand Prix · Race");
+  - "Done" on the sheet;
+  - the digits on the podium's cells (1, 2, 3) and the finish grid's places.
 - Version: 1.0-beta.5 (build 26).
 
 ### Untested — check later (build 26)
@@ -77,9 +81,10 @@ DuoCore's tests); the first real compile is the owner's Mac build.
 - The laptop pose on the real hinge: the pad on the flat half, the video upright.
 - The 44 pt targets: the grid's cells and the call rows, at larger text sizes too (codes scale down
   a little before they cut).
-- **Live calls at the first live weekend:** known not to work before lights out as built (above);
-  check that a live race offers the in-race calls after lights out, and that its card has no
-  "Replay".
+- **Live calls at the first live weekend:** pre-start calls before lights out (the feed's
+  "Inactive"), their lock at lights out, the in-race calls after it, and no "Replay" on the card.
+- A live join during a red flag whose snapshot reads "Inactive" counts as before the start (an
+  existing DuoCore edge): pre-start calls would be offered and lock at the restart.
 - The "Predictions" button on the closed phone's bar beside the other icons (room for all of them),
   and over the single-feed player.
 - The sheet over the multiview and the single-feed player, with Then and Now's sheet on the same
