@@ -429,6 +429,78 @@ private let playSuffix = "/3.0/R/ENG/WEB_HLS/ALL/CONTENT/PLAY"
         #expect(await Self.plays(f).count == before)
     }
 
+    private static func isCancellation(_ result: Result<PlayInfo, Error>) -> Bool {
+        if case .failure(let e) = result, e is CancellationError { return true }
+        return false
+    }
+
+    @Test func besideDRMTypeWithoutLicenseRejected() async throws {
+        let f = await Self.fake()
+        await f.respond(
+            pathSuffix: playSuffix,
+            json: #"{"resultCode":"OK","resultObj":{"url":"https://example.invalid/x.m3u8","streamType":"X","drmType":"widevine"}}"#)
+        let p = PlayCoordinator(session: try await Self.signedIn(f))
+        await #expect(throws: F1TVError.protectedContent) {
+            try await p.playBeside(contentId: 1000010431)
+        }
+    }
+
+    @Test func overlappingBesideCallsSendOneRequest() async throws {
+        let f = await Self.fake()
+        await f.respond(pathSuffix: playSuffix, body: try playBody())
+        let (s, gate) = try await Self.gatedSession(f)
+        let p = PlayCoordinator(session: s)
+        async let first = p.playBeside(contentId: 1000010431)
+        await gate.waitUntilHeld()
+        async let second = p.playBeside(contentId: 1000010431)
+        try await Task.sleep(nanoseconds: 100_000_000)
+        await gate.release()
+        let (a, b) = try await (first, second)
+        #expect(a == b)
+        #expect(await Self.plays(f).count == 1)
+    }
+
+    @Test func replacingBesideCancelsItsWaiters() async throws {
+        let f = await Self.fake()
+        await f.respond(pathSuffix: playSuffix, body: try playBody())
+        let (s, gate) = try await Self.gatedSession(f)
+        let p = PlayCoordinator(session: s)
+        let x = Task { try await p.playBeside(contentId: 1000010431) }
+        await gate.waitUntilHeld()
+        let waiter = Task { try await p.playBeside(contentId: 1000010431) }
+        try await Task.sleep(nanoseconds: 100_000_000)
+        let y = Task { try await p.playBeside(contentId: 1000010999) }
+        try await Task.sleep(nanoseconds: 100_000_000)
+        await gate.release()
+        #expect(Self.isCancellation(await x.result))
+        #expect(Self.isCancellation(await waiter.result))
+        _ = try await y.value
+        // The slot holds Y: asking for Y sends nothing; X is asked again.
+        #expect(await Self.plays(f).count == 2)
+        _ = try await p.playBeside(contentId: 1000010999)
+        #expect(await Self.plays(f).count == 2)
+        _ = try await p.playBeside(contentId: 1000010431)
+        #expect(await Self.plays(f).count == 3)
+    }
+
+    @Test func stopBesideCancelsItsWaiters() async throws {
+        let f = await Self.fake()
+        await f.respond(pathSuffix: playSuffix, body: try playBody())
+        let (s, gate) = try await Self.gatedSession(f)
+        let p = PlayCoordinator(session: s)
+        let first = Task { try await p.playBeside(contentId: 1000010431) }
+        await gate.waitUntilHeld()
+        let waiter = Task { try await p.playBeside(contentId: 1000010431) }
+        try await Task.sleep(nanoseconds: 100_000_000)
+        await p.stopBeside()
+        await gate.release()
+        #expect(Self.isCancellation(await first.result))
+        #expect(Self.isCancellation(await waiter.result))
+        #expect(await Self.plays(f).count == 1)
+        _ = try await p.playBeside(contentId: 1000010431)
+        #expect(await Self.plays(f).count == 2)
+    }
+
     @Test func stopDuringBesideRequestDropsIt() async throws {
         let f = await Self.fake()
         await f.respond(pathSuffix: playSuffix, body: try playBody())

@@ -1,5 +1,6 @@
 import Testing
 import Foundation
+import F1TV
 @testable import Multiview
 
 @Suite struct BesideCheckTests {
@@ -11,6 +12,22 @@ import Foundation
     @Test func refusedWhenSecondFails() {
         var c = BesideCheck(startedAt: 100)
         let answer = c.secondFailed()
+        #expect(answer)
+        #expect(c.refused)
+    }
+
+    @Test func protectedContentIsNotRefusal() {
+        var c = BesideCheck(startedAt: 100)
+        let drm = c.secondFailed(error: F1TVError.protectedContent)
+        let cancelled = c.secondFailed(error: CancellationError())
+        #expect(!drm)
+        #expect(!cancelled)
+        #expect(!c.refused)
+    }
+
+    @Test func otherFailureIsRefusal() {
+        var c = BesideCheck(startedAt: 100)
+        let answer = c.secondFailed(error: F1TVError.badResponse("x"))
         #expect(answer)
         #expect(c.refused)
     }

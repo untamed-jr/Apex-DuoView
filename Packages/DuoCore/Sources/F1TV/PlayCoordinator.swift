@@ -146,22 +146,29 @@ public actor PlayCoordinator {
     /// any kind throws `.protectedContent` and is not kept: Then and Now is for clear replays.
     public func playBeside(contentId: Int) async throws -> PlayInfo {
         if let beside, beside.contentId == contentId { return beside.info }
-        let mine = besideGeneration
         // The same video is already being asked for: wait for that one request.
         if let request = besidePending, request.contentId == contentId {
+            let waiting = besideGeneration
             let info: PlayInfo
             do {
                 info = try await request.task.value
             } catch {
-                if besideGeneration != mine { throw CancellationError() }
+                // Replaced or stopped meanwhile: a cancellation, not a network error.
+                if besideGeneration != waiting { throw CancellationError() }
                 throw error
             }
-            guard besideGeneration == mine else { throw CancellationError() }
+            // Still the request being waited for, or already kept as the beside video.
+            guard besideGeneration == waiting,
+                besidePending?.id == request.id || beside?.contentId == contentId
+            else { throw CancellationError() }
             return info
         }
-        // Another video replaces whatever was beside or loading.
+        // Another video replaces whatever was beside or loading; a waiter on it is cancelled.
         besidePending?.task.cancel()
+        besidePending = nil
         beside = nil
+        besideGeneration += 1
+        let mine = besideGeneration
         besideRequestCount += 1
         let id = besideRequestCount
         let session = self.session

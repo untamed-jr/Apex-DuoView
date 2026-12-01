@@ -1,3 +1,4 @@
+import F1TV
 import Foundation
 
 /// Whether F1 TV refused to play two races at once. Then and Now plays a second video beside the
@@ -24,6 +25,15 @@ public struct BesideCheck: Sendable {
     public mutating func secondFailed() -> Bool {
         refused = true
         return true
+    }
+
+    /// The second video's PLAY threw `error`. A DRM answer (`.protectedContent`) is not a refusal
+    /// and is ignored; so is a cancellation. Any other failure is a refusal.
+    @discardableResult
+    public mutating func secondFailed(error: Error) -> Bool {
+        if error is CancellationError { return refused }
+        if let error = error as? F1TVError, error == .protectedContent { return refused }
+        return secondFailed()
     }
 
     /// Either video failed or ended at `now`. True (refused) within `watchSeconds` of the start.
