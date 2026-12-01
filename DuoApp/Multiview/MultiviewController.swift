@@ -141,6 +141,12 @@ final class MultiviewController {
     /// Then and Now holds the other feeds (`holdOthers`): paused on their last frame through the
     /// freeze path, with the sound on the main feed, until it lets them go.
     @ObservationIgnored private var heldForClassic = false
+    /// Then and Now, told first when this multiview closes, so its classic stops before the audio
+    /// session is let go (set by the app model).
+    @ObservationIgnored weak var thenAndNow: ThenAndNowController?
+    /// The feed that had the sound when Then and Now's hold moved it to the main feed; it gets it
+    /// back when the hold ends. nil: it was already on the main feed.
+    @ObservationIgnored private var soundBeforeHold: Int?
     /// Goes up on every seek (the scrubber, the deck, LIVE), when the main feed lands, and on the
     /// main feed's own time jumps: the radio tells a seek from normal play by it.
     @ObservationIgnored private(set) var seekGeneration = 0
@@ -498,6 +504,8 @@ final class MultiviewController {
     // MARK: Closing
 
     func close() {
+        // Then and Now's classic stops before anything else (the audio session goes below).
+        thenAndNow?.hostClosing(self)
         save()
         generation += 1
         jumpReturn = nil
@@ -530,6 +538,7 @@ final class MultiviewController {
 
     /// Hides the cover without a stop(): nothing was playing (a cancelled request).
     private func dismiss() {
+        thenAndNow?.hostClosing(self)
         radio.detach(host: self)
         feedVolume = 1
         classicSilence = 1
@@ -556,6 +565,7 @@ final class MultiviewController {
         mirrorHold = nil
         // Then and Now's hold goes with the session (it asks again for the next one).
         heldForClassic = false
+        soundBeforeHold = nil
         topSwap = nil
         formerMain = nil
         placedAt = [:]
@@ -2991,19 +3001,31 @@ extension MultiviewController: ThenAndNowHost {
     /// Then and Now shows the main feed alone: the others pause on their last frame through the
     /// freeze path (`othersFrozen`), and the sound goes to the main feed. No tap, 30 s without a
     /// stall or slower speed brings them back meanwhile; after a refresh they freeze again once
-    /// the feeds start. `false` brings them back lined up with the main feed (unless held for the
-    /// speed).
+    /// the feeds start. `false` brings them back lined up with the main feed (frozen again if held
+    /// for the speed) and gives the sound back to the feed that had it before the hold.
     func holdOthers(_ on: Bool) {
         guard heldForClassic != on else { return }
         heldForClassic = on
         if on {
+            soundBeforeHold = nil
             if let main = slots[0]?.id, audioChannelId != main {
+                soundBeforeHold = audioChannelId
                 audioChannelId = main
                 applyRoles()
             }
             if !othersFrozen { freezeOthers(Date()) }
         } else {
-            if !speedHeld { bringBackFrozen() }
+            // Brought back lined up (as `setAudio` does); held for the speed, `updateSpeedHold`
+            // below freezes them again, all but the feed with the sound.
+            if othersFrozen { bringBackFrozen() }
+            // The sound goes back to the feed that had it before the hold, if it is still there
+            // and playing.
+            if let before = soundBeforeHold, before != audioChannelId, slots.contains(where: { $0?.id == before }),
+               let feed = feeds[before], !feed.ended, feedProblems[before] == nil {
+                audioChannelId = before
+                applyRoles()
+            }
+            soundBeforeHold = nil
             updateSpeedHold()
         }
     }

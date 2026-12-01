@@ -39,6 +39,8 @@ final class ClassicPlayer {
         player = AVPlayer(playerItem: item)
         // Silent until the controller hands it the sound.
         player.isMuted = true
+        // The classic stays on the phone: AirPlay is the session's player's.
+        player.allowsExternalPlayback = false
         let view = PlayerSurfaceView()
         view.backgroundColor = .black
         // Touches go to the pane's controls above.
