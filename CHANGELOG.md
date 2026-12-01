@@ -28,23 +28,26 @@ first real compile is the owner's Mac build.
     "+0.07 s a lap (estimate)"; under 5 clean laps, "Not enough clean laps yet". A lap on
     intermediates or wets is never clean.
   - **Pit now?:** "Out P7 · 1.4 s behind ALO · 2.0 s ahead of GAS" (the pit circle's rejoin), then
-    "In 1 lap" to "In 3 laps" from each car's pace trend, marked "estimate", and "A free stop" when
-    the next car behind on track is further back than the pit loss. Under a safety car or VSC, "A
-    stop now costs less (safety car)"; until this session has a stop under one to measure, that
-    note shows alone, with no line and no number. A car in the pits or out: the pit circle's "No
-    pit window for {CODE} right now".
+    "In 1 lap" to "In 3 laps" from each car's pace trend, marked "estimate" (only while the picked
+    car has a trend: with too few clean laps, the stop now alone), and "A free stop" when the next
+    car behind on track is further back than the pit loss. Under a safety car or VSC, "A stop now
+    costs less (safety car)"; until this session has a stop under one to measure, that note shows
+    alone, with no line and no number anywhere in the Lab. A car in the pits or out: the pit
+    circle's "No pit window for {CODE} right now".
   - The pit loss in use, small: "Pit loss 21.8 s (this race, 6 stops)", "(Interlagos, stored)" or
-    "(typical)".
+    "(typical)"; hidden under a safety car or VSC until a stop under one is measured.
   - Qualifying and practice: Stints only, then "Pit now? works in races and sprints.". A session
     without stints: "Strategy needs timing — not available for this session".
 - **Anywhere else:** a "Strategy" button beside Map opens the Lab as a floating panel, moved,
   resized and remembered per posture like the others. On the closed phone's bar and over the
   single-feed player the button is its icon alone. The panel and its button hide while the flat
   layout shows the Lab, and the panel closes with the player, as the map's do.
-- Built once a second in the background, at picture time, while the Lab or its panel shows; a
-  rewind clears it at once.
+- Built in the background at picture time, at most once a second, while the Lab or its panel
+  shows. A seek, scrub or jump clears it within 250 ms (a check every 250 ms of the player's seek
+  count), and a build started before it is never shown; the next build starts at once. Live, a
+  session whose tyre data hasn't arrived yet shows an empty Lab, not "Strategy needs timing".
 - **Settings › Strategy › "Pit loss":** the value in use, with "Reset", which forgets the circuit's
-  stored value. It shows only while a session is attached (in practice, with the video in picture
+  stored value (whenever one is stored, this session's own measurement included). It shows only while a session is attached (in practice, with the video in picture
   in picture).
 - **The fuel allowance (Task 2's check):** the trend adds back 51.2 ms a lap (0.032 s/kg × 1.6 kg)
   before the fit. The São Paulo slice in DuoCore's tests (`sp26-race`) cannot check it: every car

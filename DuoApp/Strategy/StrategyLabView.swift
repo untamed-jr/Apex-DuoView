@@ -8,10 +8,10 @@ import SwiftUI
 /// - **Pace:** the picked car's laps in this stint as dots (clean laps filled) and the trend line
 ///   with "+0.07 s a lap (estimate)", or "Not enough clean laps yet".
 /// - **Pit now?:** "Out P7 · 1.4 s behind ALO · 2.0 s ahead of GAS" for a stop now, then "In 1 lap"
-///   to "In 3 laps" (estimates from each car's pace), "A free stop", and under a safety car or VSC
-///   "A stop now costs less (safety car)". With no stop under one measured this session, the note
-///   shows alone, with no line and no number.
-/// - The pit loss in use, small.
+///   to "In 3 laps" (estimates from each car's pace; only while the picked car has a pace trend),
+///   "A free stop", and under a safety car or VSC "A stop now costs less (safety car)". With no
+///   stop under one measured this session, the note shows alone, with no line and no number.
+/// - The pit loss in use, small (not while that safety-car note shows alone).
 ///
 /// Outside races only Stints, then "Pit now? works in races and sprints.". Without timing or stints:
 /// "Strategy needs timing — not available for this session". Only this view reads the Lab's state,
@@ -57,9 +57,10 @@ struct StrategyLabView: View {
             if state.isRace {
                 paceSection(state, codes: codes)
                 pitNowSection(state, codes: codes)
-                // Under a safety car with no stop under one measured, no number at all: the green
-                // pit loss would read as what a stop now costs.
-                if !Self.safetyCarNoteAlone(state.pitNow) {
+                // Under a safety car or VSC with no stop under one measured, no number at all (also
+                // for a car that can't stop now): the green pit loss would read as what a stop now
+                // costs.
+                if !Self.safetyCarNoteAlone(state) {
                     Text(StrategyText.pitLoss(state.pitLoss, circuit: timing.loadedSession?.info.circuitShortName ?? ""))
                         .font(.caption2)
                         .foregroundStyle(Theme.textTertiary)
@@ -96,7 +97,7 @@ struct StrategyLabView: View {
     private func pitNowSection(_ state: StrategyState, codes: [String: String]) -> some View {
         sectionTitle(StrategyText.pitNowTitle, car: state.car, codes: codes)
         if let pit = state.pitNow {
-            if Self.safetyCarNoteAlone(pit) {
+            if Self.safetyCarNoteAlone(state) {
                 // No stop under one to measure: the note alone, no line and no number.
                 Text(StrategyText.safetyCarNote)
                     .font(.footnote)
@@ -105,7 +106,9 @@ struct StrategyLabView: View {
                 Text(Self.line(pit.now, codes: codes))
                     .font(.footnote.monospacedDigit())
                     .foregroundStyle(Theme.textPrimary)
-                if pit.inLaps.count == Strategy.projectedLaps.count {
+                // The projections need the car's pace trend: with too few clean laps, "now" only
+                // (the spec's anti-goal).
+                if state.pace?.slopeMsPerLap != nil, pit.inLaps.count == Strategy.projectedLaps.count {
                     ForEach(Strategy.projectedLaps.indices, id: \.self) { i in
                         HStack(alignment: .firstTextBaseline, spacing: 6) {
                             Text(StrategyText.inLaps(Strategy.projectedLaps[i]))
@@ -158,9 +161,8 @@ struct StrategyLabView: View {
     }
 
     /// Under a safety car or VSC with no stop under one measured this session: the note alone.
-    static func safetyCarNoteAlone(_ pit: PitNow?) -> Bool {
-        guard let pit else { return false }
-        return pit.safetyCar && pit.safetyCarLossMs == nil
+    static func safetyCarNoteAlone(_ state: StrategyState) -> Bool {
+        state.neutralised && !state.scLossMeasured
     }
 
     /// "Out P7 · 1.4 s behind ALO · 2.0 s ahead of GAS" (codes for racing numbers).

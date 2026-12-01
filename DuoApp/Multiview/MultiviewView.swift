@@ -364,15 +364,17 @@ struct MultiviewView: View {
         .onChange(of: controller.audioChannelId) { _, _ in noteInteraction() }
         .statusBarHidden(true)
         // The companion follows this multiview while it shows (the single-feed player takes it
-        // when that shows instead).
+        // when that shows instead); so does the Strategy Lab's seek guard.
         .onAppear {
             model.companionController.attach(host: controller)
             model.mirrorLap.attach(controller)
+            model.strategy.attach(host: controller)
         }
         .onDisappear {
             model.companionController.detach(host: controller)
             model.mirrorLap.detach()
             model.strategy.show(false, owner: controller)
+            model.strategy.detach(host: controller)
         }
         // The cover reads the fold too: the root's reader sits under the cover, and may not see
         // a change while the cover is up. Both write the same full-screen values; `FoldState`

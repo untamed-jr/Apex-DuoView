@@ -19,6 +19,11 @@ struct StrategyState: Sendable, Equatable {
     var isRace: Bool
     /// The car `pace` and `pitNow` are for: the one tapped, else your driver, else the leader.
     var car: String?
+    /// A race under a safety car or VSC at `t`.
+    var neutralised: Bool
+    /// Under one, this session has a stop under one to measure (`Strategy.safetyCarLossMs`):
+    /// only then may a number show.
+    var scLossMeasured: Bool
 
     /// The Lab at `t`, reading nothing after it. `chosen`: the car tapped (if it is this
     /// session's); `favourite`: your driver's racing number.
@@ -37,8 +42,13 @@ struct StrategyState: Sendable, Equatable {
             pace = Strategy.pace(of: car, at: t, session: session)
             pitNow = Strategy.pitNow(car: car, at: t, session: session, pitLossMs: pitLoss.ms)
         }
+        let status = session.flags.at(t).status
+        let neutralised = isRace
+            && (status == .safetyCar || status == .safetyCarInThisLap || status == .vsc || status == .vscEnding)
+        let scLossMeasured = neutralised && Strategy.safetyCarLossMs(until: t, session: session) != nil
         return StrategyState(rows: rows, totalLaps: isRace ? header.totalLaps : nil, lap: isRace ? header.lap : nil,
-                             pace: pace, pitNow: pitNow, pitLoss: pitLoss, isRace: isRace, car: car)
+                             pace: pace, pitNow: pitNow, pitLoss: pitLoss, isRace: isRace, car: car,
+                             neutralised: neutralised, scLossMeasured: scLossMeasured)
     }
 }
 
@@ -51,24 +61,32 @@ struct StrategyKey: Equatable, Sendable {
     var chosen: String?
     var favourite: String?
     var storedPitLossMs: Int?
+    /// The host's seek count (`PlaybackHost.seekGeneration`) when it was started; nil without a host.
+    var generation: Int?
 }
 
 /// The Strategy Lab (build 24): every car's stints, the tapped car's pace and "Pit now?".
 ///
-/// - Once a second while the Lab shows (the `lab` region of `flat.strategy`, reported by the
-///   multiview through `show(_:owner:)`) or its floating panel does (`panelShown`), the state is
-///   built off the main actor at picture time, as `TimingController` builds the console: one build
-///   at a time, kept while picture time, the car and the session's revision stand.
-/// - A build from later than the picture (a rewind) goes at once; a finished build from later than
-///   the picture is dropped. With neither the Lab nor the panel showing, nothing is kept.
+/// - While the Lab shows (the `lab` region of `flat.strategy`, reported by the multiview through
+///   `show(_:owner:)`) or its floating panel does (`panelShown`), the state is built off the main
+///   actor at picture time, as `TimingController` builds the console: one build at a time, at most
+///   one started a second, kept while picture time, the car and the session's revision stand.
+/// - A guard runs every 250 ms (an Int compare and a clock read): a seek, scrub or jump of the
+///   player that attached (`attach(host:)`, its `PlaybackHost.seekGeneration`), or a state from
+///   later than the picture, clears the state and any build within 250 ms, and the next build
+///   starts at once. A finished build from another seek generation, or from later than the
+///   picture, is never adopted. With neither the Lab nor the panel showing, nothing is kept.
 /// - The panel goes when nothing is attached to the timing (the player closed), as the map's do.
 /// - `car`: the car tapped (a row), else your driver, else the leader. A new session forgets the tap.
-/// - `unavailable`: the session has no timing, or no stints (TimingAppData).
+/// - `unavailable`: the session has no timing, or no stints (TimingAppData). Live, a session
+///   whose TimingAppData hasn't arrived yet is only empty, never unavailable.
 @MainActor
 @Observable
 final class StrategyController {
-    /// The build's tick.
-    static let tickInterval: Duration = .seconds(1)
+    /// The guard's tick: a seek clears the Lab within this.
+    static let tickInterval: Duration = .milliseconds(250)
+    /// At most one build is started this often (a seek or a tap starts the next at once).
+    static let buildInterval: TimeInterval = 1
 
     /// The Lab now; nil while nothing shows it, before the first build, after a rewind until the
     /// next one, or while the timing can't be read.
@@ -87,6 +105,7 @@ final class StrategyController {
         set {
             guard chosen != newValue else { return }
             chosen = newValue
+            lastBuildAt = nil
             tick()
         }
     }
@@ -102,6 +121,13 @@ final class StrategyController {
     @ObservationIgnored private var buildTask: Task<Void, Never>?
     /// The session the tap belongs to (`TimingSessionInfo.path`).
     @ObservationIgnored private var sessionPath: String?
+    /// The player showing the session (the multiview or the single-feed player): its seeks clear
+    /// the Lab.
+    @ObservationIgnored private weak var host: (any PlaybackHost)?
+    /// The host's seek count at the last tick.
+    @ObservationIgnored private var lastGeneration: Int?
+    /// When the last build started; nil: the next one starts at once.
+    @ObservationIgnored private var lastBuildAt: Date?
 
     init(timing: TimingController) {
         self.timing = timing
@@ -110,6 +136,23 @@ final class StrategyController {
     isolated deinit {
         tickTask?.cancel()
         buildTask?.cancel()
+    }
+
+    // MARK: The player
+
+    /// The player that shows the session (as it attaches the companion): its seeks clear the Lab.
+    func attach(host newHost: any PlaybackHost) {
+        if let host, host !== newHost { drop() }
+        host = newHost
+        lastGeneration = nil
+    }
+
+    /// Detaches only when `candidate` is the attached host.
+    func detach(host candidate: any PlaybackHost) {
+        guard let host, host === candidate else { return }
+        self.host = nil
+        lastGeneration = nil
+        drop()
     }
 
     // MARK: Showing
@@ -167,11 +210,12 @@ final class StrategyController {
         }
     }
 
-    /// Forgets the state and any build.
+    /// Forgets the state and any build (never the car tapped); the next build starts at once.
     private func drop() {
         buildTask?.cancel()
         buildTask = nil
         build = nil
+        lastBuildAt = nil
         if state != nil { state = nil }
     }
 
@@ -197,28 +241,38 @@ final class StrategyController {
             drop()
         }
         let noStints = session.missing.contains("TimingAppData") || session.failed.contains("TimingAppData")
-        if unavailable != noStints { unavailable = noStints }
+        // Live, TimingAppData may simply not have arrived yet: empty, not unavailable.
+        let noStrategy = noStints && timing.liveContentId == nil
+        if unavailable != noStrategy { unavailable = noStrategy }
         // Live, before the join and past the archive's reach: nothing to show at this moment.
         guard !noStints, !timing.timingHidden, let t = timing.pictureTime else {
             drop()
             return
         }
+        // A seek, scrub or jump (the host's count moved), or a state from later than the picture
+        // (a rewind): it goes now, with any build under way, and the next starts at once. A live
+        // rebuild (a new revision) keeps it up until the next build.
+        let generation = host?.seekGeneration
+        let seeked = generation != lastGeneration
+        lastGeneration = generation
+        if seeked || (build.map { $0.key.t > t } ?? false) {
+            drop()
+        }
+        // One build at a time, at most one started (or found unneeded) a second: until then the
+        // guard does no more than the checks above.
+        guard buildTask == nil else { return }
+        let started = Date()
+        if let lastBuildAt, started.timeIntervalSince(lastBuildAt) < Self.buildInterval { return }
+        lastBuildAt = started
         let favourite = timing.favouriteDriverName.flatMap { Tower.carNumber(forDriver: $0, in: session) }
         let stored = timing.storedPitLossForStrategy
         let key = StrategyKey(session: timing.sessionRevision, t: t, chosen: chosen, favourite: favourite,
-                              storedPitLossMs: stored)
-        // The state shown is from later than the picture (a rewind): it goes now, not when the
-        // next build lands. A live rebuild (a new revision) keeps it up until the next build.
-        if let built = build, built.key.t > t {
-            build = nil
-            if state != nil { state = nil }
-        }
+                              storedPitLossMs: stored, generation: generation)
+        // Nothing moved (paused): the kept build serves.
         if let built = build, built.key == key {
             if state != built.state { state = built.state }
             return
         }
-        // One build at a time: the next tick (or a tap) asks again with the newest moment.
-        guard buildTask == nil else { return }
         let chosenNow = chosen
         buildTask = Task { [weak self] in
             let made = await Task.detached(priority: .userInitiated) {
@@ -231,13 +285,17 @@ final class StrategyController {
         }
     }
 
-    /// A finished build, dropped when superseded: nothing shows the Lab, another session, or the
-    /// picture moved back before its moment (no data ahead of the picture). A tap made while it
-    /// was built builds again now.
+    /// A finished build, dropped when superseded: nothing shows the Lab, another session, a seek
+    /// since it started, or the picture moved back before its moment (no data ahead of the
+    /// picture). A tap made while it was built builds again now.
     private func adopt(_ made: StrategyState, key: StrategyKey) {
-        guard active, timing.sessionRevision == key.session, let now = timing.pictureTime, key.t <= now else { return }
+        guard active, timing.sessionRevision == key.session, key.generation == host?.seekGeneration,
+              let now = timing.pictureTime, key.t <= now else { return }
         build = (key, made)
         if state != made { state = made }
-        if key.chosen != chosen { tick() }
+        if key.chosen != chosen {
+            lastBuildAt = nil
+            tick()
+        }
     }
 }

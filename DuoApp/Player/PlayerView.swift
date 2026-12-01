@@ -37,7 +37,8 @@ final class PlayerSurfaceView: UIView {
 struct PlayerCover: View {
     let controller: PlayerController
     let fold: FoldState
-    /// For the next live programme's prompt.
+    /// For the next live programme's prompt, the haptics debug label, the companion (haptics) and
+    /// the Strategy Lab (its panel and button in the chrome, and its seek guard).
     let model: AppModel
 
     var body: some View {
@@ -84,9 +85,15 @@ struct PlayerCover: View {
         }
         .statusBarHidden(controller.player != nil)
         // The companion follows this player while it shows: haptics only (no pager, no cards); the
-        // Radio panel is the chrome's.
-        .onAppear { model.companionController.attach(host: controller) }
-        .onDisappear { model.companionController.detach(host: controller) }
+        // Radio panel is the chrome's. The Strategy Lab's panel follows its seeks.
+        .onAppear {
+            model.companionController.attach(host: controller)
+            model.strategy.attach(host: controller)
+        }
+        .onDisappear {
+            model.companionController.detach(host: controller)
+            model.strategy.detach(host: controller)
+        }
     }
 }
 
