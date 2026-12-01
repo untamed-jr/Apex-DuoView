@@ -7,11 +7,16 @@ import Observation
 /// moment is the main feed (slot 0, the sound, picture time); the other is held back to when it
 /// was at the same place (`MirrorLap`), never ahead.
 ///
-/// - Twice a second while `book.mirror` shows, or while the closed phone's two stacked feeds show
+/// - Every 250 ms while `book.mirror` shows, or while the closed phone's two stacked feeds show
 ///   with Mirror Lap on (`toggleClosed`): the reading at picture time, settled by `MirrorRoles`
 ///   (an overtake swaps the roles only after 1 s), its lag smoothed by `MirrorSmoother` (clocked
-///   by picture time) and handed to the multiview as `mirrorHold`. A pause clears the hold, so the
-///   held feed plays in plain step.
+///   by picture time) and handed to the multiview as `mirrorHold`. A `MirrorPause` clears the hold,
+///   so the held feed plays in plain step; a playback pause keeps it.
+/// - A seek, scrub or jump of the multiview (`PlaybackHost.seekGeneration`): the reading, the
+///   pill, the hinge's colour, the trend and the pause's line go at the next tick (within 250 ms),
+///   before anything else is read; the roles, the smoothing and the trend start again. The hold
+///   stays (a seek moves every feed alike), and the headers show no position or lap until the next
+///   reading (`afterSeek`).
 /// - Each car's `DistanceSeries` is built off the main actor, to the reach of the loaded data (the
 ///   engine reads up to about 1.3 s of positions past a sample), and again when the session's
 ///   revision changes: at most every 5 s live, where the kept series are extended.
@@ -27,8 +32,8 @@ import Observation
 @MainActor
 @Observable
 final class MirrorLapController {
-    /// The tick.
-    static let tickInterval: Duration = .milliseconds(500)
+    /// The tick: a seek clears what was read for a later moment within this.
+    static let tickInterval: Duration = .milliseconds(250)
     /// Live: the series are extended at most this often.
     static let liveRebuildSeconds: TimeInterval = 5
     /// A placement that couldn't be done yet is tried again this often.
@@ -56,6 +61,9 @@ final class MirrorLapController {
     /// The pair's onboards are in slots 0 and 1 as the reading's roles say: only then is there a
     /// gap to show (the pill, the strip's colour and the trend).
     private(set) var pairPlaced = false
+    /// A seek cleared the reading and none has come since: the held feed may still run behind, so
+    /// the headers show no position or lap (they would be read past its picture).
+    private(set) var afterSeek = false
     /// Settings' "Gap on the hinge" (off: the pill at the top of the right screen, no strip).
     var gapOnHinge: Bool {
         didSet { settings.mirrorGapOnHinge = gapOnHinge }
@@ -67,6 +75,8 @@ final class MirrorLapController {
     @ObservationIgnored private var bookShown = false
     @ObservationIgnored private var closedStackShown = false
     @ObservationIgnored private var tickTask: Task<Void, Never>?
+    /// The multiview's seek count at the last tick; nil after a new session or none.
+    @ObservationIgnored private var lastSeek: Int?
 
     /// The session the per-session values below belong to (`TimingSessionInfo.path`).
     @ObservationIgnored private var sessionPath: String?
@@ -284,6 +294,7 @@ final class MirrorLapController {
         multiview?.mirrorHold = nil
         if state != nil { state = nil }
         if pairPlaced { pairPlaced = false }
+        if afterSeek { afterSeek = false }
     }
 
     /// The trend starts again: no history, no ▼ or ▲.
@@ -296,6 +307,7 @@ final class MirrorLapController {
     /// Another session (or none): nothing of the last one is kept.
     private func forgetSession() {
         restart()
+        lastSeek = nil
         sessionPath = nil
         heldDefault = nil
         windows = nil
@@ -312,6 +324,18 @@ final class MirrorLapController {
 
     private func tick() {
         guard active, let multiview, multiview.isPresented else { return }
+        // A seek, scrub or jump (the multiview's count moved): what was read for the moment before
+        // goes now, before any early return below. The placement, the lap jump and the hold stay:
+        // a seek moves every feed alike, so the held feed is as far behind as before.
+        let generation = multiview.seekGeneration
+        if generation != lastSeek {
+            let first = lastSeek == nil
+            lastSeek = generation
+            if !first {
+                seeked()
+                return
+            }
+        }
         guard let session = timing.loadedSession, timing.hasTiming else {
             waiting()
             return
@@ -433,6 +457,19 @@ final class MirrorLapController {
             placePair(main: target.0, held: target.1, multiview: multiview)
         }
         if state != settled { state = settled }
+        if afterSeek { afterSeek = false }
+    }
+
+    /// A seek: the reading, the roles, the smoothing and the trend start again; nothing shows until
+    /// the next reading.
+    private func seeked() {
+        roles = MirrorRoles()
+        smoother.reset()
+        resetTrend()
+        lastMain = nil
+        if state != nil { state = nil }
+        if pairPlaced { pairPlaced = false }
+        if !afterSeek { afterSeek = true }
     }
 
     /// Nothing to read this tick: no hold, no state.
@@ -442,6 +479,7 @@ final class MirrorLapController {
         resetTrend()
         if state != nil { state = nil }
         if pairPlaced { pairPlaced = false }
+        if afterSeek { afterSeek = false }
     }
 
     private func show(_ next: MirrorState, multiview: MultiviewController) {
@@ -450,6 +488,7 @@ final class MirrorLapController {
         resetTrend()
         if state != next { state = next }
         if pairPlaced { pairPlaced = false }
+        if afterSeek { afterSeek = false }
     }
 
     // MARK: Placing the pair

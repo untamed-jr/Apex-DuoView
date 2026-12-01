@@ -17,7 +17,8 @@ struct MirrorHingeStrip: View {
         ZStack(alignment: .top) {
             RoundedRectangle(cornerRadius: 4, style: .continuous)
                 .fill(fill.opacity(gap == nil ? 0.5 : 0.9))
-                .animation(.easeInOut(duration: 0.4), value: gap ?? Int.min)
+                // A gap that goes (a seek, a pause) goes at once: no fade from the later moment's colour.
+                .animation(gap == nil ? nil : .easeInOut(duration: 0.4), value: gap ?? Int.min)
                 .accessibilityHidden(true)
             MirrorPill(mirror: mirror, timing: timing)
                 .fixedSize()

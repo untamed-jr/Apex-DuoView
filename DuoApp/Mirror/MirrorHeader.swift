@@ -6,7 +6,8 @@ import SwiftUI
 /// tall, as wide as the tile): the code, team colour, position and lap of the onboard in that
 /// screen's slot (0 left, 1 right), so the header and the picture always agree. The held car's
 /// position and lap are read where its picture is (picture time less the lag), never after
-/// picture time. A tap opens the pair's picker (racing, `GapPairPicker`) or the laps' picker (lap
+/// picture time; just after a seek, until the mirror reads again (`afterSeek`), neither shows. A
+/// tap opens the pair's picker (racing, `GapPairPicker`) or the laps' picker (lap
 /// against lap, `MirrorLapPicker`).
 struct MirrorHeader: View {
     let controller: MultiviewController
@@ -92,9 +93,10 @@ struct MirrorHeader: View {
         .lineLimit(1)
     }
 
-    /// Where this car's picture is: picture time, less the lag for the held car.
+    /// Where this car's picture is: picture time, less the lag for the held car. nil (no position
+    /// or lap) just after a seek: the reading is gone, and the held feed may still run behind.
     private func moment(of number: String) -> UTCms? {
-        guard let t = timing.pictureTime else { return nil }
+        guard !mirror.afterSeek, let t = timing.pictureTime else { return nil }
         if case .mirroring(let reading)? = mirror.state, reading.held == number { return t - reading.lagMs }
         return t
     }
