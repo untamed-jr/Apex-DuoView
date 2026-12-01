@@ -360,8 +360,6 @@ struct MultiviewView: View {
         .thenAndNowSheet(model.thenAndNow, host: controller, paneAsSheet: thenAndNowAsSheet)
         // The Prediction Pad outside laptop's own layout.
         .predictionsSheet(model.predictions, timing: controller.timing)
-        // The Kitchen Board over the multiview while it follows its picture.
-        .kitchenBoardCover(model.standing, over: controller, fold: fold)
         .fewerFeedsPrompt(controller, enabled: !editorShowing)
         .task(id: HideTimer(touch: controlsTouch, shown: controlsShown, pinned: controlsPinned)) {
             await hideControlsLater()
@@ -400,6 +398,9 @@ struct MultiviewView: View {
         // a change while the cover is up. Both write the same full-screen values; `FoldState`
         // only publishes real changes.
         .foldTracking(fold)
+        // The Kitchen Board over the multiview while it follows its picture: last, over the other
+        // overlays (an overlay, so the multiview never disappears under it).
+        .kitchenBoardCover(model.standing, over: controller, fold: fold)
     }
 
     // MARK: Layout

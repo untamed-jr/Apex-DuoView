@@ -56,8 +56,6 @@ struct PlayerCover: View {
                 // The Prediction Pad: always a sheet over this player.
                 .predictionsSheet(model.predictions, timing: controller.timing)
         }
-        // The Kitchen Board over this player while it follows its picture.
-        .kitchenBoardCover(model.standing, over: controller, fold: fold)
         .overlay(alignment: .top) {
             VStack(spacing: 0) {
                 // While a live programme plays: another one that went live (never in picture in
@@ -89,6 +87,9 @@ struct PlayerCover: View {
             model.predictions.detach(host: controller)
             model.thenAndNow.detach(host: controller)
         }
+        // The Kitchen Board over this player while it follows its picture: last, over the other
+        // overlays (an overlay, so this player never disappears under it).
+        .kitchenBoardCover(model.standing, over: controller, fold: fold)
     }
 
     /// The whole screen, from the safe area's size and insets.
