@@ -21,7 +21,8 @@ build.
   newest drawing from F1DB and its name, in the app's colours; a circuit F1DB has no drawing of is
   a plain row in its country. A search field finds a circuit by its name, full name, an earlier
   name ("Interlagos"), its place or its country, ignoring case and accents. "Pick a circuit" until
-  one is picked; F1DB's credit ("Race history: F1DB, CC BY 4.0") sits under the circuits.
+  one is picked; F1DB's credit ("Race history: F1DB, CC BY 4.0") sits under the circuits
+  and under the races.
 - **The races:** "Races at {circuit}", "{n} races since 1981", then every race there since 1981
   and up to today, newest first: the year, the Grand Prix's name that year, a small drawing of that
   year's layout, and "Watch" (the race's page) where F1 TV has it, else "No video on F1 TV" with

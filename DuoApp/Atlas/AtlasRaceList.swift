@@ -7,7 +7,8 @@ import SwiftUI
 /// Prix's name that year, a small drawing of that year's layout, and "Watch" (its page) or "No
 /// video on F1 TV" with nothing to tap; a spinner while its season is looked up, ⟳ when that failed.
 /// "Then and Now" where the row has one. With "Show results" on, the winner, pole and fastest
-/// lap; this season's races say "Show result" until tapped. No pictures from F1 TV.
+/// lap; this season's races say "Show result" until tapped. F1DB's credit closes the list. No
+/// pictures from F1 TV.
 struct AtlasRaceList: View {
     let atlas: AtlasController
     let context: RoomContext
@@ -41,6 +42,12 @@ struct AtlasRaceList: View {
                         }
                         .accessibilityElement(children: .combine)
                         .accessibilityAddTraits(.isHeader)
+                    } footer: {
+                        // F1DB's drawings and results: its credit on every screen that shows them.
+                        Text(ClassicText.credit)
+                            .font(.caption2)
+                            .foregroundStyle(Theme.textTertiary)
+                            .textCase(nil)
                     }
                 }
                 .scrollContentBackground(.hidden)
@@ -79,12 +86,16 @@ private struct AtlasRaceRow: View {
                 HStack(spacing: 8) {
                     video
                     if atlas.showsThenAndNow(row) {
-                        Button(AtlasText.thenAndNow) {
+                        Button {
                             if case .detail(let item) = atlas.thenAndNow(row) { onOpen(item) }
+                        } label: {
+                            Text(AtlasText.thenAndNow)
+                                .font(.subheadline.bold())
+                                .foregroundStyle(Theme.textPrimary)
+                                .frame(minWidth: 44, minHeight: 44)
+                                .contentShape(Rectangle())
                         }
-                        .buttonStyle(.bordered)
-                        .tint(Theme.textPrimary)
-                        .frame(minHeight: 44)
+                        .buttonStyle(.borderless)
                     }
                 }
             }
@@ -101,10 +112,16 @@ private struct AtlasRaceRow: View {
     private var video: some View {
         switch atlas.videoState(row) {
         case .watch(let item):
-            Button(AtlasText.watch) { onOpen(item) }
-                .buttonStyle(.bordered)
-                .tint(Theme.accent)
-                .frame(minHeight: 44)
+            Button {
+                onOpen(item)
+            } label: {
+                Text(AtlasText.watch)
+                    .font(.subheadline.bold())
+                    .foregroundStyle(Theme.accent)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.borderless)
         case .noVideo:
             Text(AtlasText.noVideo)
                 .font(.footnote)
@@ -134,11 +151,16 @@ private struct AtlasRaceRow: View {
         case .hidden:
             EmptyView()
         case .tapToShow:
-            Button(ClassicText.showResult) { atlas.reveal(row) }
-                .font(.footnote)
-                .buttonStyle(.borderless)
-                .tint(Theme.textSecondary)
-                .frame(minHeight: 44)
+            Button {
+                atlas.reveal(row)
+            } label: {
+                Text(ClassicText.showResult)
+                    .font(.footnote)
+                    .foregroundStyle(Theme.textSecondary)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.borderless)
         case .lines(let lines):
             VStack(alignment: .leading, spacing: 2) {
                 ForEach(lines, id: \.self) { line in
