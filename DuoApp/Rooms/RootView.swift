@@ -229,14 +229,21 @@ struct RootView: View {
                 set: { if !$0 { model.standing.close() } })
             ) {
                 StandingCover(standing: model.standing, fold: fold, onWatch: { session in
-                    // The lamp's "Watch": the live session's page in Race Weekend.
+                    // The lamp's "Watch": the session's page from "live now" (so it plays live),
+                    // else the Calendar on its weekend, as a tapped reminder opens it.
                     model.standing.close()
-                    model.selectedTab = .raceWeekend
-                    model.pendingRoute = .detail(CatalogItem(contentId: session.contentId, title: session.title))
+                    model.openSession(weekendKey: session.weekendKey, contentId: session.contentId)
                 })
             }
-            // A tapped reminder opens Race Weekend's Calendar: Settings mustn't cover it.
+            // A player coming back (picture in picture restored) closes the board or the lamp: the
+            // root shows one cover at a time.
+            .onChange(of: model.playback.isPresented || model.multiview.isPresented) { _, presented in
+                if presented, model.standing.coversRoot { model.standing.close() }
+            }
+            // A tapped reminder opens Race Weekend's Calendar: Settings, the board and the lamp
+            // mustn't cover it.
             .onChange(of: model.reminderTaps) { _, _ in
+                if model.standing.coversRoot { model.standing.close() }
                 guard settingsPanelOpen || sheet == .settings else { return }
                 closedForReminder = true
                 closeSettings()

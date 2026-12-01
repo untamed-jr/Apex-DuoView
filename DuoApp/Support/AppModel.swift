@@ -205,6 +205,13 @@ final class AppModel {
     /// Calendar on its weekend ("" opens the Calendar on the weekend under way or next).
     func openFromReminder(weekendKey: String, contentId: Int) {
         reminderTaps += 1
+        openSession(weekendKey: weekendKey, contentId: contentId)
+    }
+
+    /// A session to open (a tapped reminder, the Countdown Lamp's "Watch"): Race Weekend shows,
+    /// then the session's page from F1 TV's "live now" list if it is live (so it plays live, not
+    /// as a replay), else the Calendar on its weekend ("" opens the weekend under way or next).
+    func openSession(weekendKey: String, contentId: Int) {
         selectedTab = .raceWeekend
         reminderOpen?.cancel()
         reminderOpen = Task { [weak self] in

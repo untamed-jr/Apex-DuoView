@@ -171,12 +171,20 @@ struct RaceWeekendRoom: View {
     // MARK: Standing
 
     /// "Countdown Lamp", and "Kitchen Board" while something is live: the board without a video,
-    /// on live timing held back to match your TV. Not while a player shows or plays in picture in
-    /// picture (the board would take its timing; its own "Kitchen Board" follows its picture).
+    /// on live timing held back to match your TV. Neither while a player shows or plays in picture
+    /// in picture: the board would take its timing (its own "Kitchen Board" follows its picture),
+    /// and the player coming back would meet a cover already up.
+    @ViewBuilder
     private var standingButtons: some View {
         let model = context.model
         let playing = model.playback.isPresented || model.playback.isInPictureInPicture || model.multiview.isPresented
-        let board = playing ? nil : Self.boardItem(live.value ?? [])
+        if !playing {
+            standingRow(board: Self.boardItem(live.value ?? []))
+        }
+    }
+
+    private func standingRow(board: CatalogItem?) -> some View {
+        let model = context.model
         return HStack(spacing: 12) {
             Button {
                 model.standing.openLamp()
