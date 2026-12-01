@@ -75,24 +75,39 @@ final class ReminderService: NSObject, UNUserNotificationCenterDelegate {
         let allowed = Self.allows(await authorization())
         let on = settings.remindersOn && allowed
         guard !on || calendar.loadedOnce else { return }
-        let planned = ReminderPlan.plan(
+        // The plan is sorted by firing time: the soonest 60 stay under iOS's 64 pending requests,
+        // with room for the test reminder. Later ones come in with later refreshes.
+        let planned = Array(ReminderPlan.plan(
             ReminderPlan.sessions(underWay: calendar.underWay, next: calendar.next),
             on: on, mainOnly: settings.remindersMainOnly, leadMinutes: settings.reminderLead, now: now)
+            .prefix(Self.mostPending))
         let pending = await UNUserNotificationCenter.current().pendingNotificationRequests().map(\.identifier)
         let gone = ReminderPlan.toRemove(pending: pending, planned: planned)
         if !gone.isEmpty { UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: gone) }
         // The same identifier replaces a session's earlier request, so a moved session moves.
         for reminder in planned {
-            try? await UNUserNotificationCenter.current().add(Self.request(reminder))
+            do {
+                try await UNUserNotificationCenter.current().add(Self.request(reminder))
+            } catch {
+                // Dropped on purpose: one reminder that iOS refuses must not stop the others, and
+                // the next refresh (the app coming to the front) asks again.
+            }
         }
     }
+
+    /// The most reminders scheduled at once.
+    private static let mostPending = 60
 
     /// Settings › Debug: a made-up session's reminder, through the same path, firing a minute from
     /// `now`. It never asks for permission: without it, nothing is scheduled (and `status` says why).
     func scheduleTest(now: Date) async {
         guard Self.allows(await authorization()) else { return }
         let reminder = ReminderPlan.test(now: now, leadMinutes: settings.reminderLead)
-        try? await UNUserNotificationCenter.current().add(Self.request(reminder))
+        do {
+            try await UNUserNotificationCenter.current().add(Self.request(reminder))
+        } catch {
+            // Dropped on purpose: a Debug check, and no reminder arriving is the answer.
+        }
     }
 
     private static func request(_ reminder: PlannedReminder) -> UNNotificationRequest {
