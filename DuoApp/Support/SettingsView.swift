@@ -7,8 +7,8 @@ import SwiftUI
 /// (only on a phone that can play them), Mirror Lap, Then and Now, Predictions, a live fold readout,
 /// About (with the race history's credit), credits, and Debug (the fold simulator, the screen's
 /// size in points for measuring the outer screen, "Show haptics on screen", build 17's "Transcribe
-/// a test clip", build 28's "Test reminder in 1 minute" and build 29's "Pretend the next session
-/// is in 6 minutes").
+/// a test clip", build 28's "Test reminder in 1 minute", build 29's "Pretend the next session
+/// is in 6 minutes" and build 32's "Play the recap now").
 /// Shown in the system sheet on a narrow screen, and in the app's own `SettingsPanel` on a wide
 /// one, so it closes through `onDone` rather than the environment's dismiss action.
 struct SettingsView: View {
@@ -54,7 +54,8 @@ struct SettingsView: View {
                 MultiviewSettingsSection(model: model).listRowBackground(Theme.surface)
                 TimingSettingsSection(timing: model.timing).listRowBackground(Theme.surface)
                 RadioSettingsSection(settings: model.companion).listRowBackground(Theme.surface)
-                ClosedSettingsSection(settings: model.companion).listRowBackground(Theme.surface)
+                ClosedSettingsSection(settings: model.companion, recap: model.recap)
+                    .listRowBackground(Theme.surface)
                 CalendarSettingsSection(model: model).listRowBackground(Theme.surface)
                 StandingSettingsSection(standing: model.standing).listRowBackground(Theme.surface)
                 // Hidden without the widget extension, which holds the Live Activity's views.
@@ -400,6 +401,12 @@ struct SettingsView: View {
             // test step 3): the five lights come on one a minute and go out at the start.
             Button("Pretend the next session is in 6 minutes") {
                 model.standing.pretendTarget = Date().addingTimeInterval(Countdown.pretendLead)
+            }
+            // The recap at once, past its gate (exit test step 5), never past the flag: nothing
+            // unless a player's picture has reached the session's flag. It shows over the player
+            // while the phone is closed, and doesn't count as the session's one recap.
+            Button("Play the recap now") {
+                model.recap.playNow()
             }
         } header: {
             Text("Debug").sectionLabel()

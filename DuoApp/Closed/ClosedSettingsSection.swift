@@ -1,18 +1,23 @@
+import LiveTiming
 import Multiview
 import SwiftUI
 
 /// Settings › Closed phone: "Event cards" (one switch per group: "Flags", "My driver's stops and
-/// radio", "My driver's position changes", "Chequered flag"; all on) and "Rewind when opening"
-/// (3, 5, 10 or 15 s; 5). The values live in `CompanionSettings`, which isn't observed, so the
-/// controls keep their own copy; the companion reads them when a card comes and when it jumps.
+/// radio", "My driver's position changes", "Chequered flag"; all on), "Rewind when opening"
+/// (3, 5, 10 or 15 s; 5) and "Recap after the flag" (on; off ends a recap showing). The values
+/// live in `CompanionSettings`, which isn't observed, so the controls keep their own copy; the
+/// companion reads them when a card comes and when it jumps. The recap's switch is the recap
+/// controller's mirror of `BetweenRacesSettings`.
 struct ClosedSettingsSection: View {
     let settings: CompanionSettings
+    let recap: RecapController
 
     @State private var groups: [CardGroup: Bool]
     @State private var rewind: Int
 
-    init(settings: CompanionSettings) {
+    init(settings: CompanionSettings, recap: RecapController) {
         self.settings = settings
+        self.recap = recap
         var on: [CardGroup: Bool] = [:]
         for group in CardGroup.allCases { on[group] = settings.cardGroupOn(group) }
         _groups = State(initialValue: on)
@@ -44,6 +49,10 @@ struct ClosedSettingsSection: View {
                     Text("\(seconds) s").tag(seconds)
                 }
             }
+            Toggle(RecapText.setting, isOn: Binding(
+                get: { recap.recapOn },
+                set: { recap.setRecapOn($0) }))
+                .tint(Theme.accent)
         } header: {
             Text("Closed phone").sectionLabel()
         }
