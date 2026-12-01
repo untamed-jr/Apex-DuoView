@@ -50,6 +50,9 @@ public struct NextSessionsSnapshot: Codable, Sendable, Equatable {
     public static let defaultsKey = "nextSessions"
     /// A session is "Live now" for this long after its start.
     public static let liveWindow: TimeInterval = 7_200
+    /// The countdown shows the system's timer from this long before a start (the timeline's
+    /// day-before entry); earlier, the session's day and time.
+    public static let timerLead: TimeInterval = 86_400
     /// A session stays in the snapshot until this long after its start.
     private static let keepFor: TimeInterval = 3 * 3_600
 
@@ -84,12 +87,12 @@ public struct NextSessionsSnapshot: Codable, Sendable, Equatable {
     }
 
     /// When a widget's timeline needs an entry after `now`: `now` itself, then for each session
-    /// still ahead, a day before its start, its start, and the end of its "Live now" window (so
-    /// the entry after a session is not stuck on it). Sorted, once each.
+    /// still ahead, `timerLead` (a day) before its start, its start, and the end of its "Live now"
+    /// window (so the entry after a session is not stuck on it). Sorted, once each.
     public func entryDates(now: Date) -> [Date] {
         var dates: Set<Date> = [now]
         for s in sessions {
-            for d in [s.start.addingTimeInterval(-86_400), s.start, s.start.addingTimeInterval(Self.liveWindow)] where d > now {
+            for d in [s.start.addingTimeInterval(-Self.timerLead), s.start, s.start.addingTimeInterval(Self.liveWindow)] where d > now {
                 dates.insert(d)
             }
         }
