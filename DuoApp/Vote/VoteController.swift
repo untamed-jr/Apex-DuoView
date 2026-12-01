@@ -17,7 +17,8 @@ import Observation
 ///   time (`SessionFlag.time`, which `shouldOffer` counts only once `t` has reached it). It needs a
 ///   player attached to the timing with the timing in hand (not hidden while a live session catches
 ///   up), the timing and the item live, and the note able to be seen (`onScreen`: the app in the
-///   front, not in picture in picture, the Kitchen Board not over this player). It needs the same
+///   front, not in picture in picture, nothing over the player: the Kitchen Board, the recap, the
+///   vote's sheet, or a sheet or alert of the player's own, `coveredInPlayer`). It needs the same
 ///   seek count (`PlaybackHost.seekGeneration`) as the tick before: the clock can read the old time
 ///   until a seek lands, so a tick after a seek waits for the next.
 /// - **Shown:** only then are `voteAskedFor` (the item's content id) and `voteSeen` written; `first`
@@ -29,7 +30,10 @@ import Observation
 ///   of the window (back before the last laps, or past the flag's 15 minutes) ends it too. Another
 ///   item, no item, the player attached no more or the reminder going off end it.
 /// - **Debug's note** (`debugShow`) shows in the next player on screen, past every rule, and writes
-///   nothing; it goes with its buttons or with the player it showed in.
+///   nothing (its "Don't ask again" only closes it); it goes with its buttons or with the player it
+///   showed in.
+/// - **Covered while up:** a note already showing stays when something comes over the player (by
+///   design, as under the Kitchen Board); only a new offer waits.
 @MainActor
 @Observable
 final class VoteController {
@@ -51,6 +55,10 @@ final class VoteController {
     private(set) var judging = false
     /// "Driver of the Day reminder", mirrored: the settings aren't observed.
     private(set) var reminderOn: Bool
+
+    /// A sheet or alert of the player's own is up over it (the Prediction Pad, Then and Now, the
+    /// feeds editor, the "fewer feeds" question): no note is offered under it. Set by the player.
+    private(set) var coveredInPlayer = false
 
     /// The note on screen: up, and not hidden for a seek.
     var noteVisible: Bool { noteShown && !judging }
@@ -109,7 +117,13 @@ final class VoteController {
         ticked = false
         lastGeneration = nil
         if sheetShown { sheetShown = false }
+        if coveredInPlayer { coveredInPlayer = false }
         if !debug || debugSeen { dismiss() }
+    }
+
+    /// The player's own sheets and alerts came or went (`coveredInPlayer`).
+    func setCoveredInPlayer(_ covered: Bool) {
+        if coveredInPlayer != covered { coveredInPlayer = covered }
     }
 
     // MARK: The note
@@ -125,8 +139,13 @@ final class VoteController {
         dismiss()
     }
 
-    /// "Don't ask again": the reminder goes off, and the note with it.
+    /// "Don't ask again": the reminder goes off, and the note with it. On Debug's note it only
+    /// closes the note, so Debug writes nothing.
     func dontAskAgain() {
+        if debug {
+            dismiss()
+            return
+        }
         setReminderOn(false)
     }
 

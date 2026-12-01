@@ -56,12 +56,22 @@ struct PlayerCover: View {
                 .thenAndNowSheet(model.thenAndNow, host: controller, paneAsSheet: pane.asSheet)
                 // The Prediction Pad: always a sheet over this player.
                 .predictionsSheet(model.predictions, timing: controller.timing)
+                // Driver of the Day's ticks and F1's vote page in a sheet (the race plays on
+                // behind it). No note is offered while one of this player's sheets is up.
+                .driverOfTheDay(
+                    model.vote, host: controller, standing: model.standing, recap: model.recap,
+                    covered: model.predictions.sheetShown
+                        || model.thenAndNow.sheetShown(for: controller, paneAsSheet: pane.asSheet))
         }
         .overlay(alignment: .top) {
+            let promptShows = !controller.isInPictureInPicture && model.nextLive.offer != nil
             VStack(spacing: 0) {
                 // While a live programme plays: another one that went live (never in picture in
                 // picture).
                 NextLivePrompt(model: model, inPictureInPicture: controller.isInPictureInPicture)
+                // Near the end of a live Grand Prix: the Driver of the Day note, under the prompt
+                // when both show. Under the recap and the Kitchen Board.
+                VoteNoteLayer(vote: model.vote, belowPrompt: promptShows)
                 PlayerNotice(controller: controller)
             }
             .animation(.snappy, value: model.nextLive.offer?.contentId)
@@ -88,9 +98,6 @@ struct PlayerCover: View {
             model.predictions.detach(host: controller)
             model.thenAndNow.detach(host: controller)
         }
-        // Driver of the Day: the note near the end of a live Grand Prix, and F1's vote page in a
-        // sheet (the race plays on behind it). Under the recap and the Kitchen Board.
-        .driverOfTheDay(model.vote, host: controller, standing: model.standing)
         // The cover reads the fold too: the root's reader sits under the cover, and may not see a
         // change while the cover is up (the recap follows the close). `FoldState` only publishes
         // real changes.

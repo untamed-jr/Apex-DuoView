@@ -18,7 +18,7 @@ extension View {
 /// `SFSafariViewController` on `DriverOfTheDay.url`, made only when the sheet opens. Its "Done"
 /// closes the sheet.
 struct VoteSheet: UIViewControllerRepresentable {
-    let onDone: @MainActor @Sendable () -> Void
+    let onDone: @MainActor () -> Void
 
     func makeCoordinator() -> Coordinator {
         Coordinator(onDone: onDone)
@@ -32,16 +32,17 @@ struct VoteSheet: UIViewControllerRepresentable {
 
     func updateUIViewController(_ controller: SFSafariViewController, context: Context) {}
 
+    /// The delegate is main-actor: "Done" closes the sheet directly.
+    @MainActor
     final class Coordinator: NSObject, SFSafariViewControllerDelegate {
-        let onDone: @MainActor @Sendable () -> Void
+        let onDone: @MainActor () -> Void
 
-        init(onDone: @escaping @MainActor @Sendable () -> Void) {
+        init(onDone: @escaping @MainActor () -> Void) {
             self.onDone = onDone
         }
 
-        nonisolated func safariViewControllerDidFinish(_ controller: SFSafariViewController) {
-            let done = onDone
-            Task { @MainActor in done() }
+        func safariViewControllerDidFinish(_ controller: SFSafariViewController) {
+            onDone()
         }
     }
 }

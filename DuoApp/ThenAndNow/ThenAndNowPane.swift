@@ -344,8 +344,7 @@ private struct ThenAndNowSheet: ViewModifier {
     }
 
     private var shown: Bool {
-        guard thenAndNow.isOn(for: host) else { return false }
-        return thenAndNow.phase == .list || paneAsSheet
+        thenAndNow.sheetShown(for: host, paneAsSheet: paneAsSheet)
     }
 }
 

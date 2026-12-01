@@ -219,6 +219,12 @@ final class ThenAndNowController {
         phase != .off && host === candidate
     }
 
+    /// Its sheet is up over this host: the list, or the pane where the layout has no room for it
+    /// (`paneAsSheet`). Driver of the Day offers no note under it.
+    func sheetShown(for candidate: any ThenAndNowHost, paneAsSheet: Bool) -> Bool {
+        isOn(for: candidate) && (phase == .list || paneAsSheet)
+    }
+
     /// The pane shows for this host (the classic or its card): its layout replaces the chosen one.
     func showsPane(for candidate: any ThenAndNowHost) -> Bool {
         guard host === candidate else { return false }

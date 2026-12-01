@@ -342,9 +342,15 @@ struct MultiviewView: View {
         }
         // While a live programme plays: another one that went live, at the top (never in
         // picture in picture). "Switch" opens it in multiview.
+        // Near the end of a live Grand Prix: the Driver of the Day note, under the prompt when both
+        // show (under the recap and the Kitchen Board).
         .overlay(alignment: .top) {
-            NextLivePrompt(model: model, inPictureInPicture: controller.isInPictureInPicture)
-                .animation(.snappy, value: model.nextLive.offer?.contentId)
+            let promptShows = !controller.isInPictureInPicture && model.nextLive.offer != nil
+            VStack(spacing: 0) {
+                NextLivePrompt(model: model, inPictureInPicture: controller.isInPictureInPicture)
+                VoteNoteLayer(vote: model.vote, belowPrompt: promptShows)
+            }
+            .animation(.snappy, value: model.nextLive.offer?.contentId)
         }
         // Settings › Debug › "Show haptics on screen": "Haptic: Yellow flag" as one plays (its own
         // view, so this body never reads the haptics).
@@ -394,9 +400,12 @@ struct MultiviewView: View {
             // Then and Now closes with the cover (the classic stops).
             model.thenAndNow.detach(host: controller)
         }
-        // Driver of the Day: the note near the end of a live Grand Prix, and F1's vote page in a
-        // sheet (the race plays on behind it). Under the recap and the Kitchen Board.
-        .driverOfTheDay(model.vote, host: controller, standing: model.standing)
+        // Driver of the Day's ticks and F1's vote page in a sheet (the race plays on behind it).
+        // No note is offered while one of this multiview's sheets or alerts is up.
+        .driverOfTheDay(
+            model.vote, host: controller, standing: model.standing, recap: model.recap,
+            covered: editor != nil || editorShowing || controller.asksFewerFeeds || model.predictions.sheetShown
+                || model.thenAndNow.sheetShown(for: controller, paneAsSheet: thenAndNowAsSheet))
         // The cover reads the fold too: the root's reader sits under the cover, and may not see
         // a change while the cover is up. Both write the same full-screen values; `FoldState`
         // only publishes real changes.
