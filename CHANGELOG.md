@@ -6,8 +6,81 @@ Versions follow the standard in [docs/roadmap.md](docs/roadmap.md).
 
 Beta 5 is being built: the four set pieces only a folding phone does well (Mirror Lap, Strategy
 Lab, Then and Now and the Prediction Pad). The logic for all four is in DuoCore and tested on
-Linux; build 23, Mirror Lap, is the first app build. Nothing here has been compiled for the phone
-or run on it: the owner tests betas 5, 6 and 7 once, after all three are built.
+Linux; the app builds so far are 23 (Mirror Lap) and 24 (Strategy Lab). Nothing here has been
+compiled for the phone or run on it: the owner tests betas 5, 6 and 7 once, after all three are
+built.
+
+### v1.0-beta.5, build 24 — Strategy Lab
+
+Not on the phone yet. Checked on a computer only (the syntax of every changed file; the strategy
+logic underneath in DuoCore's tests, against the São Paulo race data and synthetic laps); the
+first real compile is the owner's Mac build.
+
+- **Strategy Lab** (open flat, ⟳ "Strategy" with timing): the feeds on the left half, the Lab on
+  the right half, its content 20 pt in from its leading edge so the Duo's crease doesn't cover it.
+  Top to bottom, scrolling when it doesn't fit:
+  - **Stints:** one row per car in race order: position, team colour, code, then a bar per set of
+    tyres in its compound's colour (soft red, medium yellow, hard white, intermediate green, wet
+    blue), solid when new and hatched when used, the lap of each stop over it, and the race's
+    remaining laps in fog after the picture's lap. Only what the picture has reached. Tap a row to
+    pick the car for Pace and Pit now? (at first your driver, else the leader).
+  - **Pace:** that car's laps in this stint as dots, clean laps filled, with the trend line and
+    "+0.07 s a lap (estimate)"; under 5 clean laps, "Not enough clean laps yet". A lap on
+    intermediates or wets is never clean.
+  - **Pit now?:** "Out P7 · 1.4 s behind ALO · 2.0 s ahead of GAS" (the pit circle's rejoin), then
+    "In 1 lap" to "In 3 laps" from each car's pace trend, marked "estimate", and "A free stop" when
+    the next car behind on track is further back than the pit loss. Under a safety car or VSC, "A
+    stop now costs less (safety car)"; until this session has a stop under one to measure, that
+    note shows alone, with no line and no number. A car in the pits or out: the pit circle's "No
+    pit window for {CODE} right now".
+  - The pit loss in use, small: "Pit loss 21.8 s (this race, 6 stops)", "(Interlagos, stored)" or
+    "(typical)".
+  - Qualifying and practice: Stints only, then "Pit now? works in races and sprints.". A session
+    without stints: "Strategy needs timing — not available for this session".
+- **Anywhere else:** a "Strategy" button beside Map opens the Lab as a floating panel, moved,
+  resized and remembered per posture like the others. On the closed phone's bar and over the
+  single-feed player the button is its icon alone. The panel and its button hide while the flat
+  layout shows the Lab, and the panel closes with the player, as the map's do.
+- Built once a second in the background, at picture time, while the Lab or its panel shows; a
+  rewind clears it at once.
+- **Settings › Strategy › "Pit loss":** the value in use, with "Reset", which forgets the circuit's
+  stored value. It shows only while a session is attached (in practice, with the video in picture
+  in picture).
+- **The fuel allowance (Task 2's check):** the trend adds back 51.2 ms a lap (0.032 s/kg × 1.6 kg)
+  before the fit. The São Paulo slice in DuoCore's tests (`sp26-race`) cannot check it: every car
+  is on intermediates there, so no lap is clean and no car has a trend (the test
+  `sliceIsWetSoNoCarHasATrend` pins that). As a diagnostic only, with the wet rule switched off, at
+  the slice's last line (laps 2–8): 21 cars had a trend, median slope −294.1 ms a lap raw and
+  −242.9 ms a lap with the allowance. That is a drying track getting faster, not tyre wear, so it
+  says nothing about the allowance's size: 51.2 stays a labelled estimate.
+- Version: 1.0-beta.5 (build 24).
+
+### Untested — check later (build 24)
+
+- The zero-warnings build (`xcodegen generate` first: a new folder, `DuoApp/Strategy`). Not compiled
+  here: the views, the stint and pace `Canvas` drawing, the floating panel and its button, the
+  Settings section's background read, and the controller's background builds and their Swift 6
+  isolation.
+- **Exit-test step 2:** the São Paulo race replay, open flat, ⟳ "Strategy". Every car's stints match
+  the tower's compound and tyre age at the picture. Tap a car: Pit now?'s first line gives the same
+  rejoin as the pit circle's "If {CODE} stops now" line (position, the car it comes out behind, the
+  gap).
+- 22 rows readable on half the inner screen (about 455 pt wide), the stop laps too; and at larger
+  text sizes, how far Pace and Pit now? move down the scroll.
+- The rows are 18 pt tall at the default text size, under the 44 pt tap-target rule: whether a row
+  is easy enough to tap.
+- **The crease over the Lab in flat on the Duo:** the crease (x 456–496) lies under the feeds' last
+  16.5 pt and the Lab's first 17.5 pt; the Lab's content starts 20 pt in. Whether that reads.
+- The panel on other iPhones and on the closed phone: its first place and size, and scrolling
+  inside it.
+- Whether the top bars still fit with one more button: the closed phone's, and the single-feed
+  player's on a narrow iPhone.
+- **The 51.2 ms a lap fuel allowance has not been checked on real dry-race data.** Check the trend
+  on a dry race's long runs.
+- Under a real safety car (São Paulo has one): the note alone before any stop under it, the lines
+  after one is measured.
+- Settings' "Pit loss" and "Reset" (open Settings with the video in picture in picture).
+- Live Strategy Lab at the first live weekend after this build.
 
 ### v1.0-beta.5, build 23 — Mirror Lap
 
