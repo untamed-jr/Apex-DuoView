@@ -263,9 +263,15 @@ struct SettingsView: View {
                url: SettingsView.f1dbURL),
     ]
 
+    /// CC BY 4.0 asks for the licence and what was changed, with F1DB's credit (as the README).
+    private static let f1dbLicence = Credit(
+        name: "Creative Commons Attribution 4.0 International",
+        detail: "F1DB, changed: a subset of the fields; circuit drawings resampled to normalised points",
+        url: URL(string: "https://creativecommons.org/licenses/by/4.0/")!)
+
     private var creditsSection: some View {
         Section {
-            ForEach(Self.credits) { credit in
+            ForEach(Self.credits + [Self.f1dbLicence]) { credit in
                 Link(destination: credit.url) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(credit.name)

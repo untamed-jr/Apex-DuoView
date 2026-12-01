@@ -140,7 +140,10 @@ deleted after 7 days.
 - Turn numbers and circuit outlines come from [MultiViewer](https://multiviewer.app)'s public
   circuit data.
 - The race history (races since 1981, their results, and the circuit drawings) comes from
-  [F1DB](https://github.com/f1db/f1db), licensed CC BY 4.0 (Creative Commons Attribution 4.0).
+  [F1DB](https://github.com/f1db/f1db), licensed under the
+  [Creative Commons Attribution 4.0 International License](https://creativecommons.org/licenses/by/4.0/)
+  (CC BY 4.0). Changes: the app keeps a subset of the fields, and the circuit drawings are
+  resampled to normalised points.
 - Thanks to Brother ADLL for helping pick the app icon.
 
 ## License
