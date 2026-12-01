@@ -8,8 +8,9 @@ private struct WeekendInfo {
     let content: WeekendContent
 }
 
-/// Up next (what to watch next, each with its reason), Continue watching, the Countdown Lamp (and the Kitchen Board while something is live), Live now,
-/// the latest weekend's schedule and F1 TV's rows for it.
+/// Up next (what to watch next, each with its reason), Continue watching, the Countdown Lamp (and
+/// the Kitchen Board while something is live), Live now, the latest weekend's schedule and F1 TV's
+/// rows for it.
 struct RaceWeekendRoom: View {
     let context: RoomContext
 
@@ -76,8 +77,12 @@ struct RaceWeekendRoom: View {
             // Re-runs "Live now" every 60 s while the room is visible; cancelled when it goes.
             .task(id: liveAttempt) { await liveLoop() }
             .task(id: weekendAttempt) { if !weekend.isLoaded { await loadWeekend() } }
-            // Up next, once when the room first shows (also after each calendar refresh: AppModel).
+            // Up next, once when the room first shows, and again while the room is here when the
+            // calendar's weekends change (the first read at launch brings them).
             .task { if context.model.upNext.picks.isEmpty { await context.model.upNext.refresh() } }
+            .onChange(of: Self.weekendKeys(context.model.calendar)) { _, _ in
+                Task { await context.model.upNext.refresh() }
+            }
             .refreshable {
                 bookmarks = context.model.recents.all()
                 await loadLive()
@@ -157,6 +162,11 @@ struct RaceWeekendRoom: View {
                 }
             }
         }
+    }
+
+    /// The calendar's latest, under-way and next weekends, by key: Up next reads them.
+    static func weekendKeys(_ calendar: CalendarService) -> [String] {
+        [calendar.latest?.0.key ?? "", calendar.underWay?.0.key ?? "", calendar.next?.0.key ?? ""]
     }
 
     /// A player closed: Continue watching's places, and Up next (a video watched since).
