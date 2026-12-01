@@ -127,9 +127,8 @@ final class StandingController {
     @ObservationIgnored private var tickTask: Task<Void, Never>?
     /// Board only: the video's details, read for a live tile without a timing reference.
     @ObservationIgnored private var attachTask: Task<Void, Never>?
-    /// Your driver's racing number, found once per session (its path) and driver; a miss is tried
-    /// again only with a newer revision (a live session whose driver list came later).
-    @ObservationIgnored private var favouriteCache: (path: String, name: String?, revision: Int, number: String?)?
+    /// Your driver's racing number, found once per session (its path) and driver.
+    @ObservationIgnored private var favourites = FavouriteNumberCache()
     /// The idle timer as it was before the first mode opened; put back on close.
     @ObservationIgnored private var savedIdleTimer = false
     /// The host's AVPlayers were let go of keeping the display awake.
@@ -453,16 +452,7 @@ final class StandingController {
 
     /// Your driver's racing number in `session` (F15): found once per session and driver.
     private func favouriteNumber(in session: LoadedSession) -> String? {
-        let name = timing.favouriteDriverName
-        let path = session.info.path
-        let revision = timing.sessionRevision
-        if let cached = favouriteCache, cached.path == path, cached.name == name,
-           cached.number != nil || cached.revision == revision {
-            return cached.number
-        }
-        let number = name.flatMap { Tower.carNumber(forDriver: $0, in: session) }
-        favouriteCache = (path: path, name: name, revision: revision, number: number)
-        return number
+        favourites.number(in: session, name: timing.favouriteDriverName, revision: timing.sessionRevision)
     }
 
     // MARK: The screen

@@ -91,6 +91,9 @@ final class AppModel {
     /// The Archive Atlas: the race history by circuit, matched to F1 TV's videos once it shows.
     /// Its race history arrives with the one load below.
     @ObservationIgnored let atlas: AtlasController
+    /// The Island Flag Ring: the Live Activity while a session plays, at picture time. Inert
+    /// without the widget extension.
+    @ObservationIgnored let island: IslandController
     /// The room the tab bar shows.
     var selectedTab: RoomTab = .raceWeekend
     /// A place for Race Weekend to push (a tapped reminder); the room takes it and sets it back to nil.
@@ -192,6 +195,10 @@ final class AppModel {
         let atlas = AtlasController(history: nil, catalogue: catalogue, settings: between, showpieces: showpieces,
                                     seasons: seasonLists)
         self.atlas = atlas
+        let island = IslandController(settings: between, timing: timing)
+        self.island = island
+        // Activities an earlier run left go first; none is asked for before.
+        island.endLeftovers()
         favouriteDriver = multiviewStore.favouriteDriver
         // Your driver's battles glow in the tower.
         timing.setFavouriteDriver(favouriteDriver)
@@ -212,6 +219,13 @@ final class AppModel {
         reminders.onOpen = { [weak self] weekendKey, contentId in
             self?.openFromReminder(weekendKey: weekendKey, contentId: contentId)
         }
+    }
+
+    /// A session is watched: a player's cover shows, or its picture in picture (the cover may be
+    /// gone while the timing stays attached). The Island follows it.
+    var watchingSession: Bool {
+        playback.isPresented || playback.isInPictureInPicture || multiview.isPresented
+            || multiview.isInPictureInPicture
     }
 
     // MARK: Reminders

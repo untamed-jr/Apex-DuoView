@@ -695,6 +695,10 @@ final class TimingController {
     /// false with nothing attached or for the Kitchen Board's own attach.
     var attachedToPlayer: Bool { seekHost != nil }
 
+    /// The attached player's seek count (`PlaybackHost.seekGeneration`); nil with no player
+    /// attached. Read-only: the Island Flag Ring reads it each tick, so a seek is seen at once.
+    var hostSeekGeneration: Int? { seekHost?.seekGeneration }
+
     /// How far the live picture runs behind now, in whole seconds (`BoardClock.measuredDelay`):
     /// only while live content is attached by a player whose picture time comes from a real
     /// program date. nil otherwise: an estimate isn't the stream's delay, and the Kitchen Board's

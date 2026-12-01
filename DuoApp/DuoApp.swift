@@ -36,9 +36,16 @@ struct DuoApp: App {
                     } else if phase == .active {
                         model.standing.setAppActive(true)
                     }
+                    // The Island Flag Ring: asked for in the front, kept on leaving.
+                    model.island.appPhase(phase, watching: model.watchingSession)
                     guard phase == .active else { return }
                     Task { await model.revalidate() }
                     Task { await model.calendar.refresh() }
+                }
+                // A player opening or closing (picture in picture counts as watching): closing ends
+                // the Island's activity at once.
+                .onChange(of: model.watchingSession, initial: true) { _, watching in
+                    model.island.appPhase(scenePhase, watching: watching)
                 }
                 // Under the opening, so the opening fades out onto the tour's first card.
                 .overlay {
