@@ -207,7 +207,7 @@ struct MultiviewView: View {
                         .accessibilityHidden(true)
                     // Like the floating panels, no data while an error shows.
                     if controller.errorText == nil {
-                        dataRegions(layout.regions)
+                        dataRegions(layout.regions, flat: layout.input.posture == .flat)
                         if let rect = layout.timingNoteArea {
                             LaptopTimingNote(timing: controller.timing)
                                 .frame(width: rect.width, height: rect.height)
@@ -323,11 +323,13 @@ struct MultiviewView: View {
                     }
                 }
                 .overlay {
-                    // With Then and Now's pane, the controls stay over the session's side.
+                    // With Then and Now's pane, the controls stay over the session's side: in book
+                    // they end at the fold, never in it.
                     controls(layout)
                         .padding(insets)
                         .padding(ThenAndNowPlacement.controlsInsets(
-                            classic: layout.regions.classic, screen: proxy.size, safe: insets))
+                            classic: layout.regions.classic, foldMinX: Self.bookFoldMinX(layout.input),
+                            screen: proxy.size, safe: insets))
                 }
                 // The hinge mixer (book and laptop, Settings' "Hinge mixer" on): its own view
                 // follows the hinge, so a reading never redraws this body; its bar shows for 2 s on
@@ -415,7 +417,7 @@ struct MultiviewView: View {
     /// The data layout's regions, each drawn only when the layout has it, in a fixed place in this
     /// builder so a region the next layout keeps is the same view, gliding to its new frame.
     @ViewBuilder
-    private func dataRegions(_ regions: DataRegions) -> some View {
+    private func dataRegions(_ regions: DataRegions, flat: Bool) -> some View {
         if let rect = regions.map {
             DockedMapPanel(timing: controller.timing, onCar: { number in carTapped(number) })
                 .frame(width: rect.width, height: rect.height)
@@ -498,7 +500,9 @@ struct MultiviewView: View {
         // Then and Now: the classic's pane, and the Now strip under the main feed (book). Without
         // a strip the Now line is in the pane's top row.
         if let rect = regions.classic {
-            ThenAndNowPane(thenAndNow: model.thenAndNow, showsNowLine: regions.nowStrip == nil)
+            // Flat splits at the middle: the pane's content keeps clear of the Duo's crease (as F9).
+            ThenAndNowPane(thenAndNow: model.thenAndNow, showsNowLine: regions.nowStrip == nil,
+                           leadingInset: flat ? ThenAndNowPlacement.creaseInset : 0)
                 .frame(width: rect.width, height: rect.height)
                 .position(x: rect.midX, y: rect.midY)
                 .transition(.opacity)
@@ -617,6 +621,12 @@ struct MultiviewView: View {
             guard tile.frame.visible, case .feed(let id) = tile.entry.key else { return nil }
             return id
         })
+    }
+
+    /// In book, the fold's leading edge in full-screen points; nil in any other posture.
+    static func bookFoldMinX(_ input: MultiviewLayoutInput) -> CGFloat? {
+        guard input.posture == .book, let fold = input.foldFrame else { return nil }
+        return input.onScreen(fold).minX
     }
 
     /// The safe area in full-screen coordinates (the inner reader's space).

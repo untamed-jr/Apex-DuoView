@@ -90,6 +90,8 @@ struct PlayerCover: View {
         var classic: CGRect
         var nowStrip: CGRect?
         var controls: EdgeInsets
+        /// The pane's leading content inset (flat: clear of the crease).
+        var paneLeadingInset: CGFloat
     }
 
     /// While Then and Now's pane shows: the posture's Then and Now layout for one feed
@@ -113,9 +115,13 @@ struct PlayerCover: View {
         func local(_ rect: CGRect) -> CGRect {
             input.onScreen(rect).offsetBy(dx: -insets.leading, dy: -insets.top)
         }
-        let controls = ThenAndNowPlacement.controlsInsets(classic: input.onScreen(classic), screen: full, safe: insets)
+        // In book the controls end at the fold, never in it.
+        let controls = ThenAndNowPlacement.controlsInsets(
+            classic: input.onScreen(classic), foldMinX: MultiviewView.bookFoldMinX(input), screen: full, safe: insets)
+        // Flat splits at the middle: the pane's content keeps clear of the Duo's crease.
+        let leading = input.posture == .flat ? ThenAndNowPlacement.creaseInset : 0
         return (PanePlace(picture: local(main.rect), classic: local(classic), nowStrip: regions.nowStrip.map(local),
-                          controls: controls), false)
+                          controls: controls, paneLeadingInset: leading), false)
     }
 
     private func cover(_ pane: (place: PanePlace?, asSheet: Bool)) -> some View {
@@ -132,7 +138,8 @@ struct PlayerCover: View {
             }
             // Then and Now: the classic's pane, and the Now strip under the picture (book).
             if let place = pane.place, controller.errorText == nil {
-                ThenAndNowPane(thenAndNow: model.thenAndNow, showsNowLine: place.nowStrip == nil)
+                ThenAndNowPane(thenAndNow: model.thenAndNow, showsNowLine: place.nowStrip == nil,
+                               leadingInset: place.paneLeadingInset)
                     .frame(width: place.classic.width, height: place.classic.height)
                     .position(x: place.classic.midX, y: place.classic.midY)
                 if let strip = place.nowStrip {

@@ -29,8 +29,12 @@ first real compile is the owner's Mac build.
     Lap 23/71" and a speaker), the other feeds paused; the classic on the right screen. On laptop
     the classic takes the bottom half; flat and a landscape iPhone split at the middle; closed it
     sits under the picture (the pages step aside). Where the posture's layout doesn't fit, the pane
-    opens as a sheet over the session. The controls keep to the session's side, as icons;
-    "Switch layout" hides until Then and Now closes, and the layout chosen before comes back.
+    opens as a sheet over the session. The controls keep to the session's side, as icons (in book
+    they end at the fold's leading edge, never in it); "Switch layout" hides until Then and Now
+    closes, and the layout chosen before comes back.
+  - **Declared exception (flat, as F9's Strategy Lab):** `flat.thenAndNow` splits at the middle, so
+    on the Duo the crease (x 456–496) lies under the feed's last 16.5 pt and the pane's first
+    17.5 pt. The pane's content starts 20 pt in from its leading edge. Untested.
   - **The pane:** the classic's picture, then "1991 · Brazilian Grand Prix" with the circuit as it
     was drawn that year, its own play/pause and scrubber (to find lights out), "Mark lights out"
     (stores the classic's place) or, once marked and with the session's lights out in timing,
@@ -43,8 +47,8 @@ first real compile is the owner's Mac build.
     and "Show result": for a race with "No video on F1 TV", for a protected classic (no extra
     line), and when F1 TV won't play two videos at once.
 - **When F1 TV refuses the second video:** its PLAY fails, either video fails or ends within 30 s
-  of the classic starting, or either stalls for more than 8 s after it has played (initial
-  buffering never counts). The classic stops, the card says "F1 TV won't play two races at once on
+  of the classic starting, or the classic stalls for more than 8 s after it has played (initial
+  buffering never counts; the session's own stalls are not watched, only its stop). The classic stops, the card says "F1 TV won't play two races at once on
   this account", and that is remembered for the app's run (every later pick gives the card). If the
   session's own video stopped too, it is asked for again once, from where it was.
 - Each pick asks F1 TV afresh for the classic, so a signed link kept from an earlier pick is never
@@ -86,6 +90,12 @@ first real compile is the owner's Mac build.
   screen).
 - The list sheet and the pane-as-sheet: dismissing closes Then and Now; a pick moves the pane into
   its region.
+- The pane moving from a sheet into its region on unfold or rotate (the sheet's setter may close
+  Then and Now instead).
+- Picture in picture, or the app in the background, while the classic has the sound (the classic
+  is not in the window and the system may pause it).
+- The flat crease over the pane's first 17.5 pt (its content 20 pt in), and the book controls
+  ending at the fold.
 
 ### v1.0-beta.5, build 24 — Strategy Lab
 

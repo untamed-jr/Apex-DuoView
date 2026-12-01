@@ -16,6 +16,9 @@ struct ThenAndNowPane: View {
     let thenAndNow: ThenAndNowController
     /// The layout has no Now strip: the Now line shows here.
     let showsNowLine: Bool
+    /// The content's leading inset, at least the usual 10 pt (flat: `ThenAndNowPlacement.creaseInset`,
+    /// clear of the Duo's crease).
+    var leadingInset: CGFloat = 0
 
     var body: some View {
         DataRegionFrame {
@@ -34,7 +37,7 @@ struct ThenAndNowPane: View {
                         ScrollView { details }
                     }
                 }
-                .padding(10)
+                .padding(EdgeInsets(top: 10, leading: max(10, leadingInset), bottom: 10, trailing: 10))
             }
         }
         .accessibilityElement(children: .contain)
@@ -281,13 +284,23 @@ private struct ClassicPictureView: UIViewRepresentable {
 
 /// Where the session's controls go while the pane shows: the room to leave on the trailing side
 /// (the pane on the right) or the bottom (the pane below), past the safe area's own insets, so
-/// the bars stay over the session's picture, never over the pane.
+/// the bars stay over the session's picture, never over the pane. In book the cut is at the fold's
+/// leading edge (`foldMinX`), so nothing sits in the fold. Every rect is in full-screen points.
 enum ThenAndNowPlacement {
-    static func controlsInsets(classic: CGRect?, screen: CGSize, safe: EdgeInsets) -> EdgeInsets {
+    /// The pane's leading content inset in flat (and a landscape iPhone), where `flat.thenAndNow`
+    /// splits at the middle and the Duo's crease lies under the pane's first 17.5 pt (as F9's
+    /// Strategy Lab): its content starts this far in. Declared, untested exception.
+    static let creaseInset: CGFloat = 20
+
+    static func controlsInsets(classic: CGRect?, foldMinX: CGFloat?, screen: CGSize, safe: EdgeInsets) -> EdgeInsets {
         guard let classic else { return EdgeInsets() }
-        if classic.minX > 1 {
-            return EdgeInsets(top: 0, leading: 0, bottom: 0,
-                              trailing: max(screen.width - safe.trailing - classic.minX, 0))
+        // The pane on the right (book, flat): it starts further in from the safe area's leading
+        // edge than from its top. Below (laptop, closed): the other way round. Both measured from
+        // the safe area, never from the screen's absolute 0 (a margin or inset is not a side).
+        if classic.minX - safe.leading > classic.minY - safe.top {
+            var end = classic.minX
+            if let foldMinX, foldMinX < end { end = foldMinX }
+            return EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: max(screen.width - safe.trailing - end, 0))
         }
         return EdgeInsets(top: 0, leading: 0, bottom: max(screen.height - safe.bottom - classic.minY, 0), trailing: 0)
     }
