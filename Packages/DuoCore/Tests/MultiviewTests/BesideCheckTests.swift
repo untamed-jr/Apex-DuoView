@@ -25,11 +25,31 @@ import F1TV
         #expect(!c.refused)
     }
 
-    @Test func otherFailureIsRefusal() {
-        var c = BesideCheck(startedAt: 100)
-        let answer = c.secondFailed(error: F1TVError.badResponse("x"))
-        #expect(answer)
-        #expect(c.refused)
+    /// Only F1 TV's own answer counts: a refusal (401/403) or another 4xx.
+    @Test func f1TVsAnswerIsRefusal() {
+        for error in [F1TVError.refused(status: 403), .refused(status: 401), .server(status: 409, message: ""),
+                      .server(status: 499, message: "")] {
+            var c = BesideCheck(startedAt: 100)
+            let answer = c.secondFailed(error: error)
+            #expect(answer, "\(error)")
+            #expect(c.refused, "\(error)")
+        }
+    }
+
+    /// The network, a server error (5xx), being signed out, an answer that couldn't be read, or
+    /// anything that isn't F1 TV's (a URLError) says nothing about two videos at once.
+    @Test func otherFailureIsNotRefusal() {
+        let errors: [any Error] = [
+            F1TVError.network("offline"), F1TVError.server(status: 500, message: ""),
+            F1TVError.server(status: 503, message: ""), F1TVError.notSignedIn, F1TVError.badResponse("x"),
+            F1TVError.noVideoPlan, F1TVError.multiviewUnavailable, URLError(.notConnectedToInternet),
+        ]
+        for error in errors {
+            var c = BesideCheck(startedAt: 100)
+            let answer = c.secondFailed(error: error)
+            #expect(!answer, "\(error)")
+            #expect(!c.refused, "\(error)")
+        }
     }
 
     @Test func refusedWhenEitherStopsWithin30s() {
@@ -65,11 +85,23 @@ import F1TV
         #expect(c.refused)
     }
 
+    /// A stall is judged by when it began: one that began after the 30 s isn't a refusal, however
+    /// long.
     @Test func longStallAfterWindowIsNotRefusal() {
         var c = BesideCheck(startedAt: 100)
-        let answer = c.stalled(for: 20, at: 140)
+        let answer = c.stalled(for: 20, at: 151)
         #expect(!answer)
         #expect(!c.refused)
+    }
+
+    /// A stall that began within the 30 s is a refusal even when it passes 8 s after them.
+    @Test func stallBegunInWindowIsRefusalWhenLong() {
+        var c = BesideCheck(startedAt: 100)
+        let early = c.stalled(for: 8, at: 133)
+        #expect(!early)
+        let answer = c.stalled(for: 10, at: 135)
+        #expect(answer)
+        #expect(c.refused)
     }
 
     @Test func refusalStays() {

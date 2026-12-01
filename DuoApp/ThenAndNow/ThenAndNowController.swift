@@ -48,12 +48,13 @@ protocol ThenAndNowHost: AnyObject {
 ///   once this run (`besideRefused`), the card. Otherwise the session's other feeds pause, one
 ///   fresh `playBeside` (never a kept answer: its signed link may have expired) and a
 ///   `ClassicPlayer`, watched by `BesideCheck` for 30 s:
-///   - its PLAY fails (a DRM answer and a cancellation aside), it fails or ends, it stalls over
-///     8 s after it played, or the session's video stops: F1 TV refused. The classic stops, the card
-///     says so (`ClassicText.refused`), and if the session's video stopped it is asked for again,
-///     once. Remembered for the app's run.
-///   - A DRM answer (`.protectedContent`, F16): the card, without the refusal line; nothing is
-///     remembered.
+///   - F1 TV answers its PLAY no (`BesideCheck.secondFailed(error:)`: `.refused`, or another
+///     client error below 500), it fails or ends, a stall of over 8 s begins after it played, or
+///     the session's video stops: F1 TV refused. The classic stops, the card says so
+///     (`ClassicText.refused`), and if the session's video stopped it is asked for again, once.
+///     Remembered for the app's run.
+///   - A DRM answer (`.protectedContent`, F16), or a PLAY that failed otherwise (the network, a
+///     server error, signed out): the card, without the refusal line; nothing is remembered.
 ///   - A failure or end after the 30 s: the card, without the refusal line.
 /// - One sound at a time: the session's (at first) or the classic's (`moveSound()`).
 /// - "Line up the starts": Now jumps to lights out (`SessionStatusTimeline.started`), Then to its
@@ -406,8 +407,10 @@ final class ThenAndNowController {
                 showCard(refused: false)
                 return
             }
+            // Only F1 TV's own answer is a refusal (`BesideCheck.secondFailed(error:)`); the
+            // network, a server error or being signed out gives the card and remembers nothing.
             var failed = BesideCheck(startedAt: Self.now())
-            if failed.secondFailed() { refused() }
+            if failed.secondFailed(error: error) { refused() } else { showCard(refused: false) }
         }
     }
 
