@@ -59,6 +59,9 @@ final class AppModel {
     /// F1DB's race history (CC BY 4.0), read once from the app's own file off the main actor; nil
     /// until read, and for good when the file is missing or unreadable.
     private(set) var raceHistory: RaceHistory?
+    /// Then and Now: a classic race at the session's circuit beside it, in a second player (or its
+    /// card). The player showing the session attaches it while it shows.
+    @ObservationIgnored let thenAndNow: ThenAndNowController
     /// Your driver (Settings › Multiview › My driver): their onboard is the second default feed.
     /// Mirrors the multiview store, which isn't observed.
     private(set) var favouriteDriver: String?
@@ -127,6 +130,9 @@ final class AppModel {
         self.showpieces = showpieces
         self.mirrorLap = MirrorLapController(settings: showpieces, timing: timing)
         self.strategy = StrategyController(timing: timing)
+        // The race history arrives once read (below).
+        self.thenAndNow = ThenAndNowController(
+            history: nil, catalogue: catalogue, coordinator: player, settings: showpieces, timing: timing)
         favouriteDriver = multiviewStore.favouriteDriver
         // Your driver's battles glow in the tower.
         timing.setFavouriteDriver(favouriteDriver)
@@ -134,6 +140,7 @@ final class AppModel {
         Task { [weak self] in
             let history = await Task.detached(priority: .utility) { RaceHistoryLoad.bundled() }.value
             self?.raceHistory = history
+            self?.thenAndNow.historyLoaded(history)
         }
     }
 
