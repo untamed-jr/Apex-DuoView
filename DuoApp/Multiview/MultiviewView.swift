@@ -30,7 +30,8 @@ import SwiftUI
 /// tapped car becomes the top onboard. In the book (build 21), Onboard and Logbook draws the
 /// main onboard's logbook (`LogbookView`) on the right screen and follows the same top-onboard
 /// rules; Rivals draws a strip under each screen's onboard (`RivalsStrip`) and its listener
-/// (`RivalsListener`). Regions glide with the tiles (the
+/// (`RivalsListener`). Flat's Strategy (build 24) draws the Strategy Lab (`StrategyLabView`) on the
+/// right half, 20 pt in from its leading edge (F9), and tells `StrategyController` it shows. Regions glide with the tiles (the
 /// same views, frames animated); a region the layout doesn't have is not drawn at all. Without
 /// timing a remembered data layout shows the posture's default, and on the laptop with one feed
 /// the bottom half says why ("Loading timing…", "No timing for this session"). Regions and that
@@ -275,6 +276,11 @@ struct MultiviewView: View {
                                           closedStack: closed && layout.visibleCount >= 2), initial: true) { _, shown in
                     model.mirrorLap.setShown(book: shown.book, closedStack: shown.closedStack)
                 }
+                // Strategy: the Lab is built while flat.strategy shows it (its floating panel and
+                // button hide meanwhile).
+                .onChange(of: layout.regions.lab != nil, initial: true) { _, labShown in
+                    model.strategy.show(labShown, owner: controller)
+                }
                 // Unfold to See: the posture's change first (a card showing jumps), then whether
                 // the closed layout shows (cards are made only then; gone, they go).
                 .onChange(of: ClosedState(posture: fold.posture, layoutClosed: closed), initial: true) { old, new in
@@ -290,6 +296,7 @@ struct MultiviewView: View {
                         FloatingPanels(
                             timing: controller.timing,
                             radio: controller.radio,
+                            strategy: model.strategy,
                             bounds: Self.safeRect(screen: proxy.size, insets: insets),
                             postureKey: PanelLayout.postureKey(posture: fold.posture.rawValue, size: proxy.size),
                             onCar: { number in carTapped(number) })
@@ -365,6 +372,7 @@ struct MultiviewView: View {
         .onDisappear {
             model.companionController.detach(host: controller)
             model.mirrorLap.detach()
+            model.strategy.show(false, owner: controller)
         }
         // The cover reads the fold too: the root's reader sits under the cover, and may not see
         // a change while the cover is up. Both write the same full-screen values; `FoldState`
@@ -456,6 +464,19 @@ struct MultiviewView: View {
                     .position(x: header.midX, y: rect.minY + 14)
                     .transition(.opacity)
             }
+        }
+        // Strategy (flat): the Lab on the right half, its leading edge kept 20 pt in from the
+        // region's, clear of the Duo's crease (F9).
+        if let rect = regions.lab {
+            DataRegionFrame {
+                StrategyLabView(strategy: model.strategy, timing: controller.timing,
+                                leadingInset: StrategyLabView.creaseInset)
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel(StrategyText.title)
+            .frame(width: rect.width, height: rect.height)
+            .position(x: rect.midX, y: rect.midY)
+            .transition(.opacity)
         }
     }
 
@@ -588,10 +609,10 @@ struct MultiviewView: View {
         let count = shown.count
         // Read once, so the choice, the usable list and the regions agree.
         let hasTiming = controller.timing.hasTiming
-        // Strategy and the Prediction Pad stay hidden until their builds draw them (F15).
+        // The Prediction Pad stays hidden until its build draws it (F15); Strategy is drawn (build 24).
         let hidden = ShowpieceOptions.hidden(
             isRace: controller.timing.isRace, predictionsOn: model.showpieces.predictions,
-            strategyBuilt: false, predictionsBuilt: false)
+            strategyBuilt: true, predictionsBuilt: false)
         let option = controller.layoutOption(for: input.posture, feedCount: count, hasTiming: hasTiming, hidden: hidden)
         let frames = LayoutEngine.frames(
             screen: screen, foldFrame: input.foldFrame, posture: input.posture,
@@ -802,7 +823,9 @@ struct MultiviewView: View {
             },
             onFeeds: { openEditor(slot: nil) },
             isFlat: fold.posture == .flat,
-            mirror: mirrorToggle)
+            mirror: mirrorToggle,
+            strategy: model.strategy,
+            narrowBar: posture == .closed)
     }
 
     /// Book posture: how much of the controls' width (the safe area, the space the layout engine

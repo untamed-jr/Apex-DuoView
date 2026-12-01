@@ -65,7 +65,7 @@ struct PlayerCover: View {
             }
             // The error has its own Close.
             if controller.errorText == nil {
-                PlayerChrome(controller: controller, fold: fold)
+                PlayerChrome(controller: controller, fold: fold, strategy: model.strategy)
             }
         }
         .overlay(alignment: .top) {

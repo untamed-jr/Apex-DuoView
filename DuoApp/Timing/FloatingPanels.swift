@@ -4,7 +4,9 @@ import SwiftUI
 /// The map and the tower as panels over the video, in any fold and layout, and over the
 /// single-feed player. The "Map" control (`TimingMapButton`) turns both on or off; each has its
 /// own ✕. The Radio panel ("Team radio") is one more, with its own "Radio" control
-/// (`RadioButton`) and ✕ ("Hide team radio"); its frame is saved as "radio". A panel moves by its header, resizes from its corner handle or with a pinch, sits at
+/// (`RadioButton`) and ✕ ("Hide team radio"); its frame is saved as "radio". The Strategy Lab is
+/// another (`StrategyButton`, saved as "strategy"), hidden while the multiview's `flat.strategy`
+/// layout shows the Lab in its own region. A panel moves by its header, resizes from its corner handle or with a pinch, sits at
 /// 0.9 opacity, and is remembered per posture and screen shape (`PanelLayout.postureKey`).
 ///
 /// Only the panels take touches: the space around them reaches the feeds underneath. Nothing
@@ -17,6 +19,8 @@ import SwiftUI
 struct FloatingPanels: View {
     let timing: TimingController
     let radio: RadioController
+    /// The Strategy Lab's panel ("Strategy"), hidden while the multiview's layout shows the Lab.
+    let strategy: StrategyController
     /// Where the panels may sit, in this view's own space (the safe area).
     let bounds: CGRect
     let postureKey: String
@@ -56,6 +60,17 @@ struct FloatingPanels: View {
                         EmptyView()
                     } content: {
                         RadioPanelContent(radio: radio)
+                    }
+                }
+                if strategy.showsPanel {
+                    FloatingPanel(
+                        name: "strategy", defaultFrame: PanelLayout.defaultStrategyFrame(in: bounds),
+                        title: StrategyText.title, closeLabel: "Close \(StrategyText.title)", settings: timing.settings,
+                        bounds: bounds, postureKey: postureKey, onClose: { strategy.hidePanel() }
+                    ) {
+                        EmptyView()
+                    } content: {
+                        StrategyLabView(strategy: strategy, timing: timing)
                     }
                 }
             }
@@ -229,6 +244,44 @@ struct TimingMapButton: View {
             .buttonStyle(.plain)
             .fixedSize()
             .accessibilityLabel(showing ? "Hide the map" : "Show the map")
+        }
+    }
+}
+
+/// The "Strategy" control, beside Map: shows or hides the Strategy Lab's panel. Only for content
+/// with timing, and hidden while the multiview's layout shows the Lab itself. `iconOnly` on a
+/// narrow bar (the closed phone, the single-feed player): the icon alone; VoiceOver still reads
+/// "Strategy", selected while the panel shows.
+struct StrategyButton: View {
+    let strategy: StrategyController
+    let timing: TimingController
+    var iconOnly = false
+    let onInteraction: @MainActor () -> Void
+
+    var body: some View {
+        if timing.showsData, !strategy.labShown {
+            let showing = strategy.panelShown
+            let symbol = showing ? "chart.bar.doc.horizontal.fill" : "chart.bar.doc.horizontal"
+            Button {
+                onInteraction()
+                strategy.togglePanel()
+            } label: {
+                if iconOnly {
+                    Image(systemName: symbol)
+                        .font(.footnote.bold())
+                        .foregroundStyle(.white)
+                        .frame(width: 32, height: 32)
+                        .videoGlass(in: Circle())
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                } else {
+                    MultiviewChromeLabel(title: StrategyText.title, systemImage: symbol)
+                }
+            }
+            .buttonStyle(.plain)
+            .fixedSize()
+            .accessibilityLabel(StrategyText.title)
+            .accessibilityAddTraits(showing ? .isSelected : [])
         }
     }
 }

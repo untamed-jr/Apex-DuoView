@@ -61,6 +61,7 @@ struct StrategyKey: Equatable, Sendable {
 ///   at a time, kept while picture time, the car and the session's revision stand.
 /// - A build from later than the picture (a rewind) goes at once; a finished build from later than
 ///   the picture is dropped. With neither the Lab nor the panel showing, nothing is kept.
+/// - The panel goes when nothing is attached to the timing (the player closed), as the map's do.
 /// - `car`: the car tapped (a row), else your driver, else the leader. A new session forgets the tap.
 /// - `unavailable`: the session has no timing, or no stints (TimingAppData).
 @MainActor
@@ -177,6 +178,13 @@ final class StrategyController {
     private func tick() {
         guard active else { return }
         guard let session = timing.loadedSession, timing.hasTiming else {
+            // Nothing attached (the player closed): the panel goes, as the map's panels do, and
+            // with nothing showing the tick stops.
+            if timing.status == .idle, panelShown {
+                panelShown = false
+                updateTicking()
+                return
+            }
             let none: Bool
             if case .unavailable(let reason) = timing.status { none = reason != TimingController.retrying } else { none = false }
             if unavailable != none { unavailable = none }

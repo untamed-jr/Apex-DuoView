@@ -7,8 +7,9 @@ import SwiftUI
 /// headings, red only for progress and LIVE), laid inside the safe area by `MultiviewView`.
 ///
 /// - Top: Close, the session title, "Switch layout" (only with more than one usable layout), the
-///   closed phone's "Mirror Lap" toggle (two stacked feeds, with timing), "Map" and "Radio" (only
-///   with timing) and "Feeds".
+///   closed phone's "Mirror Lap" toggle (two stacked feeds, with timing), "Map", "Strategy" (its
+///   icon alone on the closed phone; hidden while flat's Strategy layout shows the Lab) and "Radio"
+///   (only with timing) and "Feeds".
 /// - Bottom: one scrubber for every feed with the elapsed and remaining time, play/pause, LIVE for
 ///   live sessions, the speed (not at the live edge) and the audio language of the feed with the
 ///   sound (only with more than one option).
@@ -45,6 +46,10 @@ struct MultiviewControls: View {
     var isFlat = false
     /// Closed with two stacked feeds and timing: Mirror Lap's toggle shows.
     var mirror: MirrorLapController?
+    /// The Strategy Lab's panel, for the "Strategy" button beside Map.
+    var strategy: StrategyController?
+    /// The closed phone's narrow bar: the "Strategy" button is its icon alone.
+    var narrowBar = false
 
     var body: some View {
         // The error has its own Close, over everything.
@@ -58,7 +63,9 @@ struct MultiviewControls: View {
                         onSwitchLayout: onSwitchLayout,
                         onFeeds: onFeeds,
                         isFlat: isFlat,
-                        mirror: mirror)
+                        mirror: mirror,
+                        strategy: strategy,
+                        narrowBar: narrowBar)
                     Spacer(minLength: 0)
                     MultiviewPlaybackBar(controller: controller, scrubbing: $scrubbing, onInteraction: onInteraction)
                         .padding(.leading, mainHalfLeading)
@@ -107,6 +114,10 @@ struct MultiviewTopBar: View {
     var isFlat = false
     /// The closed phone's "Mirror Lap" toggle, when it shows.
     var mirror: MirrorLapController?
+    /// The "Strategy" button beside Map, when given.
+    var strategy: StrategyController?
+    /// The closed phone's narrow bar: the "Strategy" button is its icon alone.
+    var narrowBar = false
 
     var body: some View {
         // Design pass q1: the bar's pieces are clear glass in one container, so they blend as
@@ -159,6 +170,10 @@ struct MultiviewTopBar: View {
             }
             TimingMapButton(timing: controller.timing, onInteraction: onInteraction)
                 .appTip(TapCarTip())
+            if let strategy {
+                StrategyButton(strategy: strategy, timing: controller.timing, iconOnly: narrowBar,
+                               onInteraction: onInteraction)
+            }
             RadioButton(radio: controller.radio, timing: controller.timing, onInteraction: onInteraction)
             if !controller.channels.isEmpty {
                 Button {

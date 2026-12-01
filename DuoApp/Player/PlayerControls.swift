@@ -6,8 +6,8 @@ import SwiftUI
 /// doubled the ✕ and Map, had a LIVE label that didn't go live, and could stay stuck on screen).
 /// The same look as the multiview's:
 ///
-/// - Top: one ✕ and mute; on the right, Map and Radio (only with timing), picture in picture (when
-///   it can start) and AirPlay.
+/// - Top: one ✕ and mute; on the right, Map, Strategy (its icon) and Radio (only with timing),
+///   picture in picture (when it can start) and AirPlay.
 /// - Bottom: the scrubber with the elapsed and remaining time (live: how far behind), play/pause,
 ///   back and forward 10 s, LIVE for live video (red at the live point; outlined behind it, and a
 ///   tap goes live), the speed (not at the live point), and one menu for the commentary language
@@ -22,6 +22,8 @@ import SwiftUI
 struct PlayerChrome: View {
     let controller: PlayerController
     let fold: FoldState
+    /// The Strategy Lab's panel and its button.
+    let strategy: StrategyController
 
     @State private var shown = true
     /// Bumped by every use of the controls: the 4 s start again.
@@ -51,10 +53,10 @@ struct PlayerChrome: View {
                     .accessibilityAddTraits(.isButton)
                     .accessibilityAction { toggle(pinned: pinned) }
                 ExternalPlaybackNote(transport: transport)
-                PlayerPanelsLayer(controller: controller, fold: fold, onInteraction: noteUse)
+                PlayerPanelsLayer(controller: controller, fold: fold, strategy: strategy, onInteraction: noteUse)
             }
             VStack(spacing: 0) {
-                PlayerTopBar(controller: controller, showsTiming: ready, onInteraction: noteUse)
+                PlayerTopBar(controller: controller, strategy: strategy, showsTiming: ready, onInteraction: noteUse)
                     .opacity(shown ? 1 : 0)
                     .allowsHitTesting(shown)
                     .accessibilityHidden(!shown)
@@ -104,9 +106,11 @@ struct PlayerChrome: View {
 
 // MARK: - Top bar
 
-/// ✕ and mute on the left; Map, Radio, picture in picture and AirPlay on the right.
+/// ✕ and mute on the left; Map, Strategy (its icon alone), Radio, picture in picture and AirPlay
+/// on the right.
 private struct PlayerTopBar: View {
     let controller: PlayerController
+    let strategy: StrategyController
     /// Playing (not loading): mute, Map, Radio, picture in picture and AirPlay show. ✕ always does.
     let showsTiming: Bool
     let onInteraction: @MainActor () -> Void
@@ -135,6 +139,8 @@ private struct PlayerTopBar: View {
                 if showsTiming {
                     TimingMapButton(timing: controller.timing, onInteraction: onInteraction)
                         .appTip(TapCarTip())
+                    StrategyButton(strategy: strategy, timing: controller.timing, iconOnly: true,
+                                   onInteraction: onInteraction)
                     RadioButton(radio: controller.radio, timing: controller.timing, onInteraction: onInteraction)
                     PictureInPictureButton(controller: controller, transport: controller.transport)
                     AirPlayButton()
@@ -495,21 +501,23 @@ private struct PlayerScrubber: View {
 
 // MARK: - Panels and card
 
-/// The floating panels over the picture (map, tower, team radio), only while one shows. Its own
+/// The floating panels over the picture (map, tower, team radio, strategy), only while one shows. Its own
 /// view: the chrome's body never reads the timing or the radio.
 private struct PlayerPanelsLayer: View {
     let controller: PlayerController
     let fold: FoldState
+    let strategy: StrategyController
     let onInteraction: @MainActor () -> Void
 
     var body: some View {
         let timing = controller.timing
         let radio = controller.radio
-        if timing.showsData, !timing.panels.isEmpty || radio.panelShown {
+        if timing.showsData, !timing.panels.isEmpty || radio.panelShown || strategy.showsPanel {
             GeometryReader { proxy in
                 FloatingPanels(
                     timing: timing,
                     radio: radio,
+                    strategy: strategy,
                     bounds: CGRect(origin: .zero, size: proxy.size),
                     postureKey: PanelLayout.postureKey(posture: fold.posture.rawValue, size: proxy.size),
                     onCar: { number in
