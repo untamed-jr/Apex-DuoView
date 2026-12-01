@@ -1,6 +1,6 @@
 # v1.0-beta.5 — Showpieces: design
 
-**Status: DRAFT for the owner, 2026-11-20. Nothing here is approved.** The decisions page is
+**Status: recommendations adopted, 2026-12-01, on the owner's instruction to build everything now and test at the end (see `docs/roadmap.md`). Every "Recommendation" below is the choice; the list is in `docs/superpowers/notes/2026-12-01-beta5-beta6-adopted-choices.md`.** (Was: DRAFT for the owner, 2026-11-20.) The decisions page is
 `docs/design/beta5-questions.html`; each "Question for the owner" below is on it in plain words.
 Until the owner answers, every recommendation is only a proposal. Choices the controller made are
 marked **(controller's call)**; features beyond the roadmap are **(added)**.
