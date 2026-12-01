@@ -14,8 +14,10 @@ public struct MirrorSmoother: Sendable {
     public init() {}
 
     /// Exponential smoothing with α = min(dt / 1 s, 1), and the smoothed lag's rate of change
-    /// (seconds per second). The first update, one more than 1 s after the last, or one with
-    /// the clock stepped back starts again at the raw lag with rate 0.
+    /// (seconds per second). `clock` is picture time in seconds (not wall time: at another
+    /// playback speed the lag still moves with the picture), so the rate is per second of
+    /// picture time. The first update, one more than 1 s after the last, or one with the clock
+    /// stepped back starts again at the raw lag with rate 0.
     public mutating func update(lagSeconds: Double, at clock: TimeInterval) -> (lag: Double, rate: Double) {
         guard let lag, let last = self.clock, clock >= last, clock - last <= Self.timeConstant else {
             self.lag = lagSeconds
@@ -47,8 +49,11 @@ public struct MirrorSmoother: Sendable {
 /// (nudge ±3 %, tolerance 0.1 s): a fixed nudge can't keep up with a target that moves by a few
 /// tenths a corner, so this follows the lag's rate, with a ±10 % range and a 0.05 s tolerance.
 public enum MirrorSync {
-    /// Seconds of error left alone while the lag holds still.
+    /// Seconds of error left alone while the lag holds still ...
     public static let tolerance = 0.05
+    /// ... and, once nudging, the error it nudges down to before stopping (hysteresis, so the
+    /// rate doesn't flick on and off around `tolerance`).
+    public static let releaseTolerance = 0.03
     /// Errors over this many seconds are seeked.
     public static let seekThreshold = 1.0
     /// The time over which an error is closed by rate.
@@ -59,14 +64,18 @@ public enum MirrorSync {
     /// - Parameters:
     ///   - error: the held feed's time minus where it should be, in seconds (+ = held feed
     ///     ahead); nil when no comparable time exists.
-    ///   - lagRate: the smoothed lag's rate of change (`MirrorSmoother`), seconds per second.
+    ///   - lagRate: the smoothed lag's rate of change (`MirrorSmoother`), seconds per second of
+    ///     picture time.
     ///   - baseRate: the playback rate the user chose.
     ///   - aligned: whether the held feed has been aligned since the mirror (re)started.
+    ///   - nudging: whether the last action was a nudge: it then carries on until the error is
+    ///     within `releaseTolerance`.
     /// `.none` means play at `baseRate`. A nil or non-finite error also returns `.none`.
-    public static func action(error: Double?, lagRate: Double, baseRate: Double, aligned: Bool) -> SyncAction {
+    public static func action(error: Double?, lagRate: Double, baseRate: Double, aligned: Bool,
+                              nudging: Bool = false) -> SyncAction {
         guard let error, error.isFinite else { return .none }
         if !aligned || abs(error) > seekThreshold { return .seek(by: -error) }
-        if abs(error) <= tolerance && abs(lagRate) < 0.005 { return .none }
+        if abs(error) <= (nudging ? releaseTolerance : tolerance) && abs(lagRate) < 0.005 { return .none }
         let follow = 1 - min(max(lagRate, -maxRateChange), maxRateChange)
         let factor = min(max(follow - error / correctionSeconds, 1 - maxRateChange), 1 + maxRateChange)
         return .nudge(rate: baseRate * factor)

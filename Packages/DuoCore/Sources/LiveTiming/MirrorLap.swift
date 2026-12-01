@@ -8,6 +8,8 @@ public struct LapGeometry: Sendable {
     private let geometry: TrackGeometry
     /// The cars go round in the outline's index order.
     public let forward: Bool
+    /// The lap's length in archive units (1/10 m).
+    let length: Double
 
     /// Nil under 4 points. `startIndex` is the outline point at the line (taken round the loop
     /// when out of range).
@@ -15,6 +17,7 @@ public struct LapGeometry: Sendable {
         guard outline.count >= 4 else { return nil }
         geometry = TrackGeometry(outline: OutlineTracer.outline(outline, startingAt: startIndex))
         self.forward = forward
+        length = geometry.length
     }
 
     /// How far round the lap `p` is, 0..<1 from the line, in the driving direction.
@@ -69,8 +72,17 @@ public struct LapGeometry: Sendable {
 ///   on the formation lap. A car whose
 ///   first fraction is past half a lap with no lap done sits on the grid behind the line, so it
 ///   starts just under 0 (only when lights out is known; otherwise the lap count stands).
-/// - (0,0) samples (F1's first ones) are skipped.
+/// - (0,0) samples (F1's first ones) are skipped, and so is a sample further round than the car
+///   could have gone since the last one kept (100 m/s plus 0.02 laps): one bad projection would
+///   otherwise hold the distance too high, through the clamp, until the car caught it up.
+/// - Built before lights out was known (a live race whose SessionStatus hadn't said "Started"),
+///   the series starts again from the grid once it is.
 public struct DistanceSeries: Sendable, Equatable {
+    /// The fastest a car goes, in archive units (1/10 m) a second: 100 m/s.
+    static let maxSpeed = 1_000.0
+    /// Allowed on top of `maxSpeed`, in laps (projection noise near corners and crossovers).
+    static let forwardMarginLaps = 0.02
+
     public private(set) var times: [UTCms] = []
     public private(set) var distance: [Double] = []
 
@@ -79,6 +91,8 @@ public struct DistanceSeries: Sendable, Equatable {
     private var previous: Double?
     /// The last crossing already used to re-anchor.
     private var anchoredAt: UTCms?
+    /// The race's lights out as known when the series was built (nil outside races).
+    private var startedAt: UTCms?
     /// How many samples the never-decreasing clamp raised (for the tests).
     internal private(set) var clamped = 0
 
@@ -93,6 +107,10 @@ public struct DistanceSeries: Sendable, Equatable {
     public mutating func extend(car: String, session: LoadedSession, lap: LapGeometry, upTo t: UTCms) {
         guard let track = session.positions.cars[car] else { return }
         let started = session.info.isRace ? session.sessionStatus.started : nil
+        if started != startedAt {
+            self = DistanceSeries()
+            startedAt = started
+        }
         let from: Int
         if let last = times.last {
             from = (F1Values.lastIndex(in: track.times, atOrBefore: last) ?? -1) + 1
@@ -114,6 +132,12 @@ public struct DistanceSeries: Sendable, Equatable {
             let point = track.point(i)
             if point.x == 0 && point.y == 0 { continue }
             let p = lap.fraction(of: point)
+            if let previous, let before = times.last {
+                var step = p - previous
+                if step < -0.5 { step += 1 } else if step > 0.5 { step -= 1 }
+                let reach = Self.maxSpeed * Double(u - before) / 1_000 / lap.length + Self.forwardMarginLaps
+                if step > reach { continue }
+            }
             // The crossings reached since the last sample; the latest re-anchors.
             var crossing: CompletedLap?
             while next < crossings.count, crossings[next].crossedAt <= u {
@@ -189,8 +213,8 @@ public struct DistanceSeries: Sendable, Equatable {
     }
 
     /// When the car was at distance `d`, reading only samples at or before `limit` (as
-    /// `time(atDistance:)` within them). Past the last of them it is `.later`, unless the series
-    /// ends there more than `CarTrack.maxGapMs` before `limit` (the car's data stopped).
+    /// `time(atDistance:)` within them). Past the last of them it is `.later`, unless that sample
+    /// is more than `CarTrack.maxGapMs` before `limit` (no position data at `limit`).
     func match(distance d: Double, notAfter limit: UTCms) -> Match {
         guard d.isFinite, let last = F1Values.lastIndex(in: times, atOrBefore: limit), d >= distance[0] else { return .none }
         var lo = 0, hi = last + 1
@@ -201,8 +225,7 @@ public struct DistanceSeries: Sendable, Equatable {
         let i = lo - 1
         if distance[i] == d { return .at(times[i]) }
         if i == last {
-            let ended = last + 1 == times.count && F1Values.sub(limit, times[last]) > CarTrack.maxGapMs
-            return ended ? .none : .later
+            return F1Values.sub(limit, times[last]) > CarTrack.maxGapMs ? .none : .later
         }
         let span = times[i + 1] - times[i]
         guard span <= CarTrack.maxGapMs else { return .none }

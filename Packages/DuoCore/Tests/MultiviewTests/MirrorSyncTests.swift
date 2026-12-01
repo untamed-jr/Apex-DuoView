@@ -36,6 +36,16 @@ import LiveTiming
         #expect(Self.isNudge(MirrorSync.action(error: 0, lagRate: 0.01, baseRate: 1, aligned: true), 0.99))
     }
 
+    /// Nudging starts beyond 0.05 s and, once started, carries on down to 0.03 s.
+    @Test func nudgeHasHysteresis() {
+        #expect(MirrorSync.action(error: 0.04, lagRate: 0, baseRate: 1, aligned: true) == SyncAction.none)
+        #expect(Self.isNudge(MirrorSync.action(error: 0.06, lagRate: 0, baseRate: 1, aligned: true), 0.97))
+        #expect(Self.isNudge(MirrorSync.action(error: 0.04, lagRate: 0, baseRate: 1, aligned: true, nudging: true), 0.98))
+        #expect(Self.isNudge(MirrorSync.action(error: -0.04, lagRate: 0, baseRate: 1, aligned: true, nudging: true), 1.02))
+        #expect(MirrorSync.action(error: 0.03, lagRate: 0, baseRate: 1, aligned: true, nudging: true) == SyncAction.none)
+        #expect(MirrorSync.action(error: -0.02, lagRate: 0, baseRate: 1, aligned: true, nudging: true) == SyncAction.none)
+    }
+
     @Test func followsLagDrift() {
         // The lag grows 0.05 s each second: the held feed plays 5 % slow to stay on it.
         #expect(Self.isNudge(MirrorSync.action(error: 0, lagRate: 0.05, baseRate: 1, aligned: true), 0.95))
