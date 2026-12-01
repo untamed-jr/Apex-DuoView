@@ -275,48 +275,20 @@ struct MultiviewView: View {
                 .frame(width: proxy.size.width, height: proxy.size.height)
                 // Frames glide; the drag itself isn't part of this value, so it tracks the finger.
                 .animation(.snappy, value: layout.placement)
-                // Only the feeds the layout shows get driver cards.
-                .onChange(of: Self.visibleFeedIDs(layout), initial: true) { _, ids in
-                    controller.setVisibleFeeds(ids)
-                }
-                // The map and tower the layout shows: the timing reads them, and hides their
-                // floating copies.
-                .onChange(of: Self.dockedPanels(layout.regions), initial: true) { _, docked in
-                    controller.setDockedPanels(docked)
-                }
-                // Race Engineer's console and the Scrub Deck: the controller puts an onboard on
-                // top for the console, and the timing builds what they show.
-                .onChange(of: RaceViews(layout.regions), initial: true) { _, shown in
-                    controller.setRaceViews(console: shown.console, deck: shown.deck, logbook: shown.logbook,
-                                            rivals: shown.rivals, mirror: shown.mirror)
-                }
-                // Mirror Lap: its tick runs while book.mirror shows, or the closed stack with it on.
-                .onChange(of: MirrorShown(book: layout.regions.hinge != nil,
-                                          closedStack: closed && layout.visibleCount >= 2), initial: true) { _, shown in
-                    model.mirrorLap.setShown(book: shown.book, closedStack: shown.closedStack)
-                }
-                // Strategy: the Lab is built while flat.strategy shows it (its floating panel and
-                // button hide meanwhile).
-                .onChange(of: layout.regions.lab != nil, initial: true) { _, labShown in
-                    model.strategy.show(labShown, owner: controller)
-                }
-                // Predictions: the pad's calls are built while laptop.predictions shows it (the
-                // sheet and its button give way meanwhile).
-                .onChange(of: layout.regions.pad != nil, initial: true) { _, padShown in
-                    model.predictions.show(padShown, owner: controller)
-                }
-                // Then and Now: its pane is a sheet when the posture's layout for it doesn't fit.
-                .onChange(of: layout.paneAsSheet, initial: true) { _, asSheet in
-                    thenAndNowAsSheet = asSheet
-                }
-                // Unfold to See: the posture's change first (a card showing jumps), then whether
-                // the closed layout shows (cards are made only then; gone, they go).
-                .onChange(of: ClosedState(posture: fold.posture, layoutClosed: closed), initial: true) { old, new in
-                    if old.posture != new.posture {
-                        model.companionController.postureChanged(from: old.posture, to: new.posture)
-                    }
-                    model.companionController.setCardsShown(new.layoutClosed)
-                }
+                // What the layout shows, told to the controllers (its own modifier, so this body's
+                // chain stays short enough to type-check in reasonable time).
+                .modifier(MultiviewLayoutReports(
+                    controller: controller, model: model,
+                    visibleFeeds: Self.visibleFeedIDs(layout),
+                    docked: Self.dockedPanels(layout.regions),
+                    raceViews: RaceViews(layout.regions),
+                    mirror: MirrorShown(book: layout.regions.hinge != nil,
+                                        closedStack: closed && layout.visibleCount >= 2),
+                    labShown: layout.regions.lab != nil,
+                    padShown: layout.regions.pad != nil,
+                    paneAsSheet: layout.paneAsSheet,
+                    closedState: ClosedState(posture: fold.posture, layoutClosed: closed),
+                    thenAndNowAsSheet: $thenAndNowAsSheet))
                 .overlay {
                     // Not over the closed phone's Radio and Gap pages: they cover the picture and
                     // take its swipes.
@@ -556,7 +528,7 @@ struct MultiviewView: View {
     }
 
     /// Whether Mirror Lap shows: `book.mirror`, or the closed phone's two stacked feeds.
-    private struct MirrorShown: Equatable {
+    fileprivate struct MirrorShown: Equatable {
         var book: Bool
         var closedStack: Bool
     }
@@ -577,7 +549,7 @@ struct MultiviewView: View {
     static let mirrorPanelMinHeight: CGFloat = 120
 
     /// What Unfold to See follows: the fold's posture, and whether the closed layout shows.
-    private struct ClosedState: Equatable {
+    fileprivate struct ClosedState: Equatable {
         var posture: Posture
         var layoutClosed: Bool
     }
@@ -604,7 +576,7 @@ struct MultiviewView: View {
     }
 
     /// Which race views the layout draws.
-    private struct RaceViews: Equatable {
+    fileprivate struct RaceViews: Equatable {
         var console: Bool
         var deck: Bool
         var logbook: Bool
@@ -1032,6 +1004,69 @@ struct MultiviewView: View {
                 .padding(24)
             }
         }
+    }
+}
+
+/// What the multiview's layout shows, told to the controllers as it changes (and once at first):
+/// the feeds with driver cards, the docked map and tower, the race views, Mirror Lap, the Strategy
+/// Lab, the Prediction Pad, Then and Now's pane as a sheet, and Unfold to See's posture. In this
+/// order, as the body had them.
+private struct MultiviewLayoutReports: ViewModifier {
+    let controller: MultiviewController
+    let model: AppModel
+    let visibleFeeds: Set<Int>
+    let docked: Set<TimingPanel>
+    let raceViews: MultiviewView.RaceViews
+    let mirror: MultiviewView.MirrorShown
+    let labShown: Bool
+    let padShown: Bool
+    let paneAsSheet: Bool
+    let closedState: MultiviewView.ClosedState
+    @Binding var thenAndNowAsSheet: Bool
+
+    func body(content: Content) -> some View {
+        content
+            // Only the feeds the layout shows get driver cards.
+            .onChange(of: visibleFeeds, initial: true) { _, ids in
+                controller.setVisibleFeeds(ids)
+            }
+            // The map and tower the layout shows: the timing reads them, and hides their floating
+            // copies.
+            .onChange(of: docked, initial: true) { _, docked in
+                controller.setDockedPanels(docked)
+            }
+            // Race Engineer's console and the Scrub Deck: the controller puts an onboard on top for
+            // the console, and the timing builds what they show.
+            .onChange(of: raceViews, initial: true) { _, shown in
+                controller.setRaceViews(console: shown.console, deck: shown.deck, logbook: shown.logbook,
+                                        rivals: shown.rivals, mirror: shown.mirror)
+            }
+            // Mirror Lap: its tick runs while book.mirror shows, or the closed stack with it on.
+            .onChange(of: mirror, initial: true) { _, shown in
+                model.mirrorLap.setShown(book: shown.book, closedStack: shown.closedStack)
+            }
+            // Strategy: the Lab is built while flat.strategy shows it (its floating panel and
+            // button hide meanwhile).
+            .onChange(of: labShown, initial: true) { _, labShown in
+                model.strategy.show(labShown, owner: controller)
+            }
+            // Predictions: the pad's calls are built while laptop.predictions shows it (the sheet
+            // and its button give way meanwhile).
+            .onChange(of: padShown, initial: true) { _, padShown in
+                model.predictions.show(padShown, owner: controller)
+            }
+            // Then and Now: its pane is a sheet when the posture's layout for it doesn't fit.
+            .onChange(of: paneAsSheet, initial: true) { _, asSheet in
+                thenAndNowAsSheet = asSheet
+            }
+            // Unfold to See: the posture's change first (a card showing jumps), then whether the
+            // closed layout shows (cards are made only then; gone, they go).
+            .onChange(of: closedState, initial: true) { old, new in
+                if old.posture != new.posture {
+                    model.companionController.postureChanged(from: old.posture, to: new.posture)
+                }
+                model.companionController.setCardsShown(new.layoutClosed)
+            }
     }
 }
 
