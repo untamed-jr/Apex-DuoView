@@ -57,9 +57,13 @@ struct StrategyLabView: View {
             if state.isRace {
                 paceSection(state, codes: codes)
                 pitNowSection(state, codes: codes)
-                Text(StrategyText.pitLoss(state.pitLoss, circuit: timing.loadedSession?.info.circuitShortName ?? ""))
-                    .font(.caption2)
-                    .foregroundStyle(Theme.textTertiary)
+                // Under a safety car with no stop under one measured, no number at all: the green
+                // pit loss would read as what a stop now costs.
+                if !Self.safetyCarNoteAlone(state.pitNow) {
+                    Text(StrategyText.pitLoss(state.pitLoss, circuit: timing.loadedSession?.info.circuitShortName ?? ""))
+                        .font(.caption2)
+                        .foregroundStyle(Theme.textTertiary)
+                }
             } else {
                 Text(StrategyText.racesOnly)
                     .font(.footnote)
@@ -92,7 +96,7 @@ struct StrategyLabView: View {
     private func pitNowSection(_ state: StrategyState, codes: [String: String]) -> some View {
         sectionTitle(StrategyText.pitNowTitle, car: state.car, codes: codes)
         if let pit = state.pitNow {
-            if pit.safetyCar, pit.safetyCarLossMs == nil {
+            if Self.safetyCarNoteAlone(pit) {
                 // No stop under one to measure: the note alone, no line and no number.
                 Text(StrategyText.safetyCarNote)
                     .font(.footnote)
@@ -151,6 +155,12 @@ struct StrategyLabView: View {
         .padding(.top, 4)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
+    }
+
+    /// Under a safety car or VSC with no stop under one measured this session: the note alone.
+    static func safetyCarNoteAlone(_ pit: PitNow?) -> Bool {
+        guard let pit else { return false }
+        return pit.safetyCar && pit.safetyCarLossMs == nil
     }
 
     /// "Out P7 · 1.4 s behind ALO · 2.0 s ahead of GAS" (codes for racing numbers).

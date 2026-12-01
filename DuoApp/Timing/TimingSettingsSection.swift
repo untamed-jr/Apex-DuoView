@@ -62,6 +62,7 @@ private struct StrategyPitLossSection: View {
         Section {
             Text(line ?? "Pit loss")
                 .font(.body.monospacedDigit())
+                .task(id: resets) { await read() }
             Button("Reset") {
                 timing.resetPitLoss()
                 resets += 1
@@ -70,7 +71,6 @@ private struct StrategyPitLossSection: View {
         } header: {
             Text(StrategyText.title).sectionLabel()
         }
-        .task(id: resets) { await read() }
     }
 
     private func read() async {

@@ -208,8 +208,8 @@ final class StrategyController {
         let key = StrategyKey(session: timing.sessionRevision, t: t, chosen: chosen, favourite: favourite,
                               storedPitLossMs: stored)
         // The state shown is from later than the picture (a rewind): it goes now, not when the
-        // next build lands.
-        if let built = build, built.key.t > t || built.key.session != key.session {
+        // next build lands. A live rebuild (a new revision) keeps it up until the next build.
+        if let built = build, built.key.t > t {
             build = nil
             if state != nil { state = nil }
         }
