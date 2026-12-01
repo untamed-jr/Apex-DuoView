@@ -16,3 +16,6 @@ Config/Signing.local.xcconfig
 
 # Local planning ledger.
 .superpowers/
+
+# Python caches (scripts/ tests)
+__pycache__/
