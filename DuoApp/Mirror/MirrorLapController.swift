@@ -123,9 +123,10 @@ final class MirrorLapController {
 
     // MARK: Attaching
 
-    /// The multiview the pair plays in (while it shows).
+    /// The multiview the pair plays in (while it shows). What the view already reported
+    /// (`setShown`) stands: the view may report before it attaches.
     func attach(_ multiview: MultiviewController) {
-        if self.multiview !== multiview { detach() }
+        if let current = self.multiview, current !== multiview { detach() }
         self.multiview = multiview
         updateTicking()
     }
