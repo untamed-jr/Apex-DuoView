@@ -1,0 +1,243 @@
+import Foundation
+import Testing
+import F1TV
+import Library
+@testable import LiveTiming
+
+/// Synthetic catalogue items only (the F1 TV fixtures live in the other test bundle).
+@Suite struct UpNextTests {
+    static let zone = TimeZone(identifier: "America/Sao_Paulo")!
+    static let now = Date(timeIntervalSince1970: 1_795_262_400) // 2026-11-21 12:00 UTC
+    static func ago(_ seconds: TimeInterval) -> Date { now.addingTimeInterval(-seconds) }
+    static let day: TimeInterval = 86_400
+
+    static func item(_ id: Int, _ title: String = "", subtype: String = "REPLAY", genre: String = "", start: Date? = nil,
+                     meeting: String = "", pageId: Int? = nil) -> CatalogItem {
+        CatalogItem(contentId: id, title: title.isEmpty ? "Item \(id)" : title, subtype: subtype, genre: genre,
+                    meeting: meeting, start: start, pageId: pageId)
+    }
+
+    static func meeting(_ name: String = "São Paulo Grand Prix", place: String = "São Paulo",
+                        start: Date, end: Date) -> Meeting {
+        Meeting(key: name, round: 20, name: name, place: place, start: start, end: end)
+    }
+
+    static func bookmark(_ id: Int, savedAgo: TimeInterval, live: Bool = false) -> WatchBookmark {
+        WatchBookmark(contentId: id, title: "Saved \(id)", picturePath: nil, channelId: nil, positionMs: 60_000,
+                      durationMs: 3_600_000, live: live, savedAt: ago(savedAgo))
+    }
+
+    static func input(liveNow: [CatalogItem] = [], featured: [CatalogItem] = [], latestContent: WeekendContent? = nil,
+                      next: Meeting? = nil, nextContent: WeekendContent? = nil, underWay: Bool = false,
+                      lastYear: [CatalogItem] = [], bookmarks: [WatchBookmark] = [], archive: [CatalogItem] = [],
+                      finished: Set<Int> = [], watched: Set<Int> = [], now: Date = UpNextTests.now) -> UpNextInput {
+        UpNextInput(now: now, liveNow: liveNow, featured: featured, latest: nil, latestContent: latestContent,
+                    next: next, nextContent: nextContent, nextIsUnderWay: underWay, lastYearRaces: lastYear,
+                    bookmarks: bookmarks, archive: archive, finished: finished, watched: watched, timeZone: zone)
+    }
+
+    static func ids(_ picks: [UpNextPick]) -> [Int] {
+        picks.map {
+            switch $0 {
+            case .item(_, let i): return i.contentId
+            case .resume(_, let b): return b.contentId
+            case .weekend: return -1
+            }
+        }
+    }
+
+    /// A weekend 6 days off, so its schedule card is the only thing it adds without videos.
+    static let comingSoon = meeting(start: now.addingTimeInterval(6 * day), end: now.addingTimeInterval(8 * day))
+
+    // MARK: Live, featured
+
+    @Test func liveFirstEvenIfFinished() {
+        let live = Self.item(1, subtype: "LIVE")
+        let picks = UpNext.picks(Self.input(liveNow: [live, Self.item(0, subtype: "LIVE")],
+                                            featured: [Self.item(2), live], finished: [1, 2]))
+        #expect(picks == [.item(reason: "Live now", live)])
+        // Featured 2 is finished, so left out; the live item is not repeated as featured.
+        let again = UpNext.picks(Self.input(liveNow: [live], featured: [live, Self.item(3)], finished: [1]))
+        #expect(Self.ids(again) == [1, 3])
+        #expect(again.map(\.reason) == ["Live now", "Featured on F1 TV"])
+    }
+
+    @Test func featuredInOrder() {
+        let picks = UpNext.picks(Self.input(featured: [Self.item(5), Self.item(3), Self.item(4)]))
+        #expect(Self.ids(picks) == [5, 3, 4])
+        #expect(Set(picks.map(\.reason)) == ["Featured on F1 TV"])
+    }
+
+    @Test func finishedAndUpcomingLeftOut() {
+        let future = Self.item(7, subtype: "LIVE_EVENT", start: Self.now.addingTimeInterval(3_600))
+        let started = Self.item(8, subtype: "LIVE_EVENT", start: Self.ago(3_600))
+        let picks = UpNext.picks(Self.input(
+            featured: [Self.item(1), Self.item(2), future, started, Self.item(0), Self.item(9, pageId: 90)],
+            finished: [2]))
+        #expect(Self.ids(picks) == [1, 8])
+    }
+
+    // MARK: The latest weekend
+
+    @Test func missedUnderTwoDaysElseCatchUp() {
+        func picks(raceStartedAgo: TimeInterval) -> [UpNextPick] {
+            let qualifying = Self.item(10, "Qualifying", subtype: "REPLAY", start: Self.ago(raceStartedAgo + Self.day))
+            let race = Self.item(11, "Race", start: Self.ago(raceStartedAgo))
+            let later = Self.item(12, "Sprint", subtype: "LIVE_EVENT", start: Self.now.addingTimeInterval(Self.day))
+            return UpNext.picks(Self.input(latestContent: WeekendContent(sessions: [qualifying, race, later])))
+        }
+        let fresh = picks(raceStartedAgo: Self.day)
+        #expect(Self.ids(fresh) == [11])
+        #expect(fresh.map(\.reason) == ["In case you missed it"])
+        let older = picks(raceStartedAgo: 3 * Self.day)
+        #expect(Self.ids(older) == [11])
+        #expect(older.map(\.reason) == ["Catch up"])
+        // The window is two days, not a bit more.
+        #expect(picks(raceStartedAgo: UpNext.missedWindow + 1).map(\.reason) == ["Catch up"])
+        #expect(picks(raceStartedAgo: UpNext.missedWindow - 1).map(\.reason) == ["In case you missed it"])
+    }
+
+    @Test func afterTheRaceRanked() {
+        let race = Self.item(11, "Race", start: Self.ago(Self.day))
+        let videos = [
+            Self.item(21, "Race Highlights", subtype: "RACE HIGHLIGHTS", genre: "Highlights"),
+            Self.item(22, "Post-Race Press Conference", subtype: "PRESS CONFERENCE", genre: "Press Conference"),
+            Self.item(23, "Tech Talk", genre: "Tech Talk"),
+            Self.item(24, "Post-Race Show", genre: "Post-Race Show"),
+            Self.item(25, "Race in 30 minutes", genre: "Highlights"),
+        ]
+        let picks = UpNext.picks(Self.input(latestContent: WeekendContent(sessions: [race], videos: videos), watched: [11]))
+        #expect(Self.ids(picks) == [24, 22, 21, 25])
+        #expect(Set(picks.map(\.reason)) == ["After the race"])
+    }
+
+    @Test func afterQualifyingWording() {
+        let quali = Self.item(11, "Qualifying", start: Self.ago(Self.day))
+        let race = Self.item(12, "Race", subtype: "LIVE_EVENT", start: Self.now.addingTimeInterval(Self.day))
+        let videos = [Self.item(21, "Qualifying Highlights", genre: "Highlights"), Self.item(22, "Post-Qualifying Show")]
+        let picks = UpNext.picks(Self.input(latestContent: WeekendContent(sessions: [quali, race], videos: videos), watched: [11]))
+        #expect(Self.ids(picks) == [22, 21])
+        #expect(Set(picks.map(\.reason)) == ["After qualifying"])
+    }
+
+    // MARK: The next weekend
+
+    @Test func buildUpOnlyWithinSevenDays() {
+        let videos = [Self.item(31, "Build-up Show"), Self.item(32, "Previewing the race")]
+        func picks(daysAway: Double) -> [UpNextPick] {
+            let next = Self.meeting(start: Self.now.addingTimeInterval(daysAway * Self.day),
+                                    end: Self.now.addingTimeInterval((daysAway + 2) * Self.day))
+            return UpNext.picks(Self.input(next: next, nextContent: WeekendContent(videos: videos)))
+        }
+        let near = picks(daysAway: 6)
+        #expect(Self.ids(near) == [31, 32, -1])
+        #expect(near.map(\.reason).prefix(2) == ["Before the São Paulo Grand Prix", "Before the São Paulo Grand Prix"])
+        let far = picks(daysAway: 8)
+        #expect(Self.ids(far) == [-1])
+        // The week is a strict limit.
+        #expect(Self.ids(picks(daysAway: 7)) == [-1])
+    }
+
+    @Test func lastYearMatchedByMeeting() {
+        let other = Self.item(40, "2025 Monaco Grand Prix", meeting: "Monaco Grand Prix")
+        let first = Self.item(41, "2025 São Paulo Grand Prix", meeting: "São Paulo Grand Prix")
+        let second = Self.item(42, "2024 São Paulo Grand Prix", meeting: "São Paulo Grand Prix")
+        let picks = UpNext.picks(Self.input(next: Self.comingSoon, lastYear: [other, first, second]))
+        #expect(Self.ids(picks) == [41, -1])
+        #expect(picks[0].reason == "Last year in São Paulo")
+        // Nothing matches: nothing added.
+        #expect(Self.ids(UpNext.picks(Self.input(next: Self.comingSoon, lastYear: [other]))) == [-1])
+    }
+
+    @Test func scheduleCardUnderWayAndBefore() {
+        let next = Self.meeting(start: Self.now.addingTimeInterval(-21 * 3_600), // Nov 20 15:00 UTC
+                                end: Self.now.addingTimeInterval(27 * 3_600))    // Nov 22 15:00 UTC
+        let quali = Self.item(51, "Qualifying", subtype: "LIVE_EVENT", start: Self.ago(4 * 3_600))
+        let race = Self.item(52, "Race", subtype: "LIVE_EVENT", start: Self.now.addingTimeInterval(29 * 3_600)) // Nov 22 17:00 UTC
+        let content = WeekendContent(sessions: [quali, race])
+
+        let underWay = UpNext.picks(Self.input(next: next, nextContent: content, underWay: true))
+        #expect(underWay == [.weekend(reason: "Next: Race · Sun, Nov 22 · 2:00 PM", next)])
+
+        let before = UpNext.picks(Self.input(next: next, nextContent: content, underWay: false))
+        #expect(before == [.weekend(reason: "Next race weekend · Nov 20 to Nov 22", next)])
+
+        // Under way with nothing left to start falls back to the weekend's dates.
+        let done = UpNext.picks(Self.input(next: next, nextContent: WeekendContent(sessions: [quali]), underWay: true))
+        #expect(done.map(\.reason) == ["Next race weekend · Nov 20 to Nov 22"])
+    }
+
+    @Test func upNextWithoutNextWeekend() {
+        let picks = UpNext.picks(Self.input(
+            featured: [Self.item(1)],
+            nextContent: WeekendContent(videos: [Self.item(31, "Build-up Show")]), underWay: true,
+            lastYear: [Self.item(41, meeting: "São Paulo Grand Prix")]))
+        #expect(Self.ids(picks) == [1])
+        #expect(!picks.contains { if case .weekend = $0 { return true } else { return false } })
+    }
+
+    // MARK: Resume, archive, cap
+
+    @Test func resumeUnderThreeDays() {
+        func picks(_ bookmarks: [WatchBookmark], featured: [CatalogItem] = []) -> [UpNextPick] {
+            UpNext.picks(Self.input(featured: featured, bookmarks: bookmarks))
+        }
+        let recent = picks([Self.bookmark(60, savedAgo: 2 * Self.day)])
+        #expect(recent == [.resume(reason: "Pick up where you left off", Self.bookmark(60, savedAgo: 2 * Self.day))])
+        #expect(picks([Self.bookmark(60, savedAgo: 4 * Self.day)]).isEmpty)
+        // A live bookmark is skipped for the next one; a title already picked is not repeated.
+        let skipping = picks([Self.bookmark(61, savedAgo: 3_600, live: true), Self.bookmark(62, savedAgo: 7_200)])
+        #expect(Self.ids(skipping) == [62])
+        let used = picks([Self.bookmark(1, savedAgo: 3_600), Self.bookmark(63, savedAgo: 7_200)], featured: [Self.item(1)])
+        #expect(Self.ids(used) == [1, 63])
+    }
+
+    @Test func archiveRotatesDaily() {
+        let archive = [Self.item(70), Self.item(71), Self.item(72)]
+        func pick(day: Int) -> Int? {
+            let at = Date(timeIntervalSince1970: Double(day) * 86_400 + 40_000)
+            return Self.ids(UpNext.picks(Self.input(archive: archive, now: at))).first
+        }
+        for day in 20_000...20_005 {
+            #expect(pick(day: day) == archive[day % 3].contentId)
+        }
+        #expect(pick(day: 20_000) != pick(day: 20_001))
+        // Finished races are not offered.
+        let picks = UpNext.picks(Self.input(archive: archive, finished: [70, 71, 72]))
+        #expect(picks.isEmpty)
+        #expect(UpNext.picks(Self.input(archive: archive)).first?.reason == "From the archive")
+    }
+
+    @Test func capKeepsScheduleCard() {
+        let nine = (1...9).map { Self.item($0) }
+        let capped = UpNext.picks(Self.input(featured: nine, next: Self.comingSoon))
+        #expect(capped.count == 7)
+        #expect(Self.ids(capped) == [1, 2, 3, 4, 5, 6, -1])
+
+        // A card inside the first seven stays where it is and later picks are cut.
+        let five = (1...5).map { Self.item($0) }
+        let later = UpNext.picks(Self.input(featured: five, next: Self.comingSoon,
+                                            bookmarks: [Self.bookmark(60, savedAgo: 3_600)],
+                                            archive: [Self.item(70), Self.item(71)]))
+        #expect(later.count == 7)
+        #expect(Self.ids(later).prefix(7) == [1, 2, 3, 4, 5, -1, 60])
+    }
+
+    @Test func upNextTexts() {
+        #expect(UpNextText.title == "Up next")
+        #expect(UpNextText.liveNow == "Live now")
+        #expect(UpNextText.featured == "Featured on F1 TV")
+        #expect(UpNextText.missed == "In case you missed it")
+        #expect(UpNextText.catchUp == "Catch up")
+        #expect(UpNextText.resume == "Pick up where you left off")
+        #expect(UpNextText.archive == "From the archive")
+        #expect(UpNextText.after("qualifying") == "After qualifying")
+        #expect(UpNextText.afterThe("race") == "After the race")
+        #expect(UpNextText.before("Monaco Grand Prix") == "Before the Monaco Grand Prix")
+        #expect(UpNextText.lastYear("Monte Carlo") == "Last year in Monte Carlo")
+        #expect(UpNextText.nextSession(title: "Race", when: "Sun, Nov 22 · 2:00 PM") == "Next: Race · Sun, Nov 22 · 2:00 PM")
+        #expect(UpNextText.nextWeekend(from: "Nov 20", to: "Nov 22") == "Next race weekend · Nov 20 to Nov 22")
+        #expect(UpNext.maxPicks == 7)
+        #expect(UpNext.missedWindow == 172_800 && UpNext.buildUpWindow == 604_800 && UpNext.resumeWindow == 259_200)
+    }
+}
