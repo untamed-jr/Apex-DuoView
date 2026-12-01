@@ -35,6 +35,7 @@ final class PlayerSurfaceView: UIView {
 /// same moment; an onboard shows its driver card under the top bar.
 /// While a live programme plays, the next one that goes live is offered at the top
 /// (`NextLivePrompt`). "Kitchen Board" shows the board over it, following its picture.
+/// Near the end of a live Grand Prix, the Driver of the Day note (build 33).
 /// Then and Now (build 25): while its pane shows, the picture and the pane are laid out as the
 /// multiview lays them (the posture's Then and Now layout for one feed); the controls keep to the
 /// picture's side. Where that layout doesn't fit, the picture stays full screen and the pane is a
@@ -87,6 +88,9 @@ struct PlayerCover: View {
             model.predictions.detach(host: controller)
             model.thenAndNow.detach(host: controller)
         }
+        // Driver of the Day: the note near the end of a live Grand Prix, and F1's vote page in a
+        // sheet (the race plays on behind it). Under the recap and the Kitchen Board.
+        .driverOfTheDay(model.vote, host: controller, standing: model.standing)
         // The cover reads the fold too: the root's reader sits under the cover, and may not see a
         // change while the cover is up (the recap follows the close). `FoldState` only publishes
         // real changes.

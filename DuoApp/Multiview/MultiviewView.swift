@@ -394,6 +394,9 @@ struct MultiviewView: View {
             // Then and Now closes with the cover (the classic stops).
             model.thenAndNow.detach(host: controller)
         }
+        // Driver of the Day: the note near the end of a live Grand Prix, and F1's vote page in a
+        // sheet (the race plays on behind it). Under the recap and the Kitchen Board.
+        .driverOfTheDay(model.vote, host: controller, standing: model.standing)
         // The cover reads the fold too: the root's reader sits under the cover, and may not see
         // a change while the cover is up. Both write the same full-screen values; `FoldState`
         // only publishes real changes.

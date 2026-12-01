@@ -97,6 +97,9 @@ final class AppModel {
     /// The recap: six cards on the outer screen, once per session, when the phone is closed after
     /// the picture has passed the flag. The players show it and report the posture.
     @ObservationIgnored let recap: RecapController
+    /// Driver of the Day: a note near the end of a live Grand Prix, and F1's vote page in a sheet.
+    /// The players show it and tick it.
+    @ObservationIgnored let vote: VoteController
     /// The room the tab bar shows.
     var selectedTab: RoomTab = .raceWeekend
     /// A place for Race Weekend to push (a tapped reminder); the room takes it and sets it back to nil.
@@ -210,6 +213,7 @@ final class AppModel {
             return RecapController.transcripts(in: radio.allRows, session: session, at: t)
         }
         self.recap = recap
+        vote = VoteController(settings: between, timing: timing)
         favouriteDriver = multiviewStore.favouriteDriver
         // Your driver's battles glow in the tower.
         timing.setFavouriteDriver(favouriteDriver)
