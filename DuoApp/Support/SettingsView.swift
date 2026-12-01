@@ -3,12 +3,13 @@ import LiveTiming
 import SwiftUI
 
 /// Settings: account, multiview, the track map, team radio, the closed phone, the Calendar's
-/// session reminders, the Kitchen Board, the Dynamic Island (with the widget extension), haptics
-/// (only on a phone that can play them), Mirror Lap, Then and Now, Predictions, a live fold readout,
+/// session reminders, the Kitchen Board, the Dynamic Island (with the widget extension), the Driver
+/// of the Day reminder, haptics (only on a phone that can play them), Mirror Lap, Then and Now, Predictions, a live fold readout,
 /// About (with the race history's credit), credits, and Debug (the fold simulator, the screen's
 /// size in points for measuring the outer screen, "Show haptics on screen", build 17's "Transcribe
 /// a test clip", build 28's "Test reminder in 1 minute", build 29's "Pretend the next session
-/// is in 6 minutes" and build 32's "Play the recap now").
+/// is in 6 minutes", build 32's "Play the recap now" and build 33's "Show the Driver of the Day
+/// note").
 /// Shown in the system sheet on a narrow screen, and in the app's own `SettingsPanel` on a wide
 /// one, so it closes through `onDone` rather than the environment's dismiss action.
 struct SettingsView: View {
@@ -62,6 +63,7 @@ struct SettingsView: View {
                 if model.island.available {
                     IslandSettingsSection(island: model.island).listRowBackground(Theme.surface)
                 }
+                voteSection.listRowBackground(Theme.surface)
                 // Hidden on a phone without haptics (the simulator): Debug's label is the check there.
                 if model.haptics.supported {
                     HapticsSettingsSection(settings: model.companion, haptics: model.haptics)
@@ -89,6 +91,21 @@ struct SettingsView: View {
         }
         .fullScreenCover(isPresented: $showTour) {
             WelcomeTourView { showTour = false }
+        }
+    }
+
+    // MARK: Driver of the Day
+
+    /// "Driver of the Day reminder" (on): off, no note near the end of a live Grand Prix, and a note
+    /// showing goes. Through the vote controller, which keeps it ("Don't ask again" turns it off).
+    private var voteSection: some View {
+        Section {
+            Toggle("Driver of the Day reminder", isOn: Binding(
+                get: { model.vote.reminderOn },
+                set: { model.vote.setReminderOn($0) }))
+                .tint(Theme.accent)
+        } header: {
+            Text(VoteText.title).sectionLabel()
         }
     }
 
@@ -407,6 +424,12 @@ struct SettingsView: View {
             // while the phone is closed, and doesn't count as the session's one recap.
             Button("Play the recap now") {
                 model.recap.playNow()
+            }
+            // The Driver of the Day note with all its buttons, past its rules (the exit test checks
+            // the note and the sheet here): it shows over the next player on screen and writes
+            // nothing. "Vote" opens F1's page.
+            Button("Show the Driver of the Day note") {
+                model.vote.debugShow()
             }
         } header: {
             Text("Debug").sectionLabel()
