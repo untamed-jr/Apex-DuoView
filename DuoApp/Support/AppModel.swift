@@ -56,6 +56,9 @@ final class AppModel {
     /// The Strategy Lab: every car's stints, pace and "Pit now?", built while the multiview's
     /// `lab` region or the floating panel shows it.
     @ObservationIgnored let strategy: StrategyController
+    /// F1DB's race history (CC BY 4.0), read once from the app's own file off the main actor; nil
+    /// until read, and for good when the file is missing or unreadable.
+    private(set) var raceHistory: RaceHistory?
     /// Your driver (Settings › Multiview › My driver): their onboard is the second default feed.
     /// Mirrors the multiview store, which isn't observed.
     private(set) var favouriteDriver: String?
@@ -127,6 +130,11 @@ final class AppModel {
         favouriteDriver = multiviewStore.favouriteDriver
         // Your driver's battles glow in the tower.
         timing.setFavouriteDriver(favouriteDriver)
+        // The race history is a file in the app (never fetched): read once, off the main actor.
+        Task { [weak self] in
+            let history = await Task.detached(priority: .utility) { RaceHistoryLoad.bundled() }.value
+            self?.raceHistory = history
+        }
     }
 
     // MARK: The next live programme

@@ -116,6 +116,9 @@ your phone.
 - **MultiViewer's circuit data** (`api.multiviewer.app`) for each track's outline, corners and
   marshal sectors, from beta.3. Those requests carry nothing about you or your sign-in.
 
+The race history behind Then and Now (every race since 1981, its result and each circuit's
+drawing, from F1DB) is a file in the app. It is never fetched: it changes only with an app update.
+
 Circuit outlines are kept in the app's caches on your phone, so each track is fetched once. The
 timing is loaded when you watch and holds timing only. The live timing the app records (so you
 can rewind a live session) and the car data it loads for speed readouts are kept in the same
@@ -134,6 +137,8 @@ deleted after 7 days.
 - How F1's timing archive and live feed are laid out follows [FastF1](https://github.com/theOehrly/Fast-F1).
 - Turn numbers and circuit outlines come from [MultiViewer](https://multiviewer.app)'s public
   circuit data.
+- The race history (races since 1981, their results, and the circuit drawings) comes from
+  [F1DB](https://github.com/f1db/f1db), licensed CC BY 4.0 (Creative Commons Attribution 4.0).
 - Thanks to Brother ADLL for helping pick the app icon.
 
 ## License

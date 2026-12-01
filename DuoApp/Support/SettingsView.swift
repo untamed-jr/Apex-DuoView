@@ -190,6 +190,10 @@ struct SettingsView: View {
                 LogoTile(size: 44, glow: false)
                 Text(versionText)
             }
+            // The race history is F1DB's (CC BY 4.0), a file in the app; only this link opens F1DB,
+            // in Safari, when tapped.
+            Link(ClassicText.credit, destination: Self.f1dbURL)
+                .accessibilityHint("Opens in Safari")
         } header: {
             Text("About").sectionLabel()
         }
@@ -215,6 +219,9 @@ struct SettingsView: View {
         var id: String { name }
     }
 
+    /// F1DB, the source of the race history and the circuit drawings (CC BY 4.0).
+    private static let f1dbURL = URL(string: "https://github.com/f1db/f1db")!
+
     // URLs match README.md's Credits section.
     private static let credits: [Credit] = [
         Credit(
@@ -232,6 +239,8 @@ struct SettingsView: View {
         Credit(
             name: "MultiViewer", detail: "Public circuit data",
             url: URL(string: "https://multiviewer.app")!),
+        Credit(name: "F1DB", detail: "CC BY 4.0 · race history and circuit drawings",
+               url: SettingsView.f1dbURL),
     ]
 
     private var creditsSection: some View {
