@@ -18,7 +18,7 @@ struct IslandSettingsSection: View {
                 set: { island.setAlertsOn($0) }))
                 .tint(Theme.accent)
         } header: {
-            Text("Dynamic Island").sectionLabel()
+            Text(IslandText.title).sectionLabel()
         } footer: {
             Text(IslandText.footer)
                 .font(.footnote)
