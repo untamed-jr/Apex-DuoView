@@ -188,6 +188,15 @@ public enum BoardClock {
         guard behind > 0 else { return 0 }
         return Int(min(F1Values.add(behind, 500) / 1000, Int64(Int32.max)))
     }
+
+    /// "Match my TV"'s measured starting value: as `measuredDelay(now:pictureTime:)`, but only for
+    /// a player's picture (`fromPlayer`) read from a real program date (`estimated` false); nil
+    /// otherwise. An estimate is the session start plus the player's position, not the stream's
+    /// delay; the board's own clock is made from the viewer's delay and would only hand it back.
+    public static func measuredDelay(now: Date, pictureTime: UTCms, estimated: Bool, fromPlayer: Bool) -> Int? {
+        guard fromPlayer, !estimated else { return nil }
+        return measuredDelay(now: now, pictureTime: pictureTime)
+    }
 }
 
 /// The board's words.

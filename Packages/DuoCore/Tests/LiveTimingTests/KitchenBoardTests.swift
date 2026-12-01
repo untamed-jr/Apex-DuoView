@@ -394,6 +394,29 @@ private enum KitchenFixture {
         #expect(BoardClock.measuredDelay(now: now, pictureTime: nowMs + 5_000) == 0)
     }
 
+    /// The board's own clock gives `PictureClock` a real program date (not an estimate), made from
+    /// the viewer's delay: measured, it hands that delay straight back. Only a player's picture counts.
+    @Test func measuredDelayIgnoresSyntheticClock() {
+        let now = Date(timeIntervalSince1970: 1_794_160_000)
+        let offset: Int64 = -7000
+        let date = BoardClock.programDate(now: now, delaySeconds: 42, offsetMs: offset)
+        let picture = PictureClock(offsetMs: offset).time(programDate: date, sessionStart: nil, playerSeconds: 0)
+        #expect(picture?.estimated == false)
+        let t = picture?.t ?? 0
+        // Unguarded, the board's clock measures the viewer's own 42 s.
+        #expect(BoardClock.measuredDelay(now: now, pictureTime: t) == 42)
+        #expect(BoardClock.measuredDelay(now: now, pictureTime: t, estimated: false, fromPlayer: false) == nil)
+        #expect(BoardClock.measuredDelay(now: now, pictureTime: t, estimated: false, fromPlayer: true) == 42)
+    }
+
+    /// A player's picture without a program date is the session start plus its position: no delay.
+    @Test func measuredDelayIgnoresEstimate() {
+        let now = Date(timeIntervalSince1970: 1_794_160_000)
+        let nowMs: UTCms = 1_794_160_000_000
+        #expect(BoardClock.measuredDelay(now: now, pictureTime: nowMs - 25_000, estimated: true, fromPlayer: true) == nil)
+        #expect(BoardClock.measuredDelay(now: now, pictureTime: nowMs - 25_000, estimated: false, fromPlayer: true) == 25)
+    }
+
     // MARK: Words
 
     @Test func boardTexts() {
