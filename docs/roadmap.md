@@ -38,6 +38,13 @@ taken as the choice (the controller's calls, listed in
 `docs/superpowers/notes/2026-12-01-beta5-beta6-adopted-choices.md`; any can be changed later).
 Beta.4's feature-complete commit is `b659707`. All testing happens in one round at the end.
 
+**Owner decision (2026-12-01, later the same day): release each beta before testing.** In the
+owner's words: "Forget waiting on builds, lets do a release with every added feature and what not,
+and then when we go live with beta is the bug fixes and tests and all that". So each beta is tagged
+and published as a GitHub pre-release as soon as its features are built, marked as not yet tested
+(beta.4 on `b659707`, beta.5 on `20f7a86`, beta.6 and beta.7 when they are built). The Mac build,
+the phone checks and the bug fixes come together afterwards, in a release of their own.
+
 ## Duo ideas and where they land
 
 Ideas 1 to 23 each have a beta. 1 to 3, 11, 19 and 20 have landed; 4, 6, 7, 8, 9, 16 and 17
