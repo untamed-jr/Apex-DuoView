@@ -47,6 +47,14 @@ public struct CatalogItem: Sendable, Hashable, Identifiable {
 
     public var isLive: Bool { subtype == "LIVE" }
 
+    /// One of F1 TV's shows around a session ("Pre-Race Show", "Post-Qualifying Show"): "Show" as a
+    /// word of its title or its genre, in any case. Never a weekend's session, so never a reminder.
+    public var isShow: Bool {
+        [title, genre].contains { text in
+            text.split(whereSeparator: { !$0.isLetter }).contains { $0.caseInsensitiveCompare("show") == .orderedSame }
+        }
+    }
+
     /// A scheduled event that hasn't begun: shown, but not playable yet.
     public func isUpcoming(now: Date) -> Bool {
         guard subtype == "LIVE_EVENT", let start else { return false }

@@ -107,8 +107,6 @@ public enum Parsers {
             let series = meta["uiSeries"].string.uppercased()
             if !series.isEmpty && series != "F1" { continue }
             let emf = meta["emfAttributes"]
-            let isSession = emf["VideoType"].string == "meetingSession"
-                && packageNames(container).contains { $0.hasSuffix("_Live") }
             var title = meta["titleBrief"].string
             if title.isEmpty { title = meta["title"].string }
             let item = CatalogItem(
@@ -125,6 +123,10 @@ public enum Parsers {
                 timingRef: timingRef(meta)
             )
             byId[id] = item
+            // A session: F1 TV's meeting session in a live package, and never a show (whatever
+            // its package says: the shows are `meetingSession`s too).
+            let isSession = emf["VideoType"].string == "meetingSession"
+                && packageNames(container).contains { $0.hasSuffix("_Live") } && !item.isShow
             if isSession { sessions.append(item) } else { videos.append(item) }
         }
 

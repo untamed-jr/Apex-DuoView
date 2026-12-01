@@ -154,6 +154,35 @@ import Library
         #expect(Self.ids(picks(daysAway: 7)) == [-1])
     }
 
+    /// While the weekend runs, "Before the…" leaves out what came after one of its sessions: a
+    /// video dated at or after the first session that has started, or one that says it is about a
+    /// session ("Post-…", highlights, "… in 30") in its title or kind. Before the weekend, all.
+    @Test func buildUpLeavesOutVideosFromAfterASession() {
+        let quali = Self.item(51, "Qualifying", start: Self.ago(4 * 3_600))
+        let race = Self.item(52, "Race", subtype: "LIVE_EVENT", start: Self.now.addingTimeInterval(Self.day))
+        let videos = [
+            Self.item(31, "Build-up Show", start: Self.ago(Self.day)),
+            Self.item(32, "Post-Qualifying Show", start: Self.ago(3 * 3_600)),
+            Self.item(33, "Qualifying Highlights"),
+            Self.item(34, "Drivers' Press Conference"),
+            Self.item(35, "Team Principals", genre: "Post-Qualifying Show"),
+            Self.item(36, "Qualifying in 30"),
+            Self.item(37, "Paddock Pass", start: Self.ago(2 * 3_600)),
+        ]
+        let content = WeekendContent(sessions: [quali, race], videos: videos)
+        let running = Self.meeting(start: Self.ago(Self.day), end: Self.now.addingTimeInterval(2 * Self.day))
+        let underWay = UpNext.picks(Self.input(next: running, nextContent: content, underWay: true))
+        #expect(Self.ids(underWay) == [31, 34, -1])
+        #expect(underWay.first?.reason == "Before the São Paulo Grand Prix")
+        // Under way with no session started yet (the Thursday): only the words leave one out.
+        let thursday = WeekendContent(sessions: [race], videos: videos)
+        let early = UpNext.picks(Self.input(next: running, nextContent: thursday, underWay: true))
+        #expect(Self.ids(early) == [31, 34, 37, -1])
+        // Not under way: the weekend's videos are all build-up, as before (the cap keeps the card).
+        let before = UpNext.picks(Self.input(next: Self.comingSoon, nextContent: content, underWay: false))
+        #expect(Self.ids(before) == [31, 32, 33, 34, 35, 36, -1])
+    }
+
     @Test func lastYearMatchedByMeeting() {
         let other = Self.item(40, "2025 Monaco Grand Prix", meeting: "Monaco Grand Prix")
         let first = Self.item(41, "2025 São Paulo Grand Prix", meeting: "São Paulo Grand Prix")
@@ -281,6 +310,29 @@ import Library
 
     static func plain(_ item: CatalogItem) -> String {
         UpNextText.plainTitle(item, now: now, calendar: zoneCalendar)
+    }
+
+    /// A video's page shows plainly, as Up next's tiles do, for a race or session of this season
+    /// that isn't live and that the viewer hasn't finished; anything else as F1 TV gives it.
+    @Test func pageShowsPlainForThisSeasonsUnfinishedSessions() {
+        func session(year: Int = 2026, subtype: String = "REPLAY") -> CatalogItem {
+            CatalogItem(contentId: 1, title: "\(year) São Paulo Grand Prix", subtype: subtype, genre: "Race", year: year,
+                        meeting: "São Paulo Grand Prix", timingRef: Self.ref("\(year) São Paulo Grand Prix", year: year))
+        }
+        #expect(UpNextText.showsPlain(session(), season: 2026, finished: false))
+        let fp2 = CatalogItem(contentId: 2, title: "2026 São Paulo GP - Practice 2", genre: "Practice", year: 2026,
+                              timingRef: Self.ref("2026 São Paulo GP - Practice 2"))
+        #expect(UpNextText.showsPlain(fp2, season: 2026, finished: false))
+        // Finished, live, or another season: as before.
+        #expect(!UpNextText.showsPlain(session(), season: 2026, finished: true))
+        #expect(!UpNextText.showsPlain(session(subtype: "LIVE"), season: 2026, finished: false))
+        #expect(!UpNextText.showsPlain(session(year: 2025), season: 2026, finished: false))
+        // Not a session (highlights carry the race's key, a show has no session title), or no
+        // timing reference at all (a bookmark's page): as before.
+        let highlights = CatalogItem(contentId: 3, title: "NOR wins in Brazil", genre: "Race Highlights", year: 2026,
+                                     timingRef: Self.ref("NOR wins in Brazil"))
+        #expect(!UpNextText.showsPlain(highlights, season: 2026, finished: false))
+        #expect(!UpNextText.showsPlain(CatalogItem(contentId: 4, title: "Saved"), season: 2026, finished: false))
     }
 
     @Test func plainTitleNamesSessionAndWeekend() {

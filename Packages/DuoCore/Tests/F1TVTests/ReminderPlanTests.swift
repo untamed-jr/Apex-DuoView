@@ -21,10 +21,41 @@ private func remWeekend() throws -> WeekendContent {
 
 @Suite struct ReminderPlanTests {
     @Test func mainOnlyRule() {
-        for title in ["Race", "Sprint Qualifying", "Qualifying", "Sprint", "race"] {
+        for title in ["Race", "Sprint Qualifying", "Qualifying", "Sprint", "race", " Sprint Shootout ", "Sprint Race"] {
             #expect(ReminderPlan.isMain(title), "\(title)")
         }
-        #expect(!ReminderPlan.isMain("Practice 1"))
+        // An exact match, not "contains": a show or a video about a session is not one.
+        for title in ["Practice 1", "Pre-Race Show", "Post-Qualifying Show", "Race Highlights", "Sprint in 30",
+                      "Race Day", ""] {
+            #expect(!ReminderPlan.isMain(title), "\(title)")
+        }
+    }
+
+    /// F1 TV's shows ("Pre-Race Show", or "Show" in the genre) are never sessions: a word match,
+    /// so "Showdown" is not one.
+    @Test func showsByTitleOrGenre() {
+        #expect(CatalogItem(contentId: 1, title: "Pre-Race Show").isShow)
+        #expect(CatalogItem(contentId: 2, title: "Build-up", genre: "Post-Qualifying Show").isShow)
+        #expect(CatalogItem(contentId: 3, title: "WEEKEND WARM-UP SHOW").isShow)
+        #expect(!CatalogItem(contentId: 4, title: "Race", genre: "Race").isShow)
+        #expect(!CatalogItem(contentId: 5, title: "Showdown in Brazil").isShow)
+    }
+
+    /// A show that F1 TV files with a session's package is still no session, and so no reminder:
+    /// the rule is DuoCore's, not only the package. The reminders' own list checks it too.
+    @Test func showWithASessionsPackageIsNoSession() throws {
+        func tile(_ id: Int, _ title: String) -> String {
+            #"{"metadata":{"contentId":\#(id),"contentType":"VIDEO","contentSubtype":"LIVE_EVENT","title":"\#(title)","genres":["\#(title)"],"emfAttributes":{"VideoType":"meetingSession","sessionStartDate":1794100000000}},"platformVariants":[{"technicalPackages":[{"packageName":"F1_Live"}]}]}"#
+        }
+        let text = #"{"resultObj":{"containers":[\#(tile(1, "Pre-Race Show")),\#(tile(2, "Race"))]}}"#
+        let content = Parsers.weekend(try JSONValue.parse(Data(text.utf8)), now: remNow)
+        #expect(content.sessions.map(\.contentId) == [2])
+        #expect(content.videos.map(\.contentId) == [1])
+        let meeting = Meeting(key: "k1", name: "Test Grand Prix", place: "", start: remNow, end: remNow)
+        let start = remNow.addingTimeInterval(3_600)
+        let mixed = WeekendContent(sessions: [CatalogItem(contentId: 1, title: "Pre-Race Show", start: start),
+                                              CatalogItem(contentId: 2, title: "Race", start: start)])
+        #expect(ReminderPlan.sessions(underWay: (meeting, mixed), next: nil).map(\.contentId) == [2])
     }
 
     @Test func leadAndStillAhead() {

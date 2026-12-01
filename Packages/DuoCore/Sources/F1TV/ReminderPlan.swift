@@ -41,18 +41,23 @@ public enum ReminderPlan {
     public static let testID = "reminder.test"
     public static let testDelay: TimeInterval = 60
 
-    /// "Main" sessions: the title contains "Race", "Qualifying" or "Sprint", in any case.
+    /// The sessions "Only qualifying, sprints and races" keeps, as F1 TV titles them.
+    static let mainTitles = ["Race", "Qualifying", "Sprint", "Sprint Race", "Sprint Qualifying", "Sprint Shootout"]
+
+    /// "Main" sessions: the title is one of `mainTitles`, in any case, with nothing else in it (an
+    /// exact match: "Pre-Race Show" or "Race Highlights" is not a race).
     public static func isMain(_ title: String) -> Bool {
-        ["race", "qualifying", "sprint"].contains { title.range(of: $0, options: .caseInsensitive) != nil }
+        let text = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        return mainTitles.contains { text.caseInsensitiveCompare($0) == .orderedSame }
     }
 
     /// The sessions of the weekend under way, then of the next one, that have a start; a content
-    /// ID seen twice is kept once.
+    /// ID seen twice is kept once. A show is never one (`CatalogItem.isShow`), wherever it came from.
     public static func sessions(underWay: (Meeting, WeekendContent)?, next: (Meeting, WeekendContent)?) -> [ReminderSession] {
         var seen = Set<Int>()
         var out: [ReminderSession] = []
         for (meeting, content) in [underWay, next].compactMap({ $0 }) {
-            for item in content.sessions {
+            for item in content.sessions where !item.isShow {
                 guard let start = item.start, seen.insert(item.contentId).inserted else { continue }
                 out.append(ReminderSession(
                     contentId: item.contentId, title: item.title, weekend: meeting.name,

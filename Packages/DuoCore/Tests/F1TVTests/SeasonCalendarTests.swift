@@ -98,6 +98,21 @@ private func calZone(_ id: String) -> TimeZone { TimeZone(identifier: id)! }
         #expect(CalendarText.zoneLine(london, at: calDate("2026-10-26T12:00:00Z")) == "Times in your time zone (GMT)")
     }
 
+    /// A meeting's dates are date-only UTC values, shown as F1 published them: the same day in
+    /// every zone and with any calendar on the phone (the Archive showed a weekend a day early
+    /// west of UTC). The Calendar's rows, the Archive's and Up next's card all use this text.
+    @Test func meetingDayIsTheUTCDate() {
+        let start = calDate("2026-11-20T00:00:00Z")
+        #expect(CalendarText.day(start) == "Nov 20")
+        #expect(CalendarText.day(calDate("2026-05-01T00:00:00Z")) == "May 1")
+        let saoPaulo = Meeting(key: "sp", round: 21, name: "São Paulo Grand Prix", place: "São Paulo",
+                               start: start, end: calDate("2026-11-22T00:00:00Z"))
+        #expect(CalendarText.meetingLine(saoPaulo) == "Round 21 · São Paulo · Nov 20")
+        // No round (testing) and no place: only what is known.
+        let testing = Meeting(key: "t", name: "Pre-Season Testing", place: "", start: start, end: start)
+        #expect(CalendarText.meetingLine(testing) == "Nov 20")
+    }
+
     @Test func texts() {
         #expect(CalendarText.title == "Calendar")
         #expect(CalendarText.upcoming == "Upcoming")

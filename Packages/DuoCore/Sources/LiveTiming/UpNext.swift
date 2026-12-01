@@ -115,9 +115,14 @@ public enum UpNext {
             }
         }
 
-        // 4. The next weekend's build-up, within a week of its start.
+        // 4. The next weekend's build-up, within a week of its start. While it runs, nothing from
+        // after one of its sessions is "before" it.
         if let next = input.next, next.start.timeIntervalSince(now) < buildUpWindow {
-            for v in input.nextContent?.videos ?? [] { add(UpNextText.before(next.name), v) }
+            let sessions = input.nextContent?.sessions ?? []
+            for v in input.nextContent?.videos ?? []
+            where !input.nextIsUnderWay || !afterASession(v, sessions: sessions, now: now) {
+                add(UpNextText.before(next.name), v)
+            }
             if let last = input.lastYearRaces.first(where: { $0.meeting == next.name }) {
                 add(UpNextText.lastYear(next.place), last)
             }
@@ -161,6 +166,16 @@ public enum UpNext {
         return Array(picks.prefix(maxPicks))
     }
 
+    /// A weekend's video from after one of its sessions: dated at or after the first of `sessions`
+    /// to have started, or saying it is about a session in its title or kind ("Post-Qualifying
+    /// Show", "Race Highlights", "Qualifying in 30").
+    static func afterASession(_ video: CatalogItem, sessions: [CatalogItem], now: Date) -> Bool {
+        let started = sessions.compactMap(\.start).filter { $0 <= now }.min()
+        if let started, let start = video.start, start >= started { return true }
+        let text = "\(video.title) \(video.genre)".lowercased()
+        return text.contains("post-") || text.contains("highlights") || text.contains(" in 30")
+    }
+
     /// The picks as their tiles read, with a pick dropped when its tile would read the same as an
     /// earlier one's: a video that isn't live shows only its reason and `UpNextText.plainTitle`,
     /// so two of them can match (two press conferences after the race). A live video, the schedule
@@ -173,17 +188,9 @@ public enum UpNext {
         }
     }
 
-    /// "Nov 20": a meeting's date-only start or end is a UTC date, shown as F1 published it.
+    /// "Nov 20": a meeting's date-only start or end, as the Calendar and the Archive show it.
     private static func dayText(_ date: Date) -> String {
-        var calendar = Calendar(identifier: .gregorian)
-        let utc = TimeZone(identifier: "UTC")!
-        calendar.timeZone = utc
-        let style = Date.VerbatimFormatStyle(
-            format: "\(month: .abbreviated) \(day: .defaultDigits)",
-            locale: Locale(identifier: "en_US_POSIX"),
-            timeZone: utc,
-            calendar: calendar)
-        return date.formatted(style)
+        CalendarText.day(date)
     }
 }
 
@@ -205,6 +212,16 @@ public enum UpNextText {
     public static func lastYear(_ place: String) -> String { "Last year in \(place)" }
     public static func nextSession(title: String, when: String) -> String { "Next: \(title) · \(when)" }
     public static func nextWeekend(from: String, to: String) -> String { "Next race weekend · \(from) to \(to)" }
+
+    /// Whether a video's page shows it as Up next's tiles do (`plainTitle`, no picture): a race or
+    /// session (`TimingRef.isSession`) of `season` that isn't live, which the viewer hasn't
+    /// finished. Up next's rule (every pick that isn't live is plain; it never picks a finished
+    /// one), for a page reached from anywhere. A live video, one watched to the end, another
+    /// season's, or anything that isn't a session shows as F1 TV gives it.
+    public static func showsPlain(_ item: CatalogItem, season: Int, finished: Bool) -> Bool {
+        guard !item.isLive, !finished, let ref = item.timingRef, ref.isSession else { return false }
+        return (item.year ?? ref.year) == season
+    }
 
     /// A video's tile title that can't name a result, for any pick that isn't live: F1 TV's own
     /// title or picture can carry a winner's name or a podium. The session's name for a session

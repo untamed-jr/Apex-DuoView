@@ -67,6 +67,23 @@ public enum CalendarText {
         return DateText.format(date, format, calendar: DateText.calendar(timeZone))
     }
 
+    /// "Nov 20": a meeting's date-only start or end. It is a UTC date, shown as F1 published it: the
+    /// same day in every zone, Gregorian whatever calendar the phone shows.
+    public static func day(_ date: Date) -> String {
+        DateText.format(date, "\(month: .abbreviated) \(day: .defaultDigits)",
+                        calendar: DateText.calendar(TimeZone(identifier: "UTC")!))
+    }
+
+    /// A weekend's line under its name, "Round 21 · São Paulo · Nov 20": its round and place when
+    /// known, and its first day (`day`).
+    public static func meetingLine(_ meeting: Meeting) -> String {
+        var parts: [String] = []
+        if let round = meeting.round { parts.append("Round \(round)") }
+        if !meeting.place.isEmpty { parts.append(meeting.place) }
+        parts.append(day(meeting.start))
+        return parts.joined(separator: " · ")
+    }
+
     /// "Times in your time zone (GMT)": the zone's short name at `date`, else its identifier.
     public static func zoneLine(_ timeZone: TimeZone, at date: Date) -> String {
         "Times in your time zone (\(timeZone.abbreviation(for: date) ?? timeZone.identifier))"

@@ -619,6 +619,7 @@ import F1TV
         let p3 = Self.state(position: 3), p5 = Self.state(position: 5)
         _ = ticker.tick(state: p3, t: t0, now: 100, alertsOn: true)
         // Half a second after a push a change would wait for the 2 s rule; after a seek it doesn't.
+        #expect(ticker.tick(state: p5, t: t0 + 400, now: 100.4, alertsOn: true) == nil)
         ticker.seeked(landsOnState: true)
         #expect(ticker.tick(state: p5, t: t0 + 120_000, now: 100.5, alertsOn: true) == IslandPush(state: p5, alert: nil))
     }
