@@ -110,7 +110,7 @@ final class ReminderService: NSObject, UNUserNotificationCenterDelegate {
         }
     }
 
-    private static func request(_ reminder: PlannedReminder) -> UNNotificationRequest {
+    nonisolated private static func request(_ reminder: PlannedReminder) -> UNNotificationRequest {
         let content = UNMutableNotificationContent()
         content.title = reminder.title
         content.body = reminder.body
