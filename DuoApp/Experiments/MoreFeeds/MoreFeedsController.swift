@@ -8,10 +8,11 @@ import Observation
 /// it opens, so a switch flipped meanwhile counts from the next one.
 /// - The heat guard: while a multiview opened with more than four slots is open (`start` to
 ///   `stop`), DuoCore's `WideFeedGuard` reads iOS's thermal state when it changes and every 10 s.
-///   From "serious" on it allows four feeds: slots 4 and up stop showing pictures
-///   (`MultiviewController.freezeExtra`) and `warm` is true (`HeatNote`), until the phone has been
-///   "fair" or "nominal" for 2 minutes. The 10 s step also re-applies the hold, so nothing the
-///   viewer does in between brings those feeds back.
+///   From "serious" on it allows four feeds: the filled slots after the fourth stop showing
+///   pictures (`MultiviewController.freezeExtra`) and `warm` is true (`HeatNote`), until the phone
+///   has been "fair" or "nominal" for 2 minutes. The 10 s step also re-applies the hold, so
+///   nothing the viewer does in between brings those feeds back. The guard's reading lasts the
+///   app's run, so reopening a multiview never skips the wait.
 /// - Feeds 5 to 9 ask for a smaller picture on a small tile (`resolution`).
 /// - With the switch off nothing here runs: no timer, no observer (a multiview opens with four).
 @MainActor
@@ -30,10 +31,13 @@ final class MoreFeedsController {
 
     /// The multiview the guard holds slots in, while it runs.
     @ObservationIgnored private weak var multiview: MultiviewController?
+    /// The phone's heat, kept for the app's run: closing and reopening a multiview never skips the
+    /// 2-minute wait.
     @ObservationIgnored private var heatGuard = WideFeedGuard()
     @ObservationIgnored private var stepTask: Task<Void, Never>?
     @ObservationIgnored private var thermalToken: NSObjectProtocol?
-    /// Each tile's width in points, by channel id, as its tile reports it (0: hidden).
+    /// Each tile's width in points, by channel id, as its tile reports it (0: hidden). Kept across
+    /// multiviews: a tile reopened at the same size doesn't report again.
     @ObservationIgnored private var tileWidths: [Int: Double] = [:]
 
     init(gate: ExperimentGate) {
@@ -47,11 +51,11 @@ final class MoreFeedsController {
 
     // MARK: The heat guard
 
-    /// A multiview opened with more than four slots: the guard starts afresh for it.
+    /// A multiview opened with more than four slots: the guard runs for it (its heat reading goes on
+    /// from the last multiview's).
     func start(_ multiview: MultiviewController) {
         stop()
         self.multiview = multiview
-        heatGuard = WideFeedGuard()
         // Delivered on the main queue.
         thermalToken = NotificationCenter.default.addObserver(
             forName: ProcessInfo.thermalStateDidChangeNotification, object: nil, queue: .main
@@ -80,7 +84,6 @@ final class MoreFeedsController {
         if let thermalToken { NotificationCenter.default.removeObserver(thermalToken) }
         thermalToken = nil
         multiview = nil
-        tileWidths = [:]
         if warm { warm = false }
     }
 

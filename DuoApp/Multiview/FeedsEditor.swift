@@ -10,9 +10,8 @@ enum FeedsEditorPage: Hashable {
     case renamePreset(UUID)
 }
 
-/// The feeds editor, a sheet over the multiview: the slots by position ("Main", 2, 3, 4, and on to
-/// 9 with "More than four feeds"),
-/// tap one to choose its feed from the session's feeds or "Empty"; "Clear all", "Reset to
+/// The feeds editor, a sheet over the multiview: the slots by position ("Main", 2, 3, 4, and on
+/// when the multiview has more slots), tap one to choose its feed from the session's feeds or "Empty"; "Clear all", "Reset to
 /// default", "Make these my default", "Save as preset"; and the presets.
 /// Every change goes through the controller's slot machinery, so it never sends a PLAY.
 struct FeedsEditor: View {
