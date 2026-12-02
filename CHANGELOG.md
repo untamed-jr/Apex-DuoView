@@ -33,6 +33,10 @@ Not on the phone yet. Checked on a computer only:
   real motion, and stops with the player. Mutated copies (any board closed, no hand-close hold,
   no stop, no run check, older readings kept, no posture pick-up, no session check per reading,
   the switch ignored, the handler built on the main actor) each failed it; the last one trapped.
+  The review's fixes are in the same program: a pick-up after the app was away (a stand, a
+  restart, then a reading 0.2 g off) closes the board, while untouched readings, even across a
+  new stand, don't; a board the timing took away holds nothing; an armed Pretend lapses (checked
+  with its 5 minutes shortened to 2 s). Mutated copies without each fix failed it.
 
 The views and the hook lines were read, not compiled. DuoCore is untouched by this build.
 
@@ -46,7 +50,9 @@ The views and the hook lines were read, not compiled. DuoCore is untouched by th
     0.5 g) and each component moving less than 0.03 g (DuoCore's `StandingDetector`).
   - Picking the phone up (a component more than 0.15 g from the reading at the stand, or the
     posture changing) closes a board that opened by itself, if it still shows with that video. A
-    board opened with the button is never closed by it.
+    board opened with the button is never closed by it. The gravity at the stand is kept while
+    the app is away (the side button, Control Center, a call), so picking the phone up afterwards
+    still closes the board.
   - It opens once per standing: closed by hand, the board stays closed until the phone is picked
     up and stood again. Nothing opens while a board or the Countdown Lamp is already up.
 - **Motion:** CoreMotion device motion at 10 Hz, only while the switch is on, the app is active, a
@@ -59,7 +65,7 @@ The views and the hook lines were read, not compiled. DuoCore is untouched by th
 - **More › "Pretend the phone is standing"** (the simulator has no motion): the next time motion
   could run, still upright readings (0, −1, 0) take its place for 16 s, so the board opens after
   15; then real motion takes over and the stand starts again. Settings can't open over a player,
-  so it waits for the next session in book.
+  so it waits for the next session in book. An armed Pretend lapses after 5 minutes.
 - **Shared code:** `AppModel` (two marked lines) and `RootView` (one marked line: its `onChange`
   watches the switch, the posture, the players, the timing's status, the board and the scene, and
   hands the controller the fold; with the switch off it watches only the switch).
@@ -83,6 +89,9 @@ The views and the hook lines were read, not compiled. DuoCore is untouched by th
 - **Device motion without a permission prompt:** no prompt appears and the readings arrive.
 - **Burn-in, heat and battery with the board (beta.6 O7),** now that it can open by itself and
   stay up for a whole race.
+- Picking the phone up after the side button, Control Center or a phone call closes the board EKB
+  opened.
+- After a hand close, the board doesn't reopen until the phone is picked up and stood again.
 
 ### v1.0-beta.7, build 40 — Race Table
 
