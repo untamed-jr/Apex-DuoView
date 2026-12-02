@@ -59,6 +59,7 @@ struct MultiviewControls: View {
     var standing: StandingController?
     var corner: CornerController? // E26 hook
     var voice: VoiceController? // E27 hook
+    var tent: TentController? // E28 hook
     /// The closed phone's narrow bar: the "Strategy" button is its icon alone.
     var narrowBar = false
 
@@ -81,6 +82,7 @@ struct MultiviewControls: View {
                         standing: standing,
                         corner: corner, // E26 hook
                         voice: voice, // E27 hook
+                        tent: tent, // E28 hook
                         narrowBar: narrowBar)
                     Spacer(minLength: 0)
                     MultiviewPlaybackBar(controller: controller, scrubbing: $scrubbing, onInteraction: onInteraction)
@@ -140,6 +142,7 @@ struct MultiviewTopBar: View {
     var standing: StandingController?
     var corner: CornerController? // E26 hook
     var voice: VoiceController? // E27 hook
+    var tent: TentController? // E28 hook
     /// The closed phone's narrow bar: the "Strategy" button is its icon alone.
     var narrowBar = false
 
@@ -213,6 +216,7 @@ struct MultiviewTopBar: View {
             }
             if let corner, corner.gate.isOn(.watchThisCorner) { CornerButton(corner: corner, iconOnly: narrowBar, onInteraction: onInteraction) } // E26 hook
             if let voice, voice.gate.isOn(.voiceQuestions) { AskButton(voice: voice, host: controller, iconOnly: narrowBar, onInteraction: onInteraction) } // E27 hook
+            if let tent, tent.isEnabled { TentButton(tent: tent, iconOnly: narrowBar, onInteraction: onInteraction) } // E28 hook
             if !controller.channels.isEmpty {
                 Button {
                     onInteraction()

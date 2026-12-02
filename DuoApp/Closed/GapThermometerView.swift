@@ -23,6 +23,7 @@ struct GapThermometerView: View {
     let onBackground: @MainActor () -> Void
     /// The pair's picker came (true) or went: the multiview counts it as a cover.
     let onPicker: @MainActor (Bool) -> Void
+    var tentDriver: String? = nil // E28 hook: the tent's outer screen passes its driver; the pair is them and the nearer car ahead or behind at picture time
 
     /// The pair chosen by a swipe or the picker (or remembered); read from Settings once.
     @State private var chosen: [String]?
@@ -76,6 +77,7 @@ struct GapThermometerView: View {
 
     private var currentPair: (String, String)? {
         guard let session = timing.loadedSession, let t = timing.pictureTime else { return nil }
+        if let tentDriver { return GapPair.defaultPair(favourite: tentDriver, at: t, session: session) } // E28 hook
         return CompanionModels.gapPair(stored: chosen, favourite: companion.favourite, held: heldPair, at: t, session: session)
     }
 

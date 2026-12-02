@@ -366,6 +366,7 @@ struct MultiviewView: View {
         // The Prediction Pad outside laptop's own layout.
         .predictionsSheet(model.predictions, timing: controller.timing)
         .cornerPickerSheet(model.experiments.isOn(.watchThisCorner) ? model.corner : nil) // E26 hook
+        .tentPanel(model.experiments.isOn(.tent) ? model.tent : nil, fold: fold) // E28 hook
         .fewerFeedsPrompt(controller, enabled: !editorShowing)
         .task(id: HideTimer(touch: controlsTouch, shown: controlsShown, pinned: controlsPinned)) {
             await hideControlsLater()
@@ -948,6 +949,7 @@ struct MultiviewView: View {
             standing: model.standing,
             corner: model.experiments.isOn(.watchThisCorner) ? model.corner : nil, // E26 hook
             voice: model.experiments.isOn(.voiceQuestions) ? model.voice : nil, // E27 hook
+            tent: model.experiments.isOn(.tent) ? model.tent : nil, // E28 hook
             // Closed, or cut to the session's side by Then and Now's pane: icons only.
             narrowBar: posture == .closed || layout.thenAndNow)
     }

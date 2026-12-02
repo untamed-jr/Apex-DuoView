@@ -25,6 +25,7 @@ struct RadioScannerView: View {
     let size: CGSize
     let onPageSwipe: @MainActor (CompanionModels.Swipe) -> Void
     let onBackground: @MainActor () -> Void
+    var tentDriver: String? = nil // E28 hook: the tent's outer screen passes its driver, used in place of the one chosen here
 
     /// The driver chosen by a swipe (or remembered); read from Settings once.
     @State private var chosen: String?
@@ -97,7 +98,8 @@ struct RadioScannerView: View {
     }
 
     private var driverNow: String? {
-        CompanionModels.scannerDriver(stored: chosen, favourite: radio.favourite, held: heldLeader, order: order)
+        if let tentDriver { return tentDriver } // E28 hook
+        return CompanionModels.scannerDriver(stored: chosen, favourite: radio.favourite, held: heldLeader, order: order)
     }
 
     private func scanner(_ session: LoadedSession) -> some View {
