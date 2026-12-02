@@ -86,13 +86,12 @@ yet; see [Status](#status).
 | v1.0-beta.4 | Radio and the closed phone | 17–22 | Team radio and transcripts, the closed phone, haptics. Pre-release, not yet tried. |
 | v1.0-beta.5 | Showpieces | 23–27 | Mirror Lap, Strategy Lab, Then and Now, Prediction Pad. Pre-release, not yet tried. |
 | v1.0-beta.6 | Between races | 28–34 | Calendar, Kitchen Board, Archive Atlas, recap, Island and widget. Pre-release, not yet tried. |
-| v1.0-beta.7 | Real device | 35–42 | Seven experiments, each behind a switch. Pre-release ready, not yet tried. |
+| v1.0-beta.7 | Real device | 35–42 | Seven experiments, each behind a switch. Pre-release, not yet tried. |
 
 - **Betas 1 to 3** were built and run in the simulator, and beta 3 was the build on the phone for
   the Las Vegas weekend. Some of their checks are still open; the [changelog](CHANGELOG.md) lists
   them.
-- **Betas 4 to 7** are built. Betas 4 to 6 are published as pre-releases before testing, and
-  beta.7's pre-release is written and ready to publish. `main` is at build 43: a review of every
+- **Betas 4 to 7** are built and published as pre-releases before testing. `main` is at build 43: a review of every
   changed app file, then the first Mac build of betas 4 to 7, which now builds with 0 warnings.
   None of it has been tried on the phone yet.
 - **Next** is one test round for betas 4 to 7: the simulator, then the Duo across
