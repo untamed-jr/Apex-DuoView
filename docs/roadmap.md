@@ -50,7 +50,9 @@ the phone checks and the bug fixes come together afterwards, in a release of the
 Ideas 1 to 23 each have a beta. 1 to 3, 11, 19 and 20 have landed; 4, 6, 7, 8, 9, 16 and 17
 landed in beta.4, 13, 15, 18 and 21 landed in beta.5, and 5, 10, 14, 22 and 23 landed in beta.6.
 Beta.4, beta.5 and beta.6 are built, published as pre-releases and wait for the phone. Beta.7 is
-next. 24 to 28 are experiments for beta.7, tried on the real device.
+built too (builds 35 to 42), with 12 and 24 to 28 each built, behind a switch, waits for the test round; so is the Kitchen
+Board's automatic start (beta.6 Q4). Each switch is off until turned on, and each is kept or
+dropped in the test round.
 
 | # | Idea | Pose | Beta |
 |---|---|---|---|
@@ -65,7 +67,7 @@ next. 24 to 28 are experiments for beta.7, tried on the real device.
 | 9 | Gap Thermometer: two cars, colour shifts as the gap closes | Closed | 4 (landed in beta.4) |
 | 10 | Island Flag Ring: flag, lap and position in the Dynamic Island (needs device test) | Closed | 6 (landed in beta.6) |
 | 11 | Director's Desk: big picture, thumbnail feeds, tower and map (needs device test) | Open | 3 (landed in beta.3) |
-| 12 | Race Table: flat between two people, each half faces its viewer | Open | 7 (moved from 2 on 2026-11-13: needs the real hardware) |
+| 12 | Race Table: flat between two people, each half faces its viewer | Open | 7 (moved from 2 on 2026-11-13: needs the real hardware; built, behind a switch, waits for the test round) |
 | 13 | Strategy Lab: tyre stints and a "pit now?" rejoin estimate | Open | 5 (landed in beta.5) |
 | 14 | Archive Atlas: pick a circuit, every race there since 1981 | Open | 6 (landed in beta.6) |
 | 15 | Mirror Lap: two onboards synced by track position, gap on the hinge (replays first) | Book | 5 (landed in beta.5) |
@@ -75,13 +77,13 @@ next. 24 to 28 are experiments for beta.7, tried on the real device.
 | 19 | Race Engineer: onboard upright, engineer's console below | Laptop | 3 (landed in beta.3) |
 | 20 | Scrub Deck: video upright, touch timeline of race events below | Laptop | 3 (landed in beta.3) |
 | 21 | Prediction Pad: tap your calls, scored privately | Laptop | 5 (landed in beta.5) |
-| 22 | Kitchen Board: large-type timing board, screen turns yellow or red on a flag | Standing | 6 (landed in beta.6) |
+| 22 | Kitchen Board: large-type timing board, screen turns yellow or red on a flag | Standing | 6 (landed in beta.6; its automatic start, beta.6 Q4, is in 7: built, behind a switch, waits for the test round) |
 | 23 | Countdown Lamp: next circuit and countdown between races | Standing | 6 (landed in beta.6) |
-| 24 | Hinge as a picture/data dial | Experiment | 7 |
-| 25 | Multiview beyond about four feeds | Experiment | 7 |
-| 26 | Watch This Corner: cut to each car's onboard as it reaches a corner | Experiment | 7 |
-| 27 | Voice questions | Experiment | 7 |
-| 28 | Two-audience tent: both screens active at once | Experiment | 7 |
+| 24 | Hinge as a picture/data dial | Experiment | 7 (built, behind a switch, waits for the test round) |
+| 25 | Multiview beyond about four feeds | Experiment | 7 (built, behind a switch, waits for the test round) |
+| 26 | Watch This Corner: cut to each car's onboard as it reaches a corner | Experiment | 7 (built, behind a switch, waits for the test round) |
+| 27 | Voice questions | Experiment | 7 (built, behind a switch, waits for the test round) |
+| 28 | Two-audience tent: both screens active at once | Experiment | 7 (built, behind a switch, waits for the test round) |
 
 The Android app's own features (multiview, track map, flags, timing cards, team radio, resume,
 picture in picture, Driver of the Day, what to watch next, catalogue, calendar and reminders) are
