@@ -10,6 +10,83 @@ logic is in DuoCore and tested on Linux; the app builds start with build 35 (Exp
 hinge dial). Nothing here has been compiled for the phone or run on it: the device checks come in
 one round at the end, after all three betas (5, 6 and 7) are built.
 
+### v1.0-beta.7, build 36 — More than four feeds
+
+Not on the phone yet. Checked on a computer only:
+- the syntax of every changed file;
+- `MoreFeedsController` type-checked and run in Swift 6 against DuoCore, with stand-ins for the
+  multiview, its layout area and iOS's thermal state (no warnings; an injected type error was
+  caught);
+- the multiview's new freeze functions and ⟳'s layout choice (`LayoutChoice`), copied unchanged
+  into small Swift 6 programs with stand-ins and run (no warnings).
+
+The views and the multiview's other new lines were read, not compiled. DuoCore is untouched by this
+build.
+
+- **More than four feeds (E25):** a new switch in Settings › Experiments, "More than four feeds"
+  ("Up to nine feeds in a multiview. Heavy on battery and heat; drops back to four when the phone
+  is warm.").
+  - With it on, a multiview opened afterwards has nine slots. The feeds editor lists nine, and
+    presets load up to nine.
+  - The switch is read when a multiview opens. Turning it off with nine feeds open changes nothing
+    until that multiview closes; the next one has four slots and shows the first four feeds.
+  - Last-used feeds beyond four stay stored but unused, and come back with nine slots.
+  - Off, a multiview is exactly build 35's: four slots, the same layouts and ⟳ options, no timer,
+    no thermal observer.
+- **Layouts for five to nine feeds**, from the wide layouts in DuoCore:
+  - flat: "Main and five" and "Grid" for five or six feeds, "Grid" (3 × 3) for seven to nine;
+  - book: "Grid on each screen", and "Main left" up to seven feeds;
+  - laptop: "Main up, grid down";
+  - closed: unchanged, two stacked and the rest hidden.
+  - With more than four feeds, ⟳ offers only these, and the choice is remembered per feed count as
+    any ⟳ pick is.
+  - Then and Now's pane keeps its own layout: four tiles show and the rest are hidden.
+  - ⟳ shows no layout names (it never has), so the layout names aren't shown anywhere yet.
+- **The heat guard:**
+  - While a multiview with nine slots is open, iOS's thermal state is read when it changes and
+    every 10 s.
+  - From "serious" on, feeds 5 to 9 stop showing pictures, through the same freeze as "Paused to
+    keep the main feed smooth". "The phone is warm — showing four feeds" shows at the top of the
+    multiview.
+  - They come back, lined up with the main feed, once the phone has been "fair" or "nominal" for
+    2 minutes.
+  - A tap, a swap or the 30 s rule never thaws slots 5 to 9: a feed in them stays paused. A held
+    feed swapped into the main spot, or given the sound, plays again, lined up.
+  - The feed with the sound is never held, as with the struggle rule, which still applies on top.
+    The sound stays put on a swap, so the first tap on a held tile sends the main feed, with the
+    sound, into that slot, where it keeps playing: five pictures play, not four, until the sound
+    moves.
+  - The switch's More page has "Pretend the phone is warm", which reads as "serious" for 3 minutes.
+- **Quality:** feeds 5 to 9 on a tile under 320 pt wide ask for at most 640 × 360.
+- **"Fewer than four feeds"** is still asked only below four feeds. With nine slots, "Keep four
+  spots" keeps all nine spots, with "Pick a feed" in the empty ones.
+- No new words: the copy is the spec's and DuoCore's `WideText`.
+
+### Untested — check later (build 36)
+
+- **The build:**
+  - `xcodegen generate` first, for the new folder `DuoApp/Experiments/MoreFeeds`;
+  - not compiled here, under Swift 6's checks: `HeatNote`, the More page, and the new lines in
+    `MultiviewController`, `MultiviewView`, `FeedTile`, `FeedsEditor`, `PresetsView` and
+    `AppModel`.
+- **Nine replay feeds for 10 minutes in the simulator,** on the São Paulo race replay. Fill nine
+  slots and step ⟳ through each pose's layouts. Swap, drag and give the sound to feeds 5 to 9.
+- **The guard with "Pretend the phone is warm"** in the simulator:
+  - feeds 5 to 9 pause and the note shows;
+  - a tap on a held tile swaps it into the main spot, and the main feed it trades with keeps
+    playing there only while it has the sound;
+  - they come back about 5 minutes later (3 minutes pretending, then 2 cool);
+  - iOS's thermal-state notification itself was not run here.
+- **Feeds and heat on the Duo (O3), battery:** how many feeds play before stalls or heat, which
+  thermal states are reached, and battery over a race.
+- **Nine live FairPlay feeds (O9):** nine feed PLAYs, each with its keys.
+- **`preferredMaximumResolution` on small tiles:** feeds 5 to 9 ask for 640 × 360 on tiles under
+  320 pt, while the main feed stays uncapped.
+- **"Keep four spots" with nine slots:** nine spots, most of them "Pick a feed". Is that wanted, or
+  should it keep four?
+- **Turning the switch off with nine feeds open:** the open multiview keeps nine until it closes,
+  and the guard keeps running for it.
+
 ### v1.0-beta.7, build 35 — Experiments and the hinge dial
 
 Not on the phone yet. Checked on a computer only: the syntax of every changed file; the
