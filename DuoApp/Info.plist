@@ -10,8 +10,10 @@
 	<string>$(DUO_APP_GROUP)</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Only for Voice questions, an experiment you turn on in Settings. While you hold Ask, your question is turned into text on this iPhone. It is never saved or sent anywhere.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>Team radio clips are turned into text on this iPhone. The app never listens to you.</string>
+	<string>Team radio clips are turned into text on this iPhone. If you turn on Voice questions, what you ask is turned into text on this iPhone too. Nothing is sent anywhere.</string>
 	<key>UILaunchScreen</key>
 	<dict>
 		<key>UIColorName</key>

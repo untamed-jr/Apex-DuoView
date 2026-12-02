@@ -142,6 +142,10 @@ your phone.
   speech recognition; the audio is never sent anywhere. The first time, iOS may download its
   English speech model from Apple: a system download shared by all apps, not a request from this
   app.
+- Voice questions (an experiment, off until you turn it on in Settings › Experiments) use the
+  microphone only while you hold Ask. iOS turns your question into text on the phone, with no
+  server; the audio is never saved or sent, and the answer comes from the race data the app
+  already has.
 - **MultiViewer's circuit data** (`api.multiviewer.app`) for each track's outline, corners and
   marshal sectors, from beta.3. Those requests carry nothing about you or your sign-in.
 - **F1's Driver of the Day page** (`https://www.formula1.com/en/page/vote`), from beta.6: the only
