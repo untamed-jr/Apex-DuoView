@@ -4,6 +4,7 @@ import SwiftUI
 @main
 struct DuoApp: App {
     @State private var model = AppModel()
+    @UIApplicationDelegateAdaptor(TentAppDelegate.self) private var tentDelegate // E28 hook: unguarded on purpose: iOS asks for scene configurations only from a delegate there at launch, before any switch can be read; with E28 off it hands every scene iOS's default
     /// The opening plays once per launch, over the app (which starts loading underneath).
     @State private var openingDone = false
     /// The welcome tour shows once, on the first launch (Settings › Help plays it again).
