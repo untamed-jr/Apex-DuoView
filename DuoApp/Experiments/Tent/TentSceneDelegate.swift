@@ -13,7 +13,8 @@ final class TentSceneDelegate: UIResponder, UIWindowSceneDelegate {
 
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession,
                options connectionOptions: UIScene.ConnectionOptions) {
-        guard let windowScene = scene as? UIWindowScene, let tent = TentController.current else { return }
+        // A kept tent session that comes back with the switch off makes no window.
+        guard let windowScene = scene as? UIWindowScene, let tent = TentController.current, tent.isEnabled else { return }
         let window = UIWindow(windowScene: windowScene)
         window.backgroundColor = .black
         window.overrideUserInterfaceStyle = .dark

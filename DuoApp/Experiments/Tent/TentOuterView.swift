@@ -29,6 +29,8 @@ struct TentOuterView: View {
         .ignoresSafeArea()
         .allowsHitTesting(false)
         .preferredColorScheme(.dark)
+        // Its own window: the app root's tint, as the main window has it.
+        .tint(Theme.textPrimary)
         .animation(.easeInOut(duration: 0.25), value: tent.state.page)
     }
 
