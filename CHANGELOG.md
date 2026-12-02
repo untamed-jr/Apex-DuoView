@@ -36,8 +36,10 @@ The views were read, not compiled. The first real compile is the owner's Mac bui
   250 ms guard).
 - **The recap counts its covers as the vote does:** no recap is played or marked shown under the
   Kitchen Board, F1's vote page, the Prediction Pad, Then and Now's sheet, or the multiview's feeds
-  editor and "fewer feeds" question, nor while picture in picture hides the player. The close
-  isn't used up meanwhile: once the cover goes, with the phone still closed, the recap plays.
+  editor and "fewer feeds" question, nor while picture in picture hides the player. A cover
+  counts as the app not being in front: a close after the flag made under a cover waits, and once
+  the cover goes, with the phone still closed, the recap plays. A phone closed before the flag,
+  under a cover or not, gets no recap.
   Mirror Lap's car and lap pickers and the Gap page's driver picker now count as covers for the
   recap and the note.
 - **A player opening or closing** reaches the Island and the recap from `RootView`'s body, where

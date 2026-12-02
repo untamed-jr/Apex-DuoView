@@ -25,8 +25,9 @@ import SwiftUI
 ///   Debug's) or marked shown while none is mounted (picture in picture hides the cover), nor
 ///   while something covers the player (`coveredInPlayer`, as the vote counts its covers: the
 ///   Kitchen Board, the vote's sheet, the Prediction Pad, Then and Now, the multiview's editor and
-///   question, Mirror Lap's and Gap's pickers). Nor is the gate stepped then, so the close isn't
-///   used up: it plays once the cover goes, the phone still closed.
+///   question, Mirror Lap's and Gap's pickers). The gate counts a cover as the app not in front:
+///   a close after the flag made under it waits and plays once the cover goes, the phone still
+///   closed; a close before the flag never plays.
 /// - **Eligible** (the gate's `eligible`): "Recap after the flag" on, a race, sprint or
 ///   qualifying (`Recap.eligible`), not shown for this session (`recapShown`, keyed by the
 ///   timing session's path), and no recap showing or being built.
@@ -195,16 +196,17 @@ final class RecapController {
         foreground = front
         guard watching else { return }
         startLoop()
-        // The gate only with what it needs to judge: a known posture, a recap layer on screen with
-        // nothing over it, a session and a picture time. Anything else would use up the step from
-        // open to closed for nothing (an adopt refused under a hidden or covered layer).
-        guard next != .unknown, overlays > 0, !coveredInPlayer, let session = timing.loadedSession,
+        // The gate only with what it needs to judge: a known posture, a recap layer on screen, a
+        // session and a picture time. A cover over the player counts as not in front, so the gate
+        // still sees every close (a phone closed under a cover before the flag never plays) and
+        // holds a close made under a cover after the flag until the cover goes.
+        guard next != .unknown, overlays > 0, let session = timing.loadedSession,
               let t = timing.pictureTime else { return }
         let path = session.info.path
         let eligible = recapOn && Recap.eligible(session) && !settings.recapShown(sessionKey: path)
             && !isShowing && building == nil
         let passed = flagPassed(at: t, session: session)
-        if gate.step(closed: next == .closed, foreground: front, flagPassed: passed, eligible: eligible, now: Date()) {
+        if gate.step(closed: next == .closed, foreground: front && !coveredInPlayer, flagPassed: passed, eligible: eligible, now: Date()) {
             build(session: session, t: t, forced: false)
         }
     }
