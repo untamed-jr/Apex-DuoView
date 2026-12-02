@@ -134,6 +134,7 @@ struct RadioScannerView: View {
                     .buttonStyle(.glass)
                 }
                 playButton(rows: rows, playingHere: playingHere, waiting: waiting)
+                    .opacity(tentDriver == nil ? 1 : 0) // E28 hook: no ▶ on the tent's outer page, which takes no touch
                     .padding(.bottom, h * 0.05)
             }
         }

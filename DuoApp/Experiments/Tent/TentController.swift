@@ -56,6 +56,10 @@ final class TentController {
     /// The driver the outer pages show, read at picture time by the tick; nil with no session, no
     /// cars, or nothing read yet.
     private(set) var shown: String?
+    /// The Gap page's pair (two racing numbers), read at picture time by the tick while the outer
+    /// screen shows Gap: the shown driver and the nearer car ahead or behind, found once and held
+    /// (`updatePair`). Nil with nothing to read (not a race, no other car, no picture time yet).
+    private(set) var pair: [String]?
     /// Bumped by every seek the tick sees: the outer page is rebuilt for the new moment.
     private(set) var generation = 0
     /// The fold, handed over by the multiview's view (`run(fold:)`); the app keeps one for good.
@@ -80,6 +84,15 @@ final class TentController {
     @ObservationIgnored private var lastSeek: Int?
     /// `radioSurface` is registered with the radio now.
     @ObservationIgnored private var surfaceShown = false
+    /// With no driver chosen and none of yours: the leader when first read, and the picture time
+    /// it was read at, held (as the closed phone's Scanner holds it) so a change of lead doesn't
+    /// move the outer pages to another driver. Read again after a seek, a driver step, another
+    /// session, or picture time going back before it.
+    @ObservationIgnored private var heldLeader: (driver: String, t: UTCms)?
+    /// The driver `pair` was found for, the picture time it was found at, and the session.
+    @ObservationIgnored private var pairFor: (driver: String, t: UTCms, path: String)?
+    /// The session `heldLeader` was read in.
+    @ObservationIgnored private var leaderPath: String?
 
     init(gate: ExperimentGate, multiview: MultiviewController, timing: TimingController, radio: RadioController,
          companion: CompanionController, companionSettings: CompanionSettings) {
@@ -168,17 +181,20 @@ final class TentController {
         guard isEnabled else { return }
         state = TentPlan.page(state, up: up)
         updateSurface()
+        updatePair(at: timing.pictureTime)
     }
 
     /// The next or previous driver in race order at picture time, from the one shown.
     func step(driver forward: Bool) {
         guard isEnabled else { return }
-        let order = order(at: timing.pictureTime)
-        let favourite = favourite
-        let from = TentState(page: state.page, driver: TentPlan.shownDriver(state, favourite: favourite, order: order))
+        let t = timing.pictureTime
+        let order = order(at: t)
+        let from = TentState(page: state.page, driver: driverNow(order: order, at: t))
         state = TentPlan.driver(from, forward: forward, order: order)
-        let next = TentPlan.shownDriver(state, favourite: favourite, order: order)
+        heldLeader = nil
+        let next = driverNow(order: order, at: t)
         if shown != next { shown = next }
+        updatePair(at: t)
     }
 
     // MARK: The tick
@@ -200,7 +216,7 @@ final class TentController {
         waitingSince = nil
         lastSeek = nil
         if panelShown { panelShown = false }
-        if shown != nil { shown = nil }
+        forgetDriver()
         setSurface(false)
     }
 
@@ -209,25 +225,80 @@ final class TentController {
         updateSurface()
         guard isEnabled, let multiview else {
             waitingSince = nil
-            if shown != nil { shown = nil }
+            forgetDriver()
             return
         }
         checkOffered(now: now, presented: multiview.isPresented)
-        // A seek, scrub or jump: the driver read for the moment before goes now, before anything
-        // else is read.
+        // A seek, scrub or jump: the driver and pair read for the moment before go now, before
+        // anything else is read.
         let seek = multiview.seekGeneration
         if seek != lastSeek {
             if lastSeek != nil { generation &+= 1 }
             lastSeek = seek
-            if shown != nil { shown = nil }
+            forgetDriver()
         }
         // Read only where it is seen: the outer screen or the panel.
         guard outerConnected || panelShown else {
-            if shown != nil { shown = nil }
+            forgetDriver()
             return
         }
-        let next = TentPlan.shownDriver(state, favourite: favourite, order: order(at: timing.pictureTime))
+        let t = timing.pictureTime
+        let next = driverNow(order: order(at: t), at: t)
         if shown != next { shown = next }
+        updatePair(at: t)
+    }
+
+    /// The shown driver, the pair and their holds go (a seek, the tent not seen, its end).
+    private func forgetDriver() {
+        heldLeader = nil
+        leaderPath = nil
+        pairFor = nil
+        if shown != nil { shown = nil }
+        if pair != nil { pair = nil }
+    }
+
+    /// The driver to show at `t`: the one chosen when in `order`, else your driver when in it,
+    /// else the held leader (`heldLeader`), else the leader at `t`, then held. Before there is a
+    /// picture time the order is by racing number, and nothing is held.
+    private func driverNow(order: [String], at t: UTCms?) -> String? {
+        let path = timing.loadedSession?.info.path
+        if let held = heldLeader, leaderPath != path || t.map({ held.t > $0 }) != false {
+            heldLeader = nil
+        }
+        let favourite = favourite
+        let next = CompanionModels.scannerDriver(stored: state.driver, favourite: favourite,
+                                                 held: heldLeader?.driver, order: order)
+        let ownPick = state.driver.map { order.contains($0) } == true || favourite.map { order.contains($0) } == true
+        if !ownPick, let t, let next, heldLeader?.driver != next {
+            heldLeader = (driver: next, t: t)
+            leaderPath = path
+        }
+        return next
+    }
+
+    /// The Gap page's pair while the outer screen shows it: found for the shown driver at `t`
+    /// (`GapPair.defaultPair`), then held, so it doesn't flip between the car ahead and the car
+    /// behind as the gaps move; found again for another driver, another session, or picture time
+    /// before the one it was found at. A driver who isn't racing (out, or not placed) is never
+    /// given P1 and P2: the pair keeps them, beside the car at the front, and the page says they
+    /// are out.
+    private func updatePair(at t: UTCms?) {
+        guard outerConnected, state.page == .gap, let driver = shown, let t, let session = timing.loadedSession,
+              session.info.isRace else {
+            pairFor = nil
+            if pair != nil { pair = nil }
+            return
+        }
+        let path = session.info.path
+        if let held = pairFor, held.driver == driver, held.path == path, held.t <= t, pair != nil { return }
+        var next: [String]?
+        if let found = GapPair.defaultPair(favourite: driver, at: t, session: session), found.0 == driver || found.1 == driver {
+            next = [found.0, found.1]
+        } else if let other = ClosedPager.raceOrder(at: t, session: session).first(where: { $0 != driver }) {
+            next = [driver, other]
+        }
+        pairFor = next == nil ? nil : (driver: driver, t: t, path: path)
+        if pair != next { pair = next }
     }
 
     /// The outer Radio page's surface: registered while it shows, dropped otherwise.
