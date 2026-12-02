@@ -2,6 +2,56 @@
 
 Versions follow the standard in [docs/roadmap.md](docs/roadmap.md).
 
+## v1.0-beta.7 — Real device (not released yet)
+
+Beta 7 is being built: experiments to try on the Duo, each behind its own switch in Settings ›
+Experiments, all off until you turn them on. Each is tried on the phone, then kept or dropped. Their
+logic is in DuoCore and tested on Linux; the app builds start with build 35 (Experiments and the
+hinge dial). Nothing here has been compiled for the phone or run on it: the device checks come in
+one round at the end, after all three betas (5, 6 and 7) are built.
+
+### v1.0-beta.7, build 35 — Experiments and the hinge dial
+
+Not on the phone yet. Checked on a computer only: the syntax of every changed file; the
+`ExperimentGate` and the dial's rules (`HingeDialRules`) type-checked and run in Swift 6 against
+DuoCore, with stand-ins for SwiftUI's `AnyView` and the multiview's layout area (no warnings; an
+injected type error was caught in each). The Settings section and the dial's overlay were read, not
+compiled. DuoCore is untouched by this build.
+
+- **Settings › Experiments** (above Debug): one switch per experiment in the build, each with its
+  one-line footer, and under the list "Experiments are off until you turn them on. Each is tried on
+  the Duo, then kept or dropped." A row shows only when its experiment's code is in the build; an
+  experiment may ask something before it turns on, and if that fails the switch goes back off and
+  the row says why. A switch with choices or a Debug helper gets a "More" page.
+- **Hinge dial (E24):** in book or laptop, in a multiview with timing, opening and closing the
+  hinge steps the layout through three stops, more open for more picture: "Picture", "Picture and
+  data" and "Data", named for 2 s in a chip where the hinge mixer's bar shows. The stops reuse
+  layouts that exist: in book Per screen (Across with one feed), Data screen and Onboard and
+  Logbook; in laptop the posture's first layout, the Scrub Deck and Race Engineer. A stop whose
+  layout doesn't fit the screen leaves the layout as it is. The hinge mixer's angle handling
+  (smoothing, 5° dead zone, settling) is reused unchanged, and a stop is left only 0.05 past its
+  boundary, so a hand resting near one doesn't flick the layout. Switch layout (⟳) pauses the dial
+  until the posture changes ("Dial paused"). It works only while Settings' "Hinge mixer" is off;
+  with both on, its row says "Turn off the hinge mixer to use the hinge dial". Off, none of its
+  code runs.
+- Laptop with one feed: the Picture stop's layout (Main up) isn't offered with timing in, so the
+  Scrub Deck shows under "Picture" for now (to be ruled on in build 42).
+
+### Untested — check later (build 35)
+
+- **The build:** `xcodegen generate` first, for the new folder `DuoApp/Experiments` (with
+  `HingeDial`). Not compiled here: `ExperimentsSettingsSection`, `HingeDialOverlay` and the
+  multiview's and Settings' new lines, under Swift 6's checks.
+- **The dial on the fake hinge slider:** in the simulator, turn on Settings › Experiments › Hinge
+  dial, then Settings › Debug › Simulate fold › Book (and Laptop), open a multiview with timing,
+  and move the fake hinge-angle slider: the layout steps through the three stops and the chip
+  names each; ⟳ shows "Dial paused" and holds until the posture changes; with the hinge mixer on,
+  nothing moves and the row says why.
+- **The hinge's accuracy and report rate (O2)** on the Duo: how close the angle is, and how often
+  it reports while the phone opens and closes.
+- **The stops' feel:** whether a stop change while watching feels good or jarring, and whether the
+  0.05 margin is enough to keep a resting hand from flicking the layout.
+
 ## v1.0-beta.6 — Between races (pre-release, not tested yet)
 
 Beta 6 is built (builds 28 to 34) and has not been tried on the phone. It is for the days without a

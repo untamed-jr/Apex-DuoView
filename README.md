@@ -14,6 +14,11 @@ at once, a live track map, timing and team radio, all kept in sync with the pict
 
 ## Status
 
+**v1.0-beta.7 — Real device** is being built (from build 35; see the [changelog](CHANGELOG.md)):
+experiments behind switches in Settings › Experiments, all off; the device checks come in one round
+at the end. Build 35 adds the Experiments section and the first experiment, the hinge dial: in book
+or laptop, opening the phone wider shows more picture, closing it more data.
+
 **v1.0-beta.6 — Between races** is built (builds 28 to 34; see the [changelog](CHANGELOG.md)) and
 released as a pre-release before testing: it has not been compiled on a Mac or tried on the phone
 yet. It is for the days without a race, and for the phone when it isn't in your hands. A Calendar
@@ -24,9 +29,6 @@ since 1981. Close the phone after the flag and the outer screen plays a short re
 lap and your driver's place show in the Dynamic Island and on the Lock Screen, and a widget
 counts down to the next session. And the last two features from the Android app: Driver of the
 Day and "Up next".
-
-Next is **v1.0-beta.7 — Real device**: its experiments are built first, then everything is tested
-at once on the Duo and the bugs found are fixed.
 
 **v1.0-beta.5 — Showpieces** is released as a pre-release (builds 23 to 27; see the
 [changelog](CHANGELOG.md)) but not yet compiled on a Mac or tried on the phone. It adds four set
