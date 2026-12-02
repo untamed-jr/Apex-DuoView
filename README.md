@@ -14,10 +14,18 @@ at once, a live track map, timing and team radio, all kept in sync with the pict
 
 ## Status
 
-**v1.0-beta.7 — Real device** is being built (from build 35; see the [changelog](CHANGELOG.md)):
-experiments behind switches in Settings › Experiments, all off; the device checks come in one round
-at the end. Build 35 adds the Experiments section and the first experiment, the hinge dial: in book
-or laptop, opening the phone wider shows more picture, closing it more data.
+**v1.0-beta.7 — Real device** is built (builds 35 to 42; see the [changelog](CHANGELOG.md)) and
+released as a pre-release before testing: it has not been compiled on a Mac or tried on the phone
+yet. It holds seven experiments, each behind its own switch in Settings › Experiments and all off
+until you turn them on; with them off, the app is beta.6. The hinge dial: in book or laptop,
+opening the phone wider shows more picture, closing it more data. Up to nine feeds in a
+multiview, dropping back to four when the phone is warm. Watch This Corner: the main picture cuts
+to each car's onboard as it reaches the corner you pick. Voice questions: hold Ask and ask about
+the race, heard and answered on the phone. The two-audience tent: open on a table, the outer
+screen shows the race to the person opposite. The Race Table: flat between two people, each half
+turned to face its viewer. And the Kitchen Board starts by itself when the phone stands half-open.
+Next is the single test round: betas 4 to 7 on the Duo across one live race weekend, where each
+experiment is kept or dropped.
 
 **v1.0-beta.6 — Between races** is built (builds 28 to 34; see the [changelog](CHANGELOG.md)) and
 released as a pre-release before testing: it has not been compiled on a Mac or tried on the phone
