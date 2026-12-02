@@ -6,14 +6,16 @@ import SwiftUI
 /// multiview, as `HingeMixerOverlay` is, so the hinge's readings redraw only it.
 /// - Nothing at all (no reading, no timer) unless Settings › Experiments › "Hinge dial" is on.
 /// - Works while `HingeDialRules.active`: book or laptop (`input`, the posture the tiles use),
-///   Settings' "Hinge mixer" off, timing in and at most four feeds. With the mixer on, the
-///   Experiments row says to turn it off; the mixer never reads the dial.
+///   Settings' "Hinge mixer" off, Then and Now's pane not up, timing in and at most four feeds.
+///   With the mixer on, the Experiments row says to turn it off (its live note, registered in
+///   `AppModel`); the mixer never reads the dial.
 /// - Coming on (or with a new posture, feed count or timing), a fresh `HingeDial` takes the
 ///   angle; then each change of `FoldState.hingeAngle` is a reading, and the dial settles on a
 ///   100 ms timer as the mixer does. A nil angle is never a reading.
 /// - A new stop sets the multiview's layout to the stop's option when it fits this screen
 ///   (`HingeDialRules.layout`), through ⟳'s own setter (so it is remembered as a ⟳ pick is), and
-///   names the stop for 2 s. A stop whose layout doesn't fit leaves the layout as it is.
+///   names the stop for 2 s once the multiview shows it. A stop whose layout doesn't fit, or isn't
+///   offered, leaves the layout as it is with no chip.
 /// - The viewer's own pick while it works (⟳, a preset) pauses it until the posture changes, with
 ///   "Dial paused" for 2 s.
 struct HingeDialOverlay: View {
@@ -23,6 +25,8 @@ struct HingeDialOverlay: View {
     let companion: CompanionSettings
     /// The multiview's layout area, as its tiles are laid out.
     let input: MultiviewLayoutInput
+    /// Then and Now's pane holds the layout: the dial waits.
+    let thenAndNow: Bool
 
     /// The hinge mixer's settling: how often, and for how many steps at most.
     private static let settleStep: Duration = .milliseconds(100)
@@ -47,7 +51,7 @@ struct HingeDialOverlay: View {
     private var dialLayer: some View {
         let reading = HingeDialRules.Reading(
             input: input, feedCount: controller.effectiveFeedCount, hasTiming: controller.timing.hasTiming,
-            mixerOn: companion.hingeMixer, angle: fold.hingeAngle)
+            mixerOn: companion.hingeMixer, thenAndNow: thenAndNow, angle: fold.hingeAngle)
         let key = reading.key
         let shown = HingeDialRules.Shown(
             key: key,
@@ -102,13 +106,14 @@ struct HingeDialOverlay: View {
     }
 
     /// The layout the multiview shows under `key` (the remembered choice, or the default).
+    /// Read without `hidden` (no stop is a showpiece): a hidden showpiece still remembered reads
+    /// as shown here, where the multiview shows its default.
     private func layoutShown(_ key: HingeDialRules.Key) -> String {
         controller.layoutOption(for: key.posture, feedCount: key.feedCount, hasTiming: key.hasTiming)
     }
 
-    /// One look at the posture, the feeds, the timing, the mixer setting and the angle.
+    /// One look at the posture, the feeds, the timing, the mixer setting, Then and Now and the angle.
     private func look(old: HingeDialRules.Reading, new: HingeDialRules.Reading) {
-        gate.setNote(HingeDialRules.note(mixerOn: new.mixerOn), for: .hingeDial)
         if let paused = pausedIn, HingeDialRules.resumes(pausedIn: paused, posture: new.input.posture) {
             pausedIn = nil
         }
@@ -127,18 +132,21 @@ struct HingeDialOverlay: View {
         apply(dial.update(angle: angle), new)
     }
 
-    /// A new stop from a reading or a settling step: its layout, when it fits, and its name.
+    /// A new stop from a reading or a settling step: its layout, when it fits, and its name once
+    /// the multiview reads that layout back (never a chip naming a layout that didn't take).
     private func apply(_ stop: DialStop?, _ reading: HingeDialRules.Reading) {
         guard let stop, let id = HingeDialRules.layout(for: stop, reading) else { return }
         let key = reading.key
         let current = layoutShown(key)
         if current != id {
             // ⟳'s setter: the layout after `current` in [current, id] is `id`, stored for this key.
+            // Coupled to ⟳: anything ⟳'s `cycleLayout` ever does besides storing runs here too.
             controller.cycleLayout(posture: key.posture, feedCount: key.feedCount, hasTiming: key.hasTiming,
                                    usable: [current, id])
         }
         expected = layoutShown(key)
-        show(HingeDialText.name(stop))
+        // Laptop with one feed and timing: Main up (Picture) isn't offered, Scrub Deck stays.
+        if expected == id { show(HingeDialText.name(stop)) }
     }
 
     private func show(_ text: String) {

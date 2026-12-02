@@ -323,7 +323,7 @@ struct MultiviewView: View {
                     let half = mainHalf(layout)
                     ZStack(alignment: .bottom) {
                         HingeMixerOverlay(fold: fold, radio: controller.radio, settings: model.companion)
-                        if model.experiments.isOn(.hingeDial) { HingeDialOverlay(fold: fold, controller: controller, gate: model.experiments, companion: model.companion, input: layout.input) } // E24 hook
+                        if model.experiments.isOn(.hingeDial) { HingeDialOverlay(fold: fold, controller: controller, gate: model.experiments, companion: model.companion, input: layout.input, thenAndNow: layout.thenAndNow) } // E24 hook
                     }
                     .frame(maxWidth: .infinity)
                     .padding(.leading, half.leading)

@@ -5,12 +5,14 @@ import Multiview
 /// dial works, which layout a stop may set on this screen, and what counts as the viewer's own pick.
 enum HingeDialRules {
     /// One look: the layout area the tiles use (`MultiviewLayoutInput`: the posture, its fold, its
-    /// size), the multiview's feed count and timing, Settings' "Hinge mixer", and the hinge angle.
+    /// size), the multiview's feed count and timing, Settings' "Hinge mixer", whether Then and Now's
+    /// pane holds the layout, and the hinge angle.
     struct Reading: Equatable {
         var input: MultiviewLayoutInput
         var feedCount: Int
         var hasTiming: Bool
         var mixerOn: Bool
+        var thenAndNow: Bool
         var angle: Double?
 
         /// What the layout choice is stored under (`MultiviewController.layoutOption`).
@@ -33,15 +35,17 @@ enum HingeDialRules {
     }
 
     /// The dial works in book or laptop (the posture the tiles really use), with Settings' "Hinge
-    /// mixer" off (both read the hinge, so they never run together), and when its stops have
-    /// layouts here: timing in, at most four feeds.
+    /// mixer" off (both read the hinge, so they never run together), not while Then and Now's pane
+    /// holds the layout (⟳ is hidden then too), and when its stops have layouts here: timing in,
+    /// at most four feeds. Idle, it stays in place: a ⟳ pause outlasts Then and Now.
     static func active(_ r: Reading) -> Bool {
-        guard !r.mixerOn, r.input.posture == .book || r.input.posture == .laptop else { return false }
+        guard !r.mixerOn, !r.thenAndNow, r.input.posture == .book || r.input.posture == .laptop else { return false }
         return HingeDialLayouts.optionID(stop: .both, posture: r.input.posture, feedCount: r.feedCount,
                                          hasTiming: r.hasTiming) != nil
     }
 
-    /// The Experiments row's note: with the hinge mixer on the dial does nothing, and says so.
+    /// The Experiments row's live note (registered in `AppModel`): with the hinge mixer on the dial
+    /// does nothing, and says so.
     static func note(mixerOn: Bool) -> String? {
         mixerOn ? HingeDialText.mixerOn : nil
     }
@@ -64,7 +68,8 @@ enum HingeDialRules {
     }
 
     /// A fresh `HingeDial` takes the reading (its first always gives a stop): the first look, the
-    /// dial coming on, or a new key (another posture, feed count or timing). A fold frame or screen
+    /// dial coming on (after Then and Now too), or a new key (another posture, feed count or
+    /// timing). A fold frame or screen
     /// that moves with the hinge is not a new key, so the dial's smoothing and hysteresis hold.
     static func startsAfresh(old: Reading, new: Reading) -> Bool {
         old == new || !active(old) || old.key != new.key
