@@ -7,6 +7,9 @@ app looks the same on every phone. This one changes with the way you hold the ph
 open flat, half-open like a book, propped like a laptop, or standing on its edges. Several feeds
 at once, a live track map, timing and team radio, all kept in sync with the picture.
 
+**Created by [untamed-jr](https://github.com/untamed-jr).** Apex DuoView is the iPhone Duo
+version of Apexview: designed and built for Apple's foldable from the ground up.
+
 > **Unofficial.** This app isn't made, endorsed or supported by Formula 1, Formula One
 > Management or F1 TV. You need your own F1 TV subscription (Premium for several feeds at once).
 > Video plays through F1 TV with your own account; nothing is downloaded or unlocked. F1 TV's
@@ -270,7 +273,8 @@ of commentary and resume. Tested in the iPhone Duo simulator; the real Duo comes
 
 ## Credits
 
-- iOS port by [untamed-jr](https://github.com/untamed-jr), built together with Claude
+- **Apex DuoView, the iPhone Duo version: created, designed and built by
+  [untamed-jr](https://github.com/untamed-jr)**, together with Claude
   ([Claude Code](https://claude.ai/code)).
 - Started from [Apexview](https://github.com/mikeyyy0/apexview), the Android app for foldables,
   MIT licensed.
