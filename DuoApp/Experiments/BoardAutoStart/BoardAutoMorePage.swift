@@ -7,7 +7,7 @@ import SwiftUI
 /// Settings › Experiments › "Kitchen Board starts by itself" › More: "Pretend the phone is
 /// standing" (the simulator has no device motion). The next time a session plays in book, still
 /// upright samples take the place of motion for 16 s, so the board opens after 15. Nothing while
-/// the switch is off, or once asked for until it has run.
+/// the switch is off, or once asked for until it has run or lapsed (after 5 minutes).
 struct BoardAutoMorePage: View {
     let controller: BoardAutoStartController
 
