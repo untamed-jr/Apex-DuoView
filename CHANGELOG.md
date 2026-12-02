@@ -10,6 +10,115 @@ logic is in DuoCore and tested on Linux; the app builds start with build 35 (Exp
 hinge dial). Nothing here has been compiled for the phone or run on it: the device checks come in
 one round at the end, after all three betas (5, 6 and 7) are built.
 
+### v1.0-beta.7, build 39 — Two-audience tent
+
+Not on the phone yet. Checked on a computer only:
+- the syntax of every changed file, and again with every `// E28 hook` line taken out but the app
+  delegate's (`AppModel`, `MultiviewView`, `MultiviewControls` and `GapThermometerView` are then
+  build 38's byte for byte; `RadioScannerView` differs by one `return`);
+- `TentController`, `TentAppDelegate` and `TentSceneDelegate` type-checked in Swift 6 against
+  DuoCore, with stand-ins for UIKit, SwiftUI's hosting controller, AVFoundation, the multiview,
+  the timing, the radio and the companion, and the real `ExperimentGate` and `FoldState`, the
+  stand-in delegate protocols main-actor as UIKit's are (no warnings; an injected type error, an
+  injected actor-isolation error, a missing import and the app's posture passed as DuoCore's were
+  each caught);
+- the app delegate, `TentController`, `ExperimentGate` and `FoldState` run in a small Swift 6
+  program on the São Paulo race slice: the configuration for each role with the switch off, on
+  and before the controller exists; the switch off; active per posture; the main player following
+  slot 0; the page and driver steps and what is saved; a seek; picture time moving without one;
+  the 60 s rule, its reset, a relaunch and a connection.
+
+The views and the hook lines were read, not compiled. DuoCore is untouched by this build.
+
+- **Two-audience tent (E28):** a new switch in Settings › Experiments, "Two-audience tent" ("Open
+  on a table, the outer screen shows the race to the person opposite.").
+  - With the phone open as a book or a laptop and a multiview playing, the outer screen shows the
+    closed phone's pages to the person across the table, while the inner screen keeps the
+    multiview. It shows only if iOS offers the outer screen to the app as a second display while
+    the phone is open; nothing assumes it does (O1).
+  - Picture: the main feed, aspect-fit on black, through a second picture layer on the same
+    player: nothing is loaded or decoded again, there is no second PLAY, and its sound isn't
+    touched (the layer adds none). It follows the main feed when it changes (⟳, a tap, a corner
+    cut).
+  - Radio: the closed phone's Radio Scanner for the tent's driver. Gap: the Gap Thermometer for
+    that driver and the nearer car ahead or behind.
+  - "Tent", a chip in the multiview's top bar (its icon alone on the closed phone), shows with the
+    switch on and is lit while the outer screen shows the tent. It opens a small panel: "Outer
+    screen" with ◀ Picture / Radio / Gap ▶, and "Driver" ◀ ▶ through the race order at picture
+    time, starting from the driver shown (your driver, else the leader, when none is chosen). The
+    page and driver are remembered. With VoiceOver each row is one adjustable element.
+  - The outer screen takes no touch; it is driven from the panel. Its pages never change the
+    closed phone's own driver or pair.
+  - Closed is the normal closed phone; flat lays the outer screen face down, so it is black then,
+    and also with no multiview open.
+  - After a multiview open for 60 s in book or laptop without the outer screen ever being offered,
+    the row says "The outer screen isn't offered to apps while the phone is open", after relaunches
+    too. One offer clears it for good.
+  - Off, nothing runs: no chip, no tick, no tent scene. The app delegate is there whatever the
+    switch says (iOS asks only a delegate present at launch): it gives every scene iOS's default
+    configuration, and an external display the configuration iOS chose for it.
+- **Picture time, never later:** the tent's driver (the leader, when none is chosen) is read at
+  picture time every 250 ms while the outer screen or the panel shows it. A seek, scrub or jump
+  clears it within 250 ms and reads it again at the new moment, and rebuilds the outer Radio or
+  Gap page, so nothing read before it stays up. The pages read picture time themselves, as on the
+  closed phone.
+- **Shared code:** the Radio Scanner and the Gap Thermometer each take an optional driver (one
+  marked line each, and one line using it), passed only by the tent; elsewhere they are unchanged.
+  The app gains an app delegate (`@UIApplicationDelegateAdaptor`), its one unguarded E28 line.
+- Words this build adds where the spec has none (for build 42's reword pass): none. Every string
+  is `TentText`'s or `ExperimentText`'s ("Driver" is the plan's). One number is new: the 250 ms
+  tick.
+
+### Untested — check later (build 39)
+
+- **E28 off: the app launches and a window shows.** The app now has an app delegate that answers
+  `application(_:configurationForConnecting:options:)` with `UISceneConfiguration(name: nil,
+  sessionRole:)` for the app's window: check that SwiftUI still fills in its own scene delegate and
+  the window shows, at launch and after the app is killed in the background.
+- **The build:**
+  - `xcodegen generate` first, for the new folder `DuoApp/Experiments/Tent`;
+  - not compiled here, under Swift 6's checks: `TentOuterView`, `TentPanel`, `TentButton`,
+    `PlayerLayerView`, the `tentPanel` modifier, and the new lines in `MultiviewControls`,
+    `MultiviewView`, `AppModel`, `DuoApp`, `RadioScannerView` and `GapThermometerView`;
+  - the `tent` symbol for the chip.
+- **The tent on the simulator's external display** (I/O › External Displays, the same scene role):
+  the tent's scene connects with the switch on, Picture shows the main feed, Radio and Gap follow
+  the panel, a seek rebuilds them; a display connected before the switch is turned on stays as iOS
+  shows it, at least until it is reconnected (see the scene session item below).
+- **E28 off with an external display:** the display behaves as in build 38 (the configuration iOS
+  chose for it is handed back).
+- **Whether the Duo offers its outer screen while open (O1),** with which scene role, on which half
+  in laptop and in book, and in which orientation; and whether the "not offered" line comes after
+  a minute when it doesn't.
+- **SwiftUI with an app delegate's scene configuration:** the tent's `UISceneConfiguration` with
+  `delegateClass = TentSceneDelegate`, its `UIWindow(windowScene:)` shown with `isHidden = false`
+  (not made key, so the inner screen keeps focus), and its `UIHostingController`.
+- **Two picture layers on one player:** whether the outer layer and the multiview's tile both show
+  the picture, and with FairPlay feeds, whether the outer screen shows it at all (protected video
+  on another display) or goes black.
+- **The Radio page on the outer screen:** it reuses the closed phone's Scanner, which asks the
+  radio to listen to its driver (one listener at a time, the last one asking wins), under the
+  closed phone's own name. In book with Rivals showing, the outer Scanner asks again after every
+  seek (its page is rebuilt), and Rivals asks only when its pair changes: so Rivals' clips stop
+  playing by themselves ("Play radio as it happens") from the first seek until its pair changes,
+  and the tent driver's clips play, heard on the phone. Closing the phone while both the outer and
+  the closed phone's pages are Radio: whether the closed phone's Scanner keeps its transcripts and
+  clips (the outer one leaving may clear them, by the same name).
+- **The Gap page:** the pair is re-read twice a second, so it may change between the car ahead
+  and the one behind as the gaps move.
+- **Turning the switch off while the outer screen shows the tent:** it goes black until the
+  display is disconnected.
+- **Whether iOS keeps the external display's scene session between connections:** if it does, the
+  app delegate isn't asked again, so a session made with the switch on would bring the tent's
+  black window back with the switch off, and one made with it off would never become the tent.
+- **Deprecation warnings** on the scene API in iOS 27: `application(_:configurationForConnecting:options:)`,
+  `UISceneConfiguration(name:sessionRole:)` and `.windowExternalDisplayNonInteractive`.
+- **The outer pages' tint and text colour:** the tent's hosting controller is its own root, so it
+  doesn't get the `.tint` and `.foregroundStyle` the app sets on its main window.
+- **The panel:** its height, the chip beside the other buttons on a narrow bar, and VoiceOver's
+  adjustable rows.
+- **Heat with both screens lit,** and battery, over a race.
+
 ### v1.0-beta.7, build 38 — Voice questions
 
 Not on the phone yet. Checked on a computer only:
