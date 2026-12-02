@@ -152,6 +152,20 @@ import Foundation
         #expect(E.wideOptionIDs(posture: .closed, feedCount: 7) == E.optionIDs(posture: .closed, feedCount: 4))
     }
 
+    @Test func closedIgnoresTheOptionID() {
+        let screen = CGSize(width: 300, height: 669)
+        let ids: [String?] = [nil, "nonsense"] + Array(E.wideIDs).sorted()
+            + E.optionIDs(posture: .closed, feedCount: 4) + E.optionIDs(posture: .flat, feedCount: 4)
+            + [E.raceTableID, E.thenAndNowOption(posture: .closed)]
+        for n in 5...9 {
+            let plain = E.wideFrames(screen: screen, foldFrame: nil, posture: .closed, feedCount: n, optionID: nil)
+            for id in ids {
+                #expect(E.wideFrames(screen: screen, foldFrame: nil, posture: .closed, feedCount: n, optionID: id) == plain,
+                        Comment(rawValue: "\(id ?? "nil")/\(n)"))
+            }
+        }
+    }
+
     @Test func noFoldLaysOutAsFlat() {
         let (screen, _) = Self.geometry(.flat)
         #expect(E.wideUsableOptionIDs(screen: screen, foldFrame: nil, posture: .book, feedCount: 5)

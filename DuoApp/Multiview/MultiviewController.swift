@@ -1180,11 +1180,26 @@ final class MultiviewController {
         try store.renamePreset(id: id, to: name)
     }
 
-    /// The preset takes the current feeds and layout choices; its name stays.
+    /// The preset takes the current feeds and layout choices; its name stays. Picks and layout
+    /// choices for more feeds than this multiview has slots stay as the preset had them.
     func updatePreset(id: UUID) throws {
         defer { presets = store.presets }
-        let saved = presets.first(where: { $0.id == id })?.picks ?? []
-        try store.updatePreset(id: id, picks: Self.keepingTail(rememberedPicks(), of: saved), layouts: currentLayouts())
+        let saved = presets.first(where: { $0.id == id })
+        try store.updatePreset(id: id, picks: Self.keepingTail(rememberedPicks(), of: saved?.picks ?? []),
+                               layouts: keepingLayouts(currentLayouts(), of: saved?.layouts ?? [:]))
+    }
+
+    /// `layouts` (`currentLayouts()`), plus each of `stored`'s entries for a key `currentLayouts()`
+    /// doesn't cover (a feed count above `slotCount`): a multiview with fewer slots leaves them as
+    /// they were.
+    private func keepingLayouts(_ layouts: [String: String], of stored: [String: String]) -> [String: String] {
+        var covered: Set<String> = []
+        for posture in Multiview.Posture.allCases {
+            for count in 1...slotCount { covered.insert(LayoutKey(posture: posture, feedCount: count).string) }
+        }
+        var kept = layouts
+        for (key, choice) in stored where !covered.contains(key) { kept[key] = choice }
+        return kept
     }
 
     func deletePreset(id: UUID) {
@@ -1507,8 +1522,9 @@ final class MultiviewController {
             feed.parked = false
         }
         seek(main, toSeconds: target, purpose: .move)
-        // Frozen feeds are lined up again when they come back.
-        for feed in otherFeeds where feed.positioned && !isFrozen(feed) {
+        // Frozen feeds are lined up again when they come back. A feed the heat guard holds moves
+        // back with a backward seek, still paused, so its tile never shows a later moment.
+        for feed in otherFeeds where feed.positioned && (!isFrozen(feed) || (shift < 0 && extraHeld.contains(feed.channelId))) {
             let time = feed.player.currentTime()
             guard time.isNumeric else { continue }
             seek(feed, toSeconds: time.seconds + shift, purpose: .move)
