@@ -2,8 +2,9 @@ import Multiview
 import SwiftUI
 
 /// Settings › Experiments, above Debug: one switch per experiment in this build (registered with
-/// the gate), each with its one-line footer and, when there is one, its note (why a turn-on was
-/// refused, or why it does nothing now), and a "More" page for an experiment that has one. The
+/// the gate), each with its one-line footer and, when there are any, its notes (why a turn-on was
+/// refused; why it does nothing now, computed as the row is drawn), and a "More" page for an
+/// experiment that has one. The
 /// section's footer says they are all off until turned on. Nothing shows when no experiment is in
 /// the build. Shared: it never names an experiment.
 struct ExperimentsSettingsSection: View {
@@ -36,8 +37,15 @@ struct ExperimentsSettingsSection: View {
                 Text(ExperimentText.footer(e))
                     .font(.footnote)
                     .foregroundStyle(Theme.textSecondary)
-                if let note = gate.notes[e] {
-                    Text(note)
+                let stored = gate.notes[e]
+                if let stored {
+                    Text(stored)
+                        .font(.footnote)
+                        .foregroundStyle(Theme.textPrimary)
+                }
+                // Computed as the row is drawn: right whenever Settings opens.
+                if let live = gate.liveNote(e), live != stored {
+                    Text(live)
                         .font(.footnote)
                         .foregroundStyle(Theme.textPrimary)
                 }
