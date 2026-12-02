@@ -10,6 +10,94 @@ logic is in DuoCore and tested on Linux; the app builds start with build 35 (Exp
 hinge dial). Nothing here has been compiled for the phone or run on it: the device checks come in
 one round at the end, after all three betas (5, 6 and 7) are built.
 
+### v1.0-beta.7, build 40 — Race Table
+
+Not on the phone yet. Checked on a computer only:
+- the syntax of every changed file, and again with every `// E12 hook` line taken out
+  (`MultiviewView`, `MultiviewController` and `AppModel` are then build 39's byte for byte);
+- `RaceTableController` type-checked in Swift 6 against DuoCore, with stand-ins for the timing and
+  the multiview (its `layoutOption` and `cycleLayout` copied with their hook line), and the real
+  `ExperimentGate`, `FoldState`, `MultiviewLayout` and `CompanionModels` (no warnings; an injected
+  type error, the app's posture passed as DuoCore's, an injected actor-isolation error and a
+  missing import were each caught);
+- `RaceTableController` run in a small Swift 6 program on a five-car race: where it is offered
+  (the switch, the posture, one to nine feeds, a portrait or too short screen, a fold line), ⟳
+  from the first layout through the Race Table and back to the first, a stored Race Table with the
+  switch off, the strips at picture time with later timing present, a seek back, every case with
+  no gap to print, "Change car" on either half (with the sound on its feed, the car in a hidden
+  slot, a feed with no player yet, nine slots, and the nine-slot case that makes five feeds),
+  "Sound here", the remembered pair, and the switch off. Mutated copies (timing read past picture time, all nine slots used, no switch check, the
+  other half's car taken, the multiview's hook left out, the table not kept for a new count) each
+  failed it.
+
+The views and the hook lines were read, not compiled. DuoCore is untouched by this build.
+
+- **Race Table (E12):** a new switch in Settings › Experiments, "Race Table" ("Flat on a table
+  between two people: each half turns to face its viewer.").
+  - With the switch on, the phone flat and two to four feeds, ⟳ offers the Race Table as its last
+    layout, where both halves fit: never in portrait. Above four feeds only the wide layouts are
+    offered.
+  - The screen is split in two halves, at the fold if iOS gives a standing one in flat, else at
+    the middle with 40 pt left clear. Slot 0's feed fills the left half and slot 1's the right,
+    each the largest 16:9 that leaves a strip under it, turned a quarter so it faces the person
+    at that end of the table: the left half clockwise, the right one the other way. The other
+    feeds play on out of sight, under the left tile. Each tile keeps its driver card, speaker,
+    tap and drag, turned with it.
+  - Under each tile, turned with it, a strip: that half's car at picture time, "{CODE} P{n} ·
+    {gap} to {CODE}" (the gap to the other half's car), with its team colour; the feed's name when
+    there is nothing to read (no timing or picture time yet, a feed that isn't an onboard, a car
+    in the pits or out, before the first lap, outside races).
+  - "Change car" moves that half to the next car in the running order at picture time that has an
+    onboard in the session, never the other half's car, wrapping. It is placed by Rivals' rules
+    for a screen: never in place of the other half's feed or the feed with the sound, a car
+    already in a slot is traded in, and only the first four slots are used, so no feed is put past
+    them; a feed added keeps the Race Table for the new count. With nine slots, a feed already past
+    the fourth and an empty spot among the first four, filling that spot makes five feeds and the
+    wide layouts take over (as E25's data layouts do). The sound stays where it is. "Sound here"
+    moves the sound to that half's feed. Both buttons are 44 pt.
+  - The two cars are remembered and put back on the halves each time the table comes up.
+  - A stored Race Table that doesn't fit (portrait, a narrow window) shows the posture's default
+    and comes back when it fits. With the switch off it is never read back: ⟳'s list and every
+    tile's frame and rotation are build 39's.
+- **Picture time, never later:** the strips are read at picture time every 250 ms while the table
+  shows, from timing at or before it only. A seek, scrub or jump clears them before they are read
+  again at the new moment, so nothing read before it stays up past the next tick.
+- **Shared code:** `MultiviewController` (two marked lines: a weak reference to the table, and the
+  remembered choice read back), `MultiviewView` (nine marked lines: the tiles' turn, the table's
+  frames, ⟳'s extra option, each turned tile drawn at its upright size and turned, and the strips)
+  and `AppModel` (two marked lines).
+- Words this build adds where the spec has none (for build 42's reword pass): none. Every string
+  is `RaceTableText`'s or `ExperimentText`'s. One number is new: the 250 ms tick.
+
+### Untested — check later (build 40)
+
+- **The build:**
+  - `xcodegen generate` first, for the new folder `DuoApp/Experiments/RaceTable`;
+  - not compiled here, under Swift 6's checks: `RaceTableHalfOverlay`, `RaceTableOverlays`, and the
+    new lines in `MultiviewView`, `MultiviewController` and `AppModel`;
+  - the `.glass` button style and the two symbols on the strip's buttons.
+- **Simulated flat in landscape:** Settings › Debug › Simulate fold › Flat, the simulator turned
+  to landscape, two feeds: ⟳ reaches the Race Table last and comes back to the first layout; both
+  halves face outwards, the tiles 16:9 and the strips readable from each end.
+- **Touch on a turned half (O4):** the buttons answer where they are drawn; a tap on a turned tile
+  swaps the two halves' feeds (the main feed changes, as anywhere); a drag from one turned tile
+  onto the other trades them; the UIKit touch surface and the picture layer under the rotation.
+- **Whether the interface turns while flat:** iOS may rotate the whole screen when the phone lies
+  flat; the halves are laid out for whichever way is landscape.
+- **A fold frame in flat (O8):** with one, the halves split at the fold; without one, at the middle
+  with 40 pt left clear.
+- **Legibility from each end:** the strip's size at arm's length across a table.
+- **Watch This Corner with the Race Table:** its cuts land on the left half (the main feed).
+- **"Change car" with the sound on that half:** the old feed keeps the sound out of sight, under
+  the left tile, until "Sound here" is pressed on a half.
+- **A live session:** a car whose feed hasn't answered yet is put in place once it has (tried
+  every 250 ms while the table shows).
+- **The strips' buttons under the multiview's bars:** the right strip's buttons end at the screen's
+  top right, near ⟳, Map and Feeds, and the left strip's at the bottom left, near the bottom
+  panel; while the controls show they may take those touches.
+- **Nine slots with a feed past the fourth and an empty spot among the first four:** "Change car"
+  fills the spot, five feeds show and the wide layouts replace the table.
+
 ### v1.0-beta.7, build 39 — Two-audience tent
 
 Not on the phone yet. Checked on a computer only:
