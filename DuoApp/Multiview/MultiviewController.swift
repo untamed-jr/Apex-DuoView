@@ -163,6 +163,7 @@ final class MultiviewController {
     /// session is let go (set by the app model).
     @ObservationIgnored weak var thenAndNow: ThenAndNowController?
     @ObservationIgnored var moreFeeds: MoreFeedsController? // E25 hook
+    @ObservationIgnored private var cornerCutting = false // E26 hook: a cut leaves the last-used feeds alone
     /// The feed that had the sound when Then and Now's hold moved it to the main feed; it gets it
     /// back when the hold ends. nil: it was already on the main feed.
     @ObservationIgnored private var soundBeforeHold: Int?
@@ -1040,6 +1041,7 @@ final class MultiviewController {
     /// The last-used feeds become `picks`. Picks the store holds beyond them (from a multiview
     /// with more slots) stay after them, unused here, so they come back with those slots.
     private func rememberLastUsed(_ picks: [FeedPick?]) {
+        guard !cornerCutting else { return } // E26 hook
         store.lastUsed = Self.keepingTail(picks, of: store.lastUsed)
     }
 
@@ -1268,6 +1270,79 @@ final class MultiviewController {
         if rivalsPending, !placingRivals { placeRivals() }
         sendRaceViews()
     }
+
+    // MARK: E26 hook: Watch This Corner's cut and restore (removed with the experiment, to "E26 end")
+
+    /// E26 Watch This Corner: a director's cut. The feed `id` trades places with the main feed
+    /// (`makeMain`'s swap: no PLAY, nothing loaded), with none of a tap's side effects:
+    /// - the sound stays on the feed that had it, wherever that feed goes;
+    /// - frozen feeds stay frozen (no `bringBackFrozen`), and a frozen feed is never cut to: not
+    ///   while the struggle rule or Then and Now holds the others, and not a feed in a slot
+    ///   `freezeExtra` holds, so a held feed is never thawed into the main spot and the feed that
+    ///   leaves it lands in a slot that isn't held;
+    /// - the last-used feeds aren't saved, so the viewer's own order stays stored if the app is
+    ///   killed mid-cut (`cornerRestore` puts it back);
+    /// - the main feed's change isn't counted as a time jump (it isn't a seek).
+    /// The view moves the tiles without a glide while the cuts run (the cut is instant). Returns
+    /// whether `id` is the main feed afterwards; refused in picture in picture, during a refresh,
+    /// on an error, and for a feed that isn't in a slot, can't be the main one, is frozen, or isn't
+    /// lined up with the others yet (still placing, parked at its start, or mid-seek): made the
+    /// main feed, it would take picture time somewhere else. The caller tries again later.
+    @discardableResult
+    func cornerCut(toChannel id: Int) -> Bool {
+        guard !refreshing, errorText == nil, !isInPictureInPicture,
+              let slot = slots.firstIndex(where: { $0?.id == id }) else { return false }
+        guard slot > 0 else { return true }
+        guard !othersFrozen, canBeMain(channelId: id), !isFrozen(channelId: id), let feed = feeds[id],
+              feed.positioned, !feed.parked, feed.seekStartedAt == nil else { return false }
+        cornerCutting = true
+        defer { cornerCutting = false }
+        slots.swapAt(0, slot)
+        picks.swapAt(0, slot)
+        // The new main feed's place is the reference for its own time jumps from now (as the tick's
+        // `updateTimeline` would set it): a cut is no seek.
+        let now = feed.player.currentTime()
+        if now.isNumeric {
+            jumpSample = PlaybackSample(channelId: id, seconds: now.seconds,
+                                        uptime: ProcessInfo.processInfo.systemUptime, rate: Double(feed.player.rate))
+        }
+        slotsChanged()
+        return slots[0]?.id == id
+    }
+
+    /// E26 Watch This Corner's Stop: the slots go back to `order` (channel ids by slot, as saved at
+    /// the start), only when they hold the same feeds in the same filled slots, merely moved, and
+    /// the feed going back to the main spot can be the main one and isn't frozen. Anything else (a
+    /// feed added or removed, a feed moved into an empty slot, a refresh, an error) leaves the
+    /// slots as they are. The picks move with their feeds; the sound stays where it is; the order
+    /// is saved as the last-used one (it is the viewer's own).
+    func cornerRestore(_ order: [Int?]) {
+        guard !refreshing, errorText == nil, order.count == slots.count else { return }
+        let now = slots.map { $0?.id }
+        guard now != order, now.map({ $0 == nil }) == order.map({ $0 == nil }),
+              Set(now.compactMap { $0 }) == Set(order.compactMap { $0 }),
+              let main = order[0], canBeMain(channelId: main), !isFrozen(channelId: main) else { return }
+        var newSlots = slots
+        var newPicks = picks
+        for (to, id) in order.enumerated() {
+            guard let id, let from = now.firstIndex(of: id) else { continue }
+            newSlots[to] = slots[from]
+            newPicks[to] = picks[from]
+        }
+        slots = newSlots
+        picks = newPicks
+        slotsChanged()
+        // The struggle rule (or Then and Now) holds the others: the feed that left the main spot
+        // pauses on its last frame too, as `freezeOthers` pauses them.
+        if othersFrozen {
+            for feed in otherFeeds where isFrozen(feed) {
+                feed.measureLead = false
+                updatePlayback(feed)
+            }
+        }
+    }
+
+    // MARK: E26 end
 
     // MARK: Tap a car
 
