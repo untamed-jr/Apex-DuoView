@@ -30,8 +30,11 @@ import Observation
 ///   jump (`PlaybackHost.seekGeneration`) clears the strips first, then they are read again,
 ///   synchronously, at the new picture time, and kept only if no seek came between and that time
 ///   is not later than picture time.
-/// - The two cars are remembered (`ExperimentSettings.raceTablePair`) and put back on the halves
-///   each time the table comes up, once the session's feeds are known.
+/// - A car that can't take its half at once (a live feed whose PLAY hasn't answered) is tried
+///   again each tick, and dropped after a seek, scrub or jump or picture time going back before
+///   the tap (`picks`), so a car picked from the running order at a later moment never lands.
+/// - The two cars are remembered (`ExperimentSettings.raceTablePair`) once a car is on its half,
+///   and put back on the halves each time the table comes up, once the session's feeds are known.
 /// - With the switch off nothing here is asked or runs: ⟳'s list and every tile are beta.6's.
 @MainActor
 @Observable
@@ -57,8 +60,14 @@ final class RaceTableController {
     /// The remembered pair still to be put on the halves (it waits for the session's feeds).
     @ObservationIgnored private var placesRemembered = false
     /// Cars on their way to a half (by side, 0 left): a live feed's PLAY hadn't answered, so it
-    /// couldn't take the main spot yet. Tried again each tick.
+    /// couldn't take the main spot yet. Tried again each tick, only while that needs no new feed
+    /// (a car that would have to be put in a slot again is dropped).
     @ObservationIgnored private var pending: [Int: Int] = [:]
+    /// A pending car "Change car" picked, by side: the multiview's seek count and the picture time
+    /// at the tap (the running order it came from). Dropped once a seek, scrub or jump has come
+    /// since, or picture time is earlier than it was, or gone: a car picked at a later moment never
+    /// lands on a half. The remembered pair's cars have no stamp.
+    @ObservationIgnored private var picks: [Int: (seek: Int, t: UTCms?)] = [:]
 
     init(gate: ExperimentGate, timing: TimingController, multiview: MultiviewController) {
         self.gate = gate
@@ -151,11 +160,33 @@ final class RaceTableController {
         guard let car = Self.nextCar(after: multiview.onboardNumber(inSlot: slot), other: other,
                                      onboards: onboards, order: order) else { return }
         pending[side] = nil
+        picks[side] = nil
         // The viewer's pick stands: the remembered pair isn't put back over it.
         placesRemembered = false
-        if place(car, side: side, keeping: other.flatMap { Int($0) }) == .notYet { pending[side] = car }
-        let pair = side == 0 ? [String(car), other ?? ""] : [other ?? "", String(car)]
-        gate.settings.raceTablePair = pair
+        switch place(car, side: side, keeping: other.flatMap { Int($0) }) {
+        case .placed:
+            remember(car, side: side, other: other)
+        case .notYet:
+            pending[side] = car
+            picks[side] = (seek: multiview.seekGeneration, t: timing.pictureTime)
+        case .refused:
+            break
+        }
+    }
+
+    /// The pair is remembered only once the car is on its half: a car refused, or dropped on its
+    /// way, isn't put back the next time the table comes up.
+    private func remember(_ car: Int, side: Int, other: String?) {
+        gate.settings.raceTablePair = side == 0 ? [String(car), other ?? ""] : [other ?? "", String(car)]
+    }
+
+    /// A stamped pick no longer holds at seek count `seek` and picture time `now`: a seek came
+    /// since, or picture time is earlier than at the tap, or gone.
+    static func stale(_ pick: (seek: Int, t: UTCms?), seek: Int, now: UTCms?) -> Bool {
+        guard pick.seek == seek else { return true }
+        guard let t = pick.t else { return false }
+        guard let now else { return true }
+        return t > now
     }
 
     /// "Sound here": the sound moves to the half's feed (the multiview's own path; it refuses a
@@ -187,25 +218,59 @@ final class RaceTableController {
 
     /// `racingNumber`'s onboard onto `side` (0 left, 1 right) by Rivals' steps over the first four
     /// slots; `keeping` (the other half's car) never makes way.
-    private func place(_ racingNumber: Int, side: Int, keeping: Int?) -> Outcome {
+    /// - The right half shows the second filled slot. With slot 1 empty (a hole the feeds editor
+    ///   left), its feed is stepped as if it were in slot 1, and moved there first (no PLAY, the
+    ///   count unchanged) only when the step does something: the car then takes that feed's place
+    ///   rather than being added.
+    /// - `retry` (a car on its way, tried again by the tick): a step that would put the feed in a
+    ///   slot again is refused, so the car is dropped. Only a trade waits, guarded by the multiview.
+    /// - A feed `setFeed` didn't put in its slot (no link for that onboard) is refused at once, and
+    ///   no other feed is moved in its place: tried again, each try would bring frozen feeds back.
+    private func place(_ racingNumber: Int, side: Int, keeping: Int?, retry: Bool = false) -> Outcome {
         guard let multiview else { return .refused }
         let before = multiview.effectiveFeedCount
+        var slots = Array(multiview.slots.prefix(MultiviewController.baseSlotCount))
+        let hole = side == 1 ? rightHalfOutsideSlot1() : nil
+        if let hole {
+            if slots.indices.contains(hole) { slots.swapAt(1, hole) } else { slots[1] = multiview.slots[hole] }
+        }
         let step = RivalsSlots.step(
-            racingNumber: racingNumber, side: side, slots: Array(multiview.slots.prefix(MultiviewController.baseSlotCount)),
+            racingNumber: racingNumber, side: side, slots: slots,
             channels: multiview.channels, audioChannelId: multiview.audioChannelId, keeping: keeping)
         switch step {
         case .none:
             return .placed
+        case .refused:
+            return .refused
+        case .put where retry:
+            return .refused
+        case .swap, .put:
+            break
+        }
+        if let hole {
+            multiview.moveFeed(from: hole, to: 1)
+            guard multiview.slots[1] != nil else { return .notYet }
+        }
+        switch step {
         case .swap(let from):
             multiview.moveFeed(from: from, to: side)
         case .put(let slot, let channel):
             multiview.setFeed(channel, at: slot)
+            guard multiview.slots[slot]?.id == channel.id else { return .refused }
             if slot != side { multiview.moveFeed(from: slot, to: side) }
-        case .refused:
-            return .refused
+        case .none, .refused:
+            break
         }
         keepTable(fromCount: before)
         return multiview.onboardNumber(inSlot: side) == String(racingNumber) ? .placed : .notYet
+    }
+
+    /// The right half's slot when it isn't slot 1 because slot 1 is empty; nil otherwise.
+    private func rightHalfOutsideSlot1() -> Int? {
+        guard let multiview, let right = shown?.right, right != 1, multiview.slots.indices.contains(1),
+              multiview.slots[1] == nil, multiview.slots.indices.contains(right), multiview.slots[right] != nil
+        else { return nil }
+        return right
     }
 
     /// A feed added (or taken) by a placement: the Race Table stays for the new count, stored
@@ -241,6 +306,7 @@ final class RaceTableController {
         shown = (left, right)
         lastSeek = nil
         pending = [:]
+        picks = [:]
         placesRemembered = true
         while !Task.isCancelled {
             tick()
@@ -254,6 +320,7 @@ final class RaceTableController {
         shown = nil
         lastSeek = nil
         pending = [:]
+        picks = [:]
         placesRemembered = false
         if !strips.isEmpty { strips = [:] }
     }
@@ -275,8 +342,17 @@ final class RaceTableController {
             placeRemembered()
         }
         for (side, car) in pending.sorted(by: { $0.key < $1.key }) {
+            // A pick from before a seek, or from a later moment than picture time now: dropped.
+            if let pick = picks[side], Self.stale(pick, seek: seek, now: timing.pictureTime) {
+                pending[side] = nil
+                picks[side] = nil
+                continue
+            }
             let other = multiview.onboardNumber(inSlot: side == 0 ? shown.right : shown.left)
-            if place(car, side: side, keeping: other.flatMap { Int($0) }) != .notYet { pending[side] = nil }
+            let outcome = place(car, side: side, keeping: other.flatMap { Int($0) }, retry: true)
+            guard outcome != .notYet else { continue }
+            pending[side] = nil
+            if picks.removeValue(forKey: side) != nil, outcome == .placed { remember(car, side: side, other: other) }
         }
         let t = timing.pictureTime
         let built = Self.strips(slots: multiview.slots, left: shown.left, right: shown.right, at: t,
