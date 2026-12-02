@@ -2,7 +2,8 @@ import LiveTiming
 import SwiftUI
 
 /// E27 Voice questions' card at the top of the player: the words heard, in quotes, as they come
-/// ("Listening…" before any), then the answer under them for `VoiceQuestion.answerSeconds`
+/// ("Listening…" before any, only while the microphone runs: `heardLine`), then the answer under
+/// them for `VoiceQuestion.answerSeconds`; with nothing heard, the answer alone (the help line)
 /// (`VoiceController` clears it then, or sooner on a seek). Glass, and touches pass through it.
 struct AnswerCard: View {
     let voice: VoiceController
@@ -10,16 +11,12 @@ struct AnswerCard: View {
     var topInset: CGFloat = 64
 
     var body: some View {
-        let heard = voice.heard
+        let line = voice.heardLine
         let answer = voice.answer
-        if voice.listening || !heard.isEmpty || answer != nil {
+        if line != nil || answer != nil {
             VStack(alignment: .leading, spacing: 4) {
-                if heard.isEmpty {
-                    Text(VoiceText.listening)
-                        .font(.footnote)
-                        .foregroundStyle(Theme.textSecondary)
-                } else {
-                    Text(verbatim: "\u{201C}\(heard)\u{201D}")
+                if let line {
+                    Text(verbatim: line)
                         .font(.footnote)
                         .foregroundStyle(Theme.textSecondary)
                         .lineLimit(2)

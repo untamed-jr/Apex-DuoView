@@ -37,8 +37,10 @@ The views and the hook lines were read, not compiled. DuoCore is untouched by th
     way the switch stays off.
   - "Ask", a microphone in the player's and the multiview's top bars (its icon alone on the
     closed phone), shows only with the switch on. Hold it and ask: the words appear on a card at
-    the top as you speak, and the button reads "Listening…". Let go, and the answer shows under
-    your words for 8 s. Listening stops by itself at 10 s. The controls stay up while it is held.
+    the top as you speak ("Listening…" until the first word), and the button reads "Listening…".
+    Let go, and the answer shows under your words for 8 s; with nothing heard (a quick tap, a
+    press with no speech), the card shows the help line alone. Listening stops by itself at 10 s.
+    The controls stay up while it is held.
   - It answers the position, the gap between two drivers or to the car ahead, the leader, the
     lap, tyres, stops, the flag, the fastest lap and the next session, from DuoCore's parser and
     answers (build 38 adds none of its own). Drivers by last name, first name, code, number, or

@@ -36,6 +36,13 @@ final class VoiceController {
     /// The card's answer; nil when no card shows.
     private(set) var answer: String?
 
+    /// The card's first line: the words heard, in quotes; "Listening…" only while the microphone
+    /// runs with nothing heard yet; nil otherwise (nothing heard, microphone off: the answer alone).
+    var heardLine: String? {
+        if !heard.isEmpty { return "\u{201C}\(heard)\u{201D}" }
+        return listening ? VoiceText.listening : nil
+    }
+
     @ObservationIgnored let gate: ExperimentGate
     @ObservationIgnored private let timing: TimingController
     @ObservationIgnored private let calendar: CalendarService
