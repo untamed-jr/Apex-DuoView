@@ -153,7 +153,7 @@ Object.assign(window.STEPS, {
       "Wait for \"Building for the phone (the first time takes a few minutes)…\" to finish.",
       "Read the lines it prints after that, to the end."
     ],
-    expect: "It prints \"Built. Warnings: 0.\", then \"Installing on the phone…\", \"Opening Apex DuoView…\" and \"Done: Apex DuoView is open on your phone.\" No line mentions App Groups, provisioning or signing. The App Group (group.<app id>.widgets, for the app and for the widget extension <app id>.widgets) was registered by Xcode without you setting anything.",
+    expect: "It prints \"Built. Warnings: …\" (this count includes a harmless App Intents line, so it may not be 0), then \"Installing on the phone…\", \"Opening Apex DuoView…\" and \"Done: Apex DuoView is open on your phone.\" (or the note that the phone wouldn't open it yet, which is normal the first time: see Before you start: The phone). No line mentions App Groups, provisioning or signing. The App Group (group.<app id>.widgets, for the app and for the widget extension <app id>.widgets) was registered by Xcode without you setting anything.",
     wrong: "Mark **Problem**. If it printed \"Stopped: The build failed\", copy the lines above it (they already hide your team and app id) and send them to Claude. Say whether they mention App Groups. Then see the row \"If the widget extension fails: drop it\"."
   },
   "m6-drop": {

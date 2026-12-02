@@ -10,7 +10,7 @@ Object.assign(window.STEPS, {
       "Practice: open the app. If it says you're signed out, tap **Sign in** at the top right, then **Sign in with F1 TV**, and sign in with your F1 TV email and password.",
       "Tap **Race Weekend** at the bottom. Under **Live now**, tap the practice session's tile.",
       "On its page, tap **Watch multiview**. If it asks, tap **Watch live**. Watch 1 minute with the phone open flat.",
-      "Tap the **X** at the top left to close it. (If the buttons at the top are hidden, tap the small ••• at the top edge first.)",
+      "Tap the X button at the top left (**Close**) to close it. (If the buttons at the top are hidden, tap the small ••• at the top edge first.)",
       "Back in **Race Weekend**, look at the top: a banner with the session's name, \"Multiview · Live\" and **Resume**. Tap **Resume**.",
       "Note which feeds play and the session clock.",
       "Fold the phone half-way and hold it like a book (book). Wait 10 seconds.",
@@ -33,23 +33,24 @@ Object.assign(window.STEPS, {
     steps: [
       "Practice: open the live practice session in multiview (**Race Weekend** › **Live now** › the session › **Watch multiview** › **Watch live** if it asks).",
       "Open the phone fully flat.",
-      "If fewer than four pictures play, tap **Feeds** at the top right. Tap an **Empty** slot, pick a feed, and repeat until four slots have feeds. Tap **Done**.",
+      "If fewer than four pictures play, tap **Feeds** at the top right. The list shows the slots (**Main**, 2, 3, 4); tap one that reads **Pick a feed**, then tap a feed under **This session's feeds**. Repeat until four slots have feeds. Tap **Done**.",
       "Tap **Switch layout** in the top bar. Watch the new layout for 20 seconds.",
       "Tap **Switch layout** again, and again, watching each layout 20 seconds, until the first layout comes back. Count the layouts.",
       "One of the layouts is the Director's Desk: the feeds with the timing tower and the track map beside them. Stay on it 1 minute and tap a car in the tower: its onboard joins the feeds.",
-      "Tap the **X** at the top left to close.",
+      "Tap the X button at the top left (**Close**) to close.",
       "Race: open the race in multiview, open flat, with four feeds.",
       "Tap **Switch layout** until the Strategy Lab shows (**Stints**, **Pace** and **Pit now?**). Or tap **Strategy** in the top bar.",
       "Watch it for 10 laps: the stints should grow lap by lap and change when a car pits.",
-      "Tap **Then and Now** in the top bar. A pane opens with a past race at this circuit beside the live one.",
-      "Tap **Mark lights out** at the moment the old race's lights go out, then **Line up the starts**.",
-      "Close the Then and Now pane, then close the video.",
+      "Tap **Then and Now** in the top bar. A list of past races at this circuit that F1 TV has opens. Tap one.",
+      "The pane opens: the live race on one side, the past race on the other. (If F1 TV won't play two at once, a card says \"F1 TV won't play two races at once on this account\".)",
+      "Tap **Mark lights out** at the moment the past race's lights go out, then **Line up the starts**.",
+      "Close the pane with its X (**Close**), then close the video.",
       "Any time: tap **Archive** at the bottom, then **Atlas** at the top.",
-      "Tap **Pick a circuit** if it asks, and pick Interlagos (São Paulo).",
-      "Look at the list of races there; tap one with **Watch** and let it play 10 seconds; close it.",
-      "Tap **Show results** on any race."
+      "Under **Pick a circuit**, tap the search field at the top, type Interlagos (or sao) and tap the circuit.",
+      "Look at the list of races there; tap **Watch** on one and let it play 10 seconds; close it.",
+      "Switch on **Show results** at the top of the list and read a race's result."
     ],
-    expect: "Practice: three flat layouts for four feeds plus the data ones (the Director's Desk and the Strategy Lab); every layout fills the screen with no black or frozen tiles. Race: the Strategy Lab's stints and pace follow the race. Then and Now plays the past race beside the live one and lines the starts up. The Atlas lists every race at the circuit since 1981, with **Watch** on those F1 TV has, and its results.",
+    expect: "Practice: three flat layouts for four feeds plus the data ones (the Director's Desk and the Strategy Lab); every layout fills the screen with no black or frozen tiles. Race: the Strategy Lab's stints and pace follow the race. Then and Now plays the past race you picked beside the live one and lines the starts up. The Atlas lists every race at the circuit since 1981, with **Watch** on those F1 TV has, and its results.",
     wrong: "Mark **Problem**. Write which layout or panel, which session and what was wrong (a black tile, a frozen tile, wrong stints). Take a screenshot of it."
   },
   "l-book": {
@@ -71,8 +72,8 @@ Object.assign(window.STEPS, {
       "Open and close the phone a little while Mirror Lap shows. The strip should stay on the fold.",
       "Close the video. Tap the gear (**Settings**). Under **Team radio**, switch on **Hinge mixer**. Tap **Done**.",
       "Open the race in multiview again, in book.",
-      "Close the phone slowly towards about 70° (nearly shut): the commentary gets quieter and the radio louder.",
-      "Open it slowly towards about 160°: the commentary comes back and the radio goes quieter.",
+      "Close the phone slowly until the halves are closer than a right angle (tighter than an L, about 70°): the commentary gets quieter and the radio louder.",
+      "Open it slowly until it is nearly flat (about 160°): the commentary comes back and the radio goes quieter.",
       "Do the same in laptop.",
       "When done, switch **Hinge mixer** off again in Settings › Team radio (the hinge dial needs it off)."
     ],
@@ -82,7 +83,7 @@ Object.assign(window.STEPS, {
   "l-laptop": {
     before: "The iPhone Duo, Simulate fold off. Steps 1 to 7 in **practice**; steps 8 to 14 in the **race**. Settings › **Predictions** must be on for the Prediction Pad (it is on unless you turned it off).",
     steps: [
-      "Practice: open the live practice session in multiview with one feed (**Feeds** › **Clear all**, then put the main feed in slot 1 › **Done**).",
+      "Practice: open the live practice session in multiview with one feed (**Feeds** › **Clear all**, then tap the **Main** slot and pick the main feed › **Done**).",
       "Fold the phone half-way, set the bottom half on a table and stand the top half up (laptop).",
       "With one feed, the first layout is the Scrub Deck: the picture on top and the lap chart you can drag along below. Drag along it and let go.",
       "Tap **Switch layout**: the Race Engineer's console shows below the picture (the tower and the car's details). Tap a car.",
@@ -184,10 +185,10 @@ Object.assign(window.STEPS, {
       "Scroll to **Experiments** and switch on **Hinge dial**. Tap **Done**.",
       "Open the live practice session in multiview with two to four feeds.",
       "Hold the phone in book (half-open, fold up and down).",
-      "Open it slowly towards flat. A chip names the stop each time it changes: \"Data\" (nearly shut, about 100° or less), \"Picture and data\" (between), \"Picture\" (wide open, about 130° or more).",
+      "Start with the halves at a right angle, an L shape: the chip says \"Data\". Open it slowly towards flat. A chip names the stop each time it changes: \"Data\" up to just past the L (about 100°), \"Picture and data\" in between, \"Picture\" once it is clearly wider than an L, about half-way from the L to flat (about 130° and more).",
       "Close it slowly back through the three stops.",
-      "Rest the phone near the line between Data and Picture and data (about 100°) for 30 seconds, as if watching.",
-      "Rest it near the line between Picture and data and Picture (about 130°) for 30 seconds.",
+      "Rest the phone just past an L shape (about 100°, the line between Data and Picture and data) for 30 seconds, as if watching.",
+      "Rest it about half-way between the L and flat (about 130°, the line between Picture and data and Picture) for 30 seconds.",
       "Tap **Switch layout**: a chip says \"Dial paused\". Move the hinge: nothing changes until you fold to another pose.",
       "Do steps 4 to 8 again in laptop (bottom half on the table).",
       "Press **Keep** or **Drop** on this row and write one line of why."
@@ -201,7 +202,7 @@ Object.assign(window.STEPS, {
       "Tap the gear (**Settings**). Under **Experiments**, switch on **More than four feeds**. Tap **Done**.",
       "Write down the battery percentage and the time.",
       "Open the live practice session in multiview.",
-      "Tap **Feeds**. Tap each **Empty** slot and pick a feed until nine slots have feeds. Tap **Done**.",
+      "Tap **Feeds**. The list now has nine slots (**Main**, 2 to 9). Tap each one that reads **Pick a feed** and tap a feed under **This session's feeds**, until all nine have feeds. Tap **Done**.",
       "Open the phone flat and tap **Switch layout** through the layouts (\"Main and five\", \"Grid\").",
       "Fold to book and laptop and look at their layouts too.",
       "Every 15 minutes, write the battery percentage, whether the phone feels cool, warm or hot, and whether feeds stall.",
@@ -233,7 +234,7 @@ Object.assign(window.STEPS, {
     before: "The iPhone Duo, Simulate fold off. Steps 1 to 9 in the **race**; steps 10 to 15 after it, on the São Paulo race replay (any replay works); steps 16 to 19 with AirPods.",
     steps: [
       "Tap the gear (**Settings**). Under **Experiments**, switch on **Voice questions**.",
-      "iOS asks for the microphone: tap **Allow**. Then it asks for speech recognition: tap **Allow**.",
+      "iOS asks for the microphone: tap the button that allows it. Then it asks for speech recognition: allow that too.",
       "Check the switch stays on. Tap **Done**.",
       "Race: open the race in multiview.",
       "Press and hold **Ask** in the top bar. It turns to \"Listening…\".",
@@ -241,6 +242,7 @@ Object.assign(window.STEPS, {
       "Do the same with: \"Gap between Norris and Piastri?\"",
       "\"What tyres is Verstappen on?\"",
       "\"How many laps to go?\" and \"When is the next race?\"",
+      "Ask something off-topic, for example \"What's the weather?\": the card shows the help line.",
       "After the race: open the São Paulo race replay in multiview and pause it.",
       "Swipe down from the top right corner to open Control Center and tap the aeroplane button (airplane mode on).",
       "Close Control Center. Hold **Ask** and say \"Where is Hamilton?\". Let go.",
@@ -252,8 +254,8 @@ Object.assign(window.STEPS, {
       "Note whether the sound switched to the AirPods' phone-call quality, or stayed music quality.",
       "Press **Keep** or **Drop** and write one line of why."
     ],
-    expect: "The switch stays on after both prompts. Each question gets a right answer from the race (for example \"Hamilton is P4, 1.2 s behind Norris.\"). In airplane mode the answers still come. With AirPods, the feeds go quiet while you hold **Ask** and come back in the AirPods when you let go, still in music quality.",
-    wrong: "Mark **Problem** as well if the switch went back off (copy the line under it), a question got the wrong answer or the help line, or the sound didn't come back. Write the exact words you said and the answer."
+    expect: "The switch stays on after both prompts. Each question gets a right answer from the race (for example \"Hamilton is P4, 1.2 s behind Norris.\"), and the off-topic one gets \"Ask about positions, gaps, tyres, stops, the lap, the flag, the fastest lap or the next session.\" In airplane mode the answers still come. With AirPods, the feeds go quiet while you hold **Ask** and come back in the AirPods when you let go, still in music quality.",
+    wrong: "Mark **Problem** as well if the switch went back off (copy the line under it), one of the five questions got a wrong answer or the help line, or the sound didn't come back. Write the exact words you said and the answer."
   },
   "e5": {
     before: "The iPhone Duo, Simulate fold off, a table, and someone sitting opposite you. Any live session works; do it in **practice**. The tent works only in laptop or book.",
@@ -312,8 +314,8 @@ Object.assign(window.STEPS, {
       "Tap the gear (**Settings**). Under **Experiments**, check **Hinge dial** is off.",
       "Under **Team radio**, switch on **Hinge mixer**. Tap **Done**.",
       "Open the race in multiview and hold the phone in book.",
-      "Close it slowly towards nearly shut (about 70°): more radio, less commentary. A small bar shows the mix.",
-      "Open it slowly towards about 160°: more commentary, less radio.",
+      "Close it slowly until the halves are closer than a right angle (tighter than an L, about 70°): more radio, less commentary. A small bar shows the mix.",
+      "Open it slowly until it is nearly flat (about 160°): more commentary, less radio.",
       "Use it for 10 laps as you would watching.",
       "Do the same in laptop for 5 laps.",
       "Press **Keep** or **Drop** and write one line of why.",
@@ -328,7 +330,7 @@ Object.assign(window.STEPS, {
     before: "The iPhone Duo, Simulate fold off, in **practice**, with Settings › Experiments › **More than four feeds** on. You can do this together with T-E2.",
     steps: [
       "Open the live practice session in multiview.",
-      "Tap **Feeds**. Fill each **Empty** slot with a feed until nine play. Tap **Done**.",
+      "Tap **Feeds**. Tap each slot that reads **Pick a feed** (there are nine, **Main** and 2 to 9) and tap a feed under **This session's feeds**, until nine have feeds. Tap **Done**.",
       "Count how many tiles show a moving picture after 1 minute.",
       "Note any tile that stays black or shows a short message instead of a picture.",
       "Watch 10 minutes."
@@ -446,7 +448,7 @@ Object.assign(window.STEPS, {
       "Watch for a tile whose picture stops (frozen, or a short message on it).",
       "When one stops, wait 30 seconds: it should come back by itself once.",
       "If it stops again, wait more than 1 minute, then tap **Feeds**, tap that slot and pick the same feed again. It should try again.",
-      "Another time: tap **Feeds**, tap the stopped feed's slot and remove it (leave it empty), tap **Done**, then put the same feed back."
+      "Another time: tap **Feeds**, tap the stopped feed's slot and tap **Empty** to remove it, tap **Done**; then tap **Feeds** again, tap that slot (it reads **Pick a feed**) and pick the same feed back."
     ],
     expect: "A stopped tile comes back by itself once. Picked again more than a minute later, it tries again. Removed and added back, it comes back straight away.",
     wrong: "Mark **Problem**. Write which feed, when it stopped, and which of the three ways didn't bring it back. Take a screenshot."

@@ -80,7 +80,7 @@ window.BASICS =
   "<li><b>Tent</b>: laptop (or book) set on a table so that the outer screen, on the back of the upright half, faces someone sitting opposite you. The app shows <b>Laptop</b> (or <b>Book</b>). Used by the <b>Two-audience tent</b> experiment.</li>" +
   "<li><b>Standing</b>: half-open like a book and stood on its edges on a table, left still. The app shows <b>Book</b>. Used by the <b>Kitchen Board</b> and <b>Kitchen Board starts by itself</b>.</li>" +
   "</ul>" +
-  "<p>In the simulator you choose the pose in Settings › <b>Debug</b> › <b>Posture</b> (Closed, Flat, Book or Laptop). There is no tent or standing there.</p>" +
+  "<p>In the simulator you choose the pose in Settings › <b>Debug</b> › <b>Posture</b> (Closed, Flat, Book or Laptop). There is no tent or standing there. The list also has <b>Unknown</b>, and the Fold section can read Unknown before you pick a pose (the simulator has no hinge): that is normal, but don't use it for a test.</p>" +
 
   "<h3>Signing in to F1 TV, and finding the São Paulo replay</h3>" +
   "<ol>" +
