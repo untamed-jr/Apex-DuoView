@@ -10,7 +10,8 @@ enum FeedsEditorPage: Hashable {
     case renamePreset(UUID)
 }
 
-/// The feeds editor, a sheet over the multiview: the four slots by position ("Main", 2, 3, 4),
+/// The feeds editor, a sheet over the multiview: the slots by position ("Main", 2, 3, 4, and on to
+/// 9 with "More than four feeds"),
 /// tap one to choose its feed from the session's feeds or "Empty"; "Clear all", "Reset to
 /// default", "Make these my default", "Save as preset"; and the presets.
 /// Every change goes through the controller's slot machinery, so it never sends a PLAY.
@@ -27,7 +28,7 @@ struct FeedsEditor: View {
         _path = State(initialValue: startSlot.map { [FeedsEditorPage.slot($0)] } ?? [])
     }
 
-    /// Slots are named by position: the biggest spot, then 2, 3 and 4.
+    /// Slots are named by position: the biggest spot, then 2, 3, 4 and on.
     static func slotName(_ slot: Int) -> String {
         slot == 0 ? "Main" : "\(slot + 1)"
     }
@@ -67,7 +68,7 @@ struct FeedsEditor: View {
 
     private var slotsSection: some View {
         Section {
-            ForEach(0..<MultiviewController.slotCount, id: \.self) { slot in
+            ForEach(0..<controller.slotCount, id: \.self) { slot in
                 NavigationLink(value: FeedsEditorPage.slot(slot)) {
                     HStack(spacing: 12) {
                         Text(Self.slotName(slot))

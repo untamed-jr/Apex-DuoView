@@ -54,7 +54,7 @@ struct PresetsSection: View {
             } label: {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(preset.name).rowTitle()
-                    Text(Self.summary(preset.picks))
+                    Text(Self.summary(preset.picks, slotCount: controller.slotCount))
                         .font(.caption)
                         .foregroundStyle(Theme.textSecondary)
                         .lineLimit(1)
@@ -100,9 +100,10 @@ struct PresetsSection: View {
         controller.deletePreset(id: preset.id)
     }
 
-    /// "International · Norris · Tracker · Data"; an empty spot reads "Empty".
-    static func summary(_ picks: [FeedPick?]) -> String {
-        picks.prefix(MultiviewController.slotCount).map { pick in
+    /// "International · Norris · Tracker · Data"; an empty spot reads "Empty". Only the picks this
+    /// multiview's slots take (`slotCount`) are listed: those are what the preset loads here.
+    static func summary(_ picks: [FeedPick?], slotCount: Int) -> String {
+        picks.prefix(slotCount).map { pick in
             guard let pick else { return "Empty" }
             switch pick {
             case .worldFeed: return "International"

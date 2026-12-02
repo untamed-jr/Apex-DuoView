@@ -8,7 +8,8 @@ import Multiview
 import Observation
 import UIKit
 
-/// Plays up to four feeds of one session together, from one multiview PLAY (a live session: one
+/// Plays up to `slotCount` feeds of one session together (four; nine with Settings › Experiments'
+/// "More than four feeds" on when the multiview opened), from one multiview PLAY (a live session: one
 /// PLAY per feed, each with its own FairPlay keys): one `AVPlayer` per filled slot, every feed
 /// kept in step with slot 0 (the main feed). The sound is on one feed of the viewer's choice
 /// (`audioChannelId`), the main one when the multiview opens.
@@ -22,7 +23,9 @@ import UIKit
 @MainActor
 @Observable
 final class MultiviewController {
-    static let slotCount = 4
+    /// A multiview's slots, unless an experiment asks for more when it opens. Nonisolated: plain
+    /// layout code (`LayoutChoice`) reads it too.
+    nonisolated static let baseSlotCount = 4
     static let unavailableMessage = "Not available for this race"
     /// Live multiview: F1 TV sends it protected in a way iPhones can't play (yet).
     static let protectedMessage = "Multiview can't play this live session yet"
@@ -73,9 +76,12 @@ final class MultiviewController {
     @ObservationIgnored private var mainStopEnded = false
     /// Feeds whose problem (`feedProblems`) is a stop while they played, not a failed PLAY.
     @ObservationIgnored private var stoppedPlaying: Set<Int> = []
-    /// Four entries; index 0 is the main feed (the biggest spot, and the one the others keep in
-    /// step with). nil is an empty slot.
-    private(set) var slots: [Channel?] = [nil, nil, nil, nil]
+    /// This multiview's slots: `baseSlotCount`, or what "More than four feeds" asks for, read
+    /// once as the multiview opens (a switch flipped meanwhile counts from the next one).
+    private(set) var slotCount = MultiviewController.baseSlotCount
+    /// `slotCount` entries; index 0 is the main feed (the biggest spot, and the one the others
+    /// keep in step with). nil is an empty slot.
+    private(set) var slots: [Channel?] = Array(repeating: nil, count: MultiviewController.baseSlotCount)
     /// The one feed that is heard. Chosen per tile, apart from the main spot: swapping, dragging,
     /// folding and layout changes never move it. Opening starts on the main feed; when this feed
     /// leaves the slots, stops or ends, the sound goes to the main feed. Not saved.
@@ -151,6 +157,7 @@ final class MultiviewController {
     /// Then and Now, told first when this multiview closes, so its classic stops before the audio
     /// session is let go (set by the app model).
     @ObservationIgnored weak var thenAndNow: ThenAndNowController?
+    @ObservationIgnored var moreFeeds: MoreFeedsController? // E25 hook
     /// The feed that had the sound when Then and Now's hold moved it to the main feed; it gets it
     /// back when the hold ends. nil: it was already on the main feed.
     @ObservationIgnored private var soundBeforeHold: Int?
@@ -187,7 +194,7 @@ final class MultiviewController {
     @ObservationIgnored private var sessionChannels: [Channel] = []
     /// What each slot asks for, parallel to `slots` (moved with them). A pick whose feed this
     /// session lacks stays here, so saving `lastUsed` after a change never forgets it.
-    @ObservationIgnored private var picks: [FeedPick?] = [nil, nil, nil, nil]
+    @ObservationIgnored private var picks: [FeedPick?] = Array(repeating: nil, count: MultiviewController.baseSlotCount)
     @ObservationIgnored private var feeds: [Int: MultiviewFeed] = [:]
     /// Each tile's size in pixels, by channel id: the resolution cap for a non-main feed.
     @ObservationIgnored private var tilePixels: [Int: CGSize] = [:]
@@ -428,6 +435,7 @@ final class MultiviewController {
         title = showing.title
         // The channelId PLAY takes for the default feed: none when F1 TV's link has none (else 404).
         defaultChannelId = (detail.channels.first(where: \.isDefault) ?? detail.channels.first)?.playChannelId
+        slotCount = moreFeeds?.slotCount ?? Self.baseSlotCount // E25 hook
         resetSlots()
         feedURLs = [:]
         errorText = nil
@@ -486,9 +494,10 @@ final class MultiviewController {
         // Live feeds are asked for one by one as they are attached: each feed the session lists
         // is taken to be playable.
         channels = info.map { Self.playable(sessionChannels, in: $0.feeds) } ?? sessionChannels.filter { $0.id != nil }
-        // A remembered feed this session lacks leaves its slot empty; nothing else fills it.
-        var remembered = Array(store.lastUsed.prefix(Self.slotCount))
-        while remembered.count < Self.slotCount { remembered.append(nil) }
+        // A remembered feed this session lacks leaves its slot empty; nothing else fills it. Picks
+        // beyond this multiview's slots (kept from one with more) are left in the store, unused.
+        var remembered = Array(store.lastUsed.prefix(slotCount))
+        while remembered.count < slotCount { remembered.append(nil) }
         picks = remembered
         slots = FeedPick.resolve(picks, in: channels)
         promoteMainIfEmpty()
@@ -504,7 +513,7 @@ final class MultiviewController {
         startTicking()
         for channel in slots.compactMap({ $0 }) { attach(channel) }
         applyRoles()
-        // Nothing to start: four empty slots wait for a pick.
+        // Nothing to start: the empty slots wait for a pick.
         if feeds.isEmpty, feedRequests.isEmpty { isLoading = false }
     }
 
@@ -578,8 +587,8 @@ final class MultiviewController {
         placedAt = [:]
         visibleFeeds = nil
         sessionChannels = []
-        slots = Array(repeating: nil, count: Self.slotCount)
-        picks = Array(repeating: nil, count: Self.slotCount)
+        slots = Array(repeating: nil, count: slotCount)
+        picks = Array(repeating: nil, count: slotCount)
         channels = []
         feedProblems = [:]
         stoppedPlaying = []
@@ -664,7 +673,7 @@ final class MultiviewController {
     func layoutOption(for posture: Multiview.Posture, feedCount: Int, hasTiming: Bool,
                       hidden: Set<String> = []) -> String {
         _ = layoutRevision
-        let count = Self.layoutCount(feedCount)
+        let count = layoutCount(feedCount)
         return LayoutChoice.option(
             saved: store.layoutChoice(for: LayoutKey(posture: posture, feedCount: count)),
             posture: posture, feedCount: count, hasTiming: hasTiming, hidden: hidden)
@@ -675,7 +684,7 @@ final class MultiviewController {
     /// posture's options when nil), stored as the choice for this posture and feed count.
     func cycleLayout(posture: Multiview.Posture, feedCount: Int, hasTiming: Bool, usable: [String]? = nil,
                      hidden: Set<String> = []) {
-        let count = Self.layoutCount(feedCount)
+        let count = layoutCount(feedCount)
         let options = (usable ?? LayoutEngine.optionIDs(posture: posture, feedCount: count, hasTiming: hasTiming))
             .filter { !hidden.contains($0) }
         // A choice that doesn't fit shows the first option that does: cycle on from that one.
@@ -720,7 +729,7 @@ final class MultiviewController {
             // Left with the viewer's own arrangement (or after the undo): remembered as it is.
             if topSwap == nil, formerMain != nil {
                 formerMain = nil
-                if currentItem != nil { store.lastUsed = picks }
+                if currentItem != nil { rememberLastUsed(picks) }
             }
         }
         if showsRivals, !wasRivals { placeRivals() }
@@ -880,7 +889,7 @@ final class MultiviewController {
             if let main = slots[0]?.id, main != before?.id, before?.isOnboard == false, formerMain == nil {
                 formerMain = before?.id
             }
-            if currentItem != nil { store.lastUsed = rememberedPicks() }
+            if currentItem != nil { rememberLastUsed(rememberedPicks()) }
         }
         let placement = RaceEngineerTop.placement(
             racingNumber: racingNumber, slots: slots, channels: channels, audioChannelId: audioChannelId,
@@ -940,8 +949,16 @@ final class MultiviewController {
         timing.setDeck(shown: deckShown, owner: self)
     }
 
-    private static func layoutCount(_ feedCount: Int) -> Int {
+    /// The feed count a layout choice is stored under: one to this multiview's slot count.
+    private func layoutCount(_ feedCount: Int) -> Int {
         min(max(feedCount, 1), slotCount)
+    }
+
+    /// The last-used feeds become `picks`. Picks the store holds beyond them (from a multiview
+    /// with more slots) stay after them, unused here, so they come back with those slots.
+    private func rememberLastUsed(_ picks: [FeedPick?]) {
+        let stored = store.lastUsed
+        store.lastUsed = stored.count > picks.count ? picks + stored.dropFirst(picks.count) : picks
     }
 
     /// Puts a feed in a slot, or empties it (nil). A feed already in another slot swaps places
@@ -998,12 +1015,12 @@ final class MultiviewController {
         slots.reduce(0) { $0 + ($1 == nil ? 0 : 1) }
     }
 
-    /// How many tiles the layout has: four when empty spots are kept ("Pick a feed" in each) or
-    /// when no slot has a feed, otherwise the filled slots (fit to the screen; also while the
+    /// How many tiles the layout has: every slot when empty spots are kept ("Pick a feed" in each)
+    /// or when no slot has a feed, otherwise the filled slots (fit to the screen; also while the
     /// answer is still to be asked).
     var effectiveFeedCount: Int {
         let filled = filledCount
-        if fewerFeeds == .keepSpots || filled == 0 { return Self.slotCount }
+        if fewerFeeds == .keepSpots || filled == 0 { return slotCount }
         return filled
     }
 
@@ -1012,7 +1029,8 @@ final class MultiviewController {
     var asksFewerFeeds: Bool {
         guard fewerFeeds == .ask, isPresented, !isLoading, errorText == nil else { return false }
         let filled = filledCount
-        return filled > 0 && filled < Self.slotCount
+        // "Fewer than four feeds": four, whatever this multiview's slot count.
+        return filled > 0 && filled < Self.baseSlotCount
     }
 
     /// Stores the "fewer feeds" answer (the prompt, or Settings › Multiview).
@@ -1023,7 +1041,7 @@ final class MultiviewController {
 
     /// Empties every slot. The players stop; the next feed picked starts where the main one was.
     func clearAll() {
-        replacePicks(Array(repeating: nil, count: Self.slotCount))
+        replacePicks(Array(repeating: nil, count: slotCount))
     }
 
     /// Puts the default feeds back (your driver's onboard among them).
@@ -1043,7 +1061,7 @@ final class MultiviewController {
     func apply(_ preset: Preset) {
         guard currentItem != nil, !refreshing, errorText == nil else { return }
         for posture in Multiview.Posture.allCases {
-            for count in 1...Self.slotCount {
+            for count in 1...slotCount {
                 let key = LayoutKey(posture: posture, feedCount: count)
                 if let choice = preset.layouts[key.string] {
                     store.setLayoutChoice(choice, for: key)
@@ -1082,7 +1100,7 @@ final class MultiviewController {
     private func currentLayouts() -> [String: String] {
         var layouts: [String: String] = [:]
         for posture in Multiview.Posture.allCases {
-            for count in 1...Self.slotCount {
+            for count in 1...slotCount {
                 let key = LayoutKey(posture: posture, feedCount: count)
                 if let choice = store.layoutChoice(for: key) { layouts[key.string] = choice }
             }
@@ -1090,15 +1108,15 @@ final class MultiviewController {
         return layouts
     }
 
-    /// Fills all four slots from picks at once (clear all, reset, a preset): feeds that stay keep
+    /// Fills every slot from picks at once (clear all, reset, a preset): feeds that stay keep
     /// playing, feeds that leave stop, new ones start from the links already in hand and line up
     /// with the others. No multiview PLAY; on a live multiview a new feed sends its own PLAY when
     /// it is attached, as any pick does.
     private func replacePicks(_ wanted: [FeedPick?]) {
         guard currentItem != nil, !refreshing, errorText == nil else { return }
         if othersFrozen { bringBackFrozen() }
-        var newPicks = Array(wanted.prefix(Self.slotCount))
-        while newPicks.count < Self.slotCount { newPicks.append(nil) }
+        var newPicks = Array(wanted.prefix(slotCount))
+        while newPicks.count < slotCount { newPicks.append(nil) }
         let newSlots = FeedPick.resolve(newPicks, in: channels)
         let staying = Set(newSlots.compactMap { $0?.id })
         let leaving = slots.compactMap { $0?.id }.filter { !staying.contains($0) }
@@ -1149,7 +1167,7 @@ final class MultiviewController {
         }
         if !onboardOnTop, topSwap != nil { undoTopSwap() }
         if !slots.contains(where: { $0?.id == formerMain }) { formerMain = nil }
-        store.lastUsed = rememberedPicks()
+        rememberLastUsed(rememberedPicks())
         notePlacements()
         updateCards()
         // The top screen gets an onboard again if the main feed stopped being one.
@@ -1205,7 +1223,7 @@ final class MultiviewController {
     /// as a ⟳ choice would be. The layout engine still falls back if it doesn't fit the screen.
     private func keepDataLayout(fromCount before: Int) {
         let after = effectiveFeedCount
-        let old = Self.layoutCount(before), new = Self.layoutCount(after)
+        let old = layoutCount(before), new = layoutCount(after)
         // The book's three keep themselves the same way (a tap in the Logbook that fills an empty
         // spot, a rival or Mirror Lap's pair put in one), so the layout doesn't change under the tap.
         if let option = LayoutChoice.keptBookLayout(logbook: logbookShown, rivals: rivalsShown, mirror: mirrorShown,
