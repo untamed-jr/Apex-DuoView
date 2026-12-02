@@ -121,7 +121,7 @@ App:
   - the outer scene only when iOS connects one;
   - motion only while EKB can act.
 - No shared code calls into `DuoApp/Experiments/<Name>/` or uses a type defined only there. Experiments don't call each other.
-- Every line or block an experiment adds to a shared file carries the comment `// Experiment <tag>` (`// Experiment E25`).
+- Every line or block an experiment adds to a shared file carries the comment `// <tag> hook` (`// E25 hook`).
 - An experiment's words come from its DuoCore text enum.
 
 **Picture time and spoilers** (beta.3–beta.6 rules hold)
