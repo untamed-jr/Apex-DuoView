@@ -22,6 +22,13 @@ finds. None of it is built yet. v1.0-rc.1 is fixes only (see [the roadmap](../ro
   them.
 - The tent's page timer keeps running in picture in picture; fix it only if the battery check shows it.
 - A welcome-tour tip for each experiment that is kept.
+- **Testing in the simulator:** Settings (and so Debug › Simulate fold) can't be opened over a
+  multiview, so a pose or hinge angle can't change while a multiview plays. Several simulator rows
+  can only be checked on the phone because of it (the hinge dial's pause, a corner cut stopped by
+  heat, the Kitchen Board closing on a posture change). A small Debug fold control that floats over
+  the player in the simulator would close the gap.
+- Watch This Corner's Settings line ("needs the circuit map and two onboards") only shows while a
+  multiview is open, which Settings never is, so no one can see it.
 
 The full list of rulings and parked items is in the rulings notes in
 [docs/superpowers/notes](../superpowers/notes/).
