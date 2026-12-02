@@ -39,6 +39,28 @@ import Foundation
         #expect(events == 0)
     }
 
+    @Test func rangeOfExactlyStillRangeIsStill() {
+        // -0.97 - (-1.0) is a hair over 0.03 in floating point: the slack keeps it still.
+        #expect(-0.97 - (-1.0) > StandingDetector.stillRange)
+        var d = StandingDetector()
+        var events: [(Int, StandingEvent)] = []
+        for t in 0...150 {
+            let y = t % 2 == 0 ? -1.0 : -0.97
+            if let e = d.step(posture: .book, hingeAngle: 100, sample: Self.sample(t, y: y)) { events.append((t, e)) }
+        }
+        #expect(events.count == 1)
+        #expect(events.first?.0 == 150)
+        #expect(events.first?.1 == .stoodUp)
+        // A thousandth more is not still.
+        var e = StandingDetector()
+        var stood = 0
+        for t in 0...600 {
+            let y = t % 2 == 0 ? -1.0 : -0.969
+            if e.step(posture: .book, hingeAngle: 100, sample: Self.sample(t, y: y)) != nil { stood += 1 }
+        }
+        #expect(stood == 0)
+    }
+
     @Test func flatOnTableNotStanding() {
         var d = StandingDetector()
         #expect(Self.feed(&d, from: 0, through: 600, y: 0, z: -1).isEmpty)

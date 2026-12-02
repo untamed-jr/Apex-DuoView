@@ -177,6 +177,9 @@ final class BoardAutoStartController {
                     return
                 }
             }
+            // Cancelled (used, or switched off) before its first wait: it has nothing to disarm,
+            // and must not disarm a Pretend armed after it.
+            guard !Task.isCancelled else { return }
             self?.disarm()
         }
         // Motion may run now (it can't while Settings shows): the still samples take its place.
