@@ -130,9 +130,15 @@ final class VoiceListener: @unchecked Sendable {
             latest = ""
             done = false
         }
-        // The audio thread: the buffer goes into the request, nothing else.
-        input.installTap(onBus: 0, bufferSize: 1024, format: format) { @Sendable [weak self] buffer, _ in
-            self?.append(buffer)
+        // The audio thread: the buffer goes into the request, nothing else. iOS 27 deprecates
+        // `installTap`; its replacement hands over a read-only buffer, copied for the request.
+        do {
+            try input.installAudioTap(onBus: 0, bufferSize: 1024, format: format) { @Sendable [weak self] buffer, _ in
+                self?.append(AVAudioPCMBuffer(copying: buffer))
+            }
+        } catch {
+            cancel()
+            throw error
         }
         observe(engine)
         do {
