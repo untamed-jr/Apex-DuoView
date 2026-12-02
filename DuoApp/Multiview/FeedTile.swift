@@ -70,6 +70,7 @@ struct FeedTile: View {
                         let pixels = newSize == .zero
                             ? MultiviewController.defaultOtherResolution
                             : CGSize(width: newSize.width * displayScale, height: newSize.height * displayScale)
+                        if controller.slotCount > MultiviewController.baseSlotCount { controller.moreFeeds?.noteTile(width: Double(newSize.width), for: id) } // E25 hook
                         controller.setTileSize(pixels, for: id)
                     }
             }

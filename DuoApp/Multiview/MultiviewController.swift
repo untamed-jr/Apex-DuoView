@@ -685,6 +685,7 @@ final class MultiviewController {
     func cycleLayout(posture: Multiview.Posture, feedCount: Int, hasTiming: Bool, usable: [String]? = nil,
                      hidden: Set<String> = []) {
         let count = layoutCount(feedCount)
+        if usable == nil, count > Self.baseSlotCount { return cycleLayout(posture: posture, feedCount: count, hasTiming: hasTiming, usable: MoreFeedsLayout.options(posture: posture, feedCount: count), hidden: hidden) } // E25 hook
         let options = (usable ?? LayoutEngine.optionIDs(posture: posture, feedCount: count, hasTiming: hasTiming))
             .filter { !hidden.contains($0) }
         // A choice that doesn't fit shows the first option that does: cycle on from that one.
@@ -1646,6 +1647,7 @@ final class MultiviewController {
             feed.item.preferredPeakBitRate = 0
         } else {
             feed.item.preferredMaximumResolution = tilePixels[feed.channelId] ?? Self.defaultOtherResolution
+            if slotCount > Self.baseSlotCount, let moreFeeds, let slot = slots.firstIndex(where: { $0?.id == feed.channelId }) { feed.item.preferredMaximumResolution = moreFeeds.resolution(feed.item.preferredMaximumResolution, slot: slot, channelId: feed.channelId) } // E25 hook
             feed.item.preferredPeakBitRate = Self.otherPeakBitRate
         }
     }

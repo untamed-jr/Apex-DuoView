@@ -707,6 +707,7 @@ struct MultiviewView: View {
             screen: screen, foldFrame: input.foldFrame, posture: input.posture,
             feedCount: count, optionID: paneID).classic != nil
         let thenAndNow = paneFits && model.thenAndNow.showsPane(for: controller)
+        let wide = controller.slotCount > MultiviewController.baseSlotCount && count > MultiviewController.baseSlotCount && !thenAndNow && input.posture != .closed // E25 hook
         let option = thenAndNow
             ? paneID
             : controller.layoutOption(for: input.posture, feedCount: count, hasTiming: hasTiming, hidden: hidden)
@@ -720,6 +721,7 @@ struct MultiviewView: View {
         var tiles = zip(shown, frames).map {
             PlacedTile(entry: $0.0, frame: TileFrame(rect: input.onScreen($0.1.rect), visible: $0.1.visible))
         }
+        if wide { tiles = zip(shown, MoreFeedsLayout.frames(input: input, feedCount: count, optionID: option)).map { PlacedTile(entry: $0.0, frame: TileFrame(rect: input.onScreen($0.1.rect), visible: $0.1.visible)) } } // E25 hook
         // Closed with one feed and timing: the feed at the top, the tower below it, inside the safe
         // area's sides. On every page: under the Radio and Gap pages the tower stays docked (no
         // floating copy) and the tile stays where it is.
@@ -742,14 +744,16 @@ struct MultiviewView: View {
         // Every region in full-screen coordinates, with the closed tower's own place.
         var placedRegions = regions.offsetBy(dx: input.origin.x, dy: input.origin.y)
         placedRegions.tower = towerRect
-        let usable = LayoutEngine.usableOptionIDs(
+        var usable = LayoutEngine.usableOptionIDs(
             screen: screen, foldFrame: input.foldFrame, posture: input.posture, feedCount: count,
             hasTiming: hasTiming).filter { !hidden.contains($0) }
+        if wide { usable = MoreFeedsLayout.usable(input: input, feedCount: count) } // E25 hook
+        if usable.isEmpty { usable = [option] }
         return Arrangement(
             input: input,
             feedCount: count,
             hasTiming: hasTiming,
-            usableOptions: usable.isEmpty ? [option] : usable,
+            usableOptions: usable,
             hidden: hidden,
             tiles: tiles,
             regions: placedRegions,

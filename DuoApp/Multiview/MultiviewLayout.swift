@@ -135,6 +135,7 @@ enum LayoutChoice {
     /// so a remembered one shows the default meanwhile and stays remembered.
     static func option(saved: String?, posture: Multiview.Posture, feedCount: Int, hasTiming: Bool,
                        hidden: Set<String> = []) -> String {
+        if feedCount > MultiviewController.baseSlotCount { return MoreFeedsLayout.option(saved: saved, posture: posture, feedCount: feedCount) } // E25 hook: only from a multiview opened with more slots (layoutCount)
         let all = LayoutEngine.optionIDs(posture: posture, feedCount: feedCount, hasTiming: hasTiming)
         let options = all.filter { !hidden.contains($0) }
         if let saved, options.contains(saved) { return saved }
