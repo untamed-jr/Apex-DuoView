@@ -30,12 +30,18 @@ compiled. DuoCore is untouched by this build.
   Logbook; in laptop the posture's first layout, the Scrub Deck and Race Engineer. A stop whose
   layout doesn't fit the screen leaves the layout as it is. The hinge mixer's angle handling
   (smoothing, 5° dead zone, settling) is reused unchanged, and a stop is left only 0.05 past its
-  boundary, so a hand resting near one doesn't flick the layout. Switch layout (⟳) pauses the dial
-  until the posture changes ("Dial paused"). It works only while Settings' "Hinge mixer" is off;
-  with both on, its row says "Turn off the hinge mixer to use the hinge dial". Off, none of its
+  boundary, so a hand resting near one doesn't flick the layout. Switch layout (⟳) or a preset
+  pauses the dial until the posture changes ("Dial paused"); a preset with a different number of
+  feeds is followed by the dial. While Then and Now's pane holds the layout the dial waits (no
+  chips, no layout changes), and a pause outlasts it. The dial stores its stop as the remembered
+  layout, as a ⟳ pick does, so turning it off leaves its last stop as the remembered layout. It
+  works only while Settings' "Hinge mixer" is off; with both on, its row says "Turn off the hinge
+  mixer to use the hinge dial". That line is worked out each time Settings opens: after flipping
+  the hinge mixer in Settings, it shows in the row the next time Settings opens. Off, none of its
   code runs.
-- Laptop with one feed: the Picture stop's layout (Main up) isn't offered with timing in, so the
-  Scrub Deck shows under "Picture" for now (to be ruled on in build 42).
+- Laptop with one feed and timing: this one case keeps the Scrub Deck at the Picture stop, since its
+  layout (Main up) isn't offered with timing in, and no chip shows there (to be ruled on in build
+  42). A chip never names a layout that didn't take.
 
 ### Untested — check later (build 35)
 
@@ -51,6 +57,12 @@ compiled. DuoCore is untouched by this build.
   it reports while the phone opens and closes.
 - **The stops' feel:** whether a stop change while watching feels good or jarring, and whether the
   0.05 margin is enough to keep a resting hand from flicking the layout.
+- **Laptop, one feed, timing in:** opening the phone to the Picture stop leaves the Scrub Deck up
+  and shows no chip; Picture and data and Data still change the layout with their chips.
+- **The row's line with the hinge mixer on:** turn on the hinge mixer, then Hinge dial; the line
+  shows under the switch at once, and goes once the mixer is off and Settings is opened again.
+- **Under Then and Now** in book or laptop: moving the hinge changes nothing and shows no chip; a
+  "Dial paused" from before still holds when the pane closes in the same posture.
 
 ## v1.0-beta.6 — Between races (pre-release, not tested yet)
 
