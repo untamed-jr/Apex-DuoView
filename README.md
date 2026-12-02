@@ -15,8 +15,8 @@ at once, a live track map, timing and team radio, all kept in sync with the pict
 ## Highlights
 
 Betas 1 to 3 have run in the simulator, and beta 3 on the phone. Most of what follows comes from
-betas 4 to 7, which are built but not yet compiled on a Mac or tried on the phone; see
-[Status](#status).
+betas 4 to 7, which build cleanly on the Mac (0 warnings) but have not been tried on the phone
+yet; see [Status](#status).
 
 - **Layouts that follow the fold.** Closed, open flat, half-open like a book, propped like a
   laptop, or stood on a table: each has its own way of watching. Folding moves the feeds to their
@@ -72,8 +72,9 @@ betas 4 to 7, which are built but not yet compiled on a Mac or tried on the phon
   ([specs](docs/superpowers/specs), [plans](docs/superpowers/plans)). It is built task by task,
   each task gets an independent review, and the whole branch is reviewed before the beta is
   released.
-- For betas 4 to 7, the app code was type-checked in Swift 6 against `DuoCore` and stand-ins for
-  Apple's frameworks, not compiled in Xcode. The owner's Mac build is its first real compile.
+- For betas 4 to 7, the app code was written and reviewed without Xcode: type-checked in Swift 6
+  against `DuoCore` and stand-ins for Apple's frameworks. Its first real compile, at build 43,
+  found three errors, all in one file; after that fix the app builds with 0 warnings.
 
 ## Status
 
@@ -91,10 +92,10 @@ betas 4 to 7, which are built but not yet compiled on a Mac or tried on the phon
   the Las Vegas weekend. Some of their checks are still open; the [changelog](CHANGELOG.md) lists
   them.
 - **Betas 4 to 7** are built. Betas 4 to 6 are published as pre-releases before testing, and
-  beta.7's pre-release is written and ready to publish. None of them has been compiled on a Mac or
-  tried on the phone yet. `main` is at build 43, a review of every changed app file before the Mac
-  build, with two small fixes.
-- **Next** is one test round for betas 4 to 7: the Mac build, the simulator, then the Duo across
+  beta.7's pre-release is written and ready to publish. `main` is at build 43: a review of every
+  changed app file, then the first Mac build of betas 4 to 7, which now builds with 0 warnings.
+  None of it has been tried on the phone yet.
+- **Next** is one test round for betas 4 to 7: the simulator, then the Duo across
   one live race weekend, with the bug fixes it turns up. Each experiment is kept or dropped there.
   The checklist is [docs/testing/beta7-test-checklist.html](docs/testing/beta7-test-checklist.html),
   and [what comes after the round](docs/testing/after-the-round.md) is v1.0-rc.1, fixes only.

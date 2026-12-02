@@ -17,14 +17,20 @@ stops the build, and two things to fix:
   report it being sent across actors.
 - Voice questions (E27): the microphone tap uses `installAudioTap`, because iOS 27 deprecates
   `installTap`, which would have been a warning.
+- The Island: the first Mac build of betas 4 to 7 stopped at three errors in
+  `IslandController` ("sending … risks causing data races"): in iOS 27 a Live Activity can't be
+  handed between threads. Only the activity's id crosses now, and the update and end calls look
+  it up where they run. After that fix the app builds for the simulator with **0 warnings**
+  (owner's Mac, 2026-12-02).
 
 **Untested — check later (build 43)**
 
-- The Mac build: 0 errors and 0 warnings. If it isn't, these are the likely places, each with its
-  fix in `.superpowers/sdd/2026-12-02-finish/` (sweep reports 1–3):
+- The Mac build passed (0 warnings). These were the places the sweep marked as most likely to
+  fail; none did, but they are still the first to check if a later SDK complains (sweep reports
+  1–3 in `.superpowers/sdd/2026-12-02-finish/`, git-ignored):
   - `installAudioTap` and `AVAudioPCMBuffer(copying:)` in `VoiceListener`, written from Apple's
     documentation, not a Mac build;
-  - ActivityKit's `Activity` and `AlertConfiguration` not being Sendable (Island);
+  - ActivityKit's `AlertConfiguration` being Sendable (Island);
   - `DictationTranscriber`'s initialiser, options and Sendable (radio transcripts);
   - the glass button styles and `glassEffect` (Rivals strip, Logbook, vote note);
   - SafariServices in the vote sheet; UserNotifications in reminders;
