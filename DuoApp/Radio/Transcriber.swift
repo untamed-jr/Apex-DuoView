@@ -275,7 +275,7 @@ actor Transcriber: RadioTranscribing {
 
 /// Every call into the older Speech API (`SFSpeechRecognizer`, its permission, its URL request and
 /// task) in one place, so a change to those APIs in a new SDK is fixed here only.
-private enum LegacySpeech {
+enum LegacySpeech { // E27 word: internal for Voice questions; "private" again when E27 is removed
     /// Speech recognition for the app, as Settings has it.
     enum Permission: Sendable, Equatable {
         case allowed
