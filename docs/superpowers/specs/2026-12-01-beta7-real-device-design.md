@@ -167,18 +167,34 @@ These hold for every feature below.
    - its commit titles start with its tag (`E24`, `E25`, `E26`, `E27`, `E28`, `E12`, `EKB`);
    - its app code is in its own folder, `DuoApp/Experiments/<Name>/`;
    - its DuoCore code is in its own files;
-   - every line it adds to a shared file carries the comment `// Experiment <tag>`.
+   - every line it adds to a shared file carries the comment `// <tag> hook` (`// E25 hook`,
+     `// E12 hook`, `// EKB hook`); E26's one longer piece is a block between
+     `// MARK: E26 hook` and `// MARK: E26 end`. A few lines can't carry a mark; the recipe below
+     names them.
 6. **Its words live in DuoCore,** in its own text enum, so the copy is tested on Linux.
 
 ### Removing an experiment
 
-1. Revert the experiment's commits, newest first (`git log --grep '^E25 '`).
-2. Where a revert stops on a line next to another experiment's line in a shared file, keep the
-   other line and drop this one. `grep -rn "Experiment E25"` lists every such line.
-3. Delete its case from `Experiment`. Its Settings row and stored switch go with it; a stored
+1. Revert the experiment's commits, newest first (`git log --grep '^E25 '`). By hand, the app's
+   part is: its folder, `DuoApp/Experiments/<Name>/`, plus every line marked with its hook in
+   shared code, `grep -rn "// E25 hook" DuoApp` (the same for `// E24 hook`, `// E26 hook`,
+   `// E27 hook`, `// E28 hook`, `// E12 hook` and `// EKB hook`). Each marked line is deleted
+   whole; what is left compiles.
+2. E26 also has one block in `MultiviewController`, from `// MARK: E26 hook` to
+   `// MARK: E26 end`. It is deleted as a whole, both MARK lines included.
+3. E27 also has lines no mark can carry:
+   - `DuoApp/Info.plist`: `NSMicrophoneUsageDescription` goes, and
+     `NSSpeechRecognitionUsageDescription` goes back to "Team radio clips are turned into text on
+     this iPhone. The app never listens to you.";
+   - the README's Privacy line on Voice questions;
+   - `LegacySpeech` in `Transcriber.swift`: the line marked `// E27 word` is `private enum
+     LegacySpeech {` again, and its doc comment's sentence naming `VoiceListener` goes.
+4. Where a revert stops on a line next to another experiment's line in a shared file, keep the
+   other line and drop this one. The grep in step 1 lists every such line.
+5. Delete its case from `Experiment`. Its Settings row and stored switch go with it; a stored
    value nobody reads is harmless.
-4. `xcodegen generate`, then the DuoCore tests.
-5. A line in the CHANGELOG.
+6. `xcodegen generate`, then the DuoCore tests.
+7. A line in the CHANGELOG.
 
 The plan lists each experiment's files and commits. The shared commits stay:
 - the switchboard;
