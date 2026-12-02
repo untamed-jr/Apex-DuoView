@@ -175,7 +175,7 @@ These hold for every feature below.
 
 ### Removing an experiment
 
-1. Revert the experiment's commits, newest first (`git log --grep '^E25 '`). By hand, the app's
+1. Revert the experiment's commits, newest first (`git log --grep '^E25[ :]'`; the colon catches commits such as "E26: spec copy…"). By hand, the app's
    part is: its folder, `DuoApp/Experiments/<Name>/`, plus every line marked with its hook in
    shared code, `grep -rn "// E25 hook" DuoApp` (the same for `// E24 hook`, `// E26 hook`,
    `// E27 hook`, `// E28 hook`, `// E12 hook` and `// EKB hook`). Each marked line is deleted

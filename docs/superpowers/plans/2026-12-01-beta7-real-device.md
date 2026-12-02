@@ -22,7 +22,7 @@ The device checks are the owner's single test round at the end. They are not tas
   - E25 and E12 extend `LayoutEngine` from their own files, through shape helpers that one shared commit makes `internal`;
   - E26 reads Mirror Lap's `DistanceSeries` and `LapGeometry`;
   - E28 steps with beta.4's `ClosedPager`.
-- **App.** Two shared pieces in `DuoApp/Experiments/`: `ExperimentGate`, with which each experiment registers its Settings row, and `ExperimentsSettingsSection`. Each experiment has its own folder, `DuoApp/Experiments/<Name>/`, with one `@MainActor` controller. Every line an experiment adds to a shared file carries `// Experiment <tag>`.
+- **App.** Two shared pieces in `DuoApp/Experiments/`: `ExperimentGate`, with which each experiment registers its Settings row, and `ExperimentsSettingsSection`. Each experiment has its own folder, `DuoApp/Experiments/<Name>/`, with one `@MainActor` controller. Every line an experiment adds to a shared file carries `// <tag> hook` (as built).
 - **Commits.** Every experiment commit's title starts with its tag (`E24 `, `E25 `, `E26 `, `E27 `, `E28 `, `E12 `, `EKB `), so `git log --grep '^E25 '` lists exactly its commits.
 
 **Tech Stack:**
@@ -239,7 +239,7 @@ App:
 - `/opt/swift/usr/bin/swiftc -parse` on every new or changed `.swift` file.
 - `python3 -I -c "import plistlib,sys; plistlib.load(open(sys.argv[1],'rb'))" DuoApp/Info.plist` after a plist change.
 - A careful read against the Interfaces blocks, for names, isolation and optionals, and for the off path: with the switch off, nothing runs.
-- `grep -n "Experiment E" <changed shared files>`: every added line in a shared file is marked.
+- `grep -n "// E[0-9KB]* hook" <changed shared files>`: every added line in a shared file is marked.
 - iOS APIs only in these stable forms:
   - **Speech:**
     - `SFSpeechRecognizer(locale:)`, `supportsOnDeviceRecognition`;
@@ -742,7 +742,7 @@ Run them in order: Task 1, then Task 2, then Task 3, then Task 4. Tasks 3 and 4 
 Each app build ends with these shared steps:
 - `/opt/swift/usr/bin/swiftc -parse` on every new or changed file;
 - `grep` the changed files for `print(`, "token", "licence", "license" and "bundleIdentifier". None may log a question, an answer, a URL or an identifier;
-- `grep -n "Experiment E"` on the changed shared files: every addition is marked;
+- `grep -n "// E[0-9KB]* hook"` on the changed shared files: every addition is marked;
 - **the off path, read:** with this experiment's switch off, none of its code runs;
 - the version bump, a CHANGELOG build section with its "Untested — check later" list, and a commit for that.
 
@@ -1106,7 +1106,7 @@ Each app build ends with these shared steps:
 - **Build 42**, the fixes from the beta.7 review, as beta.6's build 34: one fix round only. It includes rewording any string Global Constraints lists as added by this plan, if the review asks. A fix inside an experiment carries its tag, so the experiment stays removable.
 - **The removal recipe** in the CHANGELOG's beta.7 section, one line per experiment:
   - `git log --grep '^<tag> '` lists the commits; revert them newest first;
-  - where a revert stops in a shared file, keep the other experiments' marked lines (`grep -rn "Experiment <tag>"`);
+  - where a revert stops in a shared file, keep the other experiments' marked lines (`grep -rn "// <tag> hook"`);
   - delete the case from `Experiment` and its title and footer in `ExperimentText`;
   - `xcodegen generate`, then the DuoCore tests;
   - removing E27 restores beta.6's Info.plist reason and README.
