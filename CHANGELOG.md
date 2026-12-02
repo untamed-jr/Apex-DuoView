@@ -2,6 +2,36 @@
 
 Versions follow the standard in [docs/roadmap.md](docs/roadmap.md).
 
+## Next — the test round (not released yet)
+
+The next release is the single test round for betas 4 to 7: the Mac build, the simulator, the phone
+and a live weekend, with the bug fixes they turn up. Its builds start at 43.
+
+### Build 43 — the compile sweep
+
+Three reviewers read every app file changed since the owner's last Mac build and type-checked the
+whole app in Swift 6 against DuoCore and stand-ins for Apple's frameworks. They found nothing that
+stops the build, and two things to fix:
+
+- Reminders: the notification request is now built outside the main actor, so the Mac build can't
+  report it being sent across actors.
+- Voice questions (E27): the microphone tap uses `installAudioTap`, because iOS 27 deprecates
+  `installTap`, which would have been a warning.
+
+**Untested — check later (build 43)**
+
+- The Mac build: 0 errors and 0 warnings. If it isn't, these are the likely places, each with its
+  fix in `.superpowers/sdd/2026-12-02-finish/` (sweep reports 1–3):
+  - `installAudioTap` and `AVAudioPCMBuffer(copying:)` in `VoiceListener`, written from Apple's
+    documentation, not a Mac build;
+  - ActivityKit's `Activity` and `AlertConfiguration` not being Sendable (Island);
+  - `DictationTranscriber`'s initialiser, options and Sendable (radio transcripts);
+  - the glass button styles and `glassEffect` (Rivals strip, Logbook, vote note);
+  - SafariServices in the vote sheet; UserNotifications in reminders;
+  - the `@objc` observer in `ScreenProbe`.
+- Voice questions: hold Ask and speak; the words still appear (the new tap's copied buffer).
+- On the phone: closing the player's Now Playing session doesn't trap (`removePlayer`).
+
 ## v1.0-beta.7 — Real device (pre-release, not tested yet)
 
 Beta 7 is built (builds 35 to 42) and has not been tried on the phone. It is the beta of the real
