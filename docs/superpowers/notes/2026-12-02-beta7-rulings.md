@@ -29,7 +29,7 @@ The 24 fixes, one line each:
 - Ruling (F5): `PresetsView.swift` is in E25's file list (it read the old fixed slot count) — cost if wrong: a compile error at the first Mac build.
 - Ruling (F6): heat-held slots are left out of the multiview's "bring the frozen feeds back" and held again on the guard's 10 s tick, so a tap on a warm phone doesn't undo the guard — cost if wrong: the guard undone by one tap.
 - Ruling (F7): the dial's Picture stop is tested against the layouts usable with and without timing together — cost if wrong: see Task 5's ruling below, which is the one case left.
-- Ruling (F8): a ⟳ tap pauses the dial through a marked `// E24 hook` in the multiview — cost if wrong: the dial fights a manual pick.
+- Ruling (F8): a ⟳ tap pauses the dial until the posture changes. As built, the dial's overlay notices a layout it didn't set, so a preset pauses it too, and E24 needs no hook in the multiview's controller (its two marked lines are in `AppModel` and `MultiviewView`) — cost if wrong: the dial fights a manual pick.
 - Ruling (F9): the "microphone only in `VoiceListener`" rule reads as "audio capture only in `VoiceListener`"; permission and the session's set-up and restore are its static helpers — cost if wrong: a review check that fails on its own wording.
 - Ruling (F10): the Race Table is offered only when its halves fit the screen and fold (never in flat portrait) — cost if wrong: an empty layout in a rare pose.
 - Ruling (F11): the tent controller is made in the app model's init, before scenes connect, and tells the app delegate whether it is on — cost if wrong: no tent on a display attached at launch.
@@ -45,7 +45,7 @@ The 24 fixes, one line each:
 - Ruling (F21): the corner's letter stays in the chip ("{CODE} into Turn {n}{letter}", "Waiting for a car at Turn {n}{letter}"), since 6A and 6B need it; listed as words this plan adds — cost if wrong: cosmetic.
 - Ruling (F22): the tent's app delegate is there whatever the switch says (iOS asks only a delegate present at launch); it returns `UISceneConfiguration(name: nil, sessionRole:)` for every role but the external display. The first Mac check is "E28 off: the app launches and a window shows" — cost if wrong: a blank app on the first build, caught by that check.
 - Ruling (F23): the board's automatic start watches its inputs through one marked `// EKB hook` `onChange` in `RootView` — cost if wrong: it never starts.
-- Ruling (F24): Watch This Corner builds each car's distance series in its own folder, with a pointer to Mirror Lap's builder, and turns `Channel.racingNumber` into the series' string key — cost if wrong: two copies drifting apart.
+- Ruling (F24): Watch This Corner reuses Mirror Lap's series builder if its controller offers one, else builds its own. As built, `CornerController` keeps each onboard's `DistanceSeries` itself, extended off the main actor, keyed by the racing number as a string — cost if wrong: two copies drifting apart.
 
 ## While building tasks 1 to 11
 
