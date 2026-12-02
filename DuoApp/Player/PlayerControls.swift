@@ -172,7 +172,7 @@ private struct PlayerTopBar: View {
                         KitchenBoardButton(standing: standing, host: controller, timing: controller.timing,
                                            onInteraction: onInteraction)
                     }
-                    if let voice, voice.gate.isOn(.voiceQuestions) { AskButton(voice: voice, host: controller, onInteraction: onInteraction) } // E27 hook
+                    if let voice, voice.gate.isOn(.voiceQuestions) { AskButton(voice: voice, host: controller, iconOnly: true, onInteraction: onInteraction) } // E27 hook
                     PictureInPictureButton(controller: controller, transport: controller.transport)
                     AirPlayButton()
                         .frame(width: 32, height: 32)

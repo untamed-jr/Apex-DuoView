@@ -4,7 +4,8 @@ import SwiftUI
 /// E27 Voice questions' "Ask" in the players' top bars, while the switch is on: a 44 pt
 /// microphone, held to ask. "Listening…" while the microphone runs. Pressed starts listening in
 /// `host`; let go (or the press cancelled, or the button going) ends it. The controls stay up
-/// while it is held. VoiceOver's activate starts, then ends, listening.
+/// while it is held. VoiceOver's activate starts, then ends, listening. Listening ends as the app
+/// leaves the screen (locked, home, the app switcher).
 struct AskButton: View {
     let voice: VoiceController
     let host: any PlaybackHost
@@ -14,6 +15,9 @@ struct AskButton: View {
 
     /// True while the finger is down; reset by iOS on a cancelled press too.
     @GestureState private var pressing = false
+    /// The app leaving the screen ends listening at once (VoiceOver's activate has no hold that
+    /// iOS would cancel).
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         let listening = voice.listening
@@ -32,6 +36,9 @@ struct AskButton: View {
             }
             .onDisappear {
                 if voice.listening { Task { await voice.end() } }
+            }
+            .onChange(of: scenePhase) { _, phase in
+                if phase != .active, voice.listening { Task { await voice.end() } }
             }
             // The controls hide 4 s after the last touch: held, they stay up.
             .task(id: listening) {

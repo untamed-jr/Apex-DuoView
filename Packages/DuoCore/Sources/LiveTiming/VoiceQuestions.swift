@@ -35,9 +35,15 @@ public enum VoiceQuestion {
     /// Words next to a bare number that make it a lap, a place or a turn, not a racing number.
     private static let numberNeighbours: Set<String> = ["lap", "laps", "p", "turn", "place", "position"]
 
+    /// Three-letter codes of recent grids that are also English words a question may hold ("Has
+    /// anyone had a pit stop?", "the gap per lap", "on the gas", "the onboard cam"): spoken, they
+    /// are the word, never the driver, who is still named by last name, first name or number.
+    /// HAM still names Hamilton: fans say it, and a race question has no other use for it.
+    public static let codeWords: Set<String> = ["had", "per", "law", "gas", "nor", "ant", "bot", "cam", "col"]
+
     /// The racing numbers named in `words`, in spoken order, each once. A word names a driver by:
     /// - last name (one or two words);
-    /// - three-letter code;
+    /// - three-letter code, unless it is an English word (`codeWords`);
     /// - racing number, for a number that stands alone and is not next to "lap", "p", "turn",
     ///   "place" or "position";
     /// - first name, only when no other driver has it;
@@ -72,7 +78,7 @@ public enum VoiceQuestion {
             }
             if let hit = lastNames.first(where: { !$0.name.isEmpty && $0.name == w }) {
                 add(hit.number)
-            } else if let hit = codes.first(where: { !$0.code.isEmpty && $0.code == w }) {
+            } else if !codeWords.contains(w), let hit = codes.first(where: { !$0.code.isEmpty && $0.code == w }) {
                 add(hit.number)
             } else if numbers.contains(w), w.allSatisfy(\.isNumber), standsAlone(words, i) {
                 add(w)

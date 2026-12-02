@@ -273,8 +273,10 @@ actor Transcriber: RadioTranscribing {
     }
 }
 
-/// Every call into the older Speech API (`SFSpeechRecognizer`, its permission, its URL request and
-/// task) in one place, so a change to those APIs in a new SDK is fixed here only.
+/// The transcripts' calls into the older Speech API (`SFSpeechRecognizer`, its permission, its URL
+/// request and task), in one place. While Voice questions is in the build, its `VoiceListener` is
+/// the second place: it calls `SFSpeechRecognizer` and the live-audio buffer request directly, so a
+/// change to those APIs in a new SDK is fixed in both.
 enum LegacySpeech { // E27 word: internal for Voice questions; "private" again when E27 is removed
     /// Speech recognition for the app, as Settings has it.
     enum Permission: Sendable, Equatable {
@@ -295,7 +297,7 @@ enum LegacySpeech { // E27 word: internal for Voice questions; "private" again w
         return .notAsked
     }
 
-    /// Asks iOS for speech recognition (the Info.plist reason says the app never listens).
+    /// Asks iOS for speech recognition (the Info.plist reason says what it is for).
     @concurrent
     static func askPermission() async -> Permission {
         let status = await withCheckedContinuation { continuation in

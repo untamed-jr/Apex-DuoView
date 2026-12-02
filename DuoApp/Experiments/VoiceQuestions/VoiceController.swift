@@ -11,9 +11,10 @@ import Observation
 /// - `turnOn` (the switch): on-device English, then the microphone, then speech recognition, asked
 ///   then and only then. A refusal keeps the switch off with its line.
 /// - `begin` (Ask pressed): if iOS Settings took either permission away since, the switch goes off
-///   with the line. Else the radio clip stops, the session goes to play-and-record
+///   with the line. Else a playing radio clip stops, the session goes to play-and-record
 ///   (`VoiceListener.listenSession`), the feeds go quiet (`setFeedVolume(0)`, as for a clip) and
-///   the microphone runs, for at most `VoiceQuestion.maxListenSeconds`.
+///   the microphone runs, for at most `VoiceQuestion.maxListenSeconds`. A clip started meanwhile
+///   is stopped at once (`watchRadio`), and the feeds are kept quiet every tick.
 /// - `end` (Ask let go, the time limit, iOS stopping the audio, the button going): the microphone
 ///   off, then the session and the feeds' sound back (`teardown`, the one way listening stops),
 ///   then the final text, parsed and answered at picture time now, from the loaded session and the
@@ -108,9 +109,11 @@ final class VoiceController {
         self.saved = saved
         self.host = host
         self.listener = listener
-        radio.stop()
+        // Only a clip that plays (or loads) is stopped: a radio notice on show stays.
+        if radio.playing != nil { radio.stop() }
         host.setFeedVolume(0)
         listening = true
+        watchRadio(turn: mine)
         do {
             try listener.start(
                 onText: { @Sendable [weak self] text in
@@ -133,11 +136,9 @@ final class VoiceController {
                 }
                 guard let self, self.turn == mine, self.listening else { return }
                 guard self.gate.isOn(.voiceQuestions) else { break }
-                // A clip the Scanner starts meanwhile: stopped, and the feeds quiet again.
-                if self.radio.playing != nil {
-                    self.radio.stop()
-                    self.host?.setFeedVolume(0)
-                }
+                // Every tick, whatever `watchRadio` saw: no clip, and the feeds quiet (anything that
+                // set them back up, a clip that failed to load included, is undone here).
+                self.quietRadio()
             }
             await self?.end()
         }
@@ -183,6 +184,28 @@ final class VoiceController {
         heard = text
     }
 
+    /// While listening: a clip the radio starts (the closed phone's Scanner, Rivals) is stopped
+    /// at once, before its audio can start (it downloads first), and the feeds go quiet again, so
+    /// nothing reaches the microphone for the tick's 250 ms. Observation fires once, before the
+    /// change; it is set up again after each one, until listening ends.
+    private func watchRadio(turn mine: Int) {
+        withObservationTracking {
+            _ = radio.playing
+        } onChange: { [weak self] in
+            Task { @MainActor [weak self] in
+                guard let self, self.turn == mine, self.listening else { return }
+                self.quietRadio()
+                self.watchRadio(turn: mine)
+            }
+        }
+    }
+
+    /// No clip, and the feeds quiet: `stop` sets them back to 1 itself, so they go to 0 after it.
+    private func quietRadio() {
+        if radio.playing != nil { radio.stop() }
+        host?.setFeedVolume(0)
+    }
+
     /// iOS stopped the audio (a call, Siri, a route change): listening ends as if let go.
     private func stopped(turn mine: Int) async {
         guard turn == mine else { return }
@@ -190,7 +213,8 @@ final class VoiceController {
     }
 
     /// The one way listening stops: the time limit cancelled, the microphone off, the session back
-    /// as it was and the feeds' sound back (1, as after a clip).
+    /// as it was and the feeds' sound back (1, as after a clip), unless a clip plays: the radio
+    /// gives them back when it ends.
     private func teardown() {
         listenTask?.cancel()
         listenTask = nil
@@ -200,7 +224,7 @@ final class VoiceController {
             VoiceListener.restoreSession(saved)
             self.saved = nil
         }
-        host?.setFeedVolume(1)
+        if radio.playing == nil { host?.setFeedVolume(1) }
         if listening { listening = false }
     }
 

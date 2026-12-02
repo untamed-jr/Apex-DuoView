@@ -48,6 +48,28 @@ import F1TV
         #expect(VoiceQuestion.drivers(in: ["alex", "bright"], drivers: twins, favourite: nil) == ["8"])
     }
 
+    @Test func codesThatAreWordsAreTheWord() throws {
+        let drivers = try Self.raceDrivers()
+        // The race's DriverList has HAD, PER, LAW, GAS, NOR, ANT, BOT, CAM and COL.
+        for word in VoiceQuestion.codeWords {
+            #expect(word.count == 3 && word == word.lowercased(), Comment(rawValue: word))
+            #expect(VoiceQuestion.drivers(in: [word], drivers: drivers, favourite: nil) == [], Comment(rawValue: word))
+        }
+        #expect(drivers.values.filter { VoiceQuestion.codeWords.contains($0.tla.lowercased()) }.count == 9)
+        #expect(try Self.parse("Has anyone had a pit stop?") == .needsDriver)
+        #expect(try Self.parse("What's the gap per lap to Norris?") == .gap(car: "1", other: nil))
+        #expect(try Self.parse("Who is on the gas") == .help)
+        #expect(try Self.parse("Show me the onboard cam") == .help)
+        // The drivers themselves, by last name, first name or number.
+        #expect(try Self.parse("Where is Hadjar") == .position(car: "6"))
+        #expect(try Self.parse("Where is Gasly") == .position(car: "10"))
+        #expect(try Self.parse("Where is Lawson") == .position(car: "30"))
+        #expect(try Self.parse("Where is Sergio") == .position(car: "11"))
+        #expect(try Self.parse("Where is 30") == .position(car: "30"))
+        // Codes that are no word still name their driver; so does HAM.
+        #expect(VoiceQuestion.drivers(in: ["ham", "lec", "pia"], drivers: drivers, favourite: nil) == ["44", "16", "81"])
+    }
+
     @Test func spokenOrderAndUnique() throws {
         let drivers = try Self.raceDrivers()
         let words = VoiceQuestion.words("Piastri, then Norris, then Piastri again, and VER")
