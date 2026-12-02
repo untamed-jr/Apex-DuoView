@@ -10,6 +10,104 @@ logic is in DuoCore and tested on Linux; the app builds start with build 35 (Exp
 hinge dial). Nothing here has been compiled for the phone or run on it: the device checks come in
 one round at the end, after all three betas (5, 6 and 7) are built.
 
+### v1.0-beta.7, build 38 — Voice questions
+
+Not on the phone yet. Checked on a computer only:
+- the syntax of every changed file, and again with every `// E27 hook` line taken out (the five
+  shared files with hooks are then build 37's, byte for byte);
+- `VoiceController` and `VoiceListener` type-checked in Swift 6 against DuoCore, with stand-ins
+  for Speech, AVFAudio, the timing, the calendar and the radio, and the real `ExperimentGate` and
+  `LegacySpeech` (no warnings; an injected type error, an injected actor-isolation error and a
+  missing import were each caught);
+- `VoiceController`, `VoiceListener`, `ExperimentGate` and `LegacySpeech` run in a small Swift 6
+  program on those stand-ins: the switch off, each refusal, a question held and let go, a seek and
+  a step back while the card shows, no final text, a recogniser error, the engine or the session
+  refusing, no microphone input, an interruption, the switch going off while held, permission
+  taken away later, a typed question, the 10 s limit and the card's 8 s.
+
+The views and the hook lines were read, not compiled. DuoCore is untouched by this build.
+
+- **Voice questions (E27):** a new switch in Settings › Experiments, "Voice questions" ("Hold Ask
+  and say a question about the race. Heard and answered on this iPhone; nothing is sent
+  anywhere.").
+  - Turning it on checks for on-device English speech, then asks for the microphone, then for
+    speech recognition: then and only then, never at launch. Without on-device English the row
+    says "Voice questions need on-device English speech on this iPhone"; a refusal says
+    "Microphone or speech recognition is off for Apex DuoView — turn them on in Settings". Either
+    way the switch stays off.
+  - "Ask", a microphone in the player's and the multiview's top bars (its icon alone on the
+    closed phone), shows only with the switch on. Hold it and ask: the words appear on a card at
+    the top as you speak, and the button reads "Listening…". Let go, and the answer shows under
+    your words for 8 s. Listening stops by itself at 10 s. The controls stay up while it is held.
+  - It answers the position, the gap between two drivers or to the car ahead, the leader, the
+    lap, tyres, stops, the flag, the fastest lap and the next session, from DuoCore's parser and
+    answers (build 38 adds none of its own). Drivers by last name, first name, code, number, or
+    "my driver". Anything else gets the help line.
+  - If the microphone or speech recognition was turned off in iOS Settings since, pressing Ask
+    turns the switch off, and the row says why.
+  - More › "Type a question": typed text through the same parser and answers, the answer shown
+    on the page (for the simulator, or a quiet room).
+  - Off, nothing runs: no button, no prompt, and the audio session is never touched.
+- **On the phone only:** Speech's live-audio request with `requiresOnDeviceRecognition`, and only
+  where the recogniser runs on the phone; there is no other path. The audio goes from the
+  microphone into the recogniser and nowhere else: never written to a file, kept or sent. The
+  question's text is kept only until its card closes, and nothing about questions or answers is
+  logged.
+- **While Ask is held:** a playing radio clip stops, the feeds go quiet (as for a clip) and the
+  audio session moves to play-and-record with the built-in microphone preferred. On release the
+  microphone goes off first, then the session goes back exactly as it was and the feeds get their
+  sound back, then the last words are waited for (1.5 s at most). The same happens at 10 s, on a
+  call or Siri, on a route or format change, if the switch goes off, the player closes, or
+  anything fails on the way in.
+- **Picture time, never later:** the answer is built at picture time when you let go, from the
+  loaded session (nothing after that moment) and the calendar's next sessions. While the card
+  shows, a seek, scrub or jump, picture time going back before the answer's, or another session
+  clears it within 250 ms.
+- **Privacy text:** the new microphone reason in Info.plist, and the speech reason now says what
+  you ask is turned into text on the phone too ("The app never listens to you" is no longer true).
+  The README's Privacy gains the voice paragraph. Earlier entries here ("never the microphone",
+  beta.4) are history and describe transcripts, which still never use the microphone.
+- **Shared code:** `LegacySpeech` (the transcripts' Speech helper) is internal instead of private,
+  so voice uses its permission and on-device checks; that one word is marked E27.
+- Words this build adds where the spec has none (for build 42's reword pass): none. Every string
+  is `VoiceText`'s or `ExperimentText`'s; "Hold to ask" is the button's VoiceOver hint. Two
+  numbers are new: the 250 ms card guard and the 1.5 s wait for the last words.
+
+### Untested — check later (build 38)
+
+- **The build:**
+  - `xcodegen generate` first, for the new folder `DuoApp/Experiments/VoiceQuestions`;
+  - not compiled here, under Swift 6's checks: `AskButton`, `AnswerCard`, `VoiceMorePage`, and
+    the new lines in `PlayerControls`, `PlayerView`, `MultiviewControls`, `MultiviewView` and
+    `AppModel`.
+- **Both permission prompts on turning it on,** with the new reasons; a refusal of each leaves the
+  switch off with its line, and turning it on again after a refusal shows the switch off again.
+- **On-device English on the Duo (O6):** whether the recogniser offers it for live audio, and
+  whether the check gives the same answer before speech recognition is allowed (it is made
+  first).
+- **Answers in airplane mode** (T-E4): with a replay paused, the six examples still answer.
+- **The route with AirPods (O5):** the built-in microphone while Ask is held, AirPods staying in
+  their music mode, and the feeds' sound coming back on release; also after a call or Siri while
+  held.
+- **`AVAudioApplication` and the Speech buffer request on iOS 27:** `recordPermission`,
+  `requestRecordPermission()`, `SFSpeechAudioBufferRecognitionRequest` and the engine's input tap;
+  any deprecation warnings in the build.
+- **Holding Ask:** the press held for up to 10 s while the controls' 4 s hide timer runs (the
+  button keeps them up); a press that iOS cancels (a notification, the controls hiding) still ends
+  listening; VoiceOver's activate starts, then ends it.
+- **A radio clip** playing when Ask is pressed stops; one the closed phone's Scanner starts while
+  Ask is held is stopped within 250 ms and the feeds go quiet again.
+- **The card:** its place under the top bar, and beside the corner chip or the heat note when
+  those show (each keeps its own inset); a seek clears it, and so does any step back of picture
+  time, even the small one when the multiview's main feed changes (a swap or a corner cut).
+- **A press that ends by itself:** listening ends on any route or format change of the engine;
+  whether iOS sends one just after the microphone starts, which would end each press at once.
+- **Ask while the picture plays on AirPlay:** whether play-and-record moves the sound off the
+  AirPlay screen while Ask is held, and whether it comes back.
+- **Closing the player while Ask is held:** the session goes back as it was and nothing is left
+  recording.
+- **The button's width:** "Ask" becomes "Listening…" while held; the press stays on it.
+
 ### v1.0-beta.7, build 37 — Watch This Corner
 
 Not on the phone yet. Checked on a computer only:
