@@ -48,9 +48,9 @@ the phone checks and the bug fixes come together afterwards, in a release of the
 ## Duo ideas and where they land
 
 Ideas 1 to 23 each have a beta. 1 to 3, 11, 19 and 20 have landed; 4, 6, 7, 8, 9, 16 and 17
-landed in beta.4, and 13, 15, 18 and 21 landed in beta.5. Beta.4 and beta.5 are built and wait for
-the phone. Beta.6 and beta.7 are in progress. 24 to 28 are experiments for beta.7, tried on the
-real device.
+landed in beta.4, 13, 15, 18 and 21 landed in beta.5, and 5, 10, 14, 22 and 23 landed in beta.6.
+Beta.4, beta.5 and beta.6 are built, published as pre-releases and wait for the phone. Beta.7 is
+next. 24 to 28 are experiments for beta.7, tried on the real device.
 
 | # | Idea | Pose | Beta |
 |---|---|---|---|
@@ -58,16 +58,16 @@ real device.
 | 2 | Close equals bookmark: shutting pauses and marks; opening resumes or offers "while you were away" live | All | 1 |
 | 3 | Three rooms: Race Weekend, Paddock, Archive | All | 1 |
 | 4 | Haptic vocabulary: yellow flag, safety car, your driver pits, purple sector | All | 4 (landed in beta.4) |
-| 5 | Fold-shut recap: 60-second summary on the outer screen after a session | All | 6 |
+| 5 | Fold-shut recap: 60-second summary on the outer screen after a session | All | 6 (landed in beta.6) |
 | 6 | Hinge as an audio mixer: angle crossfades commentary and driver radio | All | 4 (landed in beta.4) |
 | 7 | Radio Scanner: one driver's radio with scrolling transcript, swipe to change | Closed | 4 (landed in beta.4) |
 | 8 | Unfold to See: event card; opening jumps to that moment, rewound a few seconds | Closed | 4 (landed in beta.4) |
 | 9 | Gap Thermometer: two cars, colour shifts as the gap closes | Closed | 4 (landed in beta.4) |
-| 10 | Island Flag Ring: flag, lap and position in the Dynamic Island (needs device test) | Closed | 6 |
+| 10 | Island Flag Ring: flag, lap and position in the Dynamic Island (needs device test) | Closed | 6 (landed in beta.6) |
 | 11 | Director's Desk: big picture, thumbnail feeds, tower and map (needs device test) | Open | 3 (landed in beta.3) |
 | 12 | Race Table: flat between two people, each half faces its viewer | Open | 7 (moved from 2 on 2026-11-13: needs the real hardware) |
 | 13 | Strategy Lab: tyre stints and a "pit now?" rejoin estimate | Open | 5 (landed in beta.5) |
-| 14 | Archive Atlas: pick a circuit, every race there since 1981 | Open | 6 |
+| 14 | Archive Atlas: pick a circuit, every race there since 1981 | Open | 6 (landed in beta.6) |
 | 15 | Mirror Lap: two onboards synced by track position, gap on the hinge (replays first) | Book | 5 (landed in beta.5) |
 | 16 | Onboard and Logbook: onboard plus that driver's radio, sectors and stops | Book | 4 (landed in beta.4) |
 | 17 | Ear-Matched Rivals: each rival's radio in one AirPod | Book | 4 (landed in beta.4) |
@@ -75,8 +75,8 @@ real device.
 | 19 | Race Engineer: onboard upright, engineer's console below | Laptop | 3 (landed in beta.3) |
 | 20 | Scrub Deck: video upright, touch timeline of race events below | Laptop | 3 (landed in beta.3) |
 | 21 | Prediction Pad: tap your calls, scored privately | Laptop | 5 (landed in beta.5) |
-| 22 | Kitchen Board: large-type timing board, screen turns yellow or red on a flag | Standing | 6 |
-| 23 | Countdown Lamp: next circuit and countdown between races | Standing | 6 |
+| 22 | Kitchen Board: large-type timing board, screen turns yellow or red on a flag | Standing | 6 (landed in beta.6) |
+| 23 | Countdown Lamp: next circuit and countdown between races | Standing | 6 (landed in beta.6) |
 | 24 | Hinge as a picture/data dial | Experiment | 7 |
 | 25 | Multiview beyond about four feeds | Experiment | 7 |
 | 26 | Watch This Corner: cut to each car's onboard as it reaches a corner | Experiment | 7 |
@@ -85,7 +85,9 @@ real device.
 
 The Android app's own features (multiview, track map, flags, timing cards, team radio, resume,
 picture in picture, Driver of the Day, what to watch next, catalogue, calendar and reminders) are
-carried over in betas 1 to 6. The Android TV remote and the self-updating installer are not.
+carried over in betas 1 to 6. The last three, the calendar with reminders, Driver of the Day and
+what to watch next ("Up next"), landed in beta.6. The Android TV remote and the self-updating
+installer are not carried over.
 
 ## Version numbers and releases (owner's standard)
 
