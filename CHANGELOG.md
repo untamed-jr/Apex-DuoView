@@ -17,8 +17,9 @@ Not on the phone yet. Checked on a computer only:
 - `MoreFeedsController` type-checked and run in Swift 6 against DuoCore, with stand-ins for the
   multiview, its layout area and iOS's thermal state (no warnings; an injected type error was
   caught);
-- the multiview's new freeze functions and ⟳'s layout choice (`LayoutChoice`), copied unchanged
-  into small Swift 6 programs with stand-ins and run (no warnings).
+- the multiview's new freeze, swap, spot-count and placement functions, and ⟳'s layout choice
+  (`LayoutChoice`), copied unchanged into small Swift 6 programs with stand-ins and run (no
+  warnings).
 
 The views and the multiview's other new lines were read, not compiled. DuoCore is untouched by this
 build.
@@ -30,7 +31,9 @@ build.
     presets load up to nine.
   - The switch is read when a multiview opens. Turning it off with nine feeds open changes nothing
     until that multiview closes; the next one has four slots and shows the first four feeds.
-  - Last-used feeds beyond four stay stored but unused, and come back with nine slots.
+  - Last-used feeds beyond four stay stored but unused, and come back with nine slots. "Make these
+    my default" and "Update" on a preset from a four-slot multiview keep the stored picks beyond
+    four the same way.
   - Off, a multiview is exactly build 35's: four slots, the same layouts and ⟳ options, no timer,
     no thermal observer.
 - **Layouts for five to nine feeds**, from the wide layouts in DuoCore:
@@ -45,22 +48,31 @@ build.
 - **The heat guard:**
   - While a multiview with nine slots is open, iOS's thermal state is read when it changes and
     every 10 s.
-  - From "serious" on, feeds 5 to 9 stop showing pictures, through the same freeze as "Paused to
-    keep the main feed smooth". "The phone is warm — showing four feeds" shows at the top of the
+  - From "serious" on, the feeds after the first four filled slots stop showing pictures,
+    through the same freeze as "Paused to keep the main feed smooth". Empty slots don't count, so
+    four pictures always play. "The phone is warm — showing four feeds" shows at the top of the
     multiview.
   - They come back, lined up with the main feed, once the phone has been "fair" or "nominal" for
-    2 minutes.
-  - A tap, a swap or the 30 s rule never thaws slots 5 to 9: a feed in them stays paused. A held
-    feed swapped into the main spot, or given the sound, plays again, lined up.
-  - The feed with the sound is never held, as with the struggle rule, which still applies on top.
-    The sound stays put on a swap, so the first tap on a held tile sends the main feed, with the
-    sound, into that slot, where it keeps playing: five pictures play, not four, until the sound
-    moves.
+    2 minutes. The reading lasts the app's run: closing and reopening a multiview doesn't skip the
+    wait.
+  - A tap, a swap or the 30 s rule never thaws a held slot: a feed in it stays paused. A held feed
+    swapped into the main spot plays again, lined up.
+  - When a tap or a drag sends the feed with the sound into a held slot, the sound follows the new
+    main feed (as Then and Now's hold moves it), so four pictures still play.
+  - A sound the viewer puts on a held tile themselves plays: that feed comes back, lined up, and
+    five pictures play until the sound moves. It is the viewer's choice, and the struggle rule,
+    which still applies on top, exempts the feed with the sound the same way.
   - The switch's More page has "Pretend the phone is warm", which reads as "serious" for 3 minutes.
 - **Quality:** feeds 5 to 9 on a tile under 320 pt wide ask for at most 640 × 360.
-- **"Fewer than four feeds"** is still asked only below four feeds. With nine slots, "Keep four
-  spots" keeps all nine spots, with "Pick a feed" in the empty ones.
-- No new words: the copy is the spec's and DuoCore's `WideText`.
+- **"Fewer than four feeds"** is still asked only below four feeds. "Keep four spots" keeps four
+  spots, plus any slot filled beyond them, so one to four feeds keep the layouts, data layouts
+  and showpieces they have with the switch off. Feeds 5 to 9 are added in the feeds editor.
+- **Data layouts keep their feeds:** while a layout with data shows (Race Engineer, the Scrub Deck,
+  the tower, Strategy, Rivals, Mirror Lap and the others), a car tapped, Race Engineer's taps,
+  Rivals and Mirror Lap place feeds only in the first four slots, so a fifth feed never takes the
+  data layout away.
+- Words this build adds where the spec has none (for build 42's reword pass): "Pretend the phone is
+  warm" (the More page's button). Everything else is the spec's copy, through DuoCore's `WideText`.
 
 ### Untested — check later (build 36)
 
@@ -73,8 +85,8 @@ build.
   slots and step ⟳ through each pose's layouts. Swap, drag and give the sound to feeds 5 to 9.
 - **The guard with "Pretend the phone is warm"** in the simulator:
   - feeds 5 to 9 pause and the note shows;
-  - a tap on a held tile swaps it into the main spot, and the main feed it trades with keeps
-    playing there only while it has the sound;
+  - a tap on a held tile swaps it into the main spot, and the sound goes with it: four pictures;
+  - "sound on" a held tile plays it (five pictures) until the sound moves;
   - they come back about 5 minutes later (3 minutes pretending, then 2 cool);
   - iOS's thermal-state notification itself was not run here.
 - **Feeds and heat on the Duo (O3), battery:** how many feeds play before stalls or heat, which
@@ -82,8 +94,13 @@ build.
 - **Nine live FairPlay feeds (O9):** nine feed PLAYs, each with its keys.
 - **`preferredMaximumResolution` on small tiles:** feeds 5 to 9 ask for 640 × 360 on tiles under
   320 pt, while the main feed stays uncapped.
-- **"Keep four spots" with nine slots:** nine spots, most of them "Pick a feed". Is that wanted, or
-  should it keep four?
+- **"Keep four spots" with nine slots:** one to four feeds show four spots and keep their data
+  layouts; a feed added in slot 6 from the editor shows spots up to it.
+- **Tap a car in Race Engineer with four feeds and nine slots:** the onboard replaces one of the
+  four (or fills an empty one of them) and the console stays. The same for the tower and map in
+  the Director's Desk, Rivals' strips and Mirror Lap. With an empty slot among the first four
+  while a fifth slot has a feed (fit, holes), a tap can still fill that empty slot and bring the
+  wide layouts.
 - **Turning the switch off with nine feeds open:** the open multiview keeps nine until it closes,
   and the guard keeps running for it.
 
