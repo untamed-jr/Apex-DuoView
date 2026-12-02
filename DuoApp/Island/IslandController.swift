@@ -135,11 +135,10 @@ final class IslandController {
     func endLeftovers() {
         guard available, !leftoversAsked else { return }
         leftoversAsked = true
-        let leftovers = Activity<FlagRingAttributes>.activities
+        // Only ids cross to the end calls: an `Activity` is not Sendable (`Self.end`).
+        let leftovers = Activity<FlagRingAttributes>.activities.map(\.id)
         Task { [weak self] in
-            for leftover in leftovers {
-                await leftover.end(nil, dismissalPolicy: .immediate)
-            }
+            await Self.end(leftovers)
             guard let self else { return }
             self.ticker.leftoversEnded()
             if self.loopTask != nil { self.step() }
@@ -316,7 +315,7 @@ final class IslandController {
     /// after the previous update or end. Dropped if the player seeked since, or picture time is
     /// now before `t`: never a moment after the picture.
     private func update(_ push: IslandPush, builtAt t: UTCms, generation: Int?) {
-        guard let current = activity else { return }
+        guard let id = activity?.id else { return }
         let content = ActivityContent(state: push.state, staleDate: Date().addingTimeInterval(Self.staleAfter))
         let alert = push.alert.map { text in
             AlertConfiguration(title: LocalizedStringResource(String.LocalizationValue(text)),
@@ -326,22 +325,41 @@ final class IslandController {
         let previous = pending
         pending = Task { [weak self] in
             await previous?.value
-            guard let self, self.activity?.id == current.id,
+            guard let self, self.activity?.id == id,
                   self.timing.hostSeekGeneration == generation,
                   let now = self.timing.pictureTime, t <= now
             else { return }
-            await current.update(content, alertConfiguration: alert)
+            await Self.update(id, content, alert: alert)
         }
     }
 
     /// Ends the activity at once, after the previous update.
     private func endActivity() {
-        guard let ending = activity else { return }
+        guard let id = activity?.id else { return }
         activity = nil
         let previous = pending
         pending = Task {
             await previous?.value
-            await ending.end(nil, dismissalPolicy: .immediate)
+            await Self.end([id])
+        }
+    }
+
+    // MARK: Off the main actor
+
+    // An `Activity` is not Sendable, so one held on the main actor can't be handed to its own
+    // async `update` or `end`. These look the activity up by id where they run instead.
+
+    /// Updates the activity with `id`, if it still runs.
+    nonisolated private static func update(_ id: String, _ content: ActivityContent<FlagRingAttributes.ContentState>,
+                                           alert: AlertConfiguration?) async {
+        guard let activity = Activity<FlagRingAttributes>.activities.first(where: { $0.id == id }) else { return }
+        await activity.update(content, alertConfiguration: alert)
+    }
+
+    /// Ends at once every activity whose id is in `ids`.
+    nonisolated private static func end(_ ids: [String]) async {
+        for activity in Activity<FlagRingAttributes>.activities where ids.contains(activity.id) {
+            await activity.end(nil, dismissalPolicy: .immediate)
         }
     }
 }
