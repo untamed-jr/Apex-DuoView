@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: How to test Apex DuoView
+    url: https://github.com/untamed-jr/Apex-DuoView/blob/main/TESTING.md
+    about: Joining the test, what to try first, and how to report a problem.

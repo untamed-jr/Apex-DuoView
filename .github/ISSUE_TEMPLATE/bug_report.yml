@@ -1,0 +1,155 @@
+name: Bug report
+description: Something in Apex DuoView didn't work as it should.
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for testing Apex DuoView. Every field is short; the more exact you are, the faster it gets fixed.
+
+        **Never paste** your F1 TV password, cookies, tokens, email address or any link copied from inside the app's video. Screenshots are fine, but crop out your account name or email if they show.
+
+  - type: input
+    id: version
+    attributes:
+      label: App version
+      description: In the app, Settings › About shows a line like "Apex DuoView v1.0-beta.7 (build 43 · abc1234)". Copy it here.
+      placeholder: Apex DuoView v1.0-beta.7 (build 43 · abc1234)
+    validations:
+      required: true
+
+  - type: dropdown
+    id: device
+    attributes:
+      label: Device
+      options:
+        - iPhone Duo
+        - iPhone simulator on a Mac ("iPhone Duo" simulator)
+        - Another iPhone
+    validations:
+      required: true
+
+  - type: input
+    id: ios
+    attributes:
+      label: iOS version
+      description: iPhone Settings › General › About › iOS Version.
+      placeholder: "27.1"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: pose
+    attributes:
+      label: How was the phone held when it happened?
+      options:
+        - Closed (outer screen)
+        - Open flat
+        - Half-open like a book
+        - Propped like a laptop
+        - Standing on a table (tent or book on its edges)
+        - It happened while folding or unfolding
+        - Not sure
+    validations:
+      required: true
+
+  - type: dropdown
+    id: watching
+    attributes:
+      label: What were you watching?
+      options:
+        - A live session
+        - A replay
+        - Nothing playing (browsing, Calendar, Settings…)
+        - Not sure
+    validations:
+      required: true
+
+  - type: dropdown
+    id: feeds
+    attributes:
+      label: One feed or several?
+      options:
+        - One feed (single player)
+        - Several feeds (multiview)
+        - No video on screen
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: experiments
+    attributes:
+      label: Experiments that were ON
+      description: Settings › Experiments. Leave all unticked if you never turned any on.
+      options:
+        - label: Hinge dial
+        - label: More than four feeds
+        - label: Watch This Corner
+        - label: Voice questions
+        - label: Two-audience tent
+        - label: Race Table
+        - label: Kitchen Board starts by itself
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to make it happen
+      description: Numbered, one action per line, from opening the app. Someone who has never seen the app should be able to follow them.
+      placeholder: |
+        1. Open the app and start the São Paulo race replay.
+        2. Watch it with 4 feeds at once.
+        3. Fold the phone half-way so it stands like a book.
+        4. …
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened instead
+      description: The exact words of any message on screen help a lot.
+    validations:
+      required: true
+
+  - type: dropdown
+    id: often
+    attributes:
+      label: How often does it happen?
+      options:
+        - Every time
+        - Sometimes
+        - Once, I couldn't make it happen again
+    validations:
+      required: true
+
+  - type: textarea
+    id: media
+    attributes:
+      label: Screenshots or a screen recording
+      description: Drag files in here. A short screen recording is the best way to show something that moves.
+    validations:
+      required: false
+
+  - type: input
+    id: checklist
+    attributes:
+      label: Checklist row (if you were following the test checklist)
+      description: The row's title from docs/testing/beta7-test-checklist.html.
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy
+      options:
+        - label: This report has no password, cookie, token, email address or link copied from the app's video.
+          required: true

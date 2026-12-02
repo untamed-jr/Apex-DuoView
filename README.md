@@ -108,6 +108,9 @@ yet; see [Status](#status).
 Each beta's full notes, and its "Untested — check later" list, are in the
 [changelog](CHANGELOG.md). A longer summary of each beta is in [Release history](#release-history).
 
+**Have an iPhone Duo and want to help test?** See [TESTING.md](TESTING.md): how to join through
+TestFlight, what to try, and how to report a bug.
+
 ## Screenshots
 
 *Placeholder: screenshots are coming after the device test round.*
