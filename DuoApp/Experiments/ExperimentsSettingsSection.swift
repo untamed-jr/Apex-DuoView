@@ -25,8 +25,10 @@ struct ExperimentsSettingsSection: View {
     }
 
     /// The switch reads the gate itself (no copy kept here), so a refused turn-on shows off again.
+    /// The row reads `revision` too: a refusal that gives the same line again still redraws it.
     @ViewBuilder
     private func row(_ e: Experiment) -> some View {
+        let _ = gate.revision
         Toggle(isOn: Binding(
             get: { gate.isOn(e) },
             set: { wantsOn in

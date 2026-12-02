@@ -18,7 +18,7 @@ final class ExperimentGate {
     /// A line a row shows under its footer: why a turn-on was refused. A line that follows another
     /// setting is the experiment's live note (`liveNote`), read each time the row is drawn.
     private(set) var notes: [Experiment: String] = [:]
-    /// Bumped on every change (a registration, a switch, a note).
+    /// Bumped on every change (a registration, a switch, a note) and every refused turn-on.
     private(set) var revision = 0
 
     /// The registered experiments that are on. Its own property, so a view that only asks `isOn`
@@ -91,6 +91,8 @@ final class ExperimentGate {
             let later = queued.removeValue(forKey: e)
             if let refusal {
                 setNote(refusal, for: e)
+                // Bumped even when the line is the same as before, so the row redraws its switch off.
+                revision &+= 1
                 return
             }
             if later == false { return }
