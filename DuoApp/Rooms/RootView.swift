@@ -258,6 +258,7 @@ struct RootView: View {
                 model.island.appPhase(phase, watching: watching)
                 model.recap.appPhase(phase, watching: watching)
             }
+            .onChange(of: model.experiments.isOn(.boardAutoStart) ? model.boardAuto?.inputs(fold: fold, active: phase == .active) : nil, initial: true) { _, inputs in model.boardAuto?.evaluate(inputs, fold: fold) } // EKB hook: the fold's posture, the players, the timing, the board and the scene; nil with the switch off stops motion
             // The next live programme: checked every 60 s only while a live one plays.
             .onChange(of: LiveWatch(contentId: model.timing.liveContentId, multiview: model.multiview.isPresented),
                       initial: true) { _, watch in

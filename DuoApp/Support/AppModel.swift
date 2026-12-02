@@ -110,6 +110,7 @@ final class AppModel {
     @ObservationIgnored private(set) var voice: VoiceController? // E27 hook
     @ObservationIgnored private(set) var tent: TentController? // E28 hook
     @ObservationIgnored private(set) var raceTable: RaceTableController? // E12 hook
+    @ObservationIgnored private(set) var boardAuto: BoardAutoStartController? // EKB hook
     /// The room the tab bar shows.
     var selectedTab: RoomTab = .raceWeekend
     /// A place for Race Weekend to push (a tapped reminder); the room takes it and sets it back to nil.
@@ -244,6 +245,7 @@ final class AppModel {
         voice = VoiceController.registered(gate: experiments, timing: timing, calendar: calendar, radio: radio) // E27 hook
         tent = TentController.registered(gate: experiments, multiview: multiview, timing: timing, radio: radio, companion: companionController, companionSettings: companion) // E28 hook: before any scene connects
         raceTable = RaceTableController.registered(gate: experiments, timing: timing, multiview: multiview) // E12 hook
+        boardAuto = BoardAutoStartController.registered(gate: experiments, standing: standing, timing: timing, playback: playback, multiview: multiview) // EKB hook
         playback.thenAndNow = self.thenAndNow
         // The race history is a file in the app (never fetched): read once, off the main actor,
         // and handed to Then and Now, to the lamp (its outline) and to the Atlas; nil leaves Then
