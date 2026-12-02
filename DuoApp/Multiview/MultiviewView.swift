@@ -225,6 +225,7 @@ struct MultiviewView: View {
                     ForEach(layout.tiles) { placed in
                         tile(placed, in: layout, covered: pager && page != .picture)
                     }
+                    if model.experiments.isOn(.raceTable), controller.errorText == nil, let table = layout.raceTable, let raceTable = model.raceTable { RaceTableOverlays(table: table, controller: raceTable).zIndex(3) } // E12 hook: each half's strip and buttons, over the tiles
                     // Race Engineer with no onboard to put on top: over the main feed.
                     if controller.errorText == nil, layout.regions.console != nil,
                        controller.slots[0]?.isOnboard != true,

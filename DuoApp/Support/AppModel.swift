@@ -243,7 +243,7 @@ final class AppModel {
         corner = CornerController.registered(gate: experiments, timing: timing, multiview: multiview) // E26 hook
         voice = VoiceController.registered(gate: experiments, timing: timing, calendar: calendar, radio: radio) // E27 hook
         tent = TentController.registered(gate: experiments, multiview: multiview, timing: timing, radio: radio, companion: companionController, companionSettings: companion) // E28 hook: before any scene connects
-        raceTable = RaceTableController(gate: experiments, timing: timing, multiview: multiview) // E12 hook
+        raceTable = RaceTableController.registered(gate: experiments, timing: timing, multiview: multiview) // E12 hook
         playback.thenAndNow = self.thenAndNow
         // The race history is a file in the app (never fetched): read once, off the main actor,
         // and handed to Then and Now, to the lamp (its outline) and to the Atlas; nil leaves Then
