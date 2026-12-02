@@ -1,7 +1,10 @@
 # Keeps the og-android branch in step with the original Android app (mikeyyy0/apexview, branch main).
-# It only ever fast-forwards og-android: it never touches main, never merges the two apps, and stops
-# (the run fails, nothing is changed) if the original's history was rewritten. Runs every Monday and
-# on demand: Actions › "Sync og-android" › Run workflow.
+# It only ever fast-forwards og-android, or makes it again from the original if the branch is gone. It
+# never touches main, never merges the two apps, and stops (the run fails, nothing is changed) if the
+# original's history was rewritten. Runs every Monday and on demand: Actions › "Sync og-android" ›
+# Run workflow. It needs Settings › Actions › General › Workflow permissions › "Read and write".
+# (If the original ever adds files under .github/workflows, GitHub refuses this push: then update
+# og-android by hand.)
 name: Sync og-android
 on:
   schedule:
@@ -18,18 +21,24 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: og-android
           fetch-depth: 0
-      - name: Fast-forward og-android to the original app's main
+      - name: Bring og-android up to the original app's main
         run: |
           git remote add upstream https://github.com/mikeyyy0/apexview.git
           git fetch --no-tags upstream main
-          before=$(git rev-parse HEAD)
-          git merge --ff-only upstream/main
-          after=$(git rev-parse HEAD)
-          if [ "$before" = "$after" ]; then
-            echo "og-android is already up to date."
+          if git ls-remote --exit-code --heads origin og-android > /dev/null; then
+            git fetch --no-tags origin og-android
+            git checkout -B og-android origin/og-android
+            before=$(git rev-parse HEAD)
+            git merge --ff-only upstream/main
+            after=$(git rev-parse HEAD)
+            if [ "$before" = "$after" ]; then
+              echo "og-android is already up to date."
+              exit 0
+            fi
+            echo "og-android moves from ${before:0:7} to ${after:0:7}."
           else
-            git push origin HEAD:og-android
-            echo "og-android moved from ${before:0:7} to ${after:0:7}."
+            git checkout -B og-android upstream/main
+            echo "og-android was missing: made again at $(git rev-parse --short HEAD)."
           fi
+          git push origin og-android:og-android
