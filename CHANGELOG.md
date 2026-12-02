@@ -26,7 +26,8 @@ Not on the phone yet. Checked on a computer only:
   program on the São Paulo race slice: the configuration for each role with the switch off, on
   and before the controller exists; the switch off; active per posture; the main player following
   slot 0; the page and driver steps and what is saved; a seek; picture time moving without one;
-  the 60 s rule, its reset, a relaunch and a connection.
+  the 60 s rule, its reset, a relaunch and a connection; and the radio: the tent never takes or
+  clears the radio's listener and registers only its own surface, while the Radio page shows.
 
 The views and the hook lines were read, not compiled. DuoCore is untouched by this build.
 
@@ -40,8 +41,13 @@ The views and the hook lines were read, not compiled. DuoCore is untouched by th
     player: nothing is loaded or decoded again, there is no second PLAY, and its sound isn't
     touched (the layer adds none). It follows the main feed when it changes (⟳, a tap, a corner
     cut).
-  - Radio: the closed phone's Radio Scanner for the tent's driver. Gap: the Gap Thermometer for
-    that driver and the nearer car ahead or behind.
+  - Radio: the closed phone's Radio Scanner for the tent's driver, with its clips and their
+    transcripts at picture time. It never plays a clip by itself, whatever "Play radio as it
+    happens" says, and never shows "New radio — tap to play": the sound belongs to the person at
+    the inner screen, and nobody can tap the outer one. It never takes the radio's listener, so
+    Rivals' clips (played by themselves, to the left or right ear) and the closed phone's Scanner
+    behave exactly as before. Transcripts run for it under its own name while it shows. Gap: the
+    Gap Thermometer for that driver and the nearer car ahead or behind.
   - "Tent", a chip in the multiview's top bar (its icon alone on the closed phone), shows with the
     switch on and is lit while the outer screen shows the tent. It opens a small panel: "Outer
     screen" with ◀ Picture / Radio / Gap ▶, and "Driver" ◀ ▶ through the race order at picture
@@ -63,7 +69,8 @@ The views and the hook lines were read, not compiled. DuoCore is untouched by th
   Gap page, so nothing read before it stays up. The pages read picture time themselves, as on the
   closed phone.
 - **Shared code:** the Radio Scanner and the Gap Thermometer each take an optional driver (one
-  marked line each, and one line using it), passed only by the tent; elsewhere they are unchanged.
+  marked line each, and one line using it), passed only by the tent; the Scanner also skips its
+  listening and its surface when it has one (three marked lines). Elsewhere they are unchanged.
   The app gains an app delegate (`@UIApplicationDelegateAdaptor`), its one unguarded E28 line.
 - Words this build adds where the spec has none (for build 42's reword pass): none. Every string
   is `TentText`'s or `ExperimentText`'s ("Driver" is the plan's). One number is new: the 250 ms
@@ -93,28 +100,28 @@ The views and the hook lines were read, not compiled. DuoCore is untouched by th
 - **SwiftUI with an app delegate's scene configuration:** the tent's `UISceneConfiguration` with
   `delegateClass = TentSceneDelegate`, its `UIWindow(windowScene:)` shown with `isHidden = false`
   (not made key, so the inner screen keeps focus), and its `UIHostingController`.
-- **Two picture layers on one player:** whether the outer layer and the multiview's tile both show
-  the picture, and with FairPlay feeds, whether the outer screen shows it at all (protected video
-  on another display) or goes black.
-- **The Radio page on the outer screen:** it reuses the closed phone's Scanner, which asks the
-  radio to listen to its driver (one listener at a time, the last one asking wins), under the
-  closed phone's own name. In book with Rivals showing, the outer Scanner asks again after every
-  seek (its page is rebuilt), and Rivals asks only when its pair changes: so Rivals' clips stop
-  playing by themselves ("Play radio as it happens") from the first seek until its pair changes,
-  and the tent driver's clips play, heard on the phone. Closing the phone while both the outer and
-  the closed phone's pages are Radio: whether the closed phone's Scanner keeps its transcripts and
-  clips (the outer one leaving may clear them, by the same name).
+- **Two picture layers on one player — watch the inner main tile:** if only the newest layer
+  shows the picture (older iOS documentation said so), the inner screen's main tile goes black when
+  the outer Picture page appears. Also whether the outer screen shows FairPlay feeds at all
+  (protected video on another display) or goes black.
+- **The Radio page on the outer screen:** transcripts appear for the tent's driver while it shows
+  (its own surface, "tent.scanner"); Rivals in book keeps playing its clips by themselves, panned,
+  with the outer page on Radio, through seeks.
 - **The Gap page:** the pair is re-read twice a second, so it may change between the car ahead
   and the one behind as the gaps move.
 - **Turning the switch off while the outer screen shows the tent:** it goes black until the
   display is disconnected.
 - **Whether iOS keeps the external display's scene session between connections:** if it does, the
-  app delegate isn't asked again, so a session made with the switch on would bring the tent's
-  black window back with the switch off, and one made with it off would never become the tent.
+  app delegate isn't asked again. A kept tent session coming back with the switch off makes no
+  window (what the display shows then is iOS's); one made with the switch off would never become
+  the tent.
+- **A TV or AirPlay display counts as the outer screen** with the switch on: it gets the tent (black
+  unless in book or laptop with a multiview open), and its connection clears the "not offered" line
+  for good, which would hide the O1 finding.
 - **Deprecation warnings** on the scene API in iOS 27: `application(_:configurationForConnecting:options:)`,
   `UISceneConfiguration(name:sessionRole:)` and `.windowExternalDisplayNonInteractive`.
-- **The outer pages' tint and text colour:** the tent's hosting controller is its own root, so it
-  doesn't get the `.tint` and `.foregroundStyle` the app sets on its main window.
+- **The outer pages' colours:** the tent's window gets the app's tint (its own root, so it is set
+  there too); check the text colour, which the app's root sets as well.
 - **The panel:** its height, the chip beside the other buttons on a narrow bar, and VoiceOver's
   adjustable rows.
 - **Heat with both screens lit,** and battery, over a race.
