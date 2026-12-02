@@ -225,7 +225,8 @@ final class RaceTableController {
     ///   rather than being added.
     /// - `setFeed` brings frozen feeds back before its link check, so a step that puts a feed in a
     ///   slot is never tried again (`retry`, the tick) while feeds are frozen: the car waits, and
-    ///   the tick never thaws them.
+    ///   the tick never thaws them through a put. A retried swap, or the hole move, still brings
+    ///   them back once, through `moveFeed`, when it succeeds.
     /// - A feed `setFeed` didn't put in its slot (no link for that onboard, a refresh) moves no
     ///   other feed in its place; the car waits.
     private func place(_ racingNumber: Int, side: Int, keeping: Int?, retry: Bool = false) -> Outcome {

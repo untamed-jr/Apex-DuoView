@@ -136,7 +136,8 @@ build.
   switch shows off both times.
 - **The tent and its switch:** with the outer screen showing the tent, turn the switch off: the
   window goes at once, and whether iOS shows the display as before; a kept session coming back
-  with the switch off makes no window.
+  with the switch off makes no window; then turn it on again with the display still attached:
+  the tent comes back only after the display reconnects.
 - **The tent's pages:** no change of driver at a change of lead; the Gap pair doesn't flip; a
   driver who is out shows "{CODE} is out — swipe for another pair"; no ▶ on the Radio page.
 - **Ask and the radio:** hold Ask while the closed Scanner would play a clip: no clip and no feed
@@ -595,7 +596,7 @@ The views and the hook lines were read, not compiled. DuoCore is untouched by th
     available ends the cuts too.
   - The cuts never save the last-used feeds: a kill mid-run reopens on the viewer's own order.
     The order Stop puts back is saved as usual.
-  - Off, nothing runs: no button, no tick, and the multiview behaves exactly as build 36's.
+  - Off, nothing runs: no button, no tick, and the multiview behaves as build 36's.
   - Settings' row says "Watch This Corner needs the circuit map and two onboards — not available
     for this session" while a multiview is open without them.
 - **Picture time, never later:** each onboard's distance is read at picture time, from data that
