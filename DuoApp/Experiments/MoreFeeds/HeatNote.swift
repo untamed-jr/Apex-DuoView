@@ -5,7 +5,7 @@ import SwiftUI
 // `MoreFeedsController`, which has no SwiftUI.
 
 /// "The phone is warm — showing four feeds", at the top of the multiview while the heat guard
-/// holds feeds 5 to 9 and at least one of those slots has a feed. Clear glass over the video, as
+/// holds feeds 5 to 9 and more than four slots have a feed. Clear glass over the video, as
 /// the hinge dial's chip; never takes a touch.
 struct HeatNote: View {
     let moreFeeds: MoreFeedsController
@@ -15,7 +15,7 @@ struct HeatNote: View {
 
     var body: some View {
         ZStack {
-            if moreFeeds.warm, multiview.slots.dropFirst(MultiviewController.baseSlotCount).contains(where: { $0 != nil }) {
+            if moreFeeds.warm, multiview.filledCount > MultiviewController.baseSlotCount {
                 Text(WideText.warm)
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(Theme.textPrimary)

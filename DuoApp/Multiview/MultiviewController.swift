@@ -8,9 +8,9 @@ import Multiview
 import Observation
 import UIKit
 
-/// Plays up to `slotCount` feeds of one session together (four; nine with Settings › Experiments'
-/// "More than four feeds" on when the multiview opened), from one multiview PLAY (a live session: one
-/// PLAY per feed, each with its own FairPlay keys): one `AVPlayer` per filled slot, every feed
+/// Plays up to `slotCount` feeds of one session together (four, unless the multiview opened with
+/// more slots), from one multiview PLAY (a live session: one PLAY per feed, each with its own
+/// FairPlay keys): one `AVPlayer` per filled slot, every feed
 /// kept in step with slot 0 (the main feed). The sound is on one feed of the viewer's choice
 /// (`audioChannelId`), the main one when the multiview opens.
 /// Owned by the app model, not by a view, so a layout or fold change never stops or recreates a
@@ -76,8 +76,8 @@ final class MultiviewController {
     @ObservationIgnored private var mainStopEnded = false
     /// Feeds whose problem (`feedProblems`) is a stop while they played, not a failed PLAY.
     @ObservationIgnored private var stoppedPlaying: Set<Int> = []
-    /// This multiview's slots: `baseSlotCount`, or what "More than four feeds" asks for, read
-    /// once as the multiview opens (a switch flipped meanwhile counts from the next one).
+    /// This multiview's slots: `baseSlotCount`, or more when the multiview opened with more, read
+    /// once as it opens (a change meanwhile counts from the next one).
     private(set) var slotCount = MultiviewController.baseSlotCount
     /// `slotCount` entries; index 0 is the main feed (the biggest spot, and the one the others
     /// keep in step with). nil is an empty slot.
@@ -94,10 +94,10 @@ final class MultiviewController {
     /// The phone couldn't keep up: every feed but the main one and the one with the sound is
     /// paused on its last frame.
     private(set) var othersFrozen = false
-    /// Slots at or after this index show no picture (`freezeExtra`, More than four feeds' heat
-    /// guard): their feeds pause on their last frame through the same freeze as the struggle rule,
-    /// but no tap, slot change or 30 s without a stall brings them back, only `freezeExtra` again.
-    /// The main feed and the feed with the sound never freeze. nil: no slot is held.
+    /// The filled slots after this many show no picture (`freezeExtra`, from a heat guard): their
+    /// feeds pause on their last frame through the same freeze as the struggle rule, but no tap,
+    /// slot change or 30 s without a stall brings them back, only `freezeExtra` again. The main
+    /// feed and the feed with the sound never freeze. nil: no slot is held.
     private(set) var extraFrozenFrom: Int?
     /// The others are frozen because this phone already struggled at this speed (or slower) with
     /// this many feeds, this run (Android 0.99.9). Only a slower speed brings them back: a tap
@@ -218,6 +218,9 @@ final class MultiviewController {
     @ObservationIgnored private(set) var raceEngineerShown = false
     /// The layout shows the Scrub Deck (its region is drawn), as the view reports.
     @ObservationIgnored private var deckShown = false
+    /// The layout has data regions of any kind (the view reports it): placing a feed keeps to its
+    /// tiles (`placeableSlots`).
+    @ObservationIgnored private var dataLayoutShown = false
     /// The layout shows Onboard and Logbook's logbook (book), as the view reports: like Race
     /// Engineer, the left screen then shows an onboard (`RaceEngineerTop`) and a tapped car becomes
     /// that onboard. Kept apart from `raceEngineerShown`, which also builds the console.
@@ -598,7 +601,7 @@ final class MultiviewController {
         sessionChannels = []
         slots = Array(repeating: nil, count: slotCount)
         picks = Array(repeating: nil, count: slotCount)
-        // Any hold on slots goes with the session; its guard stops.
+        // Any hold on slots goes with the session.
         moreFeeds?.stop() // E25 hook
         extraFrozenFrom = nil
         extraHeld = []
@@ -623,8 +626,10 @@ final class MultiviewController {
         // Choosing a feed counts as the tap that brings frozen feeds back (held ones are frozen
         // again once the slots have changed).
         if othersFrozen { bringBackFrozen() }
+        let soundWasHeld = soundInHeldSlot
         slots.swapAt(0, slot)
         picks.swapAt(0, slot)
+        soundFollowsMain(wasHeld: soundWasHeld)
         slotsChanged()
     }
 
@@ -640,8 +645,10 @@ final class MultiviewController {
         }
         // Like a tap, handling a feed brings frozen feeds back.
         if othersFrozen { bringBackFrozen() }
+        let soundWasHeld = soundInHeldSlot
         slots.swapAt(from, to)
         picks.swapAt(from, to)
+        soundFollowsMain(wasHeld: soundWasHeld)
         slotsChanged()
     }
 
@@ -675,20 +682,45 @@ final class MultiviewController {
         (othersFrozen && slots[0]?.id != channelId && audioChannelId != channelId) || isExtraFrozen(channelId: channelId)
     }
 
-    /// Slots at or after `index` stop showing pictures, through the same freeze as the struggle
-    /// rule; nil brings them back, lined up with the main feed. Called again and again (each
-    /// call pauses any feed that moved into those slots since): idempotent.
+    /// The filled slots after the first `index` stop showing pictures (empty slots don't count),
+    /// through the same freeze as the struggle rule; nil brings them back, lined up with the main
+    /// feed. Called again and again (each call pauses any feed that moved into those slots since):
+    /// idempotent.
     func freezeExtra(from index: Int?) {
         if extraFrozenFrom != index { extraFrozenFrom = index }
         holdExtra()
     }
 
-    /// The feed's slot is at or after `extraFrozenFrom`, and it is neither the main feed nor the
-    /// feed with the sound.
+    /// The feed's slot is held (`isHeldSlot`), and it is neither the main feed nor the feed with
+    /// the sound.
     private func isExtraFrozen(channelId: Int) -> Bool {
-        guard let from = extraFrozenFrom, slots[0]?.id != channelId, audioChannelId != channelId,
+        guard extraFrozenFrom != nil, slots[0]?.id != channelId, audioChannelId != channelId,
               let slot = slots.firstIndex(where: { $0?.id == channelId }) else { return false }
-        return slot >= from
+        return isHeldSlot(slot)
+    }
+
+    /// Whether `freezeExtra` holds this slot: at least `extraFrozenFrom` filled slots come before
+    /// it. Empty slots don't count, so the hold always leaves that many pictures, holes or not.
+    private func isHeldSlot(_ slot: Int) -> Bool {
+        guard let from = extraFrozenFrom, slot > 0, slots.indices.contains(slot) else { return false }
+        return slots.prefix(slot).reduce(0) { $0 + ($1 == nil ? 0 : 1) } >= from
+    }
+
+    /// The feed with the sound sits in a slot `freezeExtra` holds.
+    private var soundInHeldSlot: Bool {
+        guard let id = audioChannelId, let slot = slots.firstIndex(where: { $0?.id == id }) else { return false }
+        return isHeldSlot(slot)
+    }
+
+    /// After a swap (`makeMain`, `moveFeed`): when it carried the feed with the sound into a slot
+    /// `freezeExtra` holds, the sound follows the main feed (as Then and Now's hold moves it), so
+    /// the hold pauses that feed rather than leave one more picture playing. A sound the viewer put
+    /// on a held tile themselves (`setAudio`, `wasHeld`) stays, and that feed plays: their choice.
+    /// Not in picture in picture, where the window keeps the feed with the sound.
+    private func soundFollowsMain(wasHeld: Bool) {
+        guard !wasHeld, soundInHeldSlot, !isInPictureInPicture, let main = slots[0]?.id,
+              let feed = feeds[main], !feed.ended, feedProblems[main] == nil else { return }
+        audioChannelId = main
     }
 
     /// Pauses every feed `extraFrozenFrom` holds (again: a slot change may have moved one in), and
@@ -843,7 +875,7 @@ final class MultiviewController {
     @discardableResult
     func setRival(side: Int, racingNumber: Int) -> String? {
         guard side == 0 || side == 1, currentItem != nil, !refreshing, errorText == nil else { return nil }
-        let step = RivalsSlots.step(racingNumber: racingNumber, side: side, slots: slots, channels: channels,
+        let step = RivalsSlots.step(racingNumber: racingNumber, side: side, slots: placeableSlots, channels: channels,
                                     audioChannelId: audioChannelId)
         if case .refused(let placement) = step, let message = placement.message {
             showNotice(message)
@@ -873,7 +905,7 @@ final class MultiviewController {
 
     /// One rival into its screen's slot (`RivalsSlots.step`).
     private func putRival(_ racingNumber: Int, side: Int, keeping: Int? = nil) -> RivalOutcome {
-        let step = RivalsSlots.step(racingNumber: racingNumber, side: side, slots: slots, channels: channels,
+        let step = RivalsSlots.step(racingNumber: racingNumber, side: side, slots: placeableSlots, channels: channels,
                                     audioChannelId: audioChannelId, keeping: keeping)
         return applyStep(step, racingNumber: racingNumber, side: side)
     }
@@ -908,7 +940,7 @@ final class MultiviewController {
     func placeMirrorPair(main: Int, held: Int) -> String? {
         guard main != held, currentItem != nil, !refreshing, errorText == nil else { return nil }
         for (side, car, other) in [(0, main, held), (1, held, main)] {
-            let step = RivalsSlots.step(racingNumber: car, side: side, slots: slots, channels: channels,
+            let step = RivalsSlots.step(racingNumber: car, side: side, slots: placeableSlots, channels: channels,
                                         audioChannelId: audioChannelId, keeping: other)
             if case .refused(let placement) = step {
                 if let message = placement.message { showNotice(message) }
@@ -943,7 +975,7 @@ final class MultiviewController {
             if currentItem != nil { rememberLastUsed(rememberedPicks()) }
         }
         let placement = RaceEngineerTop.placement(
-            racingNumber: racingNumber, slots: slots, channels: channels, audioChannelId: audioChannelId,
+            racingNumber: racingNumber, slots: placeableSlots, channels: channels, audioChannelId: audioChannelId,
             lapStates: timing.lapStatesNow(), placedAt: placedAt)
         if case .replace(let slot, let channel) = placement, slot == 0 {
             setFeed(channel, at: 0)
@@ -1008,8 +1040,13 @@ final class MultiviewController {
     /// The last-used feeds become `picks`. Picks the store holds beyond them (from a multiview
     /// with more slots) stay after them, unused here, so they come back with those slots.
     private func rememberLastUsed(_ picks: [FeedPick?]) {
-        let stored = store.lastUsed
-        store.lastUsed = stored.count > picks.count ? picks + stored.dropFirst(picks.count) : picks
+        store.lastUsed = Self.keepingTail(picks, of: store.lastUsed)
+    }
+
+    /// `picks`, followed by any of `stored` beyond them: a list saved from a multiview with more
+    /// slots keeps its extra picks when one with fewer saves over it. `picks` alone otherwise.
+    static func keepingTail(_ picks: [FeedPick?], of stored: [FeedPick?]) -> [FeedPick?] {
+        stored.count > picks.count ? picks + stored.dropFirst(picks.count) : picks
     }
 
     /// Puts a feed in a slot, or empties it (nil). A feed already in another slot swaps places
@@ -1066,12 +1103,15 @@ final class MultiviewController {
         slots.reduce(0) { $0 + ($1 == nil ? 0 : 1) }
     }
 
-    /// How many tiles the layout has: every slot when empty spots are kept ("Pick a feed" in each)
-    /// or when no slot has a feed, otherwise the filled slots (fit to the screen; also while the
-    /// answer is still to be asked).
+    /// How many tiles the layout has: four spots when empty spots are kept ("Pick a feed" in each)
+    /// or when no slot has a feed, and with more slots any filled beyond the fourth (up to the last
+    /// filled one); otherwise the filled slots (fit to the screen; also while the answer is still
+    /// to be asked). The spots are the first `effectiveFeedCount` slots, in order.
     var effectiveFeedCount: Int {
         let filled = filledCount
-        if fewerFeeds == .keepSpots || filled == 0 { return slotCount }
+        if fewerFeeds == .keepSpots || filled == 0 {
+            return max(Self.baseSlotCount, (slots.lastIndex(where: { $0 != nil }) ?? -1) + 1)
+        }
         return filled
     }
 
@@ -1102,7 +1142,7 @@ final class MultiviewController {
 
     /// The current feeds become the default ("Reset to default" brings them back).
     func makeCurrentFeedsDefault() {
-        store.defaultPicks = rememberedPicks()
+        store.defaultPicks = Self.keepingTail(rememberedPicks(), of: store.defaultPicks)
     }
 
     /// Loads a preset's feeds and its layout choices: a layout the preset doesn't name goes back to
@@ -1139,7 +1179,8 @@ final class MultiviewController {
     /// The preset takes the current feeds and layout choices; its name stays.
     func updatePreset(id: UUID) throws {
         defer { presets = store.presets }
-        try store.updatePreset(id: id, picks: rememberedPicks(), layouts: currentLayouts())
+        let saved = presets.first(where: { $0.id == id })?.picks ?? []
+        try store.updatePreset(id: id, picks: Self.keepingTail(rememberedPicks(), of: saved), layouts: currentLayouts())
     }
 
     func deletePreset(id: UUID) {
@@ -1242,7 +1283,7 @@ final class MultiviewController {
     func showOnboard(racingNumber: Int) -> String? {
         guard currentItem != nil, !refreshing, errorText == nil else { return nil }
         let placement = OnboardPlacement.place(
-            racingNumber: racingNumber, slots: slots, channels: channels, audioChannelId: audioChannelId,
+            racingNumber: racingNumber, slots: placeableSlots, channels: channels, audioChannelId: audioChannelId,
             lapStates: timing.lapStatesNow(), placedAt: placedAt)
         var message = placement.message
         switch placement {
@@ -1292,6 +1333,19 @@ final class MultiviewController {
     /// Tap-a-car found the car's onboard showing, but stopped.
     static func stoppedOnboardNotice(_ racingNumber: Int) -> String {
         "Car \(racingNumber)'s onboard has stopped. Pick it again in the editor."
+    }
+
+    /// Whether the layout has data regions (the view reports it).
+    func setDataLayoutShown(_ shown: Bool) {
+        dataLayoutShown = shown
+    }
+
+    /// The slots tap-a-car, Race Engineer's taps, Rivals and Mirror Lap may put a feed in: every
+    /// slot, but while a data layout shows only the first four (its tiles, and the slots data
+    /// layouts use), so a feed placed fills or replaces one of those rather than adding a fifth
+    /// feed, which would take the data layout away. Indices are the same as `slots`'.
+    private var placeableSlots: [Channel?] {
+        dataLayoutShown && slots.count > Self.baseSlotCount ? Array(slots.prefix(Self.baseSlotCount)) : slots
     }
 
     /// The layout's shown tiles, by channel id: only their onboards get cards (and with them
@@ -1505,7 +1559,7 @@ final class MultiviewController {
         slots[0]?.id.flatMap { feeds[$0] }
     }
 
-    /// The feeds of slots 1–3, in slot order.
+    /// The feeds of every slot but the main one, in slot order.
     private var otherFeeds: [MultiviewFeed] {
         slots.dropFirst().compactMap { $0?.id }.compactMap { feeds[$0] }
     }

@@ -288,6 +288,7 @@ struct MultiviewView: View {
                     raceViews: RaceViews(layout.regions),
                     mirror: MirrorShown(book: layout.regions.hinge != nil,
                                         closedStack: closed && layout.visibleCount >= 2),
+                    dataShown: layout.regions != DataRegions(),
                     labShown: layout.regions.lab != nil,
                     padShown: layout.regions.pad != nil,
                     paneAsSheet: layout.paneAsSheet,
@@ -672,9 +673,9 @@ struct MultiviewView: View {
     /// The tiles' frames for this screen, in full-screen coordinates. The tiles are laid out inside
     /// the safe area (spec: tiles stay out of cutouts; the optional edge-to-edge main feed is left
     /// out), and the closed check still uses the whole screen's width. With "keep four spots" (or
-    /// no feed at all) the layout has four tiles and every empty slot shows "Pick a feed" in its
-    /// slot's frame (slot index = frame index; slot 0 always has a feed when any slot does);
-    /// otherwise it fits the filled slots.
+    /// no feed at all) the layout has four tiles (more when a slot past them has a feed) and every
+    /// empty slot shows "Pick a feed" in its slot's frame (slot index = frame index; slot 0 always
+    /// has a feed when any slot does); otherwise it fits the filled slots.
     private func arrangement(screen full: CGSize, insets: EdgeInsets) -> Arrangement {
         let safeRect = CGRect(
             x: insets.leading,
@@ -688,9 +689,11 @@ struct MultiviewView: View {
         let all = entries
         let filled = all.filter { $0.channel != nil }
         // Closed shows feeds only (two stacked, or one): an empty "Pick a feed" spot never takes
-        // the stack's second place.
-        let keepsSpots = controller.effectiveFeedCount == all.count && !(input.posture == .closed && !filled.isEmpty)
-        let shown = keepsSpots ? all : filled
+        // the stack's second place. Spots kept are the first slots, as many as the controller says
+        // (four, or up to the last filled slot beyond them).
+        let keepsSpots = (controller.fewerFeeds == .keepSpots || filled.isEmpty)
+            && !(input.posture == .closed && !filled.isEmpty)
+        let shown = keepsSpots ? Array(all.prefix(controller.effectiveFeedCount)) : filled
         let count = shown.count
         // Read once, so the choice, the usable list and the regions agree.
         let hasTiming = controller.timing.hasTiming
@@ -1055,6 +1058,8 @@ private struct MultiviewLayoutReports: ViewModifier {
     let docked: Set<TimingPanel>
     let raceViews: MultiviewView.RaceViews
     let mirror: MultiviewView.MirrorShown
+    /// The layout has data regions (any: Race Engineer, the tower, Strategy, Then and Now…).
+    let dataShown: Bool
     let labShown: Bool
     let padShown: Bool
     let paneAsSheet: Bool
@@ -1077,6 +1082,10 @@ private struct MultiviewLayoutReports: ViewModifier {
             .onChange(of: raceViews, initial: true) { _, shown in
                 controller.setRaceViews(console: shown.console, deck: shown.deck, logbook: shown.logbook,
                                         rivals: shown.rivals, mirror: shown.mirror)
+            }
+            // A data layout: tap-a-car and Rivals keep their feeds in its tiles.
+            .onChange(of: dataShown, initial: true) { _, shown in
+                controller.setDataLayoutShown(shown)
             }
             // Mirror Lap: its tick runs while book.mirror shows, or the closed stack with it on.
             .onChange(of: mirror, initial: true) { _, shown in
