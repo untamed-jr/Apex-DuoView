@@ -10,6 +10,80 @@ logic is in DuoCore and tested on Linux; the app builds start with build 35 (Exp
 hinge dial). Nothing here has been compiled for the phone or run on it: the device checks come in
 one round at the end, after all three betas (5, 6 and 7) are built.
 
+### v1.0-beta.7, build 41 — The Kitchen Board starts by itself
+
+Not on the phone yet. Checked on a computer only:
+- the syntax of every changed file, and again with every `// EKB hook` line taken out (`AppModel`
+  and `RootView` are then build 40's byte for byte);
+- `BoardAutoStartController` type-checked in Swift 6 against DuoCore, with a CoreMotion stand-in
+  (non-Sendable classes, a handler type that isn't `@Sendable`), stand-ins for the players, the
+  timing and the standing controller, and the real `ExperimentGate`, `FoldState` and
+  `TimingModels` (no warnings; the app's posture passed as DuoCore's, the handler calling the
+  controller without the hop to the main actor, a main-actor write from a detached task and a
+  missing import were each caught). The `RootView` hook line, copied verbatim, type-checked too;
+- `BoardAutoStartController` run in a small Swift 6 program, its readings handed over off the main
+  thread: with the switch off no motion manager is made and motion never starts; 15 s still opens
+  the board over the player (or the multiview), 14.9 s doesn't; a pick-up or the posture leaving
+  book closes only its own board; a board opened with the button stays; a hand close keeps it
+  closed (also across the background) until a pick-up and a new stand; motion stops on leaving
+  book, closing the player, going to the background, losing the session (also unseen, at the next
+  reading) and the switch going off, and a stand counts again from zero after each; readings from
+  a stopped run and older readings are dropped; a hinge at 170° never stands; no device motion
+  starts nothing; "Pretend the phone is standing" opens the board after 15 s, then hands back to
+  real motion, and stops with the player. Mutated copies (any board closed, no hand-close hold,
+  no stop, no run check, older readings kept, no posture pick-up, no session check per reading,
+  the switch ignored, the handler built on the main actor) each failed it; the last one trapped.
+
+The views and the hook lines were read, not compiled. DuoCore is untouched by this build.
+
+- **The Kitchen Board starts by itself (EKB):** a new switch in Settings › Experiments, "Kitchen
+  Board starts by itself" ("Stand the phone half-open on a table during a session. Pick it up to
+  close the board."). Turning it on asks nothing: device motion needs no permission.
+  - During a session in the player or the multiview, stand the phone half-open like a book on a
+    table. After 15 s still, beta.6's Kitchen Board opens over the video by itself, as its
+    "Kitchen Board" button opens it. Standing: book, the hinge between 60° and 150° and moving
+    less than 3°, gravity along the screen (the larger of |x| and |y| at least 0.85 g, |z| at most
+    0.5 g) and each component moving less than 0.03 g (DuoCore's `StandingDetector`).
+  - Picking the phone up (a component more than 0.15 g from the reading at the stand, or the
+    posture changing) closes a board that opened by itself, if it still shows with that video. A
+    board opened with the button is never closed by it.
+  - It opens once per standing: closed by hand, the board stays closed until the phone is picked
+    up and stood again. Nothing opens while a board or the Countdown Lamp is already up.
+- **Motion:** CoreMotion device motion at 10 Hz, only while the switch is on, the app is active, a
+  player's cover shows a loaded session and the posture is book. The moment any of that stops,
+  motion stops and the stand starts again from zero. One motion manager for the app, made the
+  first time motion starts; with the switch off it is never made. Its timestamps (time since the
+  phone started, never the wall clock) only go forward: a reading from before the last is dropped.
+  With no device motion, nothing happens and no note shows. Nothing else is read and nothing is
+  stored.
+- **More › "Pretend the phone is standing"** (the simulator has no motion): the next time motion
+  could run, still upright readings (0, −1, 0) take its place for 16 s, so the board opens after
+  15; then real motion takes over and the stand starts again. Settings can't open over a player,
+  so it waits for the next session in book.
+- **Shared code:** `AppModel` (two marked lines) and `RootView` (one marked line: its `onChange`
+  watches the switch, the posture, the players, the timing's status, the board and the scene, and
+  hands the controller the fold; with the switch off it watches only the switch).
+- Words this build adds where the spec has none (for build 42's reword pass): none. Every string
+  is `BoardAutoText`'s or `ExperimentText`'s. One number is new: Pretend's 16 s (the brief's).
+
+### Untested — check later (build 41)
+
+- **The build:**
+  - `xcodegen generate` first, for the new folder `DuoApp/Experiments/BoardAutoStart`;
+  - not compiled here, under Swift 6's checks: `BoardAutoMorePage`, and the new lines in
+    `AppModel` and `RootView`;
+  - CoreMotion linked by its import (no project change).
+- **"Pretend the phone is standing" in the simulator:** Settings › Debug › Simulate fold › Book,
+  the switch on, More › "Pretend the phone is standing", then play a session with timing: the board
+  opens about 15 s after the timing loads; simulating another posture closes it.
+- **CoreMotion's axes on the Duo (O7):** which half's frame device motion reports in book, and
+  whether gravity lies along the screen (|x| or |y| near 1 g) when the phone stands on a table.
+- **False starts on a stand:** a phone stand, a dashboard, a lap; and a stand that never counts
+  as still (a table that shakes, a fan).
+- **Device motion without a permission prompt:** no prompt appears and the readings arrive.
+- **Burn-in, heat and battery with the board (beta.6 O7),** now that it can open by itself and
+  stay up for a whole race.
+
 ### v1.0-beta.7, build 40 — Race Table
 
 Not on the phone yet. Checked on a computer only:
