@@ -348,7 +348,8 @@
         "Turn on **Simulate fold** if it is off, then tap **Posture** and choose **Flat**.",
         DONE
       ].concat(session(RACE), [
-        "Tap the first feed's row and, as soon as the picture plays: " + HOME_PIP.charAt(0).toLowerCase() + HOME_PIP.slice(1),
+        "On the video's page, tap the first feed's row (or **Play**).",
+        "As soon as the picture plays: " + HOME_PIP.charAt(0).toLowerCase() + HOME_PIP.slice(1),
         "Look at the top of the screen: the Dynamic Island shows a coloured ring with a car number and, on the right, your driver's place (P and a number) or the lap.",
         LOCK,
         "Read the Lock Screen: the ring, the session, the flag's word, Lap and a number, P and a number, and the gaps.",
@@ -399,7 +400,7 @@
     },
 
     "s6-recap": {
-      before: NEED + " The recap plays once per session, so this row uses the race first, then the qualifying, then another race. On the simulator, the phone is 'closed' through picture in picture: tap the picture-in-picture button, set Closed in Settings, then bring the player back.",
+      before: NEED + " The recap plays once per session, so this row uses the race, then the qualifying. On the simulator, the phone is 'closed' through picture in picture: tap the picture-in-picture button, set Closed in Settings, then bring the player back. The part with a cover (closing the phone while the Kitchen Board or a sheet is up) can't be made here, since the picture-in-picture button is hidden under a cover: leave it for the phone.",
       steps: [
         GEAR,
         "In the section **Closed phone**, check **Recap after the flag** is on.",
@@ -414,30 +415,14 @@
       ], midFold("Flat"), midFold("Closed"), [
         "Watch for 20 seconds: nothing should play this time.",
         CLOSE_PLAYER,
-        "Under a cover (the qualifying):"
+        "Before the flag, on the qualifying (it has had no recap yet):"
       ], fold("Flat"), single(QUALI), [
-        CONTROLS,
-        "Drag the scrubber past the last black-and-white square under it (the end of Q3). Let it play 20 seconds.",
-        "Tap **Kitchen Board**.",
-        HOME_PIP,
-        "Click the **Apex DuoView** icon. If the board closed when the video went to the small window, write that down: this part then can't be done this way."
-      ], [
-        "If the board is still up: tap it, tap **Close**, then do the next steps with the board up again is not possible here; instead open **Then and Now** (clock icon) so its list covers the player."
-      ].slice(0, 0), midFold("Closed"), [
-        "Check that no recap plays.",
-        "Tap **Then and Now** (clock icon), so its list covers the player. Wait 10 seconds: no recap.",
-        "Close the list (✕), with the phone still set to Closed. Watch.",
-        CLOSE_PLAYER,
-        "Before the flag (another race):"
-      ], fold("Flat"), [
-        "Tap **Archive › 2026**, pick another weekend that has a race, and open its race's first feed.",
-        WAIT,
-        "Leave it well before the end."
+        "Leave it well before the end (before the last black-and-white square under the scrubber)."
       ], midFold("Closed"), [
         "Watch for 30 seconds."
       ]),
-      expect: "Race, after the flag: closing the phone plays the recap: six cards, about 10 seconds each, the first saying \"Swipe to skip\"; the video plays on underneath. Opening and closing again plays nothing (once per session). Qualifying under a cover: no recap while Then and Now's list is up; when the list closes with the phone still closed, the recap plays then. Closed before the flag: no recap.",
-      wrong: "Write which part did not happen (no recap, a recap twice, a recap under the list, a recap before the flag). " + SHOT
+      expect: "Race, after the flag: closing the phone plays the recap: six cards, about 10 seconds each, the first saying \"Swipe to skip\"; the video plays on underneath. Opening and closing again plays nothing (once per session). Qualifying closed before the flag: no recap.",
+      wrong: "Write which part did not happen (no recap, a recap twice, a recap before the flag). " + SHOT
     },
 
     "s6-recap-cards": {
@@ -488,7 +473,7 @@
         "Close the list (✕): the note is back.",
         "Tap **Not now**: the note goes.",
         CLOSE_PLAYER,
-        "Do steps 1 to 17 again with **Posture** set to **Book**, then again with **Laptop**, then with **Closed**. Each time, note where the note sits."
+        "Do all the steps above again with **Posture** set to **Book**, then again with **Laptop**, then with **Closed**. Each time, note where the note sits."
       ], fold("Book"), [
         GEAR,
         DEBUG,
@@ -515,7 +500,7 @@
         "Open the same video's page again (from Archive or Up next) and look at its title and picture.",
         RESTART,
         "Watch the Up next row for 20 seconds after the app opens.",
-        "Open any replay's first feed. " + WAIT,
+        "On **Race Weekend**, tap a tile under **Continue watching** and play its first feed (or **Play**). " + WAIT,
         PIP_BUTTON,
         "Watch the Up next row on Race Weekend for 10 seconds.",
         "Click the small window and click its ✕ to stop picture in picture. Watch the Up next row for 10 more seconds."
@@ -654,9 +639,8 @@
         "If it is a sheet, swipe it down: Then and Now should close.",
         CLOSE_PLAYER
       ], fold("Flat"), single(), [
-        "Tap the Then and Now icon and pick a race with **Watch**. Note whether it fits or shows as a sheet."
-      ], midFold("Book"), [
-        "Note whether the pane moved out of the sheet into its place.",
+        "Tap the Then and Now icon and pick a race with **Watch**. Note whether it fits or shows as a sheet.",
+        "Turn the simulator (Command (⌘) + Left Arrow). If it was a sheet, note whether the pane moved out of the sheet into its place. Turn it back (Command (⌘) + Right Arrow).",
         CLOSE_PLAYER,
         "On the Mac, turn Wi-Fi off. Open the race's first feed again (it may not load: if so, skip to the next step after turning Wi-Fi on) and tap **Then and Now**: rows may show ⟳.",
         "Turn the Mac's Wi-Fi on and tap a row with ⟳: its season loads once.",
@@ -720,7 +704,7 @@
         "Drag the scrubber past the safety car and on to the end, past the small black-and-white square. Watch ticks or crosses and points appear as each answer is passed.",
         "Drag back to before the answers: the rows go back to **Locked**.",
         RESTART
-      ], multi(), [
+      ], fold("Laptop"), multi(), [
         "Tap **Switch layout** until the pad shows again: your calls are still there.",
         HOME,
         "In the simulator's **Settings** app, open **Accessibility › Display & Text Size › Larger Text**, turn it on and drag the slider right.",
@@ -814,8 +798,8 @@
         DONE
       ].concat(single(), toLap(16), [
         "Let it play to lap 17 and watch for a label \"Haptic: Yellow flag\".",
-        "Drag the scrubber to about lap 19 (as above)."
-      ], toLap(21), [
+      ], toLap(19), [
+        "In one movement, drag the scrubber about two laps to the right (to about lap 21) and let go, without stopping on the way.",
         "Watch for 5 seconds after letting go: no label should show for the lap 20 yellow you scrubbed across.",
         CLOSE_PLAYER
       ], single(QUALI), [
