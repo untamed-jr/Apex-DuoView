@@ -30,9 +30,10 @@ import Observation
 ///   jump (`PlaybackHost.seekGeneration`) clears the strips first, then they are read again,
 ///   synchronously, at the new picture time, and kept only if no seek came between and that time
 ///   is not later than picture time.
-/// - A car that can't take its half at once (a live feed whose PLAY hasn't answered) is tried
-///   again each tick, and dropped after a seek, scrub or jump or picture time going back before
-///   the tap (`picks`), so a car picked from the running order at a later moment never lands.
+/// - A car that can't take its half at once (a live feed whose PLAY hasn't answered, or a feed the
+///   multiview didn't put in a slot) is tried again each tick, never thawing paused feeds, and
+///   dropped after a seek, scrub or jump or picture time going back before the tap (`picks`), so
+///   a car picked from the running order at a later moment never lands.
 /// - The two cars are remembered (`ExperimentSettings.raceTablePair`) once a car is on its half,
 ///   and put back on the halves each time the table comes up, once the session's feeds are known.
 /// - With the switch off nothing here is asked or runs: ⟳'s list and every tile are beta.6's.
@@ -60,8 +61,8 @@ final class RaceTableController {
     /// The remembered pair still to be put on the halves (it waits for the session's feeds).
     @ObservationIgnored private var placesRemembered = false
     /// Cars on their way to a half (by side, 0 left): a live feed's PLAY hadn't answered, so it
-    /// couldn't take the main spot yet. Tried again each tick, only while that needs no new feed
-    /// (a car that would have to be put in a slot again is dropped).
+    /// couldn't take the main spot yet, or its feed couldn't be put in a slot (no link, a
+    /// refresh). Tried again each tick; a put waits while feeds are frozen (`place`).
     @ObservationIgnored private var pending: [Int: Int] = [:]
     /// A pending car "Change car" picked, by side: the multiview's seek count and the picture time
     /// at the tap (the running order it came from). Dropped once a seek, scrub or jump has come
@@ -222,10 +223,11 @@ final class RaceTableController {
     ///   left), its feed is stepped as if it were in slot 1, and moved there first (no PLAY, the
     ///   count unchanged) only when the step does something: the car then takes that feed's place
     ///   rather than being added.
-    /// - `retry` (a car on its way, tried again by the tick): a step that would put the feed in a
-    ///   slot again is refused, so the car is dropped. Only a trade waits, guarded by the multiview.
-    /// - A feed `setFeed` didn't put in its slot (no link for that onboard) is refused at once, and
-    ///   no other feed is moved in its place: tried again, each try would bring frozen feeds back.
+    /// - `setFeed` brings frozen feeds back before its link check, so a step that puts a feed in a
+    ///   slot is never tried again (`retry`, the tick) while feeds are frozen: the car waits, and
+    ///   the tick never thaws them.
+    /// - A feed `setFeed` didn't put in its slot (no link for that onboard, a refresh) moves no
+    ///   other feed in its place; the car waits.
     private func place(_ racingNumber: Int, side: Int, keeping: Int?, retry: Bool = false) -> Outcome {
         guard let multiview else { return .refused }
         let before = multiview.effectiveFeedCount
@@ -242,8 +244,8 @@ final class RaceTableController {
             return .placed
         case .refused:
             return .refused
-        case .put where retry:
-            return .refused
+        case .put where retry && multiview.othersFrozen:
+            return .notYet
         case .swap, .put:
             break
         }
@@ -256,7 +258,7 @@ final class RaceTableController {
             multiview.moveFeed(from: from, to: side)
         case .put(let slot, let channel):
             multiview.setFeed(channel, at: slot)
-            guard multiview.slots[slot]?.id == channel.id else { return .refused }
+            guard multiview.slots[slot]?.id == channel.id else { return .notYet }
             if slot != side { multiview.moveFeed(from: slot, to: side) }
         case .none, .refused:
             break
