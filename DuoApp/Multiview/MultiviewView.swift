@@ -277,6 +277,7 @@ struct MultiviewView: View {
                     }
                 }
                 .frame(width: proxy.size.width, height: proxy.size.height)
+                .cornerCutsInstant(model.experiments.isOn(.watchThisCorner) && model.corner?.corner != nil, value: layout.placement) // E26 hook
                 // Frames glide; the drag itself isn't part of this value, so it tracks the finger.
                 .animation(.snappy, value: layout.placement)
                 // What the layout shows, told to the controllers (its own modifier, so this body's
@@ -364,6 +365,7 @@ struct MultiviewView: View {
         .thenAndNowSheet(model.thenAndNow, host: controller, paneAsSheet: thenAndNowAsSheet)
         // The Prediction Pad outside laptop's own layout.
         .predictionsSheet(model.predictions, timing: controller.timing)
+        .cornerPickerSheet(model.experiments.isOn(.watchThisCorner) ? model.corner : nil) // E26 hook
         .fewerFeedsPrompt(controller, enabled: !editorShowing)
         .task(id: HideTimer(touch: controlsTouch, shown: controlsShown, pinned: controlsPinned)) {
             await hideControlsLater()
@@ -397,6 +399,7 @@ struct MultiviewView: View {
             model.predictions.detach(host: controller)
             // Then and Now closes with the cover (the classic stops).
             model.thenAndNow.detach(host: controller)
+            if model.experiments.isOn(.watchThisCorner) { model.corner?.stop() } // E26 hook
         }
         // Driver of the Day's ticks and F1's vote page in a sheet (the race plays on behind it).
         // No note is offered, and no recap played or marked, while one of this multiview's
@@ -943,6 +946,7 @@ struct MultiviewView: View {
             thenAndNow: model.thenAndNow,
             predictions: predictionsButton,
             standing: model.standing,
+            corner: model.experiments.isOn(.watchThisCorner) ? model.corner : nil, // E26 hook
             // Closed, or cut to the session's side by Then and Now's pane: icons only.
             narrowBar: posture == .closed || layout.thenAndNow)
     }
@@ -1151,6 +1155,7 @@ private struct MultiviewTopStack: View {
             BackChip(companion: model.companionController, topInset: promptShows ? Self.gap : Self.chipTopInset)
             VoteNoteLayer(vote: model.vote, belowPrompt: promptShows || chipShows)
             if let moreFeeds = model.multiview.moreFeeds, model.multiview.slotCount > MultiviewController.baseSlotCount { HeatNote(moreFeeds: moreFeeds, multiview: model.multiview, topInset: promptShows || chipShows || model.vote.noteVisible ? Self.gap : Self.chipTopInset) } // E25 hook
+            if model.experiments.isOn(.watchThisCorner), let corner = model.corner { CornerChip(corner: corner, topInset: promptShows || chipShows || model.vote.noteVisible ? Self.gap : Self.chipTopInset) } // E26 hook
         }
         .animation(.snappy, value: model.nextLive.offer?.contentId)
         .animation(.snappy, value: model.companionController.backChip?.until)

@@ -57,6 +57,7 @@ struct MultiviewControls: View {
     var predictions: PredictionController?
     /// The Kitchen Board, for its button after Radio; nil hides the button.
     var standing: StandingController?
+    var corner: CornerController? // E26 hook
     /// The closed phone's narrow bar: the "Strategy" button is its icon alone.
     var narrowBar = false
 
@@ -77,6 +78,7 @@ struct MultiviewControls: View {
                         thenAndNow: thenAndNow,
                         predictions: predictions,
                         standing: standing,
+                        corner: corner, // E26 hook
                         narrowBar: narrowBar)
                     Spacer(minLength: 0)
                     MultiviewPlaybackBar(controller: controller, scrubbing: $scrubbing, onInteraction: onInteraction)
@@ -134,6 +136,7 @@ struct MultiviewTopBar: View {
     var predictions: PredictionController?
     /// The Kitchen Board, for its button after Radio; nil hides the button.
     var standing: StandingController?
+    var corner: CornerController? // E26 hook
     /// The closed phone's narrow bar: the "Strategy" button is its icon alone.
     var narrowBar = false
 
@@ -205,6 +208,7 @@ struct MultiviewTopBar: View {
                 KitchenBoardButton(standing: standing, host: controller, timing: controller.timing,
                                    onInteraction: onInteraction)
             }
+            if let corner, corner.gate.isOn(.watchThisCorner) { CornerButton(corner: corner, iconOnly: narrowBar, onInteraction: onInteraction) } // E26 hook
             if !controller.channels.isEmpty {
                 Button {
                     onInteraction()
