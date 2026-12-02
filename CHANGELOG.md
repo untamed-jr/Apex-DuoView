@@ -10,6 +10,98 @@ logic is in DuoCore and tested on Linux; the app builds start with build 35 (Exp
 hinge dial). Nothing here has been compiled for the phone or run on it: the device checks come in
 one round at the end, after all three betas (5, 6 and 7) are built.
 
+### v1.0-beta.7, build 37 — Watch This Corner
+
+Not on the phone yet. Checked on a computer only:
+- the syntax of every changed file, and again with every `// E26 hook` line and the multiview's
+  E26 block taken out (the shared files are then build 36's, but for one blank line);
+- `CornerController` type-checked in Swift 6 against DuoCore, with stand-ins for the timing, the
+  map and the multiview (no warnings; an injected type error and an injected actor-isolation
+  error were both caught);
+- `CornerController` run in a small Swift 6 program on the São Paulo race slice with
+  Interlagos' MultiViewer circuit, cutting through the multiview's `cornerCut` and `cornerRestore`
+  copied unchanged, with stand-ins for the rest of the multiview: the cuts, Stop, a seek, a step
+  back, a feed edit, a swap by hand, nine feeds with the heat hold, the freezes and the switch.
+
+The views and the hook lines were read, not compiled. DuoCore is untouched by this build.
+
+- **Watch This Corner (E26):** a new switch in Settings › Experiments, "Watch This Corner" ("The
+  main picture cuts to each car's onboard as it reaches the corner you pick.").
+  - Its button, "Watch This Corner" in the multiview's top bar (its icon alone on the closed
+    phone), shows with the switch on, the session's timing loaded, a circuit map with its
+    start/finish line and numbered corners, and at least two onboards in the slots. It doesn't
+    show while Mirror Lap, Rivals, Race Engineer's console or the Logbook shows: they place their
+    own onboards.
+  - "Pick a corner" lists the circuit's corners as "Turn {n}{letter}", the one remembered for the
+    circuit first (else Turn 1). A pick is remembered per circuit, and picking another while it
+    runs moves the cuts there.
+  - The main tile then cuts to the onboard of each car as it reaches the corner (DuoCore's
+    director: from 150 m before to 60 m after, at least 2.5 s on each car, the nearest not yet
+    past first). Only cars whose onboard is already in a slot: a cut only moves tiles, with no
+    PLAY and nothing loaded. With nine feeds, up to eight onboards.
+  - The cut is instant: the tiles don't glide while it runs (a swap by hand, ⟳ or a change of
+    posture meanwhile doesn't glide either). The sound stays on the feed that had it.
+  - The chip at the top reads "{CODE} into Turn {n}{letter}", or "Waiting for a car at Turn
+    {n}{letter}" before the first cut, with "Only cars with an onboard playing" under it, and
+    "Stop". With no car at the corner, the last one stays on the main tile.
+  - Stop ends the cuts and puts the tiles back in the order they had, unless something else moved
+    them meanwhile (a swap by hand, the feeds editor), or the feed that was the main one is paused
+    by then (the heat hold reaching its slot, or the struggle freeze, when it doesn't have the
+    sound): it isn't made the main feed while paused, and the tiles stay as the cuts left them.
+    Leaving the multiview, turning the switch off, another session, or the corner no longer being
+    available ends the cuts too.
+  - The cuts never save the last-used feeds: a kill mid-run reopens on the viewer's own order.
+    The order Stop puts back is saved as usual.
+  - Off, nothing runs: no button, no tick, and the multiview is exactly build 36's.
+  - Settings' row says "Watch This Corner needs the circuit map and two onboards — not available
+    for this session" while a multiview is open without them.
+- **Picture time, never later:** each onboard's distance is read at picture time, from data that
+  reaches no further than its first position sample after it (the one the reading interpolates
+  towards, at most 5 s on), built off the main thread. A seek, scrub or jump drops what was
+  read within 200 ms: the chip goes back to "Waiting for a car at Turn {n}{letter}", and no cut
+  comes until the reading is rebuilt for the new moment. Picture time stepping back up to 1 s
+  without a seek (the main feed changing at a cut) is waited out; further back starts again.
+- **With the heat hold or a freeze:** a feed the heat guard holds, or one paused to keep the main
+  feed smooth (or by Then and Now), is never cut to, so a held feed is never brought back by a
+  cut and the feed leaving the main spot never lands in a held slot. No cut is made while the
+  others are frozen, in picture in picture, during a link refresh or on an error, nor to a feed
+  still lining up with the others (placing, parked at its start or mid-seek): the next tick tries
+  again.
+- **The struggle rule during a run:** every cut, like any change of the slots, starts the
+  multiview's 10 s wait for steady playback again, so with cuts closer than 10 s apart the rule
+  that pauses the other feeds can't act until the cuts slow down or stop. The heat guard is not
+  affected.
+- **The multiview:** two new functions, `cornerCut(toChannel:)` and `cornerRestore(_:)`, in one
+  block marked E26, plus a marked flag and guard that keep a cut from saving the last-used feeds.
+  A cut moves the time-jump reference to the new main feed, so it isn't counted as a seek.
+- Words this build adds where the spec has none (for build 42's reword pass): none. The letter in
+  "{CODE} into Turn {n}{letter}" and "Waiting for a car at Turn {n}{letter}" is DuoCore's
+  `CornerText`, as the plan lists it. One number is new: the 1 s step back that is waited out.
+
+### Untested — check later (build 37)
+
+- **The build:**
+  - `xcodegen generate` first, for the new folder `DuoApp/Experiments/WatchThisCorner`;
+  - not compiled here, under Swift 6's checks: `CornerPicker`, `CornerChip`, `CornerButton`,
+    `cornerCutsInstant`, and the new lines in `MultiviewController`, `MultiviewControls`,
+    `MultiviewView` and `AppModel`.
+- **Turn 1 on the São Paulo replay,** with four or more onboards: the cuts follow the cars
+  through the Senna S, the chip names each, Stop puts the tiles back.
+- **How instant cuts feel (O10):** whether a cut with no glide is watchable, and how long the new
+  main feed takes to sharpen (it asks for its full picture only once it is the main one). The
+  no-glide transaction (`.transaction(value:)` inside the placement's `.animation`) is SwiftUI's
+  and was not run here.
+- **Cuts with nine feeds,** with "More than four feeds" on: cuts among up to eight onboards, and
+  with "Pretend the phone is warm", never to a held tile.
+- **Stop after a feed edit:** the tiles stay as the editor left them; after a swap by hand too.
+- **Stop with the first main feed paused** (nine feeds and "Pretend the phone is warm" started
+  mid-run, the sound moved off it first): the tiles stay as the cuts left them.
+- **The struggle rule with frequent cuts:** whether a struggling phone stalls during a run, since
+  each cut restarts the 10 s steady wait.
+- **A seek, a scrub and Unfold to See's jump** while it runs: the chip waits, and no cut comes from
+  before the seek.
+- **Picture in picture and the struggle freeze** while it runs: no cut until they end.
+
 ### v1.0-beta.7, build 36 — More than four feeds
 
 Not on the phone yet. Checked on a computer only:
