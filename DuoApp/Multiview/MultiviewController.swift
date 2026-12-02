@@ -164,6 +164,7 @@ final class MultiviewController {
     @ObservationIgnored weak var thenAndNow: ThenAndNowController?
     @ObservationIgnored var moreFeeds: MoreFeedsController? // E25 hook
     @ObservationIgnored private var cornerCutting = false // E26 hook: a cut leaves the last-used feeds alone
+    @ObservationIgnored weak var raceTable: RaceTableController? // E12 hook: set by the Race Table itself; the app model keeps it
     /// The feed that had the sound when Then and Now's hold moved it to the main feed; it gets it
     /// back when the hold ends. nil: it was already on the main feed.
     @ObservationIgnored private var soundBeforeHold: Int?
@@ -757,6 +758,7 @@ final class MultiviewController {
                       hidden: Set<String> = []) -> String {
         _ = layoutRevision
         let count = layoutCount(feedCount)
+        if let raceTable, raceTable.gate.isOn(.raceTable), raceTable.keeps(store.layoutChoice(for: LayoutKey(posture: posture, feedCount: count)), posture: posture, feedCount: count) { return LayoutEngine.raceTableID } // E12 hook: flat, two to four feeds; ⟳ cycles on from it
         return LayoutChoice.option(
             saved: store.layoutChoice(for: LayoutKey(posture: posture, feedCount: count)),
             posture: posture, feedCount: count, hasTiming: hasTiming, hidden: hidden)

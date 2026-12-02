@@ -128,6 +128,7 @@ struct MultiviewView: View {
     private struct PlacedTile: Identifiable {
         let entry: TileEntry
         let frame: TileFrame
+        var turns = 0 // E12 hook: a Race Table tile's quarter turns towards its viewer (+1 left, -1 right); 0 for every other tile
         var id: TileKey { entry.key }
     }
 
@@ -160,6 +161,7 @@ struct MultiviewView: View {
         /// Showpieces not offered now (`ShowpieceOptions.hidden`).
         var hidden: Set<String>
         var tiles: [PlacedTile]
+        var raceTable: RaceTableHalves? = nil // E12 hook
         /// The data layout's panels, in full-screen coordinates; all nil for other layouts.
         var regions: DataRegions
         /// Laptop with one feed and no timing: the bottom half (beta.2's placeholder area), where
@@ -729,6 +731,8 @@ struct MultiviewView: View {
             PlacedTile(entry: $0.0, frame: TileFrame(rect: input.onScreen($0.1.rect), visible: $0.1.visible))
         }
         if wide { tiles = zip(shown, MoreFeedsLayout.frames(input: input, feedCount: count, optionID: option)).map { PlacedTile(entry: $0.0, frame: TileFrame(rect: input.onScreen($0.1.rect), visible: $0.1.visible)) } } // E25 hook
+        let table = model.experiments.isOn(.raceTable) && !wide && !thenAndNow && option == LayoutEngine.raceTableID ? model.raceTable?.table(posture: fold.posture, input: input, foldFrame: fold.foldFrame, slots: shown.map(\.slot)) : nil // E12 hook: nil when it doesn't fit (the default shows)
+        if let table { tiles = zip(shown, table.frames).enumerated().map { PlacedTile(entry: $1.0, frame: $1.1, turns: LayoutEngine.raceTableTurns(slot: $0)) } } // E12 hook
         // Closed with one feed and timing: the feed at the top, the tower below it, inside the safe
         // area's sides. On every page: under the Radio and Gap pages the tower stays docked (no
         // floating copy) and the tile stays where it is.
@@ -755,6 +759,7 @@ struct MultiviewView: View {
             screen: screen, foldFrame: input.foldFrame, posture: input.posture, feedCount: count,
             hasTiming: hasTiming).filter { !hidden.contains($0) }
         if wide { usable = MoreFeedsLayout.usable(input: input, feedCount: count) } // E25 hook
+        if model.experiments.isOn(.raceTable), !wide, !thenAndNow, let raceTable = model.raceTable { usable += raceTable.options(posture: fold.posture, feedCount: count, input: input, foldFrame: fold.foldFrame) } // E12 hook: ⟳'s last layout in flat
         if usable.isEmpty { usable = [option] }
         return Arrangement(
             input: input,
@@ -763,6 +768,7 @@ struct MultiviewView: View {
             usableOptions: usable,
             hidden: hidden,
             tiles: tiles,
+            raceTable: table, // E12 hook
             regions: placedRegions,
             timingNoteArea: noteArea,
             thenAndNow: thenAndNow,
@@ -771,6 +777,7 @@ struct MultiviewView: View {
 
     /// `covered`: a closed page (Radio, Gap) is over the tiles; they keep playing, out of reach.
     private func tile(_ placed: PlacedTile, in layout: Arrangement, covered: Bool) -> some View {
+        let placed = placed.turns == 0 ? placed : PlacedTile(entry: placed.entry, frame: TileFrame(rect: RaceTableHalves.upright(placed.frame.rect), visible: placed.frame.visible), turns: placed.turns) // E12 hook: a turned tile is drawn at its upright size about the same centre, then turned below
         let entry = placed.entry
         let rect = placed.frame.rect
         let visible = placed.frame.visible
@@ -813,6 +820,7 @@ struct MultiviewView: View {
                     FeedSpeakerButton(controller: controller, channelId: id, title: channel.displayTitle)
                 }
             }
+            .rotationEffect(.degrees(90 * Double(placed.turns))) // E12 hook: with its overlays and touch surface, before the drag's offset
             .scaleEffect(dragging ? 1.03 : 1)
             .offset(dragging ? (drag?.translation ?? .zero) : .zero)
             .position(x: rect.midX, y: rect.midY)
