@@ -94,6 +94,11 @@ final class MultiviewController {
     /// The phone couldn't keep up: every feed but the main one and the one with the sound is
     /// paused on its last frame.
     private(set) var othersFrozen = false
+    /// Slots at or after this index show no picture (`freezeExtra`, More than four feeds' heat
+    /// guard): their feeds pause on their last frame through the same freeze as the struggle rule,
+    /// but no tap, slot change or 30 s without a stall brings them back, only `freezeExtra` again.
+    /// The main feed and the feed with the sound never freeze. nil: no slot is held.
+    private(set) var extraFrozenFrom: Int?
     /// The others are frozen because this phone already struggled at this speed (or slower) with
     /// this many feeds, this run (Android 0.99.9). Only a slower speed brings them back: a tap
     /// on a tile swaps it as usual, and the 30 s rule doesn't apply.
@@ -273,6 +278,9 @@ final class MultiviewController {
     @ObservationIgnored private var steadySince: Date?
     @ObservationIgnored private var struggle = StruggleMonitor()
     @ObservationIgnored private var frozenAt: Date?
+    /// The feeds `extraFrozenFrom` holds paused, by channel id: one that leaves its slots (a swap,
+    /// the sound moving to it) lines up with the main feed again.
+    @ObservationIgnored private var extraHeld: Set<Int> = []
     @ObservationIgnored private var lastStallAt: Date?
     @ObservationIgnored private var lastRefreshAt: Date?
     @ObservationIgnored private var refreshing = false
@@ -511,6 +519,7 @@ final class MultiviewController {
         try? session.setActive(true)
         observeApp()
         startTicking()
+        if slotCount > Self.baseSlotCount { moreFeeds?.start(self) } // E25 hook
         for channel in slots.compactMap({ $0 }) { attach(channel) }
         applyRoles()
         // Nothing to start: the empty slots wait for a pick.
@@ -589,6 +598,10 @@ final class MultiviewController {
         sessionChannels = []
         slots = Array(repeating: nil, count: slotCount)
         picks = Array(repeating: nil, count: slotCount)
+        // Any hold on slots goes with the session; its guard stops.
+        moreFeeds?.stop() // E25 hook
+        extraFrozenFrom = nil
+        extraHeld = []
         channels = []
         feedProblems = [:]
         stoppedPlaying = []
@@ -656,10 +669,47 @@ final class MultiviewController {
         return !feed.ended
     }
 
-    /// Whether this feed is paused on its last frame to keep the main feed smooth. The main feed
-    /// and the feed with the sound never are.
+    /// Whether this feed is paused on its last frame to keep the main feed smooth (the struggle
+    /// rule, or its slot is held by `freezeExtra`). The main feed and the feed with the sound never are.
     func isFrozen(channelId: Int) -> Bool {
-        othersFrozen && slots[0]?.id != channelId && audioChannelId != channelId
+        (othersFrozen && slots[0]?.id != channelId && audioChannelId != channelId) || isExtraFrozen(channelId: channelId)
+    }
+
+    /// Slots at or after `index` stop showing pictures, through the same freeze as the struggle
+    /// rule; nil brings them back, lined up with the main feed. Called again and again (each
+    /// call pauses any feed that moved into those slots since): idempotent.
+    func freezeExtra(from index: Int?) {
+        if extraFrozenFrom != index { extraFrozenFrom = index }
+        holdExtra()
+    }
+
+    /// The feed's slot is at or after `extraFrozenFrom`, and it is neither the main feed nor the
+    /// feed with the sound.
+    private func isExtraFrozen(channelId: Int) -> Bool {
+        guard let from = extraFrozenFrom, slots[0]?.id != channelId, audioChannelId != channelId,
+              let slot = slots.firstIndex(where: { $0?.id == channelId }) else { return false }
+        return slot >= from
+    }
+
+    /// Pauses every feed `extraFrozenFrom` holds (again: a slot change may have moved one in), and
+    /// lines up again each feed that left it and isn't frozen for another reason (one still frozen
+    /// by the struggle rule lines up when that ends, in `bringBackFrozen`).
+    private func holdExtra() {
+        let held = Set(slotFeeds.map(\.channelId).filter { isExtraFrozen(channelId: $0) })
+        let left = slotFeeds.filter { extraHeld.contains($0.channelId) && !held.contains($0.channelId) }
+        extraHeld = held
+        for feed in slotFeeds where held.contains(feed.channelId) {
+            feed.measureLead = false
+            updatePlayback(feed)
+        }
+        let back = left.filter { !isFrozen($0) }
+        guard !back.isEmpty else { return }
+        // Their seeks drop frames: the struggle rule waits for steady playback again.
+        steadySince = Date()
+        for feed in back {
+            feed.droppedTotal = nil
+            lineUpAgain(feed)
+        }
     }
 
     // MARK: Layout choice
@@ -1422,15 +1472,19 @@ final class MultiviewController {
         struggle.reset()
         steadySince = Date()
         for feed in otherFeeds { feed.droppedTotal = nil }
-        for feed in frozen {
-            guard feed.positioned else { continue }
-            // Any seek still pending from before the freeze no longer counts.
-            feed.seekToken += 1
-            feed.seekStartedAt = nil
-            feed.positioned = false
-            feed.parked = false
-            place(feed)
-        }
+        // A feed whose slot `freezeExtra` holds stays paused: no tap brings it back.
+        for feed in frozen where !isFrozen(feed) { lineUpAgain(feed) }
+    }
+
+    /// A frozen feed coming back: any seek still pending from before the freeze no longer counts,
+    /// and it lines up with the main feed again.
+    private func lineUpAgain(_ feed: MultiviewFeed) {
+        guard feed.positioned else { return }
+        feed.seekToken += 1
+        feed.seekStartedAt = nil
+        feed.positioned = false
+        feed.parked = false
+        place(feed)
     }
 
     /// A tile's size on screen in pixels (points × screen scale): the most a non-main feed
@@ -1630,6 +1684,8 @@ final class MultiviewController {
     /// main feed is unlimited, the others are capped to their tile.
     private func applyRoles() {
         for feed in feeds.values { applyRole(feed) }
+        // Every change of the slots or of the feed with the sound comes through here too.
+        holdExtra()
         // Every change of the feed with the sound comes through here.
         publishAudioOptions()
         updatePictureInPictureSource()
@@ -1799,10 +1855,12 @@ final class MultiviewController {
         for feed in slotFeeds { place(feed) }
     }
 
-    /// The feed others line up with: the main one, or while it isn't in place, any that is.
+    /// The feed others line up with: the main one, or while it isn't in place, any that is,
+    /// preferring one whose slot `freezeExtra` doesn't hold (a held feed is paused, behind).
     private func referenceFeed(excluding feed: MultiviewFeed) -> MultiviewFeed? {
         if let main = mainFeed, main !== feed, main.positioned { return main }
-        return slotFeeds.first { $0 !== feed && $0.positioned }
+        return slotFeeds.first { $0 !== feed && $0.positioned && !isExtraFrozen(channelId: $0.channelId) }
+            ?? slotFeeds.first { $0 !== feed && $0.positioned }
     }
 
     private func positionStart(_ feed: MultiviewFeed) {
@@ -2814,6 +2872,8 @@ final class MultiviewController {
         mainPlacedAt = nil
         steadySince = nil
         othersFrozen = false
+        // The new feeds start paused in held slots (`shouldPlay`); nothing to line up.
+        extraHeld = []
         // The hold goes with the feeds; the speeds that struggled are kept for the app's run.
         speedHeld = false
         frozenAt = nil

@@ -235,7 +235,7 @@ final class AppModel {
         // Both players tell Then and Now first when they close, so its classic stops before the
         // audio session is let go.
         multiview.thenAndNow = self.thenAndNow
-        multiview.moreFeeds = MoreFeedsController(gate: experiments) // E25 hook
+        multiview.moreFeeds = MoreFeedsController.registered(gate: experiments) // E25 hook
         playback.thenAndNow = self.thenAndNow
         // The race history is a file in the app (never fetched): read once, off the main actor,
         // and handed to Then and Now, to the lamp (its outline) and to the Atlas; nil leaves Then

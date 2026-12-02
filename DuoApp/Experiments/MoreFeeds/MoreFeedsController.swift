@@ -6,11 +6,33 @@ import Observation
 /// afterwards has up to nine slots (`LayoutEngine.wideMaxFeeds`). Made by `AppModel`, which hands
 /// it to the multiview (`MultiviewController.moreFeeds`); the multiview reads `slotCount` once, as
 /// it opens, so a switch flipped meanwhile counts from the next one.
+/// - The heat guard: while a multiview opened with more than four slots is open (`start` to
+///   `stop`), DuoCore's `WideFeedGuard` reads iOS's thermal state when it changes and every 10 s.
+///   From "serious" on it allows four feeds: slots 4 and up stop showing pictures
+///   (`MultiviewController.freezeExtra`) and `warm` is true (`HeatNote`), until the phone has been
+///   "fair" or "nominal" for 2 minutes. The 10 s step also re-applies the hold, so nothing the
+///   viewer does in between brings those feeds back.
 /// - Feeds 5 to 9 ask for a smaller picture on a small tile (`resolution`).
+/// - With the switch off nothing here runs: no timer, no observer (a multiview opens with four).
 @MainActor
 @Observable
 final class MoreFeedsController {
+    /// How often the guard steps, whatever the thermal notifications do (its 2-minute wait needs it).
+    static let stepInterval: Duration = .seconds(10)
+    /// Settings' "Pretend the phone is warm": this long.
+    static let pretendSeconds: TimeInterval = 180
+
     @ObservationIgnored let gate: ExperimentGate
+    /// The guard allows four feeds: the open multiview shows four pictures.
+    private(set) var warm = false
+    /// Debug: until then the guard reads "serious" whatever iOS says (the simulator never warms).
+    var pretendWarmUntil: Date?
+
+    /// The multiview the guard holds slots in, while it runs.
+    @ObservationIgnored private weak var multiview: MultiviewController?
+    @ObservationIgnored private var heatGuard = WideFeedGuard()
+    @ObservationIgnored private var stepTask: Task<Void, Never>?
+    @ObservationIgnored private var thermalToken: NSObjectProtocol?
     /// Each tile's width in points, by channel id, as its tile reports it (0: hidden).
     @ObservationIgnored private var tileWidths: [Int: Double] = [:]
 
@@ -21,6 +43,74 @@ final class MoreFeedsController {
     /// The slots a multiview opened now has: nine with the switch on, else four.
     var slotCount: Int {
         gate.isOn(.moreFeeds) ? LayoutEngine.wideMaxFeeds : MultiviewController.baseSlotCount
+    }
+
+    // MARK: The heat guard
+
+    /// A multiview opened with more than four slots: the guard starts afresh for it.
+    func start(_ multiview: MultiviewController) {
+        stop()
+        self.multiview = multiview
+        heatGuard = WideFeedGuard()
+        // Delivered on the main queue.
+        thermalToken = NotificationCenter.default.addObserver(
+            forName: ProcessInfo.thermalStateDidChangeNotification, object: nil, queue: .main
+        ) { @Sendable [weak self] _ in
+            MainActor.assumeIsolated { self?.step() }
+        }
+        stepTask = Task { [weak self] in
+            while !Task.isCancelled {
+                do {
+                    try await Task.sleep(for: Self.stepInterval)
+                } catch {
+                    return
+                }
+                guard let self else { return }
+                self.step()
+            }
+        }
+        step()
+    }
+
+    /// The multiview closed (or opens another session): the guard stops. The multiview lets go
+    /// of its own hold.
+    func stop() {
+        stepTask?.cancel()
+        stepTask = nil
+        if let thermalToken { NotificationCenter.default.removeObserver(thermalToken) }
+        thermalToken = nil
+        multiview = nil
+        tileWidths = [:]
+        if warm { warm = false }
+    }
+
+    /// Settings › Experiments › More: "Pretend the phone is warm" for 3 minutes, at once.
+    func pretendWarm() {
+        pretendWarmUntil = Date().addingTimeInterval(Self.pretendSeconds)
+        step()
+    }
+
+    /// One reading: the guard's allowance, held against the multiview's own slot count (so a
+    /// switch turned off meanwhile changes nothing until it closes).
+    private func step() {
+        guard let multiview else { return }
+        if let until = pretendWarmUntil, Date() >= until { pretendWarmUntil = nil }
+        let heat = pretendWarmUntil != nil ? DeviceHeat.serious : Self.heat(ProcessInfo.processInfo.thermalState)
+        let allowed = heatGuard.step(heat: heat, now: ProcessInfo.processInfo.systemUptime)
+        let from = allowed < multiview.slotCount ? allowed : nil
+        if warm != (from != nil) { warm = from != nil }
+        multiview.freezeExtra(from: from)
+    }
+
+    /// iOS's thermal state as the guard reads it. A state iOS adds later counts as warm.
+    static func heat(_ state: ProcessInfo.ThermalState) -> DeviceHeat {
+        switch state {
+        case .nominal: return .nominal
+        case .fair: return .fair
+        case .serious: return .serious
+        case .critical: return .critical
+        @unknown default: return .serious
+        }
     }
 
     // MARK: Picture size

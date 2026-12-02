@@ -1141,6 +1141,7 @@ private struct MultiviewTopStack: View {
             NextLivePrompt(model: model, inPictureInPicture: inPictureInPicture)
             BackChip(companion: model.companionController, topInset: promptShows ? Self.gap : Self.chipTopInset)
             VoteNoteLayer(vote: model.vote, belowPrompt: promptShows || chipShows)
+            if let moreFeeds = model.multiview.moreFeeds, model.multiview.slotCount > MultiviewController.baseSlotCount { HeatNote(moreFeeds: moreFeeds, multiview: model.multiview, topInset: promptShows || chipShows || model.vote.noteVisible ? Self.gap : Self.chipTopInset) } // E25 hook
         }
         .animation(.snappy, value: model.nextLive.offer?.contentId)
         .animation(.snappy, value: model.companionController.backChip?.until)
