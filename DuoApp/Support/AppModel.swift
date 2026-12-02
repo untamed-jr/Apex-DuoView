@@ -103,6 +103,9 @@ final class AppModel {
     /// Up next: what to watch next at the top of Race Weekend, refreshed by the room only.
     /// Observed by the room.
     @ObservationIgnored let upNext: UpNextController
+    /// Settings › Experiments: the beta.7 experiments' switches (`ExperimentSettings`, all off until
+    /// turned on) and the gate each experiment in the build registers with below.
+    @ObservationIgnored let experiments: ExperimentGate
     /// The room the tab bar shows.
     var selectedTab: RoomTab = .raceWeekend
     /// A place for Race Weekend to push (a tapped reminder); the room takes it and sets it back to nil.
@@ -223,6 +226,8 @@ final class AppModel {
         vote = VoteController(settings: between, timing: timing)
         let upNext = UpNextController(catalogue: catalogue, history: history, recents: recents, calendar: calendar)
         self.upNext = upNext
+        let experiments = ExperimentGate(settings: ExperimentSettings(store: store))
+        self.experiments = experiments
         favouriteDriver = multiviewStore.favouriteDriver
         // Your driver's battles glow in the tower.
         timing.setFavouriteDriver(favouriteDriver)

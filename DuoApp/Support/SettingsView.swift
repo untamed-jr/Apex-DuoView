@@ -5,7 +5,8 @@ import SwiftUI
 /// Settings: account, multiview, the track map, team radio, the closed phone, the Calendar's
 /// session reminders, the Kitchen Board, the Dynamic Island (with the widget extension), the Driver
 /// of the Day reminder, haptics (only on a phone that can play them), Mirror Lap, Then and Now,
-/// Predictions, a live fold readout, About (with the race history's credit), credits, and Debug
+/// Predictions, a live fold readout, About (with the race history's credit), credits, Experiments
+/// (one switch per experiment in the build, all off until turned on), and Debug
 /// (the fold simulator, the screen's size in points for measuring the outer screen, "Show haptics
 /// on screen", build 17's "Transcribe a test clip", build 28's "Test reminder in 1 minute", build
 /// 29's "Pretend the next session is in 6 minutes", build 32's "Play the recap now" and build 33's
@@ -77,6 +78,7 @@ struct SettingsView: View {
                 helpSection.listRowBackground(Theme.surface)
                 aboutSection.listRowBackground(Theme.surface)
                 creditsSection.listRowBackground(Theme.surface)
+                ExperimentsSettingsSection(gate: model.experiments).listRowBackground(Theme.surface)
                 debugSection.listRowBackground(Theme.surface)
             }
             .scrollContentBackground(.hidden)

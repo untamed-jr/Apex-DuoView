@@ -1,0 +1,53 @@
+import Multiview
+import SwiftUI
+
+/// Settings › Experiments, above Debug: one switch per experiment in this build (registered with
+/// the gate), each with its one-line footer and, when there is one, its note (why a turn-on was
+/// refused, or why it does nothing now), and a "More" page for an experiment that has one. The
+/// section's footer says they are all off until turned on. Nothing shows when no experiment is in
+/// the build. Shared: it never names an experiment.
+struct ExperimentsSettingsSection: View {
+    let gate: ExperimentGate
+
+    var body: some View {
+        if !gate.registered.isEmpty {
+            Section {
+                ForEach(gate.registered, id: \.self) { e in
+                    row(e)
+                }
+            } header: {
+                Text(ExperimentText.title).sectionLabel()
+            } footer: {
+                Text(ExperimentText.footer)
+            }
+        }
+    }
+
+    /// The switch reads the gate itself (no copy kept here), so a refused turn-on shows off again.
+    @ViewBuilder
+    private func row(_ e: Experiment) -> some View {
+        Toggle(isOn: Binding(
+            get: { gate.isOn(e) },
+            set: { wantsOn in
+                Task { await gate.setOn(e, wantsOn) }
+            })) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(ExperimentText.title(e))
+                Text(ExperimentText.footer(e))
+                    .font(.footnote)
+                    .foregroundStyle(Theme.textSecondary)
+                if let note = gate.notes[e] {
+                    Text(note)
+                        .font(.footnote)
+                        .foregroundStyle(Theme.textPrimary)
+                }
+            }
+        }
+        .tint(Theme.accent)
+        if let more = gate.more(e) {
+            NavigationLink(ExperimentText.more) {
+                more()
+            }
+        }
+    }
+}
