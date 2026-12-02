@@ -21,6 +21,10 @@ import Observation
 ///     `t`, and bumps `generation`, which rebuilds the outer page (the reused pages redraw only
 ///     twice a second). The read is synchronous, so nothing built for an earlier moment can land
 ///     later;
+///   - the radio surface: while the outer screen shows the Radio page, `radioSurface` is
+///     registered with the radio, so the clips' transcripts are made. The outer page never takes
+///     the radio's listener, so its clips never play by themselves: Rivals and the closed phone's
+///     Scanner keep theirs;
 ///   - the "not offered" check: a multiview open for `TentPlan.notOfferedAfterSeconds` in book or
 ///     laptop, without the outer screen ever having connected, stores `tentOuterSeen = false`
 ///     and the row says "The outer screen isn't offered to apps while the phone is open". One
@@ -32,6 +36,9 @@ import Observation
 final class TentController {
     /// The tick: a seek clears the driver read before it within this.
     static let tickInterval: Duration = .milliseconds(250)
+    /// The radio surface the outer Radio page counts as (transcripts run while it shows). Its own
+    /// name, registered here rather than by the page, which is rebuilt on every seek.
+    static let radioSurface = "tent.scanner"
 
     /// The controller `AppModel` made, for the app and scene delegates (their only way in).
     static weak var current: TentController?
@@ -71,6 +78,8 @@ final class TentController {
     @ObservationIgnored private var waitingSince: ContinuousClock.Instant?
     /// The multiview's seek count at the last tick.
     @ObservationIgnored private var lastSeek: Int?
+    /// `radioSurface` is registered with the radio now.
+    @ObservationIgnored private var surfaceShown = false
 
     init(gate: ExperimentGate, multiview: MultiviewController, timing: TimingController, radio: RadioController,
          companion: CompanionController, companionSettings: CompanionSettings) {
@@ -149,6 +158,7 @@ final class TentController {
     func disconnected() {
         outerScenes = max(outerScenes - 1, 0)
         if outerScenes == 0, outerConnected { outerConnected = false }
+        updateSurface()
     }
 
     // MARK: The panel's steps
@@ -157,6 +167,7 @@ final class TentController {
     func step(page up: Bool) {
         guard isEnabled else { return }
         state = TentPlan.page(state, up: up)
+        updateSurface()
     }
 
     /// The next or previous driver in race order at picture time, from the one shown.
@@ -190,10 +201,12 @@ final class TentController {
         lastSeek = nil
         if panelShown { panelShown = false }
         if shown != nil { shown = nil }
+        setSurface(false)
     }
 
     /// One tick at `now`.
     func tick(now: ContinuousClock.Instant) {
+        updateSurface()
         guard isEnabled, let multiview else {
             waitingSince = nil
             if shown != nil { shown = nil }
@@ -215,6 +228,17 @@ final class TentController {
         }
         let next = TentPlan.shownDriver(state, favourite: favourite, order: order(at: timing.pictureTime))
         if shown != next { shown = next }
+    }
+
+    /// The outer Radio page's surface: registered while it shows, dropped otherwise.
+    private func updateSurface() {
+        setSurface(showing && state.page == .radio)
+    }
+
+    private func setSurface(_ shown: Bool) {
+        guard surfaceShown != shown else { return }
+        surfaceShown = shown
+        radio.setSurface(Self.radioSurface, shown: shown)
     }
 
     /// A multiview open in book or laptop, the outer screen never seen: after

@@ -52,6 +52,7 @@ struct RadioScannerView: View {
         .onTapGesture { onBackground() }
         .gesture(DragGesture(minimumDistance: 24).onEnded { value in swiped(value.translation) })
         .onAppear {
+            guard tentDriver == nil else { return } // E28 hook: the tent's outer page never listens; the tent registers its own surface
             if !loadedChoice {
                 chosen = settings.scannerDriver
                 loadedChoice = true
@@ -59,6 +60,7 @@ struct RadioScannerView: View {
             radio.setSurface(Self.surface, shown: true)
         }
         .onDisappear {
+            guard tentDriver == nil else { return } // E28 hook: the tent's outer page never listens; the tent registers its own surface
             // Only its own driver: Rivals may already be listening as the phone opens.
             radio.stopListening(by: Self.surface)
             radio.setSurface(Self.surface, shown: false)
@@ -69,6 +71,7 @@ struct RadioScannerView: View {
         }
         // One stream per driver: auto-play (or the prompt) only from clips crossed in normal play.
         .task(id: driverNow) {
+            guard tentDriver == nil else { return } // E28 hook: the tent's outer page never listens; the tent registers its own surface
             pending = nil
             radio.listen(driverNow.map { [$0] } ?? [], by: Self.surface)
             guard driverNow != nil else { return }
