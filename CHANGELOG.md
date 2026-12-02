@@ -10,6 +10,152 @@ logic is in DuoCore and tested on Linux; the app builds start with build 35 (Exp
 hinge dial). Nothing here has been compiled for the phone or run on it: the device checks come in
 one round at the end, after all three betas (5, 6 and 7) are built.
 
+### v1.0-beta.7, build 42 — fixes from the beta.7 review
+
+Not on the phone yet. The fixes from the beta.7 final review, in its three areas. Checked on a
+computer only:
+- the syntax of every changed app file; and the removal recipe, run for each experiment alone in a
+  scratch copy of the app (its folder and every line with its hook mark deleted, E26's block too):
+  every app file parses each time, and no name of the removed experiment is left in shared code;
+- type-checked in Swift 6 against DuoCore, with stand-ins (no warnings; an injected type or
+  actor-isolation error caught in each): `RaceTableController`, `TentController`,
+  `TentAppDelegate` and `TentSceneDelegate` (the UIKit stand-in has the scene-destruction call as
+  the SDK declares it), `VoiceController`, `BoardAutoStartController`, `CornerController` with
+  the multiview's E26 block copied verbatim, the real `ExperimentGate`, and the multiview's
+  changed seek, `updatePreset` and its helper, copied verbatim;
+- the same files run in small Swift 6 programs on those stand-ins: a car picked before a seek or a
+  step back, a feed the multiview refused or wasn't ready for, the right half in slot 2; the cuts
+  with a feed mid-seek and a swap during a reading; the radio while Ask is held; the tent's scene
+  with the switch off and turned off, its held driver and Gap pair over a whole race; a refusal
+  given twice; the held feeds and a seek back; "Update" from four slots. Mutated copies without each
+  fix failed.
+- DuoCore's tests (1,220), with three new.
+
+The views and the hook lines were read, not compiled. The first real compile is the owner's Mac
+build.
+
+- **Removing an experiment compiles:** the two Race Table hook lines in `MultiviewView` no longer
+  read E25's `wide` (the table is offered for two to four feeds only), so removing E25 leaves
+  nothing undefined; a parse alone didn't show it. The spec's recipe now greps the hook marks
+  (`// E25 hook` and the like, not "Experiment E25"), and names E26's block in
+  `MultiviewController` (deleted whole) and E27's lines no mark can carry: the Info.plist reasons,
+  the README's line and `LegacySpeech`'s word and doc comment.
+- **More than four feeds (E25):** a seek back moves the feeds the heat guard holds too, still
+  paused, so tiles 5 to 9 never keep a picture from later in the session (a timing page from later
+  in the race, with Data or Tracker there). Forward, they stay where they are and line up when
+  they come back. Feeds the struggle rule pauses keep beta.6's behaviour, and with nothing held
+  the seek is beta.6's. "Update" on a preset from a four-slot multiview keeps the preset's layout
+  choices for five to nine feeds, as it kept its picks.
+- **Settings › Experiments:** a turn-on refused with the same line as the time before still draws
+  the switch off again.
+- **Watch This Corner (E26):**
+  - One rule for the cut and for the cars the director picks from (`canCornerCut`, in the E26
+    block): a feed still lining up (placing, parked at its start or mid-seek) is left out, so the
+    director never waits on a car it can't cut to while another reaches the corner.
+  - A swap by hand while a reading is built is noticed: Stop leaves the tiles.
+  - Settings' row gives its line only when the map or the onboards are missing; under Mirror Lap,
+    Rivals, Race Engineer or the Logbook it gives none (the line would give the wrong reason).
+  - No Driver of the Day note is offered while the corner picker is up.
+- **Race Table (E12):**
+  - A "Change car" pick still on its way (a live feed whose PLAY hasn't answered) is dropped after
+    a seek, scrub or jump, or picture time going back before the tap, so a car picked from the
+    running order at a later moment never lands on a half. On a live session the main feed landing
+    and its own time jumps count as seeks too: a car still on its way can be dropped, and "Change
+    car" is tapped again.
+  - The pair is remembered only once a car is on its half, never for a car refused or dropped.
+  - A car whose feed the multiview didn't put in its slot (no link for that onboard, a refresh
+    under way) moves no other feed in its place; it waits, as a car whose PLAY hasn't answered
+    does. The tick puts a car on its way in a slot again only while no feed is paused by the
+    struggle rule, so it never brings those feeds back.
+  - With slot 1 empty (a hole the feeds editor left), "Change car" on the right half replaces that
+    half's feed (moved into slot 1 first, with no PLAY) instead of adding one; nothing moves when
+    the half already shows the car.
+- **Voice questions (E27):**
+  - While Ask is held, a clip the radio starts (the closed phone's Scanner, Rivals) is stopped at
+    once, before it can download and play, and every 250 ms the feeds are made quiet again
+    whatever raised them (a clip that failed to load included): neither is heard, so neither
+    reaches the microphone.
+  - Pressing Ask stops only a clip that plays or loads: a "Couldn't load this clip" note stays.
+  - Letting go gives the feeds their sound back only when no clip plays.
+  - Listening ends as soon as the app leaves the screen (locked, home, the app switcher): with
+    VoiceOver's activate there is no held press for iOS to cancel.
+  - The single player's Ask is its icon alone, as the buttons beside it are.
+  - Codes that are English words are the word, never the driver: HAD, PER, LAW, GAS, NOR, ANT, BOT,
+    CAM and COL ("Has anyone had a pit stop?" asks which driver). Those drivers are still named by
+    last name, first name or number; HAM still names Hamilton.
+- **Two-audience tent (E28):**
+  - With the switch off the tent holds no display: a kept tent session that connects then makes no
+    window and is ended, and the switch going off while the tent shows drops its window, and ends
+    the session, so iOS has the display back.
+  - With no driver chosen and none of yours, the outer pages hold the leader first read, as the
+    closed phone's Scanner does: no hop at a change of lead. It is read again after a seek, a
+    driver step, another session, or picture time going back before it.
+  - The Gap page's pair (the tent's driver and the nearer car ahead or behind) is found once and
+    held, so it doesn't flip as the gaps move; a driver who is out keeps their place in it and the
+    page says they are out, never showing P1 and P2.
+  - The outer Radio page shows no ▶: nobody can tap that screen.
+- **The Kitchen Board starts by itself (EKB):** an armed Pretend whose timer is cancelled (used, or
+  switched off) ends there, and can no longer disarm a Pretend armed after it.
+- **DuoCore:** three new tests: the closed layout ignores the layout id for five to nine feeds; a
+  range of exactly 0.03 g (−1.0 and −0.97, a hair over in floating point) counts as still, and
+  0.031 g doesn't; codes that are English words.
+- **Shared code:** `MultiviewController` (the seek, `updatePreset`, and `canCornerCut` inside the
+  E26 block), `MultiviewView` (one more `// E26 hook` line, in Driver of the Day's `covered:`;
+  `!wide` out of two `// E12 hook` lines), `GapThermometerView` (one more `// E28 hook` line: the
+  tent's pair), `RadioScannerView` (one more: no ▶ for the tent), `PlayerControls` (the E27 hook
+  passes `iconOnly: true`), `ExperimentGate` and its Settings section, and two comments in
+  `Transcriber.swift` (`VoiceListener` is the second place that calls the older Speech API; the
+  speech reason no longer says the app never listens).
+- Docs: builds 36 to 40 corrected: Then and Now above four feeds shows the main feed (not four
+  tiles); the feeds editor's swap of the sound into a held slot; the multiview with Watch This
+  Corner off behaves as build 36's (an inert modifier stays); Race Table halves trading cars under
+  Watch This Corner; "Change car" and the remembered pair; build 38's words. The untested lists
+  gain the checks for this build's fixes.
+- Words this build adds where the spec has none: none. A driver who is out on the tent's Gap page
+  gets the Gap Thermometer's own "{CODE} is out — swipe for another pair".
+- Version: 1.0-beta.7 (build 42).
+
+### Untested — check later (build 42)
+
+- **The first Mac checks, in this order:**
+  - E28 off: the app launches and a window shows, also after the app is killed in the background;
+  - E28 off with an external display: it behaves as in build 38;
+  - deprecation warnings on Speech (`SFSpeechRecognizer`, `SFSpeechAudioBufferRecognitionRequest`,
+    `AVAudioApplication.recordPermission`) and on the scene API
+    (`application(_:configurationForConnecting:options:)`, `UISceneConfiguration(name:sessionRole:)`,
+    `.windowExternalDisplayNonInteractive`, and new here,
+    `requestSceneSessionDestruction(_:options:errorHandler:)`);
+  - `MultiviewView.body`'s type-check time (one more term in Driver of the Day's `covered:`); if it
+    times out, move the `covered:` expression into a computed property;
+  - Hinge dial (E24) with the Kitchen Board starting by itself (EKB): standing the phone like a book
+    moves the hinge, so the dial may change the layout, and store it, under the board.
+- **The build:** not compiled here: `ExperimentsSettingsSection` (the row reads `revision`),
+  `AskButton` (the scene phase), `TentOuterView` (`onChange` of the switch), and the changed lines
+  in `MultiviewView`, `GapThermometerView`, `RadioScannerView` and `PlayerControls`.
+- **A refusal twice:** turn Voice questions on with the microphone off in iOS Settings, twice: the
+  switch shows off both times.
+- **The tent and its switch:** with the outer screen showing the tent, turn the switch off: the
+  window goes at once, and whether iOS shows the display as before; a kept session coming back
+  with the switch off makes no window.
+- **The tent's pages:** no change of driver at a change of lead; the Gap pair doesn't flip; a
+  driver who is out shows "{CODE} is out — swipe for another pair"; no ▶ on the Radio page.
+- **Ask and the radio:** hold Ask while the closed Scanner would play a clip: no clip and no feed
+  sound is heard at all while it is held; press Ask with "Couldn't load this clip" showing: the
+  note stays.
+- **Ask and leaving the app:** start listening with VoiceOver's activate, then lock the phone or go
+  home: listening ends at once.
+- **The player's Ask:** its icon alone in the top bar; VoiceOver still reads "Ask" or
+  "Listening…".
+- **Race Table during a feed's refresh:** the car "Change car" picked waits, and lands once the
+  refresh is done. A car still on its way isn't put in a slot while the struggle rule has feeds
+  paused (the tap itself brings them back, as any feed pick does); one removed in the feeds
+  editor meanwhile comes back once nothing is paused.
+- **Race Table, slot 1 empty:** three feeds with slot 1 emptied in the feeds editor, then "Change
+  car" on the right half: that half's feed is replaced, still three feeds.
+- **Watch This Corner with a feed lining up slowly:** cuts go on to the other cars meanwhile.
+- **Questions with words that are codes:** "Has anyone had a pit stop?" asks which driver;
+  "Where is Hadjar?" answers.
+
 ### v1.0-beta.7, build 41 — The Kitchen Board starts by itself
 
 Not on the phone yet. Checked on a computer only:
@@ -138,7 +284,13 @@ The views and the hook lines were read, not compiled. DuoCore is untouched by th
     the fourth and an empty spot among the first four, filling that spot makes five feeds and the
     wide layouts take over (as E25's data layouts do). The sound stays where it is. "Sound here"
     moves the sound to that half's feed. Both buttons are 44 pt.
-  - The two cars are remembered and put back on the halves each time the table comes up.
+  - Since build 42, a car that can't take its half at once (a live feed whose PLAY hasn't
+    answered) is dropped after a seek, scrub or jump, or picture time going back before the tap:
+    it was picked from the running order at that moment. The multiview counts the main feed
+    landing and its own time jumps as seeks too, so on a live session a car still on its way can
+    be dropped; tap "Change car" again.
+  - The two cars are remembered (since build 42, only once a car is on its half) and put back on
+    the halves each time the table comes up.
   - A stored Race Table that doesn't fit (portrait, a narrow window) shows the posture's default
     and comes back when it fits. With the switch off it is never read back: ⟳'s list and every
     tile's frame and rotation are build 39's.
@@ -170,11 +322,13 @@ The views and the hook lines were read, not compiled. DuoCore is untouched by th
 - **A fold frame in flat (O8):** with one, the halves split at the fold; without one, at the middle
   with 40 pt left clear.
 - **Legibility from each end:** the strip's size at arm's length across a table.
-- **Watch This Corner with the Race Table:** its cuts land on the left half (the main feed).
+- **Watch This Corner with the Race Table:** a cut to the right half's car makes the two halves
+  trade cars; cuts to a hidden feed replace the left half's.
 - **"Change car" with the sound on that half:** the old feed keeps the sound out of sight, under
   the left tile, until "Sound here" is pressed on a half.
 - **A live session:** a car whose feed hasn't answered yet is put in place once it has (tried
-  every 250 ms while the table shows).
+  every 250 ms while the table shows), unless a seek comes first.
+- "Change car", then a seek back before the car arrives: the half keeps its car (build 42).
 - **The strips' buttons under the multiview's bars:** the right strip's buttons end at the screen's
   top right, near ⟳, Map and Feeds, and the left strip's at the bottom left, near the bottom
   panel; while the controls show they may take those touches.
@@ -278,14 +432,15 @@ The views and the hook lines were read, not compiled. DuoCore is untouched by th
 - **The Radio page on the outer screen:** transcripts appear for the tent's driver while it shows
   (its own surface, "tent.scanner"); Rivals in book keeps playing its clips by themselves, panned,
   with the outer page on Radio, through seeks.
-- **The Gap page:** the pair is re-read twice a second, so it may change between the car ahead
-  and the one behind as the gaps move.
-- **Turning the switch off while the outer screen shows the tent:** it goes black until the
-  display is disconnected.
+- **The Gap page:** the pair is found once and held (build 42), so it doesn't change between the
+  car ahead and the one behind as the gaps move; a driver who is out shows "{CODE} is out — swipe
+  for another pair", never P1 and P2.
+- **Turning the switch off while the outer screen shows the tent:** since build 42 the tent's
+  window goes and its scene session is ended; whether iOS then shows the display as before.
 - **Whether iOS keeps the external display's scene session between connections:** if it does, the
   app delegate isn't asked again. A kept tent session coming back with the switch off makes no
-  window (what the display shows then is iOS's); one made with the switch off would never become
-  the tent.
+  window and, since build 42, is ended (what the display shows then is iOS's); one made with the
+  switch off would never become the tent.
 - **A TV or AirPlay display counts as the outer screen** with the switch on: it gets the tent (black
   unless in book or laptop with a multiview open), and its connection clears the "not offered" line
   for good, which would hide the O1 finding.
@@ -358,7 +513,8 @@ The views and the hook lines were read, not compiled. DuoCore is untouched by th
   beta.4) are history and describe transcripts, which still never use the microphone.
 - **Shared code:** `LegacySpeech` (the transcripts' Speech helper) is internal instead of private,
   so voice uses its permission and on-device checks; that one word is marked E27.
-- Words this build adds where the spec has none (for build 42's reword pass): none. Every string
+- Words this build adds where the spec has none (for build 42's reword pass): "No leader yet."
+  and "Lap {n}." (`VoiceText`'s, from DuoCore's answers; in no earlier list). Every other string
   is `VoiceText`'s or `ExperimentText`'s; "Hold to ask" is the button's VoiceOver hint. Two
   numbers are new: the 250 ms card guard and the 1.5 s wait for the last words.
 
@@ -439,7 +595,7 @@ The views and the hook lines were read, not compiled. DuoCore is untouched by th
     available ends the cuts too.
   - The cuts never save the last-used feeds: a kill mid-run reopens on the viewer's own order.
     The order Stop puts back is saved as usual.
-  - Off, nothing runs: no button, no tick, and the multiview is exactly build 36's.
+  - Off, nothing runs: no button, no tick, and the multiview behaves exactly as build 36's.
   - Settings' row says "Watch This Corner needs the circuit map and two onboards — not available
     for this session" while a multiview is open without them.
 - **Picture time, never later:** each onboard's distance is read at picture time, from data that
@@ -512,7 +668,8 @@ build.
     until that multiview closes; the next one has four slots and shows the first four feeds.
   - Last-used feeds beyond four stay stored but unused, and come back with nine slots. "Make these
     my default" and "Update" on a preset from a four-slot multiview keep the stored picks beyond
-    four the same way.
+    four the same way; since build 42, "Update" also keeps the preset's layout choices for five to
+    nine feeds.
   - Off, a multiview is exactly build 35's: four slots, the same layouts and ⟳ options, no timer,
     no thermal observer.
 - **Layouts for five to nine feeds**, from the wide layouts in DuoCore:
@@ -522,7 +679,7 @@ build.
   - closed: unchanged, two stacked and the rest hidden.
   - With more than four feeds, ⟳ offers only these, and the choice is remembered per feed count as
     any ⟳ pick is.
-  - Then and Now's pane keeps its own layout: four tiles show and the rest are hidden.
+  - Then and Now's pane keeps its own layout: the main feed shows and the rest are hidden.
   - ⟳ shows no layout names (it never has), so the layout names aren't shown anywhere yet.
 - **The heat guard:**
   - While a multiview with nine slots is open, iOS's thermal state is read when it changes and
@@ -540,7 +697,9 @@ build.
     main feed (as Then and Now's hold moves it), so four pictures still play.
   - A sound the viewer puts on a held tile themselves plays: that feed comes back, lined up, and
     five pictures play until the sound moves. It is the viewer's choice, and the struggle rule,
-    which still applies on top, exempts the feed with the sound the same way.
+    which still applies on top, exempts the feed with the sound the same way. A swap in the feeds
+    editor can also put the feed with the sound in a held slot, where it plays the same way: an
+    explicit choice in the editor, like a sound pick on a held tile.
   - The switch's More page has "Pretend the phone is warm", which reads as "serious" for 3 minutes.
 - **Quality:** feeds 5 to 9 on a tile under 320 pt wide ask for at most 640 × 360.
 - **"Fewer than four feeds"** is still asked only below four feeds. "Keep four spots" keeps four
@@ -582,6 +741,7 @@ build.
   wide layouts.
 - **Turning the switch off with nine feeds open:** the open multiview keeps nine until it closes,
   and the guard keeps running for it.
+- Warm, scrub back: tiles 5 to 9 show the earlier moment (build 42).
 
 ### v1.0-beta.7, build 35 — Experiments and the hinge dial
 
