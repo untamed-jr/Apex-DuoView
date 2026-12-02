@@ -86,6 +86,18 @@ section.group > details > summary::-webkit-details-marker { display: none; }
 .foot { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; font-size: 13px; color: var(--muted); }
 .empty { padding: 14px 16px; color: var(--muted); font-size: 14px; border-top: 1px solid var(--line); }
 @media (max-width: 520px) { .item { grid-template-columns: auto 1fr; } .side { grid-column: 2; align-items: flex-start; flex-direction: row; flex-wrap: wrap; } .filters { margin-left: 0; } }
+.steps { grid-column: 2 / -1; margin-top: 4px; }
+.steps > summary { cursor: pointer; font-size: 14px; font-weight: 600; color: var(--accent); padding: 6px 0; min-height: 32px; }
+.steps ol { margin: 6px 0 8px; padding-left: 22px; font-size: 15px; line-height: 1.5; }
+.steps ol li { margin: 4px 0; }
+.steps .expect, .steps .wrong { font-size: 14px; padding: 8px 10px; border-radius: 8px; margin: 6px 0; line-height: 1.45; }
+.steps .expect { background: var(--code-bg); }
+.steps .wrong { border: 1px solid var(--line); }
+.basics { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+.basics > summary { cursor: pointer; padding: 14px 16px; font-weight: 600; }
+.basics .b-body { padding: 0 16px 14px; font-size: 15px; line-height: 1.55; }
+.basics h3 { font-size: 15px; margin: 16px 0 4px; }
+.basics ol, .basics ul { padding-left: 22px; margin: 4px 0; }
 @media (prefers-reduced-motion: reduce) { .meter span { transition: none; } }
 </style>
 
@@ -110,6 +122,8 @@ section.group > details > summary::-webkit-details-marker { display: none; }
     </div>
   </div>
 
+  <details class="basics" id="basics"><summary>New here? Start with "Before you start" (how to use this page, the simulator and the phone)</summary><div class="b-body" id="basicsBody"></div></details>
+
   <main id="groups" class="wrap" style="gap:14px"></main>
 
   <div class="foot">
@@ -119,11 +133,20 @@ section.group > details > summary::-webkit-details-marker { display: none; }
   </div>
 </div>
 
+<!-- Step-by-step instructions, one file per stage, keyed by row id. A row without steps shows its short "how". -->
+<script>window.STEPS = {}; window.BASICS = "";</script>
+<script src="checklist-steps/basics.js"></script>
+<script src="checklist-steps/stage1-mac.js"></script>
+<script src="checklist-steps/stage2a-simulator-beta7.js"></script>
+<script src="checklist-steps/stage2b-simulator-beta4-6.js"></script>
+<script src="checklist-steps/stage3a-phone-beta6-7.js"></script>
+<script src="checklist-steps/stage3b-phone-beta4-5.js"></script>
+<script src="checklist-steps/stage4-weekend.js"></script>
 <script>
 // Each row: id, t (what), h (how), b (beta), n (build, or "" for the whole beta), c (open items and owner checks), kd (a keep-or-drop row).
 const GROUPS = [
   { id: "mac", title: "1 · On the Mac (the build)", open: true,
-    note: "Build 42, the last of beta 7, holds betas 4 to 6 too. Run xcodegen generate first. Any warning or error: save the build log and send it to Claude. None of betas 4 to 7's app changes has been compiled yet.",
+    note: "Build 43 holds betas 4 to 7. It passed its first Mac build on 2026-12-02 with 0 warnings (owner's Mac). Run xcodegen generate before each build. Any warning or error: save the build log and send it to Claude.",
     subs: [
     { title: "Beta 7: the first checks, in this order", items: [
       { id: "m7-e28-launch", t: "E28 off: the app launches and a window shows", h: "Also after the app is killed in the background. The app has had an app delegate since build 39; SwiftUI should still fill in its own scene delegate.", b: "7", n: "42", c: ["T-B"] },
@@ -400,10 +423,33 @@ function row(i) {
       <div class="seg"><button type="button" data-id="${i.id}" data-v="bad" aria-pressed="${v.p}">Problem</button></div>
       ${kd}
     </div>
+    ${steps(i)}
     ${showNote ? `<div class="note"><label for="n-${i.id}">${v.p ? "What went wrong?" : i.kd ? "Why keep or drop?" : "Note"}</label><textarea id="n-${i.id}" data-note="${i.id}" placeholder="${v.p ? "What you did, what you saw" : i.kd ? "One line of why" : "Optional"}">${esc(v.n || "")}</textarea></div>` : `<button class="addnote" type="button" data-addnote="${i.id}">Add a note</button>`}
   </div>`;
 }
 
+// Steps are plain text; **bold** marks a button or label to look for.
+function fmt(t) { return esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>"); }
+const openSteps = new Set();
+function steps(i) {
+  const x = (window.STEPS || {})[i.id];
+  if (!x || !x.steps || !x.steps.length) return "";
+  const open = openSteps.has(i.id) ? " open" : "";
+  return `<details class="steps" data-steps="${i.id}"${open}><summary>Step by step (${x.steps.length} steps)</summary>
+    ${x.before ? `<div class="wrong"><b>Before you start:</b> ${fmt(x.before)}</div>` : ""}
+    <ol>${x.steps.map(t => `<li>${fmt(t)}</li>`).join("")}</ol>
+    ${x.expect ? `<div class="expect"><b>What you should see:</b> ${fmt(x.expect)}</div>` : ""}
+    ${x.wrong ? `<div class="wrong"><b>If it's different:</b> ${fmt(x.wrong)}</div>` : ""}
+  </details>`;
+}
+document.addEventListener("toggle", e => {
+  const id = e.target.dataset?.steps; if (!id) return;
+  if (e.target.open) openSteps.add(id); else openSteps.delete(id);
+}, true);
+document.addEventListener("DOMContentLoaded", () => {
+  const b = document.getElementById("basicsBody");
+  if (window.BASICS) b.innerHTML = window.BASICS; else document.getElementById("basics").hidden = true;
+});
 function save(id, patch) {
   state[id] = { ...st(id), ...patch, at: new Date().toISOString() };
   render();
