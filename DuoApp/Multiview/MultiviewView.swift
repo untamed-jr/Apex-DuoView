@@ -947,6 +947,7 @@ struct MultiviewView: View {
             predictions: predictionsButton,
             standing: model.standing,
             corner: model.experiments.isOn(.watchThisCorner) ? model.corner : nil, // E26 hook
+            voice: model.experiments.isOn(.voiceQuestions) ? model.voice : nil, // E27 hook
             // Closed, or cut to the session's side by Then and Now's pane: icons only.
             narrowBar: posture == .closed || layout.thenAndNow)
     }
@@ -1156,6 +1157,7 @@ private struct MultiviewTopStack: View {
             VoteNoteLayer(vote: model.vote, belowPrompt: promptShows || chipShows)
             if let moreFeeds = model.multiview.moreFeeds, model.multiview.slotCount > MultiviewController.baseSlotCount { HeatNote(moreFeeds: moreFeeds, multiview: model.multiview, topInset: promptShows || chipShows || model.vote.noteVisible ? Self.gap : Self.chipTopInset) } // E25 hook
             if model.experiments.isOn(.watchThisCorner), let corner = model.corner { CornerChip(corner: corner, topInset: promptShows || chipShows || model.vote.noteVisible ? Self.gap : Self.chipTopInset) } // E26 hook
+            if model.experiments.isOn(.voiceQuestions), let voice = model.voice { AnswerCard(voice: voice, topInset: promptShows || chipShows || model.vote.noteVisible ? Self.gap : Self.chipTopInset) } // E27 hook
         }
         .animation(.snappy, value: model.nextLive.offer?.contentId)
         .animation(.snappy, value: model.companionController.backChip?.until)

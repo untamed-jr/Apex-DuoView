@@ -74,6 +74,7 @@ struct PlayerCover: View {
                 // when both show. Under the recap and the Kitchen Board.
                 VoteNoteLayer(vote: model.vote, belowPrompt: promptShows)
                 PlayerNotice(controller: controller)
+                if model.experiments.isOn(.voiceQuestions), let voice = model.voice { AnswerCard(voice: voice) } // E27 hook
             }
             .animation(.snappy, value: model.nextLive.offer?.contentId)
         }
@@ -204,6 +205,7 @@ struct PlayerCover: View {
             if controller.errorText == nil {
                 PlayerChrome(controller: controller, fold: fold, strategy: model.strategy, thenAndNow: model.thenAndNow,
                              predictions: model.showpieces.predictions ? model.predictions : nil,
+                             voice: model.experiments.isOn(.voiceQuestions) ? model.voice : nil, // E27 hook
                              standing: model.standing)
                     .padding(pane.place?.controls ?? EdgeInsets())
             }

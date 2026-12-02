@@ -31,6 +31,7 @@ struct PlayerChrome: View {
     let thenAndNow: ThenAndNowController
     /// The Prediction Pad, for its "Predictions" button (a sheet); nil hides the button.
     var predictions: PredictionController?
+    var voice: VoiceController? // E27 hook
     /// The Kitchen Board, for its button after Radio; nil hides the button.
     var standing: StandingController?
 
@@ -67,6 +68,7 @@ struct PlayerChrome: View {
             VStack(spacing: 0) {
                 PlayerTopBar(controller: controller, strategy: strategy, thenAndNow: thenAndNow,
                              predictions: predictions, standing: standing, showsTiming: ready,
+                             voice: voice, // E27 hook
                              onInteraction: noteUse)
                     .opacity(shown ? 1 : 0)
                     .allowsHitTesting(shown)
@@ -130,6 +132,7 @@ private struct PlayerTopBar: View {
     let standing: StandingController?
     /// Playing (not loading): mute, Map, Radio, picture in picture and AirPlay show. ✕ always does.
     let showsTiming: Bool
+    var voice: VoiceController? // E27 hook
     let onInteraction: @MainActor () -> Void
 
     var body: some View {
@@ -169,6 +172,7 @@ private struct PlayerTopBar: View {
                         KitchenBoardButton(standing: standing, host: controller, timing: controller.timing,
                                            onInteraction: onInteraction)
                     }
+                    if let voice, voice.gate.isOn(.voiceQuestions) { AskButton(voice: voice, host: controller, onInteraction: onInteraction) } // E27 hook
                     PictureInPictureButton(controller: controller, transport: controller.transport)
                     AirPlayButton()
                         .frame(width: 32, height: 32)
