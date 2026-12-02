@@ -14,20 +14,31 @@ at once, a live track map, timing and team radio, all kept in sync with the pict
 
 ## Status
 
-**v1.0-beta.6 — Between races** is being built (from build 28; see the
-[changelog](CHANGELOG.md)). Build 28 adds a Calendar in your own time, with reminders before the
-sessions you choose. None of it has been compiled on a Mac or tried on the phone yet.
+**v1.0-beta.6 — Between races** is built (builds 28 to 34; see the [changelog](CHANGELOG.md)) and
+released as a pre-release before testing: it has not been compiled on a Mac or tried on the phone
+yet. It is for the days without a race, and for the phone when it isn't in your hands. A Calendar
+in your own time, with reminders before the sessions you choose. Stood on a table like a book,
+the Kitchen Board shows the timing in big type and turns yellow or red with the track, and the
+Countdown Lamp counts down to the next session. The Archive Atlas lists every race at a circuit
+since 1981. Close the phone after the flag and the outer screen plays a short recap. The flag,
+lap and your driver's place show in the Dynamic Island and on the Lock Screen, and a widget
+counts down to the next session. And the last two features from the Android app: Driver of the
+Day and "Up next".
 
-**v1.0-beta.5 — Showpieces** is built (builds 23 to 27; see the [changelog](CHANGELOG.md)) but
-not yet compiled on a Mac or tried on the phone. It adds four set pieces. Mirror Lap, in book
-pose: two onboards held level by track position, with the gap between them on the hinge, for two
-cars racing or two laps side by side. Strategy Lab, open flat: every car's stints, a pace trend
-and "Pit now?". Then and Now: today's race beside a classic one at the same circuit, from 1981
-on, with the starts lined up. Prediction Pad, half-open like a laptop: your calls for a race,
-locked at lights out and scored as the picture reaches each answer, kept only on the phone.
+Next is **v1.0-beta.7 — Real device**: its experiments are built first, then everything is tested
+at once on the Duo and the bugs found are fixed.
 
-**v1.0-beta.4 — Radio and the closed phone** is built (builds 17 to 22; see the
-[changelog](CHANGELOG.md)) and waits to be tested on the phone after the Las Vegas race. It adds
+**v1.0-beta.5 — Showpieces** is released as a pre-release (builds 23 to 27; see the
+[changelog](CHANGELOG.md)) but not yet compiled on a Mac or tried on the phone. It adds four set
+pieces. Mirror Lap, in book pose: two onboards held level by track position, with the gap between
+them on the hinge, for two cars racing or two laps side by side. Strategy Lab, open flat: every
+car's stints, a pace trend and "Pit now?". Then and Now: today's race beside a classic one at the
+same circuit, from 1981 on, with the starts lined up. Prediction Pad, half-open like a laptop:
+your calls for a race, locked at lights out and scored as the picture reaches each answer, kept
+only on the phone.
+
+**v1.0-beta.4 — Radio and the closed phone** is released as a pre-release (builds 17 to 22; see
+the [changelog](CHANGELOG.md)) and waits for the single test round on the phone. It adds
 team radio on replays, with each clip turned into text on the phone and shown only once the
 picture reaches it. The closed phone becomes a companion: pages for the picture, a Radio Scanner
 and a Gap Thermometer, and an event card that, when you open the phone, jumps every feed to just
@@ -61,22 +72,29 @@ Each pose has its own way of watching:
   reach each corner together, with the gap between them on the fold (Mirror Lap, built, not yet
   tried). Or today's race beside a classic one at the same circuit (Then and Now, the same).
 - **Closed:** a glanceable companion with one driver's team radio and transcript, a gap meter,
-  and an alert that jumps you to the moment when you open the phone.
+  and an alert that jumps you to the moment when you open the phone. Close it after the flag and a
+  one-minute recap plays there (built, not yet tried).
 - **Open flat:** a director's desk with the main picture, a tray of feeds, the timing tower and
-  the map, or the Strategy Lab with every car's tyre stints (built, not yet tried). Or lay it
-  between two people, with each half facing its viewer.
+  the map, or the Strategy Lab with every car's tyre stints (built, not yet tried). Or the
+  Archive Atlas: pick a circuit and see every race there since 1981 (the same). Or lay it between
+  two people, with each half facing its viewer.
 - **Standing on its edges:** a large-type timing board you can read across the room, which turns
-  yellow or red on a flag.
+  yellow or red on a flag (the Kitchen Board, built, not yet tried). Or a dim Countdown Lamp to the
+  next session (the same).
 
 Folding and unfolding moves you between them without losing your place. Closing the phone
-bookmarks the moment.
+bookmarks the moment. Away from the app, the flag, lap and your driver's place show in the Dynamic
+Island and on the Lock Screen, and a widget counts down to the next session (built, not yet tried).
 
 It also carries over everything from the Android app it started from:
 
 - Multiview of up to four feeds.
 - A track map with flags, timing cards on onboards, and a pit circle.
 - Team radio, picking up where you left off, and picture in picture.
-- The full catalogue back to 1981, and the season calendar with reminders.
+- The full catalogue back to 1981, and the season calendar with reminders (the calendar built in
+  beta.6, not yet tried).
+- Driver of the Day near the end of a live Grand Prix, and "Up next", a row of what to watch next
+  (built in beta.6, not yet tried).
 
 The full list and the order it's built in are in [docs/roadmap.md](docs/roadmap.md).
 
@@ -114,7 +132,7 @@ The app talks to F1's servers with your own sign-in, and to MultiViewer for circ
 are no analytics, no accounts of its own and no servers in between. Your F1 TV sign-in stays on
 your phone.
 
-- **F1 TV** for the catalogue and the video.
+- **F1 TV** for the catalogue, the season calendar and the video.
 - **F1's live timing** (`livetiming.formula1.com`) for the track map and the rest of the race
   data, from beta.3. It takes the same F1 TV sign-in as the video; besides F1 TV, the sign-in
   is sent only to that host, never to anyone else, and is never written into a file or a log.
@@ -131,10 +149,12 @@ your phone.
 Reminders, the Lock Screen and the Dynamic Island are handled on your phone. The app has no server
 and sends nothing to Apple's push service. The next sessions are saved on your phone for the app's
 own widget, in a space only the app and its widget share. The Lock Screen and the widget show race
-data only (sessions, the flag, laps, codes and positions), never your account.
+data only (sessions, the flag, laps, codes and positions), never your account. Your reminder
+choices and the Kitchen Board's TV delay are kept on the phone too.
 
-The race history behind Then and Now (every race since 1981, its result and each circuit's
-drawing, from F1DB) is a file in the app. It is never fetched: it changes only with an app update.
+The race history behind Then and Now and the Archive Atlas (every race since 1981, its result and
+each circuit's drawing, from F1DB) is a file in the app. It is never fetched: it changes only
+with an app update.
 
 Circuit outlines are kept in the app's caches on your phone, so each track is fetched once. The
 timing is loaded when you watch and holds timing only. The live timing the app records (so you
