@@ -412,6 +412,7 @@ struct MultiviewView: View {
             model.vote, host: controller, standing: model.standing, recap: model.recap,
             covered: editor != nil || editorShowing || controller.asksFewerFeeds || model.predictions.sheetShown
                 || model.thenAndNow.sheetShown(for: controller, paneAsSheet: thenAndNowAsSheet)
+                || (model.experiments.isOn(.watchThisCorner) && model.corner?.picking == true) // E26 hook: the corner picker
                 || pickersShown > 0)
         // The cover reads the fold too: the root's reader sits under the cover, and may not see
         // a change while the cover is up. Both write the same full-screen values; `FoldState`

@@ -17,7 +17,7 @@ import Observation
 ///     (`extended`), and adopted only if the count is unchanged and `t` is not later than
 ///     picture time then;
 ///   - `CornerWatch.approaches` at `t`, then `CornerDirector.step` with the onboards that can be
-///     cut to (in a slot, able to be the main feed, not frozen); a car is cut to with
+///     cut to (`MultiviewController.canCornerCut`, the cut's own rule); a car is cut to with
 ///     `MultiviewController.cornerCut` and the line reads "{CODE} into Turn {n}{letter}".
 ///   - Before the first cut, and after every reset, the line is "Waiting for a car at Turn …".
 ///     When the director lets the shown car go with no other to show, that car stays on the main
@@ -107,16 +107,25 @@ final class CornerController {
     /// slots, and no layout that places its own onboards (Mirror Lap, Rivals, Race Engineer's
     /// console and the Logbook, which keep their own onboard on top).
     var available: Bool {
+        guard hasWhatCutsNeed, let multiview else { return false }
+        return !multiview.mirrorShown && !multiview.rivalsShown && multiview.mirrorHold == nil && !multiview.onboardOnTop
+    }
+
+    /// The switch on, an open multiview with its timing loaded, the circuit map with its
+    /// start/finish line and numbered corners, and at least two onboards in the slots: all but
+    /// the layouts that place their own onboards.
+    private var hasWhatCutsNeed: Bool {
         guard gate.isOn(.watchThisCorner), timing.hasTiming, let multiview, multiview.isPresented,
-              !multiview.mirrorShown, !multiview.rivalsShown, multiview.mirrorHold == nil, !multiview.onboardOnTop,
               let map = timing.map, map.startIndex != nil, map.geometry.outline.count >= 4,
               !map.corners.isEmpty else { return false }
         return Self.onboards(in: multiview.slots).count >= 2
     }
 
-    /// Settings' row line while a multiview is open without what the cuts need.
+    /// Settings' row line while a multiview is open without the map or the onboards the cuts
+    /// need. None while only a layout that places its own onboards hides the button: the line
+    /// would give the wrong reason.
     var unavailableNote: String? {
-        guard gate.isOn(.watchThisCorner), multiview?.isPresented == true, !available else { return nil }
+        guard gate.isOn(.watchThisCorner), multiview?.isPresented == true, !hasWhatCutsNeed else { return nil }
         return CornerText.notAvailable
     }
 
@@ -278,8 +287,15 @@ final class CornerController {
               generation == lastSeek, let now = timing.pictureTime, t <= now else { return }
         series = built
         builtFor = t
+        // Something other than a cut moved the slots while this was built (a swap by hand, the
+        // editor): Stop leaves them, as the tick would have found.
+        let ids = multiview.slots.map { $0?.id }
+        if ids != expected {
+            ownOrder = false
+            expected = ids
+        }
         let onboards = Self.onboards(in: multiview.slots)
-        let cuttable = Set(onboards.filter { canCut(to: $0.value, in: multiview) }.keys)
+        let cuttable = Set(onboards.filter { multiview.canCornerCut(toChannel: $0.value) }.keys)
         let approaches = CornerWatch.approaches(
             at: t, corner: CornerWatch.fraction(of: corner, lap: geometry), lap: geometry, series: built,
             session: session)
@@ -294,16 +310,6 @@ final class CornerController {
         expected = multiview.slots.map { $0?.id }
         let code = session.drivers[car]?.tla ?? ""
         line = CornerText.into(tla: code.isEmpty ? car : code, corner: CornerChoice(corner))
-    }
-
-    /// Whether `cornerCut` can take this feed, as far as the multiview tells: the main feed, or one
-    /// that can be the main one and isn't frozen, while no freeze holds the others and picture in
-    /// picture is off. A feed still lining up is refused by `cornerCut` itself; the director then
-    /// starts again and tries on the next tick.
-    private func canCut(to id: Int, in multiview: MultiviewController) -> Bool {
-        if multiview.slots[0]?.id == id { return true }
-        return !multiview.isInPictureInPicture && !multiview.othersFrozen && multiview.canBeMain(channelId: id)
-            && !multiview.isFrozen(channelId: id)
     }
 
     /// The lap from the timing's map (its outline, start/finish line and direction), as Mirror Lap

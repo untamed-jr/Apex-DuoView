@@ -1307,11 +1307,8 @@ final class MultiviewController {
     /// main feed, it would take picture time somewhere else. The caller tries again later.
     @discardableResult
     func cornerCut(toChannel id: Int) -> Bool {
-        guard !refreshing, errorText == nil, !isInPictureInPicture,
-              let slot = slots.firstIndex(where: { $0?.id == id }) else { return false }
-        guard slot > 0 else { return true }
-        guard !othersFrozen, canBeMain(channelId: id), !isFrozen(channelId: id), let feed = feeds[id],
-              feed.positioned, !feed.parked, feed.seekStartedAt == nil else { return false }
+        guard canCornerCut(toChannel: id), let slot = slots.firstIndex(where: { $0?.id == id }) else { return false }
+        guard slot > 0, let feed = feeds[id] else { return true }
         cornerCutting = true
         defer { cornerCutting = false }
         slots.swapAt(0, slot)
@@ -1325,6 +1322,19 @@ final class MultiviewController {
         }
         slotsChanged()
         return slots[0]?.id == id
+    }
+
+    /// Whether `cornerCut(toChannel:)` takes `id` now: the one rule for the cut and for the
+    /// director's choice of cars (`CornerController`), so it never waits on a car it can't cut to.
+    /// The main feed already; else a feed in a slot that can be the main one, isn't frozen and is
+    /// lined up with the others (placed, not parked at its start, not mid-seek), while no freeze
+    /// holds the others. Never in picture in picture, during a refresh or on an error.
+    func canCornerCut(toChannel id: Int) -> Bool {
+        guard !refreshing, errorText == nil, !isInPictureInPicture,
+              let slot = slots.firstIndex(where: { $0?.id == id }) else { return false }
+        guard slot > 0 else { return true }
+        guard !othersFrozen, canBeMain(channelId: id), !isFrozen(channelId: id), let feed = feeds[id] else { return false }
+        return feed.positioned && !feed.parked && feed.seekStartedAt == nil
     }
 
     /// E26 Watch This Corner's Stop: the slots go back to `order` (channel ids by slot, as saved at
