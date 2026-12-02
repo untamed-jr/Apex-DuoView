@@ -96,7 +96,8 @@ betas 4 to 7, which are built but not yet compiled on a Mac or tried on the phon
   build, with two small fixes.
 - **Next** is one test round for betas 4 to 7: the Mac build, the simulator, then the Duo across
   one live race weekend, with the bug fixes it turns up. Each experiment is kept or dropped there.
-  The checklist is [docs/testing/beta7-test-checklist.html](docs/testing/beta7-test-checklist.html).
+  The checklist is [docs/testing/beta7-test-checklist.html](docs/testing/beta7-test-checklist.html),
+  and [what comes after the round](docs/testing/after-the-round.md) is v1.0-rc.1, fixes only.
 - What has been checked so far, on a 2026 race replay with a Premium account: F1 TV returns all 26
   feeds of a race (world feed, F1 Live, every onboard, data channels) in a format the iPhone's own
   video player supports.
