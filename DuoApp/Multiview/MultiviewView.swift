@@ -318,14 +318,18 @@ struct MultiviewView: View {
                 // The hinge mixer (book and laptop, Settings' "Hinge mixer" on): its own view
                 // follows the hinge, so a reading never redraws this body; its bar shows for 2 s on
                 // a change, low in the main feed's half in book (never on the fold, as the controls).
+                // An experiment's chip may share this place.
                 .overlay(alignment: .bottom) {
                     let half = mainHalf(layout)
-                    HingeMixerOverlay(fold: fold, radio: controller.radio, settings: model.companion)
-                        .frame(maxWidth: .infinity)
-                        .padding(.leading, half.leading)
-                        .padding(.trailing, half.trailing)
-                        .padding(.bottom, 28)
-                        .padding(insets)
+                    ZStack(alignment: .bottom) {
+                        HingeMixerOverlay(fold: fold, radio: controller.radio, settings: model.companion)
+                        if model.experiments.isOn(.hingeDial) { HingeDialOverlay(fold: fold, controller: controller, gate: model.experiments, companion: model.companion, input: layout.input) } // E24 hook
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.leading, half.leading)
+                    .padding(.trailing, half.trailing)
+                    .padding(.bottom, 28)
+                    .padding(insets)
                 }
             }
             .ignoresSafeArea()

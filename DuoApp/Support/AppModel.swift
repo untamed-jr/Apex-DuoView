@@ -228,6 +228,7 @@ final class AppModel {
         self.upNext = upNext
         let experiments = ExperimentGate(settings: ExperimentSettings(store: store))
         self.experiments = experiments
+        experiments.register(.hingeDial) // E24 hook
         favouriteDriver = multiviewStore.favouriteDriver
         // Your driver's battles glow in the tower.
         timing.setFavouriteDriver(favouriteDriver)
