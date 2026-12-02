@@ -1,0 +1,35 @@
+# Keeps the og-android branch in step with the original Android app (mikeyyy0/apexview, branch main).
+# It only ever fast-forwards og-android: it never touches main, never merges the two apps, and stops
+# (the run fails, nothing is changed) if the original's history was rewritten. Runs every Monday and
+# on demand: Actions › "Sync og-android" › Run workflow.
+name: Sync og-android
+on:
+  schedule:
+    - cron: "23 7 * * 1"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: sync-og-android
+  cancel-in-progress: false
+jobs:
+  sync:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: og-android
+          fetch-depth: 0
+      - name: Fast-forward og-android to the original app's main
+        run: |
+          git remote add upstream https://github.com/mikeyyy0/apexview.git
+          git fetch --no-tags upstream main
+          before=$(git rev-parse HEAD)
+          git merge --ff-only upstream/main
+          after=$(git rev-parse HEAD)
+          if [ "$before" = "$after" ]; then
+            echo "og-android is already up to date."
+          else
+            git push origin HEAD:og-android
+            echo "og-android moved from ${before:0:7} to ${after:0:7}."
+          fi

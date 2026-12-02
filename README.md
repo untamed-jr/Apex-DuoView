@@ -175,8 +175,10 @@ To run the logic tests alone, on a Mac or on Linux: `cd Packages/DuoCore && swif
 ## Branches
 
 - **`main`:** this app, Apex DuoView. All iOS work happens here (called `ios` until 2026-11-16).
-- **`og-android`:** a copy of the original Android app, kept in step with its author's repository.
-  It's the reference for porting and isn't changed here. The two branches are never merged.
+- **`og-android`:** a copy of the original Android app, kept in step with its author's repository
+  by the "Sync og-android" action (every Monday, or by hand from the Actions tab; it only
+  fast-forwards). It's the reference for porting and isn't changed here. The two branches are
+  never merged.
 
 ## Privacy
 
