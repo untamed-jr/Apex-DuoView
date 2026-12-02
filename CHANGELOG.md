@@ -2,13 +2,374 @@
 
 Versions follow the standard in [docs/roadmap.md](docs/roadmap.md).
 
-## v1.0-beta.7 — Real device (not released yet)
+## v1.0-beta.7 — Real device (pre-release, not tested yet)
 
-Beta 7 is being built: experiments to try on the Duo, each behind its own switch in Settings ›
-Experiments, all off until you turn them on. Each is tried on the phone, then kept or dropped. Their
-logic is in DuoCore and tested on Linux; the app builds start with build 35 (Experiments and the
-hinge dial). Nothing here has been compiled for the phone or run on it: the device checks come in
-one round at the end, after all three betas (5, 6 and 7) are built.
+Beta 7 is built (builds 35 to 42) and has not been tried on the phone. It is the beta of the real
+phone: seven experiments to try on the Duo, each behind its own switch in Settings › Experiments.
+Every switch is off by default, and with them all off the app is beta.6. Each experiment is tried
+in the test round, then kept or dropped; a dropped one comes out by the recipe below. Everything
+here was checked on a computer only: the syntax of every changed file, the controllers
+type-checked in Swift 6 against DuoCore with stand-ins and run in small Swift 6 programs, the
+removal recipe run for each experiment alone in a scratch copy of the app, and DuoCore's tests
+(1,220 on main at build 42: 257 + 678 + 51 + 234, against the São Paulo race and qualifying data
+and synthetic values). The owner's Mac build is the first real compile of the app changes. Like
+betas 4 to 6, it is published as a pre-release before testing; the owner tests betas 4 to 7 once,
+in one round: the Mac build, the simulator, then the phone across one live race weekend.
+
+- **The switchboard** (build 35): Settings › Experiments, above Debug. One switch per experiment
+  in the build, each with a one-line footer, all off until you turn them on. A switch that has to
+  ask something first goes back off if that fails, and its row says why; a switch with a Debug
+  helper has a "More" page.
+- **E24, Hinge dial** (build 35): in book or laptop, in a multiview with timing, the hinge angle
+  steps the layout through "Picture", "Picture and data" and "Data": more open, more picture. It
+  works only while the hinge mixer is off.
+- **E25, More than four feeds** (build 36): up to nine feeds in a multiview, with grids for each
+  pose, and a heat guard that pauses feeds 5 to 9 when the phone is warm ("serious") until it has
+  been cool for 2 minutes.
+- **E26, Watch This Corner** (build 37): pick a corner, and the main tile cuts to each car's
+  onboard as that car reaches it, among the onboards already playing. A cut only moves tiles; Stop
+  puts them back.
+- **E27, Voice questions** (build 38): hold Ask and ask about the race (a position, a gap, the
+  leader, the lap, tyres, stops, the flag, the fastest lap, the next session). The answer comes
+  from the app's own data at picture time. The microphone runs only while Ask is held, speech is
+  recognised on the phone only, and nothing is saved or sent.
+- **E28, Two-audience tent** (build 39): with the phone open on a table, the outer screen shows
+  the closed phone's pages (Picture, Radio, Gap) to the person opposite, if iOS offers that screen
+  to the app while the phone is open (O1).
+- **E12, Race Table** (build 40): flat between two people, each half turned to face its viewer,
+  with its own feed, a strip with that viewer's car, "Change car" and "Sound here".
+- **EKB, the Kitchen Board starts by itself** (build 41): stand the phone half-open during a
+  session; after 15 s still, beta.6's Kitchen Board opens, and picking the phone up closes it.
+  Device motion needs no permission and nothing is stored.
+- **Fixes from the review** (build 42): removing E25 no longer breaks the build; the heat guard's
+  held feeds move back with a seek; a Race Table car picked before a seek never lands; with the
+  tent's switch off, the outer display is let go; nothing from the radio is heard while Ask is
+  held; codes that are English words ("had", "per") are the word, not a driver; and more. See the
+  section for build 42.
+
+### Untested — check later (all of beta.7)
+
+One list for builds 35 to 42, in the order to do it: the Mac build first, then the simulator, then
+the phone, then a live race weekend. It stands in place of the spec's owner checks: T-B (the Mac
+build), T-S (each experiment's "Try it"), T-M (the mode sweep) and T-E (the experiments, each kept
+or dropped). It holds the open items O1 to O10, every build's own list, and the device checks from
+betas 1 to 6 that the mode sweep names. Where build 42 changed what an earlier line said, the line
+here says what is true now. The lists under each build below stay as they were written. The same
+rows, with a tick box and a keep-or-drop column, are in `docs/testing/beta7-test-checklist.html`.
+
+**First, on the Mac (the build, T-B)**
+- **The first checks, in this order** (build 42):
+  - E28 off: the app launches and a window shows, also after the app is killed in the background.
+    The app has an app delegate since build 39, which answers
+    `application(_:configurationForConnecting:options:)` with
+    `UISceneConfiguration(name: nil, sessionRole:)` for the app's window: SwiftUI should still fill
+    in its own scene delegate;
+  - E28 off with an external display: it behaves as in build 38 (the configuration iOS chose for
+    it is handed back);
+  - deprecation warnings on Speech (`SFSpeechRecognizer`, `SFSpeechAudioBufferRecognitionRequest`,
+    `AVAudioApplication.recordPermission`, `requestRecordPermission()`, the engine's input tap)
+    and on the scene API (`application(_:configurationForConnecting:options:)`,
+    `UISceneConfiguration(name:sessionRole:)`, `.windowExternalDisplayNonInteractive` and
+    `requestSceneSessionDestruction(_:options:errorHandler:)`);
+  - `MultiviewView.body`'s type-check time (one more term in Driver of the Day's `covered:` since
+    build 42); if it times out, move the `covered:` expression into a computed property;
+  - Hinge dial (E24) with the Kitchen Board starting by itself (EKB): standing the phone like a
+    book moves the hinge, so the dial may change the layout, and store it, under the board.
+- `xcodegen generate` first, for the new folder `DuoApp/Experiments` and its seven experiment
+  folders: `HingeDial`, `MoreFeeds`, `WatchThisCorner`, `VoiceQuestions`, `Tent`, `RaceTable` and
+  `BoardAutoStart`. Then the zero-warnings build of build 42. No new target; CoreMotion is linked
+  by its import (no project change).
+- Not compiled here, under Swift 6's checks:
+  - build 35: `ExperimentsSettingsSection` (since build 42 the row reads the gate's `revision`),
+    `HingeDialOverlay`, and the multiview's and Settings' new lines;
+  - build 36: `HeatNote`, the More page, and the new lines in `MultiviewController`,
+    `MultiviewView`, `FeedTile`, `FeedsEditor`, `PresetsView` and `AppModel`;
+  - build 37: `CornerPicker`, `CornerChip`, `CornerButton`, `cornerCutsInstant`, and the new lines
+    in `MultiviewController`, `MultiviewControls`, `MultiviewView` and `AppModel`;
+  - build 38: `AskButton` (since build 42 it reads the scene phase), `AnswerCard`, `VoiceMorePage`,
+    and the new lines in `PlayerControls`, `PlayerView`, `MultiviewControls`, `MultiviewView` and
+    `AppModel`;
+  - build 39: `TentOuterView` (since build 42 its `onChange` of the switch), `TentPanel`,
+    `TentButton`, `PlayerLayerView`, the `tentPanel` modifier, the `tent` symbol for the chip, and
+    the new lines in `MultiviewControls`, `MultiviewView`, `AppModel`, `DuoApp`,
+    `RadioScannerView` and `GapThermometerView`;
+  - build 40: `RaceTableHalfOverlay`, `RaceTableOverlays`, the `.glass` button style and the two
+    symbols on the strip's buttons, and the new lines in `MultiviewView`, `MultiviewController`
+    and `AppModel`;
+  - build 41: `BoardAutoMorePage`, and the new lines in `AppModel` and `RootView`;
+  - build 42: the changed lines in `MultiviewView`, `GapThermometerView`, `RadioScannerView` and
+    `PlayerControls`.
+
+**Then, in the simulator (T-S, each experiment's "Try it")**
+- **Settings › Experiments:** seven rows above Debug, each with its footer, all off, and under them
+  "Experiments are off until you turn them on. Each is tried on the Duo, then kept or dropped."
+- **Hinge dial (E24, build 35):** turn on Settings › Experiments › Hinge dial, then Settings ›
+  Debug › Simulate fold › Book (and Laptop), open a multiview with timing, and move the fake
+  hinge-angle slider: the layout steps through the three stops and the chip names each; ⟳ shows
+  "Dial paused" and holds until the posture changes; with the hinge mixer on, nothing moves and
+  the row says why.
+- **Laptop, one feed, timing in** (left as built at build 42): opening the phone to the Picture
+  stop leaves the Scrub Deck up and shows no chip; Picture and data and Data still change the
+  layout with their chips.
+- **The row's line with the hinge mixer on:** turn on the hinge mixer, then Hinge dial; the line
+  shows under the switch at once, and goes once the mixer is off and Settings is opened again.
+- **The dial under Then and Now** in book or laptop: moving the hinge changes nothing and shows no
+  chip; a "Dial paused" from before still holds when the pane closes in the same posture.
+- **Nine replay feeds for 10 minutes (E25, build 36):** on the São Paulo race replay, fill nine
+  slots and step ⟳ through each pose's layouts. Swap, drag and give the sound to feeds 5 to 9.
+- **The heat guard with "Pretend the phone is warm":** feeds 5 to 9 pause and the note shows; a
+  tap on a held tile swaps it into the main spot, and the sound goes with it: four pictures;
+  "sound on" a held tile plays it (five pictures) until the sound moves; they come back about 5
+  minutes later (3 minutes pretending, then 2 cool). iOS's thermal-state notification itself was
+  not run here.
+- **Warm, scrub back** (build 42): tiles 5 to 9 show the earlier moment.
+- **`preferredMaximumResolution` on small tiles:** feeds 5 to 9 ask for 640 × 360 on tiles under
+  320 pt, while the main feed stays uncapped.
+- **"Keep four spots" with nine slots:** one to four feeds show four spots and keep their data
+  layouts; a feed added in slot 6 from the editor shows spots up to it.
+- **Tap a car in Race Engineer with four feeds and nine slots:** the onboard replaces one of the
+  four (or fills an empty one of them) and the console stays. The same for the tower and map in
+  the Director's Desk, Rivals' strips and Mirror Lap. With an empty slot among the first four
+  while a fifth slot has a feed, a tap can still fill that empty slot and bring the wide layouts.
+- **Turning "More than four feeds" off with nine feeds open:** the open multiview keeps nine until
+  it closes, and the guard keeps running for it.
+- **Turn 1 on the São Paulo replay (E26, build 37),** with four or more onboards: the cuts follow
+  the cars through the Senna S, the chip names each, Stop puts the tiles back. The no-glide
+  transaction (`.transaction(value:)` inside the placement's `.animation`) is SwiftUI's and was
+  not run here: the cut should not glide.
+- **Cuts with nine feeds,** with "More than four feeds" on: cuts among up to eight onboards, and
+  with "Pretend the phone is warm", never to a held tile.
+- **Stop after a feed edit:** the tiles stay as the editor left them; after a swap by hand too.
+- **Stop with the first main feed paused** (nine feeds and "Pretend the phone is warm" started
+  mid-run, the sound moved off it first): the tiles stay as the cuts left them.
+- **A seek, a scrub and Unfold to See's jump** while the cuts run: the chip waits, and no cut comes
+  from before the seek. **Picture in picture and the struggle freeze** while they run: no cut until
+  they end.
+- **A feed lining up slowly** (build 42): cuts go on to the other cars meanwhile.
+- **Voice questions' prompts (E27, build 38):** turning it on asks for the microphone, then speech
+  recognition, with the new reasons; a refusal of each leaves the switch off with its line; turned
+  on again after a refusal, the switch shows off again, also when the same refusal comes twice
+  (build 42; the microphone off in iOS Settings).
+- **More › "Type a question":** the spec's examples answer on the race replay ("Where is
+  Hamilton?", "Gap between Norris and Piastri?", "What tyres is Verstappen on?", "How many laps to
+  go?", "When is the next race?"); anything else gets the help line. In the simulator the
+  microphone is the Mac's.
+- **Questions with words that are codes** (build 42): "Has anyone had a pit stop?" asks which
+  driver; "Where is Hadjar?" answers.
+- **Holding Ask:** the press held for up to 10 s while the controls' 4 s hide timer runs (the
+  button keeps them up); a press that iOS cancels (a notification, the controls hiding) still ends
+  listening; VoiceOver's activate starts, then ends it.
+- **Ask and the radio** (build 42): a clip playing when Ask is pressed stops; hold Ask while the
+  closed Scanner would play a clip: no clip and no feed sound is heard at all while it is held;
+  press Ask with "Couldn't load this clip" showing: the note stays.
+- **Ask and leaving the app** (build 42): start listening with VoiceOver's activate, then lock the
+  simulator or go home: listening ends at once.
+- **The answer card:** its place under the top bar, and beside the corner chip or the heat note
+  when those show (each keeps its own inset, with a 64 pt gap); a seek clears it, and so does any
+  step back of picture time, even the small one when the multiview's main feed changes (a swap or
+  a corner cut).
+- **A press that ends by itself:** listening ends on any route or format change of the engine;
+  whether iOS sends one just after the microphone starts, which would end each press at once.
+- **Closing the player while Ask is held:** the session goes back as it was and nothing is left
+  recording.
+- **The Ask buttons:** the single player's is its icon alone (build 42), and VoiceOver still reads
+  "Ask" or "Listening…"; in the multiview's bar, "Ask" becomes "Listening…" while held and the
+  press stays on it.
+- **The tent on the simulator's external display (E28, build 39)** (I/O › External Displays, the
+  same scene role): the tent's scene connects with the switch on, Picture shows the main feed,
+  Radio and Gap follow the panel, a seek rebuilds them; a display connected before the switch is
+  turned on stays as iOS shows it, at least until it is reconnected.
+- **The tent and its switch** (build 42): with the outer screen showing the tent, turn the switch
+  off: the tent's window goes at once and its scene session is ended; whether iOS then shows the
+  display as before. A kept tent session coming back with the switch off makes no window and is
+  ended. Turn the switch on again with the display still attached: the tent comes back only after
+  the display reconnects.
+- **Whether iOS keeps the external display's scene session between connections:** if it does, the
+  app delegate isn't asked again, and a session made with the switch off never becomes the tent.
+- **SwiftUI with an app delegate's scene configuration:** the tent's `UISceneConfiguration` with
+  `delegateClass = TentSceneDelegate`, its `UIWindow(windowScene:)` shown with `isHidden = false`
+  (not made key, so the inner screen keeps focus), and its `UIHostingController`.
+- **Two picture layers on one player — watch the inner main tile:** if only the newest layer shows
+  the picture, the inner screen's main tile goes black when the outer Picture page appears.
+- **The outer Radio page:** transcripts appear for the tent's driver while it shows (its own
+  surface, "tent.scanner"), with no ▶ (build 42); Rivals in book keeps playing its clips by
+  themselves, panned, with the outer page on Radio, through seeks.
+- **The outer pages' driver and pair** (build 42): no change of driver at a change of lead; the Gap
+  page's pair is found once and held, so it doesn't flip between the car ahead and the one behind;
+  a driver who is out shows "{CODE} is out — swipe for another pair", never P1 and P2.
+- **The tent's look:** the outer pages' colours (the app's tint is set on the tent's own root;
+  check the text colour too); the panel's height, the chip beside the other buttons on a narrow
+  bar, and VoiceOver's adjustable rows.
+- **Simulated flat in landscape (E12, build 40):** Settings › Debug › Simulate fold › Flat, the
+  simulator turned to landscape, two feeds: ⟳ reaches the Race Table last and comes back to the
+  first layout; both halves face outwards, the tiles 16:9 and the strips readable from each end.
+- **Watch This Corner with the Race Table:** a cut to the right half's car makes the two halves
+  trade cars; cuts to a hidden feed replace the left half's. Whether a trade turns a tile half a
+  turn on the way.
+- **"Change car" with the sound on that half:** the old feed keeps the sound out of sight, under
+  the left tile, until "Sound here" is pressed on a half.
+- **"Change car", then a seek back before the car arrives** (build 42): the half keeps its car.
+- **Slot 1 empty** (build 42): three feeds with slot 1 emptied in the feeds editor, then "Change
+  car" on the right half: that half's feed is replaced, still three feeds.
+- **Nine slots with a feed past the fourth and an empty spot among the first four:** "Change car"
+  fills the spot, five feeds show and the wide layouts replace the table.
+- **The strips' buttons under the multiview's bars:** the right strip's buttons end at the screen's
+  top right, near ⟳, Map and Feeds, and the left strip's at the bottom left, near the bottom
+  panel; while the controls show they may take those touches.
+- **"Pretend the phone is standing" (EKB, build 41):** Settings › Debug › Simulate fold › Book, the
+  switch on, More › "Pretend the phone is standing", then play a session with timing: the board
+  opens about 15 s after the timing loads; simulating another posture closes it. An armed Pretend
+  lapses after 5 minutes.
+
+**On the phone (the real Duo)**
+- **The hinge's accuracy and report rate (O2):** how close the angle is, and how often it reports
+  while the phone opens and closes: for the dial, the hinge mixer and the standing detector.
+- **The dial's feel:** whether a stop change while watching feels good or jarring, and whether the
+  0.05 margin keeps a resting hand from flicking the layout.
+- **Feeds and heat (O3):** how many feeds play before stalls or heat, which thermal states are
+  reached, and battery over a race.
+- **How instant cuts feel (O10):** whether a cut with no glide is watchable, and how long the new
+  main feed takes to sharpen (it asks for its full picture only once it is the main one).
+- **The struggle rule with frequent cuts:** whether a struggling phone stalls during a run, since
+  each cut restarts the 10 s steady wait.
+- **On-device English (O6):** whether the recogniser offers it for live audio on the Duo, and
+  whether the check gives the same answer before speech recognition is allowed (it is made
+  first).
+- **Answers in airplane mode** (T-E4): with a replay paused, the examples still answer.
+- **The route with AirPods (O5):** the built-in microphone while Ask is held, AirPods staying in
+  their music mode, and the feeds' sound coming back on release; also after a call or Siri while
+  held.
+- **Ask while the picture plays on AirPlay:** whether play-and-record moves the sound off the
+  AirPlay screen while Ask is held, and whether it comes back.
+- **The outer screen while open (O1):** whether the Duo offers it to the app as a second display
+  while the phone is open, with which scene role, on which half in laptop and in book, and in
+  which orientation; and whether the "not offered" line comes after a minute when it doesn't.
+- **FairPlay on the outer screen:** whether the tent's Picture page shows protected video on the
+  second display, or goes black.
+- **A TV or AirPlay display counts as the outer screen** with the switch on: it gets the tent
+  (black unless in book or laptop with a multiview open), and its connection clears the "not
+  offered" line for good, which would hide the O1 finding.
+- **Heat with both screens lit,** and battery, over a race (the tent).
+- **Touch on a turned half (O4):** the buttons answer where they are drawn; a tap on a turned tile
+  swaps the two halves' feeds (the main feed changes, as anywhere); a drag from one turned tile
+  onto the other trades them; the UIKit touch surface and the picture layer under the rotation.
+- **Whether the interface turns while flat:** iOS may rotate the whole screen when the phone lies
+  flat; the halves are laid out for whichever way is landscape.
+- **A fold frame in flat (O8):** with one, the Race Table's halves split at the fold; without one,
+  at the middle with 40 pt left clear. The same answer places Strategy's crease.
+- **Legibility from each end:** the Race Table's strip at arm's length across a table.
+- **The Race Table during a feed's refresh** (build 42): the car "Change car" picked waits, and
+  lands once the refresh is done. A car still on its way isn't put in a slot while the struggle
+  rule has feeds paused (the tap itself brings them back, as any feed pick does); one removed in
+  the feeds editor meanwhile comes back once nothing is paused.
+- **CoreMotion's axes (O7):** which half's frame device motion reports in book, and whether gravity
+  lies along the screen (|x| or |y| near 1 g) when the phone stands on a table.
+- **Device motion without a permission prompt:** no prompt appears and the readings arrive.
+- **False starts on a stand:** a phone stand, a dashboard, a lap; and a stand that never counts as
+  still (a table that shakes, a fan).
+- **Picking the phone up after the side button, Control Center or a phone call** closes the board
+  EKB opened; after a hand close, the board doesn't reopen until the phone is picked up and stood
+  again.
+
+**On a live race weekend (T-M, then T-E)**
+- **The mode sweep (T-M):** every row ok or problem, in the session it names. Practice (P) is
+  enough for the rows marked P; qualifying (Q) and the race (R) for the rest.
+  - All poses: sign-in; play, close and resume (beta.1); fold and unfold keep the feeds and the
+    position (beta.2); haptics on flags (beta.4, R); the Dynamic Island and the Lock Screen
+    (beta.6, R).
+  - Flat: every flat layout with four feeds (beta.2, P); Director's Desk (beta.3, P); Strategy Lab
+    (beta.5, R); Then and Now (beta.5, R); the Archive Atlas (beta.6).
+  - Book: every book layout (P); Onboard and Logbook and Ear-Matched Rivals (beta.4, R); Mirror Lap
+    and its hinge strip on the real hinge (beta.5 Q3, R); the hinge mixer (beta.4, R).
+  - Laptop: Race Engineer and the Scrub Deck (beta.3, P); the Prediction Pad (beta.5, R).
+  - Closed: Picture, Radio Scanner, Gap Thermometer and Unfold to See (beta.4, R); the recap after
+    the flag (beta.6, R); the outer screen with the screen off (beta.4 O6).
+  - Standing: the Kitchen Board (beta.6, Q and R); the Countdown Lamp (beta.6); heat, battery and
+    burn-in over the race (beta.6 O7), now that the board can open by itself and stay up for a
+    whole race.
+  - Between races: the Calendar, a real reminder, Up next, Driver of the Day (beta.6, R).
+  - Radio: clips by lap, and transcripts on the Duo (beta.4 O4).
+- **The experiments (T-E):** each switch turned on, tried as below, then marked keep or drop with
+  one line of why, in `docs/superpowers/notes/2026-12-02-beta7-keep-or-drop.md`.
+  - T-E1, Hinge dial: in book, then laptop, open and close slowly through the three stops, then
+    rest near each boundary.
+  - T-E2, More than four feeds: nine feeds through a practice session; note the thermal state and
+    battery each 15 minutes, and whether the heat guard fires. In the race, as many as hold.
+  - T-E3, Watch This Corner: Turn 1 in the race with four or more onboards.
+  - T-E4, Voice questions: switch on, allow both prompts; ask the spec's examples during the race;
+    with a replay paused, turn on airplane mode and ask again (the answers still come); with
+    AirPods, ask once and listen for the route change.
+  - T-E5, Two-audience tent: laptop pose on a table, someone opposite: does the outer screen show
+    the tent?
+  - T-E6, Race Table: flat between two people, each changes their own car once.
+  - T-E7, the Kitchen Board starts by itself: stand the phone in qualifying; time to the board;
+    pick it up.
+  - T-E8, the hinge mixer (beta.4): keep or drop, as the experiments.
+- **Nine live FairPlay feeds (O9):** nine feed PLAYs, each with its keys: F1 TV's limits on
+  requests and licences.
+- **The Race Table on a live session:** a car whose feed hasn't answered yet is put in place once
+  it has (tried every 250 ms while the table shows, and since build 42 only while no feed is paused
+  by the struggle rule), unless a seek comes first. On a live session the main feed landing and its
+  own time jumps count as seeks too, so a car still on its way can be dropped: tap "Change car"
+  again.
+
+### Removing an experiment
+
+A dropped experiment comes out on its own, before v1.0-rc.1, as the spec's "Removing an experiment"
+says. Its commits are found by their titles, never by a hash: `git log --oneline --grep '^<tag> '`
+(the tag, then a space) lists them, and the build's title names its CHANGELOG section. Revert them
+newest first. The "Build N: …" commits are untagged (the CHANGELOG and the version only) and stay,
+and so do the shared commits: the switchboard and the Experiments section and gate (titles starting
+"Experiments"), and "LayoutEngine: shape helpers visible inside Multiview". Where a revert stops on
+a line in a shared file, keep the other experiments' marked lines and drop this one's; a CHANGELOG
+hunk inside a reverted commit is kept. Then check that the experiment's folder is gone and
+`grep -rn "// <tag> hook" DuoApp` finds nothing; delete its case from `Experiment`, with its title
+and footer in `ExperimentText` (its Settings row and stored switch go with it); run
+`xcodegen generate`, then the DuoCore tests; and add a line here.
+
+- **E24, Hinge dial** (build 35, "Build 35: Experiments and the hinge dial"):
+  `git log --oneline --grep '^E24 '`; the folder `DuoApp/Experiments/HingeDial/`; the `// E24 hook`
+  lines; DuoCore's `HingeDial.swift` and its tests. The dial's last stop may stay as a remembered
+  layout: harmless.
+- **E25, More than four feeds** (build 36, "Build 36: more than four feeds"):
+  `git log --oneline --grep '^E25 '`; the folder `DuoApp/Experiments/MoreFeeds/`; the `// E25 hook`
+  lines (`wide` among them; since build 42 no other experiment's line reads it); DuoCore's
+  `WideLayouts.swift` and its tests. The multiview's unmarked changes for nine slots go with the
+  reverts; deleting only the folder and the marked lines leaves them, and with four slots they
+  change nothing.
+- **E26, Watch This Corner** (build 37, "Build 37: Watch This Corner"):
+  `git log --oneline --grep '^E26 '`, plus one commit that grep misses because its tag ends in a
+  colon, "E26: spec copy for the two corner lines, slack on the director's exit edge, F4 end to end"
+  (`--grep '^E26[ :]'` finds all of them; it is reverted in its place, newest first, before the
+  older commit that made `CornerWatch.swift`); the folder `DuoApp/Experiments/WatchThisCorner/`; the
+  `// E26 hook` lines; and the block in `MultiviewController` from `// MARK: E26 hook` to
+  `// MARK: E26 end`, deleted whole with both MARK lines; DuoCore's `CornerWatch.swift`,
+  `CornerSettings.swift` and their tests.
+- **E27, Voice questions** (build 38, "Build 38: voice questions"):
+  `git log --oneline --grep '^E27 '`; the folder `DuoApp/Experiments/VoiceQuestions/`; the
+  `// E27 hook` lines; DuoCore's `VoiceQuestions.swift` and its tests. Also the lines no mark can
+  carry: in `DuoApp/Info.plist`, `NSMicrophoneUsageDescription` goes and
+  `NSSpeechRecognitionUsageDescription` goes back to "Team radio clips are turned into text on this
+  iPhone. The app never listens to you."; the README's Privacy line on Voice questions; and in
+  `Transcriber.swift`, the line marked `// E27 word` is `private enum LegacySpeech {` again and its
+  doc comment's sentence naming `VoiceListener` goes. The commit "E27 Voice questions: "Listening…"
+  only while the microphone runs" also edits build 38's CHANGELOG section: keep that hunk.
+- **E28, Two-audience tent** (build 39, "Build 39: the two-audience tent"):
+  `git log --oneline --grep '^E28 '`; the folder `DuoApp/Experiments/Tent/`; the `// E28 hook`
+  lines, among them the app delegate in `DuoApp.swift` and the lines in `RadioScannerView` and
+  `GapThermometerView`; DuoCore's `TentPlan.swift` and its tests.
+- **E12, Race Table** (build 40, "Build 40: the Race Table"): `git log --oneline --grep '^E12 '`;
+  the folder `DuoApp/Experiments/RaceTable/`; the `// E12 hook` lines; DuoCore's
+  `RaceTableLayout.swift` and its tests. The last E12 commit, "E12 Race Table: the place comment
+  names the one thaw a retried swap makes; build 42 CHANGELOG: the tent coming back, one word", also
+  edits the CHANGELOG (build 42's tent line and one word in build 37): reverting E12 keeps both
+  hunks.
+- **EKB, the Kitchen Board starts by itself** (build 41, "Build 41: the Kitchen Board starts by
+  itself"): `git log --oneline --grep '^EKB '`; the folder `DuoApp/Experiments/BoardAutoStart/`; the
+  `// EKB hook` lines in `AppModel` and `RootView`; DuoCore's `BoardAutoStart.swift` and its tests.
+  Beta.6's Kitchen Board and its button stay.
+- **The hinge mixer** (T-E8) is beta.4 code with its own switch in Settings, not an experiment: no
+  recipe covers it. If it is dropped, it is taken out by hand in rc.1.
 
 ### v1.0-beta.7, build 42 — fixes from the beta.7 review
 
