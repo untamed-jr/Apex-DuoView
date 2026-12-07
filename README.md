@@ -12,8 +12,8 @@
 
 <p align="center">
   <a href="https://github.com/untamed-jr/Apex-DuoView/actions/workflows/ci.yml"><img src="https://github.com/untamed-jr/Apex-DuoView/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
-  <a href="https://github.com/untamed-jr/Apex-DuoView/releases"><img src="https://img.shields.io/github/v/release/untamed-jr/Apex-DuoView?include_prereleases&label=release" alt="Latest release"></a>
-  <img src="https://img.shields.io/badge/iOS-27.1%2B-black" alt="iOS 27.1+">
+  <a href="https://github.com/untamed-jr/Apex-DuoView/releases"><img src="Design/badges/release.svg" alt="Latest release: v1.0-beta.7"></a>
+  <img src="Design/badges/ios.svg" alt="iOS 27.1+">
   <img src="https://img.shields.io/badge/Swift-6-F05138" alt="Swift 6">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license"></a>
 </p>
