@@ -354,6 +354,8 @@ struct SettingsView: View {
                 .accessibilityElement(children: .combine)
                 .accessibilityHint("Opens in Safari")
             }
+            // The full MIT notices, which must ship with every copy of the app.
+            NavigationLink("Licence texts") { LicencesView() }
         } header: {
             Text("Credits and licences").sectionLabel()
         }

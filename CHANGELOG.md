@@ -23,7 +23,14 @@ stops the build, and two things to fix:
   it up where they run. After that fix the app builds for the simulator with **0 warnings**
   (owner's Mac, 2026-12-02).
 
+- Licences: Settings › Credits and licences › **Licence texts** shows the full MIT notices of
+  Apex DuoView, Apexview, eXhumer's f1tv-api and eXViewer, and FastF1, plus F1DB's CC BY 4.0
+  attribution. The MIT licence asks for these in every copy, so they now ship inside the app;
+  `THIRD-PARTY-NOTICES.md` holds the same texts in the repository. Words this build adds:
+  "Licence texts".
+
 **Untested — check later (build 43)**
+- Settings › Credits and licences › Licence texts opens, scrolls, and its text can be selected.
 
 - The Mac build passed (0 warnings). These were the places the sweep marked as most likely to
   fail; none did, but they are still the first to check if a later SDK complains (sweep reports

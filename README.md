@@ -297,4 +297,6 @@ of commentary and resume. Tested in the iPhone Duo simulator; the real Duo comes
 
 ## License
 
-MIT; see [LICENSE](LICENSE).
+MIT; see [LICENSE](LICENSE). The projects it builds on, and their notices, are in
+[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md); the app shows the same texts under Settings ›
+Credits and licences › Licence texts.
