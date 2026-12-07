@@ -95,7 +95,7 @@ in book pose, the map still showed the cars where they were before" can be fixed
 - The app has no analytics and no servers of its own: it talks only to F1 TV, F1's live timing
   and the public data sources the README names. Your sign-in, watch history, settings and
   predictions stay on the phone. Voice questions (an experiment, off by default) turn
-  speech into text on the phone and never save or send the audio. The [README](README.md#privacy)
+  speech into text on the phone and never save or send the audio. [PRIVACY.md](PRIVACY.md)
   has the full list.
 - TestFlight shares your email, device model, iOS version and any feedback you send with the
   maintainer. That's Apple's, not the app's.

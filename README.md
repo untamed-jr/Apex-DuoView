@@ -1,302 +1,242 @@
-<p align="center"><img src="Design/SocialPreview.png" alt="Apex DuoView: F1 TV multiview built for the iPhone Duo"></p>
+<p align="center">
+  <img src="Design/SocialPreview.png" alt="Apex DuoView: F1 TV multiview built for the iPhone Duo">
+</p>
 
-# Apex DuoView
+<h1 align="center">Apex DuoView</h1>
 
-An iPhone app for watching F1 TV that is built around the iPhone Duo's fold. The official F1 TV
-app looks the same on every phone. This one changes with the way you hold the phone: closed,
-open flat, half-open like a book, propped like a laptop, or standing on its edges. Several feeds
-at once, a live track map, timing and team radio, all kept in sync with the picture.
+<p align="center">
+  <b>An F1 TV app built around the iPhone Duo's fold.</b><br>
+  Several feeds at once, a live track map, timing and team radio, all in sync with the picture,
+  laid out for however you hold the phone.
+</p>
 
-**Created by [untamed-jr](https://github.com/untamed-jr).** Apex DuoView is the iPhone Duo
-version of Apexview: designed and built for Apple's foldable from the ground up.
+<p align="center">
+  <a href="https://github.com/untamed-jr/Apex-DuoView/actions/workflows/ci.yml"><img src="https://github.com/untamed-jr/Apex-DuoView/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
+  <a href="https://github.com/untamed-jr/Apex-DuoView/releases"><img src="https://img.shields.io/github/v/release/untamed-jr/Apex-DuoView?include_prereleases&label=release" alt="Latest release"></a>
+  <img src="https://img.shields.io/badge/iOS-27.1%2B-black" alt="iOS 27.1+">
+  <img src="https://img.shields.io/badge/Swift-6-F05138" alt="Swift 6">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license"></a>
+</p>
 
-> **Unofficial.** This app isn't made, endorsed or supported by Formula 1, Formula One
+<p align="center">
+  <a href="#features">Features</a> ·
+  <a href="#getting-started">Getting started</a> ·
+  <a href="#architecture">Architecture</a> ·
+  <a href="TESTING.md">Testing</a> ·
+  <a href="CHANGELOG.md">Changelog</a> ·
+  <a href="PRIVACY.md">Privacy</a>
+</p>
+
+> [!IMPORTANT]
+> **Unofficial.** Apex DuoView isn't made, endorsed or supported by Formula 1, Formula One
 > Management or F1 TV. You need your own F1 TV subscription (Premium for several feeds at once).
-> Video plays through F1 TV with your own account; nothing is downloaded or unlocked. F1 TV's
-> terms don't cover third-party apps, so use it at your own risk.
+> Video plays through F1 TV with your own account; nothing is downloaded or unlocked. F1 TV's terms
+> don't cover third-party apps, so use it at your own risk.
 
-## Highlights
+## Table of contents
 
-Betas 1 to 3 have run in the simulator, and beta 3 on the phone. Most of what follows comes from
-betas 4 to 7, which build cleanly on the Mac (0 warnings) but have not been tried on the phone
-yet; see [Status](#status).
+- [About](#about)
+- [Features](#features)
+- [Screenshots](#screenshots)
+- [Project status](#project-status)
+- [Requirements](#requirements)
+- [Getting started](#getting-started)
+- [Architecture](#architecture)
+- [Contributing and testing](#contributing-and-testing)
+- [Roadmap](#roadmap)
+- [Privacy](#privacy)
+- [Acknowledgements](#acknowledgements)
+- [License](#license)
 
-- **Layouts that follow the fold.** Closed, open flat, half-open like a book, propped like a
-  laptop, or stood on a table: each has its own way of watching. Folding moves the feeds to their
-  new places without restarting them. Four feeds play in sync, and up to nine as an experiment.
-- **No spoilers from the data.** The track map, timing, team radio, haptics and the showpieces
-  read the race at the picture's time, so nothing shows what the picture hasn't reached yet. A
-  rewind clears the timing views and Mirror Lap within 250 ms.
-- **Live timing recorded on the phone.** During a live session the app records F1's live timing,
-  so you can rewind and the map and timing still match the picture. It catches up from F1's
-  archive when you join late.
-- **Team radio transcribed on the device.** On replays, each clip is turned into text by iOS's own
-  speech recognition and shown only once the picture reaches it. The audio is never sent anywhere.
-- **The closed phone as a companion.** The outer screen has pages for the picture, a Radio Scanner
-  and a Gap Thermometer, and an event card that jumps every feed to just before the moment when
-  you open the phone. Away from the app, the flag, lap and your driver's place show in the Dynamic
-  Island and on the Lock Screen, and a widget counts down to the next session.
-- **Showpieces only a folding phone does well.** Mirror Lap (two onboards held level by track
-  position, the gap on the hinge), Strategy Lab (every car's stints and "Pit now?"), Then and Now
-  (today's race beside a classic at the same circuit) and Prediction Pad (your calls, scored as
-  the picture reaches each answer).
-- **Experiments behind switches.** Seven ideas that need the real phone, such as the hinge as a
-  picture/data dial or a table view for two people, each sit behind their own switch in Settings
-  and are off by default. Each one is kept or dropped after the test round, and a dropped one comes
-  out by a written recipe in the [changelog](CHANGELOG.md#removing-an-experiment).
+## About
 
-## How it's built
+The official F1 TV app looks the same on every phone. Apex DuoView changes with the way you hold
+an iPhone Duo: closed, open flat, half-open like a book, propped like a laptop, or stood on a table.
+Folding moves the feeds to their new places without restarting them, and nothing on screen ever
+runs ahead of the picture.
 
-```
- DuoApp (SwiftUI)                 DuoWidgets (widget extension)
-   |                                |
-   |  uses all four modules         |  uses F1TV, LiveTiming
-   v                                v
- DuoCore (Swift package)
-   F1TV        sign-in, catalogue, play requests, schedule    <-- F1 TV
-   Library     bookmarks, resume, watch history
-   LiveTiming  timing, map, radio, showpiece logic            <-- F1 live timing, MultiViewer circuits
-               (uses F1TV, Library)
-   Multiview   layouts per pose, feed sync, experiments
-               (uses F1TV, Library, LiveTiming)
-```
+It is the iPhone Duo version of [Apexview](https://github.com/mikeyyy0/apexview), the Android app
+for foldables, designed and built for Apple's foldable from the ground up by
+[untamed-jr](https://github.com/untamed-jr).
 
-- **The app** is SwiftUI, one folder per feature under `DuoApp/` (Fold, Multiview, Closed, Radio,
-  Mirror, Strategy, Atlas, Experiments and so on). A second target, `DuoWidgets`, holds the Live
-  Activity and the countdown widget.
-- **The logic lives in `DuoCore`**, a Swift package with four modules: `F1TV`, `Library`,
-  `LiveTiming` and `Multiview`. It uses only Foundation (on Apple platforms it also imports
-  CoreGraphics for the geometry types), so it builds and tests on Linux. CI runs its tests on each
-  push to `main`: 1,220 tests at build 42, against recorded São Paulo race and qualifying data and
-  synthetic values.
-- **Swift 6** with strict concurrency checking set to complete. The Xcode project is generated
-  from `project.yml` with XcodeGen. There are no third-party packages.
-- **How the work is done.** Each beta starts from a written spec and plan
-  ([specs](docs/superpowers/specs), [plans](docs/superpowers/plans)). It is built task by task,
-  each task gets an independent review, and the whole branch is reviewed before the beta is
-  released.
-- For betas 4 to 7, the app code was written and reviewed without Xcode: type-checked in Swift 6
-  against `DuoCore` and stand-ins for Apple's frameworks. Its first real compile, at build 43,
-  found three errors, all in one file; after that fix the app builds with 0 warnings.
+## Features
 
-## Status
+**A layout for every pose**
 
-| Beta | Name | Builds | State |
-|---|---|---|---|
-| v1.0-beta.1 | Foundation | 1 | Sign-in, browsing, one feed, resume. Run in the simulator. |
-| v1.0-beta.2 | Multiview and fold | 2–10 | Four feeds in step, fitted to every fold. Run in the Duo simulator. |
-| v1.0-beta.3 | Live data | 11–16 | Map, timing, live timing recording. The build on the phone for the Las Vegas weekend. |
-| v1.0-beta.4 | Radio and the closed phone | 17–22 | Team radio and transcripts, the closed phone, haptics. Pre-release, not yet tried. |
-| v1.0-beta.5 | Showpieces | 23–27 | Mirror Lap, Strategy Lab, Then and Now, Prediction Pad. Pre-release, not yet tried. |
-| v1.0-beta.6 | Between races | 28–34 | Calendar, Kitchen Board, Archive Atlas, recap, Island and widget. Pre-release, not yet tried. |
-| v1.0-beta.7 | Real device | 35–42 | Seven experiments, each behind a switch. Pre-release, not yet tried. |
+| Pose | What it shows |
+|---|---|
+| **Open flat** | A director's desk: the main picture, a tray of feeds, the timing tower and the map. Or the Strategy Lab with every car's tyre stints, or the Archive Atlas of every race at a circuit since 1981. |
+| **Book** (half-open, fold upright) | Mirror Lap: two onboards held level on track, the gap between them on the fold. Or Then and Now: today's race beside a classic at the same circuit. |
+| **Laptop** (half-open on a table) | The picture on the upright half and a race engineer's console, a touch timeline to scrub a replay, or the Prediction Pad, on the flat half. |
+| **Closed** | A glanceable companion: your driver's team radio and transcript, a gap meter, and an alert that jumps every feed to the moment when you open the phone. A short recap plays after the flag. |
+| **Stood on a table** | The Kitchen Board, a large-type timing board that turns yellow or red with the track, or a dim Countdown Lamp to the next session. |
 
-- **Betas 1 to 3** were built and run in the simulator, and beta 3 was the build on the phone for
-  the Las Vegas weekend. Some of their checks are still open; the [changelog](CHANGELOG.md) lists
-  them.
-- **Betas 4 to 7** are built and published as pre-releases before testing. `main` is at build 43: a review of every
-  changed app file, then the first Mac build of betas 4 to 7, which now builds with 0 warnings.
-  None of it has been tried on the phone yet.
-- **Next** is one test round for betas 4 to 7: the simulator, then the Duo across
-  one live race weekend, with the bug fixes it turns up. Each experiment is kept or dropped there.
-  The checklist is [docs/testing/beta7-test-checklist.html](docs/testing/beta7-test-checklist.html),
-  and [what comes after the round](docs/testing/after-the-round.md) is v1.0-rc.1, fixes only.
-- What has been checked so far, on a 2026 race replay with a Premium account: F1 TV returns all 26
-  feeds of a race (world feed, F1 Live, every onboard, data channels) in a format the iPhone's own
-  video player supports.
+**Throughout the app**
 
-Each beta's full notes, and its "Untested — check later" list, are in the
-[changelog](CHANGELOG.md). A longer summary of each beta is in [Release history](#release-history).
-
-**Have an iPhone Duo and want to help test?** See [TESTING.md](TESTING.md): how to join through
-TestFlight, what to try, and how to report a bug.
+- **Multiview:** up to four feeds in sync, and up to nine as an experiment.
+- **No spoilers from the data:** the map, timing, radio, haptics and showpieces read the race at
+  the picture's time. A rewind clears them within 250 ms.
+- **Live timing recorded on the phone,** so a live session can be rewound with everything still in
+  step, and caught up from F1's archive when you join late.
+- **Team radio transcribed on the device** by iOS's own speech recognition, shown only once the
+  picture reaches each clip.
+- **Dynamic Island, Lock Screen and a widget** for the flag, the lap, your driver's place and the
+  next session.
+- **A calendar with reminders**, Driver of the Day, "Up next", picture in picture and resume.
+- **Experiments behind switches:** seven ideas that need the real phone (the hinge as a
+  picture/data dial, a two-person Race Table, voice questions and more), all off by default.
 
 ## Screenshots
 
-*Placeholder: screenshots are coming after the device test round.*
+*Coming after the device test round.*
 
-## What it will do
+## Project status
 
-Most of the modes below were built in betas 4 to 7 and haven't been tried on the phone yet.
+> [!NOTE]
+> Apex DuoView is in **pre-release**. Betas 1–3 have run in the simulator, and beta 3 on the phone. Betas
+> 4–7 build cleanly on the Mac (0 warnings) and are waiting for one test round on the iPhone Duo.
 
-Each pose has its own way of watching:
+| Release | Name | Highlights |
+|---|---|---|
+| v1.0-beta.7 | Real device | Seven experiments behind switches |
+| v1.0-beta.6 | Between races | Calendar and reminders, Kitchen Board, Archive Atlas, recap, Island and widget |
+| v1.0-beta.5 | Showpieces | Mirror Lap, Strategy Lab, Then and Now, Prediction Pad |
+| v1.0-beta.4 | Radio and the closed phone | Team radio and transcripts, the closed-phone companion, haptics |
+| v1.0-beta.3 | Live data | Track map, timing, live timing recording |
+| v1.0-beta.2 | Multiview and fold | Four feeds in step, fitted to every fold |
+| v1.0-beta.1 | Foundation | Sign-in, browsing, one feed, resume |
 
-- **Laptop (half-open on a table):** the picture on the upright half and a race engineer's console
-  on the half lying flat. Or scrub through a replay on a touch timeline of flags, overtakes, pit
-  stops and radio. Or make your race calls on the Prediction Pad.
-- **Book (half-open, fold upright):** two onboards side by side, kept level on track so both cars
-  reach each corner together, with the gap between them on the fold (Mirror Lap). Or today's race
-  beside a classic one at the same circuit (Then and Now).
-- **Closed:** a glanceable companion with one driver's team radio and transcript, a gap meter,
-  and an alert that jumps you to the moment when you open the phone. Close it after the flag and a
-  one-minute recap plays there.
-- **Open flat:** a director's desk with the main picture, a tray of feeds, the timing tower and
-  the map, or the Strategy Lab with every car's tyre stints. Or the Archive Atlas: pick a circuit
-  and see every race there since 1981. Or lay it between two people, with each half facing its
-  viewer (an experiment).
-- **Standing on its edges:** a large-type timing board you can read across the room, which turns
-  yellow or red on a flag (the Kitchen Board). Or a dim Countdown Lamp to the next session.
-
-Folding and unfolding moves you between them without losing your place. Closing the phone
-bookmarks the moment. Away from the app, the flag, lap and your driver's place show in the Dynamic
-Island and on the Lock Screen, and a widget counts down to the next session.
-
-It also carries over everything from the Android app it started from:
-
-- Multiview of up to four feeds.
-- A track map with flags, timing cards on onboards, and a pit circle.
-- Team radio, picking up where you left off, and picture in picture.
-- The full catalogue back to 1981, and the season calendar with reminders (built in beta.6).
-- Driver of the Day near the end of a live Grand Prix, and "Up next", a row of what to watch next
-  (built in beta.6).
-
-## Roadmap
-
-Seven betas, one release candidate, then v1.0. Each beta ends with a test the owner checks on a
-real phone. The full list of ideas, the order they're built in, and the standard for version
-numbers and releases are in [docs/roadmap.md](docs/roadmap.md). Changes are listed in
-[CHANGELOG.md](CHANGELOG.md).
+Next is a single test round for betas 4–7, then **v1.0-rc.1** (fixes only) and **v1.0**. Every
+release is on the [Releases](https://github.com/untamed-jr/Apex-DuoView/releases) page, with full
+notes in the [changelog](CHANGELOG.md).
 
 ## Requirements
 
-- An iPhone running iOS 27.1 or later (confirmed: the SDK declares the fold APIs from 27.1). The
-  fold features need an iPhone Duo; on other iPhones the app works like the Duo's closed screen.
-- An F1 TV plan that includes video (Pro or Premium); several feeds at once needs Premium.
-- To build it yourself: a Mac with Xcode 27.1 or later.
+| | |
+|---|---|
+| **Phone** | iPhone running iOS 27.1 or later. The fold features need an iPhone Duo; on other iPhones the app works like the Duo's closed screen. |
+| **F1 TV** | A plan with video (Pro or Premium). Several feeds at once needs Premium. |
+| **To build** | A Mac with Xcode 27.1 or later, and [XcodeGen](https://github.com/yonaskolb/XcodeGen). |
 
-## Build it yourself
+## Getting started
 
-1. Install XcodeGen: `brew install xcodegen`
-2. Clone the repository (the `main` branch is the iPhone app).
-3. Copy `Config/Signing.local.xcconfig.example` to `Config/Signing.local.xcconfig` and set your
-   own bundle ID and team in it. This file is never committed.
-4. Run `xcodegen generate`.
-5. Open the generated project in Xcode and run it.
+### Build and run
 
-To run the logic tests alone, on a Mac or on Linux: `cd Packages/DuoCore && swift test`.
+```bash
+brew install xcodegen
+git clone https://github.com/untamed-jr/Apex-DuoView.git
+cd Apex-DuoView
+cp Config/Signing.local.xcconfig.example Config/Signing.local.xcconfig
+```
 
-## Branches
+Set your own bundle ID and team in `Config/Signing.local.xcconfig` (it is git-ignored and never
+committed), then:
 
-- **`main`:** this app, Apex DuoView. All iOS work happens here (called `ios` until 2026-11-16).
-- **`og-android`:** a copy of the original Android app, kept in step with its author's repository
-  by the "Sync og-android" action (every Monday, or by hand from the Actions tab; it only
-  fast-forwards). It's the reference for porting and isn't changed here. The two branches are
-  never merged.
+```bash
+xcodegen generate
+open DuoApp.xcodeproj
+```
+
+Pick the **iPhone Duo** simulator or your phone in Xcode and press **⌘R**.
+
+### Scripts
+
+| Script | What it does |
+|---|---|
+| `scripts/check-build.sh` | Builds for the simulator and reports errors and warnings (`--shots` also saves screenshots). |
+| `scripts/install-on-duo.sh` | Builds and installs on an iPhone plugged into the Mac. |
+
+### Run the tests
+
+The app's logic lives in a Swift package that builds and tests on macOS and Linux:
+
+```bash
+cd Packages/DuoCore && swift test
+```
+
+## Architecture
+
+```
+DuoApp (SwiftUI app)               DuoWidgets (widget extension)
+  │                                  │
+  └──────────────┬───────────────────┘
+                 ▼
+DuoCore (Swift package)
+  F1TV        sign-in, catalogue, playback, schedule       ← F1 TV
+  Library     bookmarks, resume, watch history
+  LiveTiming  timing, map, radio, showpiece logic          ← F1 live timing, MultiViewer
+  Multiview   layouts per pose, feed sync, experiments
+```
+
+- **SwiftUI app** with one folder per feature under `DuoApp/`, plus a widget extension for the Live
+  Activity and the countdown widget.
+- **Logic in `DuoCore`**, Foundation only, so it builds and tests on Linux. CI runs its 1,220 tests
+  on every push to `main`, against recorded race data and synthetic values.
+- **Swift 6** with complete strict concurrency checking. No third-party packages. The Xcode project
+  is generated from `project.yml`.
+
+### Repository layout
+
+```
+DuoApp/            the iPhone app, one folder per feature
+DuoWidgets/        Live Activity and countdown widget
+Packages/DuoCore/  the logic, as a Swift package, with its tests
+Config/            build settings (version, signing template)
+Design/            app icon, logo and artwork
+scripts/           build, install and data helpers
+docs/              roadmap, release notes, test checklists, specs and plans
+```
+
+| Branch | Contents |
+|---|---|
+| `main` | Apex DuoView, the iPhone app. All work happens here. |
+| `og-android` | A read-only copy of the original Android app, synced weekly by an action. Never merged into `main`. |
+
+## Contributing and testing
+
+- **Testers with an iPhone Duo:** see [TESTING.md](TESTING.md) to join through TestFlight, what to
+  try, and how to report a problem.
+- **Bugs:** open an issue with the **Bug report** form.
+- **Test checklist:** [docs/testing/beta7-test-checklist.html](docs/testing/beta7-test-checklist.html),
+  with step-by-step instructions for every check.
+- **How the work is done:** each beta starts from a written spec and plan
+  ([specs](docs/superpowers/specs), [plans](docs/superpowers/plans)), is built task by task with an
+  independent review of each task, and gets a whole-branch review before release.
+
+## Roadmap
+
+Seven betas, one release candidate, then v1.0. The ideas, their order and the versioning standard
+are in [docs/roadmap.md](docs/roadmap.md); what happens after the test round is in
+[docs/testing/after-the-round.md](docs/testing/after-the-round.md).
 
 ## Privacy
 
-The app talks to F1's servers with your own sign-in, and to MultiViewer for circuit maps. There
-are no analytics, no accounts of its own and no servers in between. Your F1 TV sign-in stays on
-your phone.
+No analytics, no accounts of its own and no servers in between. The app talks only to F1 TV and
+F1's live timing (with your own sign-in), MultiViewer's public circuit data, and F1's Driver of the
+Day page when you tap **Vote**. Your sign-in, history and settings stay on your phone, and team
+radio and voice questions are turned into text on the device. Every detail is in
+[PRIVACY.md](PRIVACY.md).
 
-- **F1 TV** for the catalogue, the season calendar and the video.
-- **F1's live timing** (`livetiming.formula1.com`) for the track map and the rest of the race
-  data, from beta.3. It takes the same F1 TV sign-in as the video; besides F1 TV, the sign-in
-  is sent only to that host, never to anyone else, and is never written into a file or a log.
-  Team radio clips come from the same host. They are turned into text on your phone by iOS's own
-  speech recognition; the audio is never sent anywhere. The first time, iOS may download its
-  English speech model from Apple: a system download shared by all apps, not a request from this
-  app.
-- Voice questions (an experiment, off until you turn it on in Settings › Experiments) use the
-  microphone only while you hold Ask. iOS turns your question into text on the phone, with no
-  server; the audio is never saved or sent, and the answer comes from the race data the app
-  already has.
-- **MultiViewer's circuit data** (`api.multiviewer.app`) for each track's outline, corners and
-  marshal sectors, from beta.3. Those requests carry nothing about you or your sign-in.
-- **F1's Driver of the Day page** (`https://www.formula1.com/en/page/vote`), from beta.6: the only
-  new address, opened only when you tap "Vote", in an in-app Safari sheet. The app sends it
-  nothing and reads nothing from it.
+## Acknowledgements
 
-Reminders, the Lock Screen and the Dynamic Island are handled on your phone. The app has no server
-and sends nothing to Apple's push service. The next sessions are saved on your phone for the app's
-own widget, in a space only the app and its widget share. The Lock Screen and the widget show race
-data only (sessions, the flag, laps, codes and positions), never your account. Your reminder
-choices and the Kitchen Board's TV delay are kept on the phone too.
-
-The race history behind Then and Now and the Archive Atlas (every race since 1981, its result and
-each circuit's drawing, from F1DB) is a file in the app. It is never fetched: it changes only
-with an app update.
-
-Circuit outlines are kept in the app's caches on your phone, so each track is fetched once. The
-timing is loaded when you watch and holds timing only. The live timing the app records (so you
-can rewind a live session) and the car data it loads for speed readouts are kept in the same
-caches and deleted after 7 days; they hold F1's timing messages only, nothing about you. Team
-radio clips and their transcripts (so a replay isn't transcribed twice) are kept there too and
-deleted after 7 days.
-
-## Release history
-
-Newest first. Each beta's full notes, with its "Untested — check later" list, are in the
-[changelog](CHANGELOG.md).
-
-**v1.0-beta.7 — Real device** (builds 35 to 42) has not been compiled on a Mac or tried on the
-phone yet. It holds seven experiments, each behind its own switch in Settings › Experiments and
-all off until you turn them on; with them off, the app is beta.6. The hinge dial: in book or
-laptop, opening the phone wider shows more picture, closing it more data. Up to nine feeds in a
-multiview, dropping back to four when the phone is warm. Watch This Corner: the main picture cuts
-to each car's onboard as it reaches the corner you pick. Voice questions: hold Ask and ask about
-the race, heard and answered on the phone. The two-audience tent: open on a table, the outer
-screen shows the race to the person opposite. The Race Table: flat between two people, each half
-turned to face its viewer. And the Kitchen Board starts by itself when the phone stands half-open.
-
-**v1.0-beta.6 — Between races** (builds 28 to 34) is released as a pre-release before testing: it
-has not been compiled on a Mac or tried on the phone yet. It is for the days without a race, and
-for the phone when it isn't in your hands. A Calendar in your own time, with reminders before the
-sessions you choose. Stood on a table like a book, the Kitchen Board shows the timing in big type
-and turns yellow or red with the track, and the Countdown Lamp counts down to the next session.
-The Archive Atlas lists every race at a circuit since 1981. Close the phone after the flag and the
-outer screen plays a short recap. The flag, lap and your driver's place show in the Dynamic Island
-and on the Lock Screen, and a widget counts down to the next session. And the last two features
-from the Android app: Driver of the Day and "Up next".
-
-**v1.0-beta.5 — Showpieces** (builds 23 to 27) is released as a pre-release but not yet compiled
-on a Mac or tried on the phone. It adds four set pieces. Mirror Lap, in book pose: two onboards
-held level by track position, with the gap between them on the hinge, for two cars racing or two
-laps side by side. Strategy Lab, open flat: every car's stints, a pace trend and "Pit now?". Then
-and Now: today's race beside a classic one at the same circuit, from 1981 on, with the starts lined
-up. Prediction Pad, half-open like a laptop: your calls for a race, locked at lights out and scored
-as the picture reaches each answer, kept only on the phone.
-
-**v1.0-beta.4 — Radio and the closed phone** (builds 17 to 22) is released as a pre-release and
-waits for the single test round on the phone. It adds team radio on replays, with each clip turned
-into text on the phone and shown only once the picture reaches it. The closed phone becomes a
-companion: pages for the picture, a Radio Scanner and a Gap Thermometer, and an event card that,
-when you open the phone, jumps every feed to just before the moment. Haptics mark flags, your
-driver's stop and purple sectors as the picture reaches them. In book pose there are two new
-layouts, Onboard and Logbook and Ear-Matched Rivals, and an optional hinge mixer for radio against
-commentary. None of it has run on the phone yet.
-
-**v1.0-beta.3 — Live data** (builds 11 to 16): on a replay, a track map, timing tower, driver
-cards and race marks follow the picture and never run ahead of it. Half-open like a laptop, the
-phone shows Race Engineer or Scrub Deck; races get a pit circle. Live sessions get F1's live
-timing, recorded on the phone so you can rewind. It is the build on the phone for the Las Vegas
-weekend; the changelog lists what is still to check.
-
-**v1.0-beta.2 — Multiview and fold** (2026-11-14, pre-release): four feeds at once in step,
-fitted to every fold of the phone, on top of beta.1's sign-in, browsing, one feed with your choice
-of commentary and resume. Tested in the iPhone Duo simulator; the real Duo comes in beta.7.
-
-## Credits
-
-- **Apex DuoView, the iPhone Duo version: created, designed and built by
-  [untamed-jr](https://github.com/untamed-jr)**, together with Claude
-  ([Claude Code](https://claude.ai/code)).
-- Started from [Apexview](https://github.com/mikeyyy0/apexview), the Android app for foldables,
-  MIT licensed.
-- The F1 TV API and login flow come from [eXhumer/f1tv-api](https://github.com/eXhumer/f1tv-api)
-  and [eXhumer/eXViewer](https://github.com/eXhumer/eXViewer), both MIT licensed.
-- How F1's timing archive and live feed are laid out follows [FastF1](https://github.com/theOehrly/Fast-F1).
-- Turn numbers and circuit outlines come from [MultiViewer](https://multiviewer.app)'s public
-  circuit data.
-- The race history (races since 1981, their results, and the circuit drawings) comes from
-  [F1DB](https://github.com/f1db/f1db), licensed under the
-  [Creative Commons Attribution 4.0 International License](https://creativecommons.org/licenses/by/4.0/)
-  (CC BY 4.0). Changes: the app keeps a subset of the fields, and the circuit drawings are
-  resampled to normalised points.
+- **Created, designed and built by [untamed-jr](https://github.com/untamed-jr)**, together with
+  Claude ([Claude Code](https://claude.ai/code)).
+- [Apexview](https://github.com/mikeyyy0/apexview), the Android app this started from (MIT).
+- [eXhumer/f1tv-api](https://github.com/eXhumer/f1tv-api) and
+  [eXhumer/eXViewer](https://github.com/eXhumer/eXViewer) for the F1 TV API and sign-in flow (MIT).
+- [FastF1](https://github.com/theOehrly/Fast-F1) for how F1's timing archive and live feed are laid
+  out (MIT).
+- [MultiViewer](https://multiviewer.app) for turn numbers and circuit outlines.
+- [F1DB](https://github.com/f1db/f1db) for the race history and circuit drawings, under
+  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changed: the app keeps a subset of the
+  fields, and the circuit drawings are resampled to normalised points.
 - Thanks to Brother ADLL for helping pick the app icon.
 
 ## License
 
-MIT; see [LICENSE](LICENSE). The projects it builds on, and their notices, are in
-[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md); the app shows the same texts under Settings ›
-Credits and licences › Licence texts.
+Released under the [MIT License](LICENSE). Third-party notices are in
+[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md), and the app shows the same texts under
+**Settings › Credits and licences › Licence texts**.
+
+F1, FORMULA ONE and related marks are trade marks of Formula One Licensing B.V., used here only to
+describe what the app works with.
