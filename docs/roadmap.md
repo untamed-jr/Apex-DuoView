@@ -112,6 +112,9 @@ installer are not carried over.
    "Latest") and a dated CHANGELOG.md section. Keep an "Unreleased" section for work in progress.
 5. Never renumber, move or rewrite a released version, tag or release. Keep one source of truth
    for the current version, and don't leave old version labels lying around.
+6. The README's release badge follows each published release by itself: the "Release badge"
+   action redraws it (`scripts/make-badges.py`) and commits it to `main`. If the action can't run,
+   do it by hand: `python3 scripts/make-badges.py <tag>`, then commit.
 
 Release titles: "v1.0-beta.1 — Foundation", "v1.0-rc.1 — Release candidate", "v1.0 — Public launch".
 

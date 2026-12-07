@@ -1,0 +1,40 @@
+# Redraws the README's release badge whenever a release is published (pre-releases included), and
+# commits it to main. Needs Settings › Actions › General › Workflow permissions › "Read and write".
+name: Release badge
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to show (for example v1.0-beta.8)"
+        required: true
+permissions:
+  contents: write
+concurrency:
+  group: release-badge
+  cancel-in-progress: false
+jobs:
+  badge:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Redraw the release badge
+        env:
+          TAG: ${{ github.event.release.tag_name || inputs.tag }}
+        run: python3 scripts/make-badges.py "$TAG"
+      - name: Commit it to main
+        env:
+          TAG: ${{ github.event.release.tag_name || inputs.tag }}
+        run: |
+          if git diff --quiet; then
+            echo "The badge already shows $TAG."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Design/badges scripts/make-badges.py README.md
+          git commit -m "README: the release badge shows $TAG"
+          git push origin HEAD:main

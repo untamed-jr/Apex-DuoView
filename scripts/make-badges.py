@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
 """Draws the README's static badges as SVG files in Design/badges/, in the flat badge style.
 
-They live in the repository so they never depend on an outside badge service. After a release,
-change RELEASE below and run:  python3 scripts/make-badges.py
+They live in the repository so they never depend on an outside badge service. The "Release
+badge" action runs this for every published release:  python3 scripts/make-badges.py <tag>
+Given a tag, it stores it as RELEASE below and in the README's alt text, then redraws the badges.
 """
+import re
+import sys
 from pathlib import Path
 
 RELEASE = "v1.0-beta.7"
@@ -34,7 +37,19 @@ def svg(label: str, value: str, colour: str) -> str:
 </g></svg>
 '''
 
-out = Path(__file__).resolve().parent.parent / "Design" / "badges"
+root = Path(__file__).resolve().parent.parent
+if len(sys.argv) > 1:
+    tag = sys.argv[1].strip()
+    if not re.fullmatch(r"v[0-9][0-9A-Za-z.\-]*", tag):
+        sys.exit(f"Not a version tag: {tag!r}")
+    RELEASE = tag
+    me = Path(__file__).resolve()
+    me.write_text(re.sub(r'^RELEASE = ".*"$', f'RELEASE = "{tag}"', me.read_text(), count=1, flags=re.M))
+    readme = root / "README.md"
+    readme.write_text(re.sub(r'alt="Latest release: [^"]*"', f'alt="Latest release: {tag}"', readme.read_text()))
+    BADGES["release.svg"] = ("release", RELEASE, BADGES["release.svg"][2])
+
+out = root / "Design" / "badges"
 out.mkdir(parents=True, exist_ok=True)
 for name, (label, value, colour) in BADGES.items():
     (out / name).write_text(svg(label, value, colour))
