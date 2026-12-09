@@ -194,6 +194,18 @@ public enum UpNext {
     }
 }
 
+/// The kind of video a plain block stands for (`UpNextText.plainKind`); the app picks its symbol.
+public enum PlainPictureKind: Sendable, Equatable, CaseIterable {
+    /// Practice, qualifying, a sprint or the race.
+    case session
+    /// A show, analysis, an interview or a press conference.
+    case talk
+    /// Any other video: highlights, "Race in 30", a documentary.
+    case video
+    /// Up next's card for a race weekend, once the weekend has started.
+    case weekend
+}
+
 /// Every word the "Up next" row shows.
 public enum UpNextText {
     public static let title = "Up next"
@@ -221,6 +233,27 @@ public enum UpNextText {
     public static func showsPlain(_ item: CatalogItem, season: Int, finished: Bool) -> Bool {
         guard !item.isLive, !finished, let ref = item.timingRef, ref.isSession else { return false }
         return (item.year ?? ref.year) == season
+    }
+
+    /// The small line on a plain block, where a tile's or a page's picture is left out on purpose.
+    public static let pictureHidden = "Picture hidden \u{00B7} no spoilers"
+    /// Said once, on Up next's heading, when one of its tiles shows a plain block.
+    public static let picturesHiddenSpoken = "Pictures are hidden to avoid spoilers"
+    /// Said on a page's plain block.
+    public static let pictureHiddenSpoken = "Picture hidden to avoid spoilers"
+
+    /// What a plain block shows instead of a video's picture: the kind of video, from what F1 TV
+    /// files it as (`TimingRef.isSession`, its genre and subtype, `CatalogItem.isShow`), never from
+    /// its picture or anything that happened after its time. A session (practice, qualifying, a
+    /// sprint or the race); one of F1 TV's shows, analysis, interviews or press conferences;
+    /// anything else (highlights, "Race in 30", a documentary).
+    public static func plainKind(_ item: CatalogItem) -> PlainPictureKind {
+        if item.timingRef?.isSession == true { return .session }
+        if item.isShow { return .talk }
+        let kind = "\(item.genre) \(item.subtype)".lowercased().replacingOccurrences(of: "_", with: " ")
+        let talk = ["analysis", "press conference", "interview", "podcast", "debrief", "preview", "talk"]
+        if talk.contains(where: { kind.contains($0) }) { return .talk }
+        return .video
     }
 
     /// A video's tile title that can't name a result, for any pick that isn't live: F1 TV's own

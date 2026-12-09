@@ -361,6 +361,27 @@ import Library
         #expect(Self.plain(CatalogItem(contentId: 7, title: "Winner", subtype: "PRESS_CONFERENCE")) == "Press conference")
     }
 
+    /// A plain block's symbol comes from the kind of video F1 TV files it as, never its title.
+    @Test func plainKindFollowsTheKindOfVideo() {
+        let race = CatalogItem(contentId: 1, title: "2026 Abu Dhabi Grand Prix", genre: "Race", year: 2026,
+                               timingRef: Self.ref("2026 Abu Dhabi Grand Prix"))
+        #expect(UpNextText.plainKind(race) == .session)
+        let fp2 = CatalogItem(contentId: 2, title: "2026 São Paulo GP - Practice 2", genre: "Practice", year: 2026,
+                              timingRef: Self.ref("2026 São Paulo GP - Practice 2"))
+        #expect(UpNextText.plainKind(fp2) == .session)
+        // Shows, analysis and press conferences, by genre or subtype.
+        #expect(UpNextText.plainKind(CatalogItem(contentId: 3, title: "Post-Race Show", genre: "Post-Race Show")) == .talk)
+        #expect(UpNextText.plainKind(CatalogItem(contentId: 4, title: "Jolyon Palmer's Analysis", genre: "Analysis")) == .talk)
+        #expect(UpNextText.plainKind(CatalogItem(contentId: 5, title: "Winner", subtype: "PRESS_CONFERENCE")) == .talk)
+        #expect(UpNextText.plainKind(CatalogItem(contentId: 6, title: "Press", genre: "Press Conference")) == .talk)
+        // Highlights carry the race's key but are not the session; a title alone never decides.
+        let highlights = CatalogItem(contentId: 7, title: "NOR wins in Brazil", genre: "Race Highlights", year: 2026,
+                                     timingRef: Self.ref("NOR wins in Brazil"))
+        #expect(UpNextText.plainKind(highlights) == .video)
+        #expect(UpNextText.plainKind(CatalogItem(contentId: 8, title: "Race In 30", genre: "Race In 30")) == .video)
+        #expect(UpNextText.plainKind(CatalogItem(contentId: 9, title: "Analysis of the winner's interview")) == .video)
+    }
+
     @Test func distinctTilesDropsSameReadingVideos() {
         func video(_ id: Int, live: Bool = false) -> CatalogItem {
             CatalogItem(contentId: id, title: "Conference \(id)", subtype: live ? "LIVE" : "REPLAY",

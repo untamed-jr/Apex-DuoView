@@ -46,15 +46,7 @@ struct DetailView: View {
         let title = shownTitle(plain: isPlain)
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                AsyncImage(url: isPlain ? nil : item.pictureURL(width: 1200, height: 675)) { phase in
-                    switch phase {
-                    case .success(let image): image.resizable().scaledToFill()
-                    default: Rectangle().fill(Theme.raised)
-                    }
-                }
-                .aspectRatio(16 / 9, contentMode: .fit)
-                .clipShape(RoundedRectangle(cornerRadius: Theme.cornerRadius, style: .continuous))
-                .accessibilityHidden(true)
+                picture(plain: isPlain)
 
                 Text(title)
                     .heading(.title2)
@@ -85,6 +77,31 @@ struct DetailView: View {
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
         .task(id: attempt) { if !state.isLoaded { await load() } }
+    }
+
+    /// F1 TV's picture, or, shown plainly, `HiddenPicture` for this kind of video (VoiceOver hears
+    /// that it is hidden to avoid spoilers; F1 TV's picture itself says nothing).
+    @ViewBuilder
+    private func picture(plain: Bool) -> some View {
+        let shape = RoundedRectangle(cornerRadius: Theme.cornerRadius, style: .continuous)
+        if plain {
+            HiddenPicture(kind: UpNextText.plainKind(item))
+                .aspectRatio(16 / 9, contentMode: .fit)
+                .clipShape(shape)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(UpNextText.pictureHiddenSpoken)
+                .accessibilityAddTraits(.isImage)
+        } else {
+            AsyncImage(url: item.pictureURL(width: 1200, height: 675)) { phase in
+                switch phase {
+                case .success(let image): image.resizable().scaledToFill()
+                default: Rectangle().fill(Theme.raised)
+                }
+            }
+            .aspectRatio(16 / 9, contentMode: .fit)
+            .clipShape(shape)
+            .accessibilityHidden(true)
+        }
     }
 
     /// "From the start" or "Watch live", attached to the button that asked: on iOS 26 the choice

@@ -1,4 +1,5 @@
 import F1TV
+import LiveTiming
 import SwiftUI
 
 enum TileStyle {
@@ -8,11 +9,14 @@ enum TileStyle {
 
 /// One tile: a 16:9 picture (or 2:3 poster), a title and a subtitle. A button that opens `route`,
 /// or runs `action` (Up next's "Pick up where you left off"). Without a picture it shows a plain
-/// block.
+/// block; with `hidden`, a picture left out on purpose (anti-spoiler), `HiddenPicture` for that
+/// kind of video.
 struct TileView: View {
     let title: String
     let subtitle: String
     let picturePath: String?
+    /// The picture is left out on purpose: `HiddenPicture` for this kind of video, never F1 TV's.
+    var hidden: PlainPictureKind?
     let style: TileStyle
     let route: Route?
     var action: (@MainActor () -> Void)?
@@ -24,11 +28,13 @@ struct TileView: View {
 
     init(
         title: String, subtitle: String, picturePath: String?, style: TileStyle = .wide,
-        route: Route, progress: Double? = nil, dimmed: Bool = false, live: Bool = false
+        route: Route, progress: Double? = nil, dimmed: Bool = false, live: Bool = false,
+        hidden: PlainPictureKind? = nil
     ) {
         self.title = title
         self.subtitle = subtitle
         self.picturePath = picturePath
+        self.hidden = hidden
         self.style = style
         self.route = route
         self.progress = progress
@@ -75,7 +81,9 @@ struct TileView: View {
 
     private var pictureURL: URL? {
         // About twice the point size, for a sharp picture on a 3x screen without wasting bytes.
-        picturePath.map { Endpoints.image(path: $0, width: Int(width * 2), height: Int(height * 2)) }
+        // Never for a hidden picture, whatever path it was given.
+        guard hidden == nil else { return nil }
+        return picturePath.map { Endpoints.image(path: $0, width: Int(width * 2), height: Int(height * 2)) }
     }
 
     var body: some View {
@@ -123,16 +131,21 @@ struct TileView: View {
 
     private var picture: some View {
         ZStack(alignment: .bottom) {
-            AsyncImage(url: pictureURL) { phase in
-                switch phase {
-                case .success(let image):
-                    image.resizable().scaledToFill()
-                default:
-                    Rectangle().fill(Theme.raised)
+            if let hidden {
+                HiddenPicture(kind: hidden)
+                    .frame(width: width, height: height)
+            } else {
+                AsyncImage(url: pictureURL) { phase in
+                    switch phase {
+                    case .success(let image):
+                        image.resizable().scaledToFill()
+                    default:
+                        Rectangle().fill(Theme.raised)
+                    }
                 }
+                .frame(width: width, height: height)
+                .clipped()
             }
-            .frame(width: width, height: height)
-            .clipped()
             if let progress {
                 // A red bar on a hairline track; the subtitle already says how much is left.
                 Rectangle()

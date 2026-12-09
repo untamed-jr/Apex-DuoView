@@ -16,6 +16,10 @@ import SwiftUI
 ///   video and the weekend ("Practice 2 · 2026 São Paulo Grand Prix", `UpNextText.plainTitle`),
 ///   on a plain block instead of its picture. Picks whose tiles would read the same come once
 ///   (`UpNext.distinctTiles`, in the controller).
+/// - **A picture left out on purpose looks it** (`HiddenPicture`): a symbol for the kind of video
+///   (`UpNextText.plainKind`; a calendar for the weekend card) and "Picture hidden · no spoilers",
+///   so it doesn't read as a picture that failed to load. VoiceOver hears it once, on the heading
+///   ("Up next, Pictures are hidden to avoid spoilers"), not on every tile.
 struct UpNextRow: View {
     let upNext: UpNextController
     let model: AppModel
@@ -27,6 +31,8 @@ struct UpNextRow: View {
             VStack(alignment: .leading, spacing: 8) {
                 Text(UpNextText.title)
                     .sectionLabel()
+                    .accessibilityLabel(picks.contains { hidden($0) != nil }
+                        ? "\(UpNextText.title), \(UpNextText.picturesHiddenSpoken)" : UpNextText.title)
                     .accessibilityAddTraits(.isHeader)
                     .padding(.horizontal)
                 ScrollView(.horizontal, showsIndicators: false) {
@@ -50,17 +56,28 @@ struct UpNextRow: View {
                          route: .forItem(item), live: true)
             } else {
                 TileView(title: UpNextText.plainTitle(item, now: now, calendar: CalendarService.gregorian),
-                         subtitle: reason, picturePath: nil, route: .forItem(item))
+                         subtitle: reason, picturePath: nil, route: .forItem(item), hidden: hidden(pick))
             }
         case .weekend(let reason, let meeting):
             // The weekend's picture only before it starts: once under way, F1 TV may swap it.
             TileView(title: meeting.name, subtitle: reason,
-                     picturePath: meeting.start > now ? meeting.picturePath : nil, route: .weekend(meeting))
+                     picturePath: meeting.start > now ? meeting.picturePath : nil, route: .weekend(meeting),
+                     hidden: hidden(pick))
         case .resume(let reason, let bookmark):
             TileView(title: bookmark.title, subtitle: reason, picturePath: bookmark.picturePath,
                      progress: RaceWeekendRoom.progress(bookmark)) {
                 Task { await model.resume(bookmark) }
             }
+        }
+    }
+
+    /// Whether a pick's tile leaves its picture out on purpose, and for what kind of video: every
+    /// video that isn't live, and the weekend card once its weekend has started.
+    private func hidden(_ pick: UpNextPick) -> PlainPictureKind? {
+        switch pick {
+        case .item(_, let item): return item.isLive ? nil : UpNextText.plainKind(item)
+        case .weekend(_, let meeting): return meeting.start > now ? nil : .weekend
+        case .resume: return nil
         }
     }
 }
