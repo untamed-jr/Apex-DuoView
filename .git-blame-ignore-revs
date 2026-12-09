@@ -1,3 +1,5 @@
 # Formatting-only commits: git blame skips them (GitHub reads this file too).
 # Format the docs, checklist and YAML with Prettier
 27203860ba34396ce46a6c3423fbd844192c2afb
+# Format the Swift with swift-format
+784609e773c1600f0563a0f6437e22b0c38f44b3

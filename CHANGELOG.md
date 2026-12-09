@@ -7,11 +7,16 @@ Versions follow the standard in [docs/roadmap.md](docs/roadmap.md).
 Next is v1.0-rc.1: the single test round for betas 4 to 7 (the simulator, the phone and a live
 weekend) and only the fixes it turns up.
 
-### Repository — Prettier
+### Repository — Prettier and swift-format
 
 - The docs, the test checklist's scripts and pages, and the YAML are formatted with Prettier
   (`scripts/format.sh`), and CI checks it. Swift is not Prettier's. The README shows a Prettier
   badge. The formatting commit is listed in `.git-blame-ignore-revs`.
+- The Swift is formatted with swift-format (`.swift-format`: 4 spaces, lines up to 120), by the same
+  script, and CI checks it. 53 files every beta 7 experiment touched wait in `.swift-format-skip`
+  until rc.1's keep or drop, so each experiment can still be removed by reverting its commits. The
+  formatting changes layout only: the whole app type-checks as before and all 1,221 DuoCore tests
+  pass.
 
 ### Build 47 — layout fixes from the phone
 

@@ -143,11 +143,11 @@ Pick the **iPhone Duo** simulator or your phone in Xcode and press **⌘R**.
 
 ### Scripts
 
-| Script                      | What it does                                                                                 |
-| --------------------------- | -------------------------------------------------------------------------------------------- |
-| `scripts/check-build.sh`    | Builds for the simulator and reports errors and warnings (`--shots` also saves screenshots). |
-| `scripts/install-on-duo.sh` | Builds and installs on an iPhone plugged into the Mac.                                       |
-| `scripts/format.sh`         | Formats the docs, checklist scripts and YAML with Prettier (`--check` only reports).         |
+| Script                      | What it does                                                                                                  |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `scripts/check-build.sh`    | Builds for the simulator and reports errors and warnings (`--shots` also saves screenshots).                  |
+| `scripts/install-on-duo.sh` | Builds and installs on an iPhone plugged into the Mac.                                                        |
+| `scripts/format.sh`         | Formats the Swift (swift-format) and the docs, checklist scripts and YAML (Prettier); `--check` only reports. |
 
 ### Run the tests
 

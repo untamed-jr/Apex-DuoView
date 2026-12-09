@@ -20,6 +20,8 @@ finds. None of it is built yet. v1.0-rc.1 is fixes only (see [the roadmap](../ro
   them.
 - The tent's page timer keeps running in picture in picture; fix it only if the battery check shows it.
 - A welcome-tour tip for each experiment that is kept.
+- Once the keep-or-drop is done, empty `.swift-format-skip` and run `scripts/format.sh swift`: the
+  53 files the experiments touched wait unformatted so each experiment can still be reverted cleanly.
 
 ## Done in build 46 (before the round)
 
