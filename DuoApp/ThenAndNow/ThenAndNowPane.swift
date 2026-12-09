@@ -376,7 +376,7 @@ struct ThenAndNowButton: View {
                         .frame(width: 44, height: 44)
                         .contentShape(Rectangle())
                 } else {
-                    MultiviewChromeLabel(title: ClassicText.title, systemImage: "clock.arrow.circlepath")
+                    MultiviewChromeLabel(title: ClassicText.title, systemImage: "clock.arrow.circlepath", lit: on)
                 }
             }
             .buttonStyle(.plain)

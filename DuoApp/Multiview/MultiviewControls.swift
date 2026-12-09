@@ -7,12 +7,12 @@ import SwiftUI
 /// headings, red only for progress and LIVE), laid inside the safe area by `MultiviewView`.
 ///
 /// - Top: Close, the session title, "Switch layout" (only with more than one usable layout), the
-///   closed phone's "Mirror Lap" toggle (two stacked feeds, with timing), "Map", "Strategy" (its
-///   icon alone on the closed phone; hidden while flat's Strategy layout shows the Lab), "Then and
-///   Now" (only where the session has a circuit; icons alone while its pane shows), "Predictions"
-///   (a race or sprint with timing, Settings' "Predictions" on, outside laptop's own layout for it:
-///   opens the pad as a sheet), "Radio" (only with timing), "Kitchen Board" (only with timing: the
-///   board over the multiview) and "Feeds".
+///   closed phone's "Mirror Lap" toggle (two stacked feeds, with timing), "Map", "Strategy"
+///   (hidden while flat's Strategy layout shows the Lab), "Then and Now" (only where the session
+///   has a circuit), "Predictions" (a race or sprint with timing, Settings' "Predictions" on,
+///   outside laptop's own layout for it: opens the pad as a sheet), "Radio" (only with timing),
+///   "Kitchen Board" (only with timing: the board over the multiview) and "Feeds". Every chip
+///   carries its name in every posture; when they don't all fit, they scroll (`MultiviewTopBar`).
 /// - Bottom: one scrubber for every feed with the elapsed and remaining time, play/pause, LIVE for
 ///   live sessions, the speed (not at the live edge) and the audio language of the feed with the
 ///   sound (only with more than one option).
@@ -60,8 +60,6 @@ struct MultiviewControls: View {
     var corner: CornerController? // E26 hook
     var voice: VoiceController? // E27 hook
     var tent: TentController? // E28 hook
-    /// The closed phone's narrow bar: the "Strategy" button is its icon alone.
-    var narrowBar = false
 
     var body: some View {
         // The error has its own Close, over everything.
@@ -82,8 +80,7 @@ struct MultiviewControls: View {
                         standing: standing,
                         corner: corner, // E26 hook
                         voice: voice, // E27 hook
-                        tent: tent, // E28 hook
-                        narrowBar: narrowBar)
+                        tent: tent) // E28 hook
                     Spacer(minLength: 0)
                     MultiviewPlaybackBar(controller: controller, scrubbing: $scrubbing, onInteraction: onInteraction)
                         .padding(.leading, mainHalfLeading)
@@ -122,6 +119,14 @@ struct MultiviewControls: View {
 /// Close and the title on the leading side; "Switch layout", "Map" and "Feeds" on the trailing side,
 /// kept 56 pt in from the edge so the top-right tile's speaker stays reachable while the controls
 /// are held up (paused, loading).
+///
+/// Close is always first and always whole. The rest is the first of these that fits the width:
+/// the title (when at least `minimumTitleWidth` of it fits) and every chip; the chips alone; the
+/// chips in a strip that scrolls sideways (`MultiviewChipStrip`), faded at an edge that has more
+/// past it. Build 45 laid everything in one row of fixed-size chips that ran past both edges when
+/// the row was wider than the screen (the closed phone, laptop with Then and Now and Predictions):
+/// Close and the title went off the leading edge, a chip was cut at each edge, and on the closed
+/// phone three chips showed only their icons. Every chip now shows its name in every posture.
 struct MultiviewTopBar: View {
     let controller: MultiviewController
     let canSwitchLayout: Bool
@@ -143,8 +148,9 @@ struct MultiviewTopBar: View {
     var corner: CornerController? // E26 hook
     var voice: VoiceController? // E27 hook
     var tent: TentController? // E28 hook
-    /// The closed phone's narrow bar: the "Strategy" button is its icon alone.
-    var narrowBar = false
+
+    /// The title shows only when at least this much of it fits beside every chip.
+    static let minimumTitleWidth: CGFloat = 96
 
     var body: some View {
         // Design pass q1: the bar's pieces are clear glass in one container, so they blend as
@@ -156,76 +162,20 @@ struct MultiviewTopBar: View {
 
     private var bar: some View {
         HStack(spacing: 8) {
-            Button {
-                controller.close()
-            } label: {
-                Image(systemName: "xmark")
-                    .font(.footnote.bold())
-                    .foregroundStyle(.white)
-                    .frame(width: 32, height: 32)
-                    .videoGlass(in: Circle())
-                    .frame(width: 44, height: 44)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Close")
-            if !controller.title.isEmpty {
-                Text(controller.title)
-                    .heading(.subheadline)
-                    .lineLimit(1)
-                    .padding(.horizontal, 12)
-                    .frame(minHeight: 32)
-                    .videoGlass(in: Capsule())
-                    // Not a control: touches pass to the tile underneath.
-                    .allowsHitTesting(false)
-                    .accessibilityAddTraits(.isHeader)
-            }
-            Spacer(minLength: 8)
-            if canSwitchLayout {
-                Button {
-                    onInteraction()
-                    onSwitchLayout()
-                } label: {
-                    MultiviewChromeLabel(title: "Switch layout", systemImage: "arrow.triangle.2.circlepath")
+            close
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) {
+                    title
+                    Spacer(minLength: 8)
+                    chips
                 }
-                .buttonStyle(.plain)
-                .fixedSize()
-                .appTip(isFlat ? LaptopPoseTip() : nil)
-            }
-            if let mirror {
-                MirrorClosedToggle(mirror: mirror, onInteraction: onInteraction)
-            }
-            TimingMapButton(timing: controller.timing, onInteraction: onInteraction)
-                .appTip(TapCarTip())
-            if let strategy {
-                StrategyButton(strategy: strategy, timing: controller.timing, iconOnly: narrowBar,
-                               onInteraction: onInteraction)
-            }
-            if let thenAndNow {
-                ThenAndNowButton(thenAndNow: thenAndNow, host: controller, timing: controller.timing,
-                                 iconOnly: narrowBar, onInteraction: onInteraction)
-            }
-            if let predictions {
-                PredictionsButton(predictions: predictions, timing: controller.timing, iconOnly: narrowBar,
-                                  onInteraction: onInteraction)
-            }
-            RadioButton(radio: controller.radio, timing: controller.timing, onInteraction: onInteraction)
-            if let standing {
-                KitchenBoardButton(standing: standing, host: controller, timing: controller.timing,
-                                   onInteraction: onInteraction)
-            }
-            if let corner, corner.gate.isOn(.watchThisCorner) { CornerButton(corner: corner, iconOnly: narrowBar, onInteraction: onInteraction) } // E26 hook
-            if let voice, voice.gate.isOn(.voiceQuestions) { AskButton(voice: voice, host: controller, iconOnly: narrowBar, onInteraction: onInteraction) } // E27 hook
-            if let tent, tent.isEnabled { TentButton(tent: tent, iconOnly: narrowBar, onInteraction: onInteraction) } // E28 hook
-            if !controller.channels.isEmpty {
-                Button {
-                    onInteraction()
-                    onFeeds()
-                } label: {
-                    MultiviewChromeLabel(title: "Feeds", systemImage: "rectangle.grid.2x2")
+                HStack(spacing: 8) {
+                    Spacer(minLength: 0)
+                    chips
                 }
-                .buttonStyle(.plain)
-                .fixedSize()
+                MultiviewChipStrip {
+                    chips
+                }
             }
         }
         .padding(.leading, 12)
@@ -233,13 +183,96 @@ struct MultiviewTopBar: View {
         .padding(.top, 8)
     }
 
+    private var close: some View {
+        Button {
+            controller.close()
+        } label: {
+            Image(systemName: "xmark")
+                .font(.footnote.bold())
+                .foregroundStyle(.white)
+                .frame(width: 32, height: 32)
+                .videoGlass(in: Circle())
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Close")
+    }
+
+    /// The session's title, cut short with "…" where needed. Its ideal width is
+    /// `minimumTitleWidth`, so the bar with the title is chosen once that much of it fits.
+    @ViewBuilder
+    private var title: some View {
+        if !controller.title.isEmpty {
+            Text(controller.title)
+                .heading(.subheadline)
+                .lineLimit(1)
+                .padding(.horizontal, 12)
+                .frame(minHeight: 32)
+                .videoGlass(in: Capsule())
+                .frame(idealWidth: Self.minimumTitleWidth, alignment: .leading)
+                // Not a control: touches pass to the tile underneath.
+                .allowsHitTesting(false)
+                .accessibilityAddTraits(.isHeader)
+        }
+    }
+
+    /// Every chip, in order, each with its name.
+    @ViewBuilder
+    private var chips: some View {
+        if canSwitchLayout {
+            Button {
+                onInteraction()
+                onSwitchLayout()
+            } label: {
+                MultiviewChromeLabel(title: "Switch layout", systemImage: "arrow.triangle.2.circlepath")
+            }
+            .buttonStyle(.plain)
+            .fixedSize()
+            .appTip(isFlat ? LaptopPoseTip() : nil)
+        }
+        if let mirror {
+            MirrorClosedToggle(mirror: mirror, onInteraction: onInteraction)
+        }
+        TimingMapButton(timing: controller.timing, onInteraction: onInteraction)
+            .appTip(TapCarTip())
+        if let strategy {
+            StrategyButton(strategy: strategy, timing: controller.timing, onInteraction: onInteraction)
+        }
+        if let thenAndNow {
+            ThenAndNowButton(thenAndNow: thenAndNow, host: controller, timing: controller.timing,
+                             onInteraction: onInteraction)
+        }
+        if let predictions {
+            PredictionsButton(predictions: predictions, timing: controller.timing, onInteraction: onInteraction)
+        }
+        RadioButton(radio: controller.radio, timing: controller.timing, onInteraction: onInteraction)
+        if let standing {
+            KitchenBoardButton(standing: standing, host: controller, timing: controller.timing,
+                               onInteraction: onInteraction)
+        }
+        if let corner, corner.gate.isOn(.watchThisCorner) { CornerButton(corner: corner, iconOnly: false, onInteraction: onInteraction) } // E26 hook
+        if let voice, voice.gate.isOn(.voiceQuestions) { AskButton(voice: voice, host: controller, onInteraction: onInteraction) } // E27 hook
+        if let tent, tent.isEnabled { TentButton(tent: tent, iconOnly: false, onInteraction: onInteraction) } // E28 hook
+        if !controller.channels.isEmpty {
+            Button {
+                onInteraction()
+                onFeeds()
+            } label: {
+                MultiviewChromeLabel(title: "Feeds", systemImage: "rectangle.grid.2x2")
+            }
+            .buttonStyle(.plain)
+            .fixedSize()
+        }
+    }
+
     /// The tile speaker's 44 pt hit area, plus room.
     static let speakerClearance: CGFloat = 56
 }
 
 /// The closed phone's "Mirror Lap": on, the two stacked feeds are held level by track position
-/// with the gap between them. An icon only (the closed bar is narrow), lit while on; VoiceOver
-/// reads "Mirror Lap", selected while on.
+/// with the gap between them. Its name and icon, the icon lit while on; VoiceOver reads "Mirror
+/// Lap", selected while on.
 struct MirrorClosedToggle: View {
     let mirror: MirrorLapController
     let onInteraction: @MainActor () -> Void
@@ -250,36 +283,84 @@ struct MirrorClosedToggle: View {
             onInteraction()
             mirror.toggleClosed()
         } label: {
-            Image(systemName: on ? "rectangle.split.1x2.fill" : "rectangle.split.1x2")
-                .font(.footnote.bold())
-                .foregroundStyle(on ? Theme.accent : .white)
-                .frame(width: 32, height: 32)
-                .videoGlass(in: Circle())
-                .frame(width: 44, height: 44)
-                .contentShape(Rectangle())
+            MultiviewChromeLabel(title: MirrorText.title,
+                                 systemImage: on ? "rectangle.split.1x2.fill" : "rectangle.split.1x2", lit: on)
         }
         .buttonStyle(.plain)
+        .fixedSize()
         .accessibilityLabel(MirrorText.title)
         .accessibilityAddTraits(on ? .isSelected : AccessibilityTraits())
     }
 }
 
 /// A control's look: white condensed text on a clear-glass capsule, in a 44 pt high hit area.
+/// `lit`: the icon in racing red, for a toggle that is on.
 struct MultiviewChromeLabel: View {
     let title: String
     let systemImage: String
+    var lit = false
 
     var body: some View {
-        Label(title, systemImage: systemImage)
-            .font(.footnote.bold())
-            .fontWidth(.condensed)
-            .foregroundStyle(.white)
-            .lineLimit(1)
-            .padding(.horizontal, 12)
-            .frame(minHeight: 32)
-            .videoGlass(in: Capsule())
-            .frame(minHeight: 44)
-            .contentShape(Rectangle())
+        Label {
+            Text(title)
+        } icon: {
+            Image(systemName: systemImage)
+                .foregroundStyle(lit ? Theme.accent : Color.white)
+        }
+        .font(.footnote.bold())
+        .fontWidth(.condensed)
+        .foregroundStyle(.white)
+        .lineLimit(1)
+        .padding(.horizontal, 12)
+        .frame(minHeight: 32)
+        .videoGlass(in: Capsule())
+        .frame(minHeight: 44)
+        .contentShape(Rectangle())
+    }
+}
+
+/// The top bar's chips when they don't all fit: one row that scrolls sideways, starting at the
+/// first chip. An edge with more chips past it fades out (24 pt), so a chip there reads as "more
+/// this way" rather than cut off; an edge at the end of the row is sharp. VoiceOver moves through
+/// every chip and scrolls the row itself.
+struct MultiviewChipStrip<Content: View>: View {
+    @ViewBuilder let content: Content
+
+    /// Which edges have more chips past them. The row opens at its start: more only after it.
+    @State private var more = MoreEdges(leading: false, trailing: true)
+
+    struct MoreEdges: Equatable {
+        var leading: Bool
+        var trailing: Bool
+    }
+
+    static var fade: CGFloat { 24 }
+
+    var body: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                content
+            }
+        }
+        .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+        .onScrollGeometryChange(for: MoreEdges.self) { geometry in
+            let start = -geometry.contentInsets.leading
+            let end = geometry.contentSize.width + geometry.contentInsets.trailing - geometry.containerSize.width
+            return MoreEdges(leading: geometry.contentOffset.x > start + 1,
+                             trailing: geometry.contentOffset.x < end - 1)
+        } action: { _, edges in
+            more = edges
+        }
+        .mask {
+            HStack(spacing: 0) {
+                LinearGradient(colors: [.clear, .black], startPoint: .leading, endPoint: .trailing)
+                    .frame(width: more.leading ? Self.fade : 0)
+                Rectangle()
+                LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing)
+                    .frame(width: more.trailing ? Self.fade : 0)
+            }
+        }
+        .animation(.easeOut(duration: 0.15), value: more)
     }
 }
 

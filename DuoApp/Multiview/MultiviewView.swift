@@ -44,9 +44,9 @@ import SwiftUI
 /// Then and Now (build 25): while its pane shows, the posture's Then and Now layout replaces the
 /// chosen one, which stays remembered (never stored): the main feed alone (the others held, paused,
 /// by `holdOthers`), the classic's pane (`ThenAndNowPane`) in `classic` and, in book, the Now strip
-/// under the main feed. The controls keep to the session's side (icons only), "Switch layout"
-/// hides, and closed, the pager gives way to the pane. Where that layout doesn't fit, the pane is
-/// a sheet; the list ("Races at {circuit}") is always one.
+/// under the main feed. The controls keep to the session's side (their chips scroll when they don't
+/// fit), "Switch layout" hides, and closed, the pager gives way to the pane. Where that layout
+/// doesn't fit, the pane is a sheet; the list ("Races at {circuit}") is always one.
 ///
 /// Controls (`MultiviewControls`): up when the multiview opens, hidden after 4 s without use, and
 /// held up while paused, loading, scrubbing or showing an error. A tap on a tile keeps its job
@@ -959,9 +959,7 @@ struct MultiviewView: View {
             standing: model.standing,
             corner: model.experiments.isOn(.watchThisCorner) ? model.corner : nil, // E26 hook
             voice: model.experiments.isOn(.voiceQuestions) ? model.voice : nil, // E27 hook
-            tent: model.experiments.isOn(.tent) ? model.tent : nil, // E28 hook
-            // Closed, or cut to the session's side by Then and Now's pane: icons only.
-            narrowBar: posture == .closed || layout.thenAndNow)
+            tent: model.experiments.isOn(.tent) ? model.tent : nil) // E28 hook
     }
 
     /// Book posture: how much of the controls' width (the safe area, the space the layout engine
