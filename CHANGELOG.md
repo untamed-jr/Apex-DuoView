@@ -7,6 +7,64 @@ Versions follow the standard in [docs/roadmap.md](docs/roadmap.md).
 Next is v1.0-rc.1: the single test round for betas 4 to 7 (the simulator, the phone and a live
 weekend) and only the fixes it turns up.
 
+### Build 46 — a floating fold control, and two fixes
+
+- **A floating fold control, for the simulator:** while Settings › Debug › Simulate fold is on, a
+  small chip floats over everything, the multiview, the single player, the Kitchen Board, sheets
+  and Settings included: "Fold: Book 95°", the simulated posture and hinge angle. It can be
+  dragged anywhere; tapped, it opens the same Posture choices and Hinge angle slider as Settings
+  (the same `FakeFoldProvider` calls), and its ✕ folds it back into the chip. Its place is kept
+  for the app's run. It is a window of its own above the app's window, on the app's own scene: a
+  SwiftUI overlay on the root sits under a full-screen cover, a window above covers them all.
+  Touches outside the chip go through to the app, it never becomes the key window, and it leaves
+  the status bar, the home indicator and rotation to the app's own screens. It never shows in the
+  E28 tent's outer-screen scene. With Simulate fold off (always, on the phone) there is no extra
+  window at all. The checklist's simulator rows that needed a pose or hinge change while a
+  multiview plays now use it: the hinge dial and its pause, the dial under Then and Now, the
+  Kitchen Board closing on a posture change, unfolding on a closed-phone card, the recap under a
+  cover, and the Driver of the Day note under "Back to where you were". Rows that need a switch or
+  a Pretend button mid-multiview still can't be done there (Settings can't open over it).
+- **Watch This Corner (E26):** with no multiview open, its Settings row now says what it needs:
+  "Needs a multiview with the circuit map and two onboards playing". The line it had ("… not
+  available for this session") could only show while a multiview was open, which Settings never
+  is. The change is in E26's own files (titled `E26 …`), so the removal recipe takes it out with
+  the experiment.
+- **A paused tile after a rewind:** a seek back now moves every frozen feed with the others,
+  still paused: the struggle rule's (beta.6's behaviour until now, which build 42 kept), a speed
+  hold's and Then and Now's hold, as well as the heat guard's. So no tile keeps a picture from
+  later than the main one: the anti-spoiler rule holds for them as for the playing tiles. Forward
+  seeks are as before (frozen feeds stay put and line up when they come back), and so is the
+  freeze's own bookkeeping: its 30 s without a stall, a tap's bring-back and the feed with the
+  sound. This changes the app with every switch off. The seek's line no longer names the heat
+  guard's set, so a revert of E25 stops on it: keep the build 46 line.
+- Words this build adds: "Fold: {posture} {angle}°" (the chip) and "Needs a multiview with the
+  circuit map and two onboards playing". The open chip reuses Settings' "Simulate fold",
+  "Posture", "Hinge angle" and the posture names, and VoiceOver's "Close".
+- Version: 1.0-beta.7.1 (build 46).
+
+**Untested — check later (build 46)**
+- The Mac build: the fold control's UIKit calls were type-checked here only against stand-ins
+  written from Apple's documentation: the window's level (`UIWindow.Level(rawValue:)`), the
+  `hitTest(_:with:)` and `canBecomeKey` overrides, `didMoveToWindow`, `UIScene.session.role`, and
+  the status bar, home indicator and orientation overrides on a `UIHostingController` subclass.
+- In the simulator with Simulate fold on: the chip shows over the rooms, Settings, a sheet, the
+  single player, the multiview, the Kitchen Board and the lamp. Taps, scrubs and drags beside it
+  reach the app. It drags, opens, its Posture choices and slider change the fold at once, and ✕
+  folds it back. Turning Simulate fold off removes it; on again, it is where it was left.
+- The status bar, the home indicator and rotation in the players and on the Kitchen Board are as
+  before while the chip shows; typing (sign-in) still works.
+- The chip never shows on the tent's outer screen (E28 with an external display).
+- VoiceOver: the chip reads "Fold: Book 95°" and opens with activate; the slider reads its angle.
+  Xcode's Accessibility Inspector (the simulator rows for voice questions and the tent use it)
+  still reaches the app's buttons under the chip's window.
+- Settings › Experiments › Watch This Corner shows "Needs a multiview with the circuit map and two
+  onboards playing", switch on or off.
+- A scrub back while feeds are paused to keep the main feed smooth (and under Then and Now's hold
+  or a speed hold): the paused tiles go back too and stay paused; 30 s without a stall or a tap
+  brings them back in step; the sound stays where it was. Scrubbing back and forth quickly several
+  times: no paused tile ends up ahead of the main picture.
+- On the phone (Simulate fold off): nothing new shows.
+
 ## v1.0-beta.7.1 — First Mac build (pre-release, not tested on the phone yet)
 
 A fix release for beta 7 (builds 43 to 45). The published beta 7 didn't compile: its first Mac
