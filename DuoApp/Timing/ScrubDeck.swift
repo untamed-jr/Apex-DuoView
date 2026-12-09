@@ -166,10 +166,15 @@ private struct ScrubDeckContent: View {
                     .font(.caption)
                     .foregroundStyle(Theme.textTertiary)
                     .lineLimit(1)
+                    // The hint gives way first: the legend keeps every key whole.
+                    .layoutPriority(-1)
             }
             Spacer(minLength: 0)
             Legend()
+                .fixedSize()
         }
+        // In from the deck's rounded edge: the legend's last key ran up to it (build 45).
+        .padding(.horizontal, 6)
     }
 
     /// A tap: on the strip, the nearer of a marker and a radio tick (5 s before it); on the chart,

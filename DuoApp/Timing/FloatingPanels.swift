@@ -55,7 +55,7 @@ struct FloatingPanels: View {
                     FloatingPanel(
                         name: "radio", defaultFrame: PanelLayout.defaultRadioFrame(in: bounds), title: RadioModels.title,
                         closeLabel: RadioModels.hide, settings: timing.settings, bounds: bounds, postureKey: postureKey,
-                        onClose: { radio.hidePanel() }
+                        handleRow: true, onClose: { radio.hidePanel() }
                     ) {
                         EmptyView()
                     } content: {
@@ -82,6 +82,10 @@ struct FloatingPanels: View {
 /// One floating panel: a header (title, the panel's own controls, ✕) that drags it, its content,
 /// and a corner handle that resizes it; a pinch anywhere on it scales it. Frames are kept inside
 /// `bounds` (`PanelLayout`) and saved per posture key when a gesture ends.
+///
+/// The handle floats over the content's bottom-trailing corner, or, with `handleRow`, sits in a
+/// 44 pt row of its own under the content (the Radio panel: its rows end in a play button at the
+/// trailing edge, and the floating handle sat on the newest row's, which the list scrolls to).
 struct FloatingPanel<Accessory: View, Content: View>: View {
     /// What its frame is saved under ("map", "tower", "radio").
     let name: String
@@ -93,6 +97,8 @@ struct FloatingPanel<Accessory: View, Content: View>: View {
     let settings: TimingSettings
     let bounds: CGRect
     let postureKey: String
+    /// The resize handle in a row of its own under the content, never over it.
+    let handleRow: Bool
     let onClose: @MainActor () -> Void
     let accessory: Accessory
     let content: Content
@@ -113,9 +119,10 @@ struct FloatingPanel<Accessory: View, Content: View>: View {
     }
 
     init(name: String, defaultFrame: CGRect, title: String, closeLabel: String, settings: TimingSettings,
-         bounds: CGRect, postureKey: String, onClose: @escaping @MainActor () -> Void,
+         bounds: CGRect, postureKey: String, handleRow: Bool = false, onClose: @escaping @MainActor () -> Void,
          @ViewBuilder accessory: () -> Accessory, @ViewBuilder content: () -> Content) {
         self.name = name
+        self.handleRow = handleRow
         self.defaultFrame = defaultFrame
         self.title = title
         self.closeLabel = closeLabel
@@ -149,13 +156,23 @@ struct FloatingPanel<Accessory: View, Content: View>: View {
             content
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .clipped()
+            if handleRow {
+                HStack(spacing: 0) {
+                    Spacer(minLength: 0)
+                    resizeHandle
+                }
+                .frame(height: Self.handleSize)
+                .background(Color.black.opacity(0.25))
+            }
         }
         .frame(width: frame.width, height: frame.height)
         .clipShape(shape)
         // Design pass q3: a floating panel is Apple's regular glass (the more solid kind, for
         // text-heavy panels) instead of a 90 % dark box. Docked panels stay solid.
         .glassEffect(.regular, in: shape)
-        .overlay(alignment: .bottomTrailing) { resizeHandle }
+        .overlay(alignment: .bottomTrailing) {
+            if !handleRow { resizeHandle }
+        }
         .contentShape(shape)
         .gesture(
             MagnifyGesture()
@@ -203,7 +220,7 @@ struct FloatingPanel<Accessory: View, Content: View>: View {
             .foregroundStyle(Theme.textSecondary)
             .padding(5)
             .background(Theme.raised, in: Circle())
-            .frame(width: 36, height: 36)
+            .frame(width: handleRow ? Self.handleSize : 36, height: handleRow ? Self.handleSize : 36)
             .contentShape(Rectangle())
             .gesture(
                 DragGesture(minimumDistance: 1, coordinateSpace: .global)
@@ -214,6 +231,9 @@ struct FloatingPanel<Accessory: View, Content: View>: View {
                     })
             .accessibilityHidden(true)
     }
+
+    /// The handle's hit area in its own row (the 44 pt minimum), and that row's height.
+    static var handleSize: CGFloat { 44 }
 
     private func load() {
         stored = settings.panelFrame(name, posture: postureKey)

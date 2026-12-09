@@ -53,7 +53,9 @@ struct RadioRow: View {
             }
             .padding(.horizontal, 8)
             .padding(.vertical, 6)
-            .frame(minHeight: 32)
+            // The whole row is the play button: 44 pt where it can be (the Radio panel); Race
+            // Engineer's spot, clips only, keeps its compact 32.
+            .frame(minHeight: showsTranscript ? 44 : 32)
             .background {
                 RoundedRectangle(cornerRadius: 6, style: .continuous)
                     .fill(Color.white.opacity(row.isNew ? 0.16 : 0))
