@@ -1,0 +1,14 @@
+# Swift is not Prettier's: the app and DuoCore are Swift.
+# Data and captured responses the tests read byte for byte, and files Xcode writes itself.
+Packages/DuoCore/Tests/**/Fixtures/
+DuoApp/Resources/
+*.xcassets/
+*.xcodeproj/
+# Local, ignored or generated.
+spike/
+.superpowers/
+.claude/
+.build/
+Design/badges/
+# Old design mockups: frozen, and Prettier's HTML spacing changes what they show.
+docs/design/

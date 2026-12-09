@@ -10,3 +10,12 @@ jobs:
       - uses: actions/checkout@v4
       - name: Test DuoCore
         run: cd Packages/DuoCore && swift test
+  format:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check formatting (Prettier)
+        run: bash scripts/format.sh --check
