@@ -93,7 +93,8 @@ public enum Parsers {
         let (schedule, labelled) = weekendPage(json)
         let hasPage = !schedule.isEmpty || !labelled.isEmpty
         // Past races at this circuit belong to other weekends: a row of their own, not this one's videos.
-        let containers: [JSONValue] = hasPage
+        let containers: [JSONValue] =
+            hasPage
             ? schedule + labelled.filter { !isArchive($0.label) }.flatMap(\.items)
             : json["resultObj"]["containers"].array
 
@@ -125,7 +126,8 @@ public enum Parsers {
             byId[id] = item
             // A session: F1 TV's meeting session in a live package, and never a show (whatever
             // its package says: the shows are `meetingSession`s too).
-            let isSession = emf["VideoType"].string == "meetingSession"
+            let isSession =
+                emf["VideoType"].string == "meetingSession"
                 && packageNames(container).contains { $0.hasSuffix("_Live") } && !item.isShow
             if isSession { sessions.append(item) } else { videos.append(item) }
         }
@@ -134,7 +136,8 @@ public enum Parsers {
         let ordered = schedule.compactMap { byId[id($0)] }
         let rows: [CatalogRow] = labelled.compactMap { label, items in
             var seenInRow = Set<Int>()
-            let found = items
+            let found =
+                items
                 .compactMap { isArchive(label) ? catalogItem($0) : byId[id($0)] }
                 .filter { seenInRow.insert($0.contentId).inserted }
             return found.isEmpty ? nil : CatalogRow(title: label, items: found)
@@ -149,7 +152,9 @@ public enum Parsers {
         let past = videos.filter { !$0.isLive && !$0.isUpcoming(now: now) }
         let dated = stableSorted(past.filter { startOrZero($0) > zero }) { startOrZero($0) > startOrZero($1) }
         let undated = past.filter { startOrZero($0) <= zero }
-        let upcoming = stableSorted(videos.filter { !$0.isLive && $0.isUpcoming(now: now) }) { startOrZero($0) < startOrZero($1) }
+        let upcoming = stableSorted(videos.filter { !$0.isLive && $0.isUpcoming(now: now) }) {
+            startOrZero($0) < startOrZero($1)
+        }
         return WeekendContent(
             sessions: stableSorted(sessions) { startOrZero($0) < startOrZero($1) },
             videos: live + dated + undated + upcoming,
@@ -176,12 +181,20 @@ public enum Parsers {
                 featured = items.filter { $0.pageId == nil }
             case "horizontal_thumbnail", "vertical_thumbnail", "horizontal_simple_poster":
                 if items.isEmpty || isBlank(label) || uri.contains("MYLIST")
-                    || label.range(of: "Survey", options: .caseInsensitive) != nil { continue }
+                    || label.range(of: "Survey", options: .caseInsensitive) != nil
+                {
+                    continue
+                }
                 let tag: RowTag?
-                if uri.hasPrefix("/SANDWICH") { tag = .weekend }
-                else if uri.contains("objectSubtype=Replay") && !uri.contains("filter_MeetingKey") { tag = .archive }
-                else { tag = nil }
-                rows.append(CatalogRow(title: label, items: items, posters: layout == "horizontal_simple_poster", tag: tag))
+                if uri.hasPrefix("/SANDWICH") {
+                    tag = .weekend
+                } else if uri.contains("objectSubtype=Replay") && !uri.contains("filter_MeetingKey") {
+                    tag = .archive
+                } else {
+                    tag = nil
+                }
+                rows.append(
+                    CatalogRow(title: label, items: items, posters: layout == "horizontal_simple_poster", tag: tag))
             default:
                 break
             }
@@ -406,7 +419,8 @@ public enum Parsers {
             guard case .array(let results) = container["retrieveItems"]["resultObj"]["containers"] else { continue }
             switch container["layout"].string {
             case "interactive_schedule":
-                let group = results.first { $0["eventName"].string == "FORMULA 1" }
+                let group =
+                    results.first { $0["eventName"].string == "FORMULA 1" }
                     ?? results.first { $0["eventName"].string == "ALL" }
                 if let group { schedule += group["events"].array }
             case "horizontal_thumbnail":

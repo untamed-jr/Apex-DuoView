@@ -1,5 +1,5 @@
-import Foundation
 import F1TV
+import Foundation
 import Library
 
 /// The beta.6 choices (reminders, the Kitchen Board, the recap, the Dynamic Island, Driver of the
@@ -52,11 +52,13 @@ public final class BetweenRacesSettings: @unchecked Sendable {
     /// Minutes before the start: one of `ReminderPlan.leads`; anything else (set or stored) is 15.
     public var reminderLead: Int {
         get {
-            lock.lock(); defer { lock.unlock() }
+            lock.lock()
+            defer { lock.unlock() }
             return Self.allowedLead(read(Int.self, Self.reminderLeadKey) ?? ReminderPlan.defaultLead)
         }
         set {
-            lock.lock(); defer { lock.unlock() }
+            lock.lock()
+            defer { lock.unlock() }
             write(Self.allowedLead(newValue), Self.reminderLeadKey)
         }
     }
@@ -91,14 +93,16 @@ public final class BetweenRacesSettings: @unchecked Sendable {
 
     /// Whether the recap was shown for this session (any text that names it, such as its path).
     public func recapShown(sessionKey: String) -> Bool {
-        lock.lock(); defer { lock.unlock() }
+        lock.lock()
+        defer { lock.unlock() }
         return read(Bool.self, Self.recapShownKey(sessionKey)) ?? false
     }
 
     /// Marks the session's recap shown. Only the last 50 sessions are remembered: marking a 51st
     /// forgets the oldest.
     public func setRecapShown(sessionKey: String) {
-        lock.lock(); defer { lock.unlock() }
+        lock.lock()
+        defer { lock.unlock() }
         var index = read([String].self, Self.recapShownIndexKey) ?? []
         index.removeAll { $0 == sessionKey }
         index.append(sessionKey)
@@ -147,10 +151,19 @@ public final class BetweenRacesSettings: @unchecked Sendable {
 
     /// The circuit the Atlas was last on; nil when none. nil forgets it.
     public var atlasCircuit: String? {
-        get { lock.lock(); defer { lock.unlock() }; return read(String.self, Self.atlasCircuitKey) }
+        get {
+            lock.lock()
+            defer { lock.unlock() }
+            return read(String.self, Self.atlasCircuitKey)
+        }
         set {
-            lock.lock(); defer { lock.unlock() }
-            if let newValue { write(newValue, Self.atlasCircuitKey) } else { store.set(nil, forKey: Self.atlasCircuitKey) }
+            lock.lock()
+            defer { lock.unlock() }
+            if let newValue {
+                write(newValue, Self.atlasCircuitKey)
+            } else {
+                store.set(nil, forKey: Self.atlasCircuitKey)
+            }
         }
     }
 
@@ -167,22 +180,26 @@ public final class BetweenRacesSettings: @unchecked Sendable {
     }
 
     private func optionalInt(_ key: String) -> Int? {
-        lock.lock(); defer { lock.unlock() }
+        lock.lock()
+        defer { lock.unlock() }
         return read(Int.self, key)
     }
 
     private func setOptionalInt(_ key: String, _ value: Int?) {
-        lock.lock(); defer { lock.unlock() }
+        lock.lock()
+        defer { lock.unlock() }
         if let value { write(value, key) } else { store.set(nil, forKey: key) }
     }
 
     private func bool(_ key: String, default value: Bool) -> Bool {
-        lock.lock(); defer { lock.unlock() }
+        lock.lock()
+        defer { lock.unlock() }
         return read(Bool.self, key) ?? value
     }
 
     private func setBool(_ key: String, _ value: Bool) {
-        lock.lock(); defer { lock.unlock() }
+        lock.lock()
+        defer { lock.unlock() }
         write(value, key)
     }
 

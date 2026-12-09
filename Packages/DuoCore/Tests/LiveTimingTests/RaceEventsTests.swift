@@ -1,6 +1,7 @@
-import Testing
-import Foundation
 import F1TV
+import Foundation
+import Testing
+
 @testable import LiveTiming
 
 @Suite struct RaceEventsTests {
@@ -20,7 +21,8 @@ import F1TV
         ]
         #expect(RaceEvents.list(until: RaceFixture.raceT, session: race) == upTo10min)
         // check:raceEventsWholeFixture: 1's fastest lap at 3839709 (lap 8) comes after.
-        #expect(RaceEvents.list(until: nil, session: race)
+        #expect(
+            RaceEvents.list(until: nil, session: race)
                 == upTo10min + [RaceEvent(t: s + 3_839_709, lap: 8, kind: .fastestLap(car: "1"), end: nil)])
         #expect(RaceEvents.list(until: s + 3_839_708, session: race) == upTo10min)
         #expect(RaceEvents.list(until: Fixture.raceLightsOut - 1, session: race).isEmpty)
@@ -37,9 +39,10 @@ import F1TV
         // A safety car from 10 s to 70 s, then a VSC from 100 s, ending at 130 s.
         let session = RaceFixture.synthetic(
             timing: [timingLine("00:00:00.000", [("1", #""Position":"1""#)])],
-            trackStatus: lines(#"00:00:10.000{"Status":"4"}"#, #"00:01:10.000{"Status":"1"}"#,
-                               #"00:01:40.000{"Status":"6"}"#, #"00:02:00.000{"Status":"7"}"#,
-                               #"00:02:10.000{"Status":"1"}"#),
+            trackStatus: lines(
+                #"00:00:10.000{"Status":"4"}"#, #"00:01:10.000{"Status":"1"}"#,
+                #"00:01:40.000{"Status":"6"}"#, #"00:02:00.000{"Status":"7"}"#,
+                #"00:02:10.000{"Status":"1"}"#),
             sessionStatus: lines(#"00:00:05.000{"Status":"Started"}"#))
         let s: UTCms = 1_000_000
         let sc = RaceEvent(t: s + 10_000, lap: 1, kind: .safetyCar, end: s + 70_000)
@@ -61,11 +64,13 @@ import F1TV
             marks.contains { if case .band = $0 { return true } else { return false } }
         }
         #expect(RaceEvents.list(until: s + 10_000, session: session) == [lightsOut])
-        #expect(!hasBand(TimelineMark.marks(for: session, pictureTime: s + 10_000, playerSeconds: 100, wholeRace: false)))
+        #expect(
+            !hasBand(TimelineMark.marks(for: session, pictureTime: s + 10_000, playerSeconds: 100, wholeRace: false)))
         var justOut = sc
         justOut.end = nil
         #expect(RaceEvents.list(until: s + 10_001, session: session) == [lightsOut, justOut])
-        #expect(hasBand(TimelineMark.marks(for: session, pictureTime: s + 10_001, playerSeconds: 100, wholeRace: false)))
+        #expect(
+            hasBand(TimelineMark.marks(for: session, pictureTime: s + 10_001, playerSeconds: 100, wholeRace: false)))
 
         // Qualifying's red flag in the fixture: from race control's RED FLAG
         // (check:qualiRedFlagUtc = 1794074543000, before TrackStatus's 5 at
@@ -97,12 +102,13 @@ import F1TV
             lapCount: lines(#"00:00:00.000{"CurrentLap":1,"TotalLaps":2}"#))
         let s: UTCms = 1_000_000
         let pit = RaceEvent(t: s + 60_000, lap: 2, kind: .pit(car: "44"), end: s + 85_000)
-        #expect(RaceEvents.list(until: nil, session: session) == [
-            RaceEvent(t: s + 10_000, lap: 1, kind: .lightsOut, end: nil),
-            pit,
-            RaceEvent(t: s + 110_000, lap: 2, kind: .retirement(car: "44"), end: nil),
-            RaceEvent(t: s + 120_000, lap: 2, kind: .chequered, end: nil),
-        ])
+        #expect(
+            RaceEvents.list(until: nil, session: session) == [
+                RaceEvent(t: s + 10_000, lap: 1, kind: .lightsOut, end: nil),
+                pit,
+                RaceEvent(t: s + 110_000, lap: 2, kind: .retirement(car: "44"), end: nil),
+                RaceEvent(t: s + 120_000, lap: 2, kind: .chequered, end: nil),
+            ])
         var inLane = pit
         inLane.end = nil
         #expect(RaceEvents.list(until: s + 84_999, session: session).last == inLane)

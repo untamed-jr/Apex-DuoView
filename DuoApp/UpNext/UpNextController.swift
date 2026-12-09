@@ -132,9 +132,11 @@ final class UpNextController {
     @concurrent
     nonisolated private static func picks(_ s: Sources, history: WatchHistory) async -> [UpNextPick] {
         var candidates = Set<Int>()
-        for list in [s.liveNow, s.featured, s.lastYearRaces, s.archive,
-                     s.latestContent?.sessions ?? [], s.latestContent?.videos ?? [],
-                     s.nextContent?.videos ?? []] {
+        for list in [
+            s.liveNow, s.featured, s.lastYearRaces, s.archive,
+            s.latestContent?.sessions ?? [], s.latestContent?.videos ?? [],
+            s.nextContent?.videos ?? [],
+        ] {
             for item in list where item.contentId > 0 { candidates.insert(item.contentId) }
         }
         var finished = Set<Int>()
@@ -145,11 +147,12 @@ final class UpNextController {
         }
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = s.timeZone
-        let picks = UpNext.picks(UpNextInput(
-            now: s.now, liveNow: s.liveNow, featured: s.featured, latest: s.latest,
-            latestContent: s.latestContent, next: s.next, nextContent: s.nextContent,
-            nextIsUnderWay: s.nextIsUnderWay, lastYearRaces: s.lastYearRaces, bookmarks: s.bookmarks,
-            archive: s.archive, finished: finished, watched: watched, timeZone: s.timeZone))
+        let picks = UpNext.picks(
+            UpNextInput(
+                now: s.now, liveNow: s.liveNow, featured: s.featured, latest: s.latest,
+                latestContent: s.latestContent, next: s.next, nextContent: s.nextContent,
+                nextIsUnderWay: s.nextIsUnderWay, lastYearRaces: s.lastYearRaces, bookmarks: s.bookmarks,
+                archive: s.archive, finished: finished, watched: watched, timeZone: s.timeZone))
         return UpNext.distinctTiles(picks, now: s.now, calendar: calendar)
     }
 }

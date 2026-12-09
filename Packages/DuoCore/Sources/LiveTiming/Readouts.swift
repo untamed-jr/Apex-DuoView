@@ -29,7 +29,10 @@ public enum Channel45Meaning: Sendable, Equatable {
         var first: Int?
         for sample in samples.values.joined() {
             guard let value = sample.ch45 else { continue }
-            guard let seen = first else { first = value; continue }
+            guard let seen = first else {
+                first = value
+                continue
+            }
             if value != seen { return .activeAero }
         }
         return .absent

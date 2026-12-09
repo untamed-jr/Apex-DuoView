@@ -1,5 +1,5 @@
-import Foundation
 import F1TV
+import Foundation
 
 /// One race control message, with the cars it is about.
 public struct RaceControlEntry: Sendable, Equatable {
@@ -48,11 +48,14 @@ public struct RaceControlLog: Sendable, Equatable {
             func add(_ number: String) { if !number.isEmpty, !cars.contains(number) { cars.append(number) } }
             add(Self.racingNumber(m.message["RacingNumber"]))
             for number in Self.carNumbers(in: text) { add(number) }
-            let category = m.message["Category"].string, flag = m.message["Flag"].string
-            let entry = RaceControlEntry(t: m.utc, text: text, cars: cars,
-                                         category: category.isEmpty ? nil : category, flag: flag.isEmpty ? nil : flag)
+            let category = m.message["Category"].string
+            let flag = m.message["Flag"].string
+            let entry = RaceControlEntry(
+                t: m.utc, text: text, cars: cars,
+                category: category.isEmpty ? nil : category, flag: flag.isEmpty ? nil : flag)
             // After every entry at or before its time: sorted, and arrival order on ties.
-            var lo = all.startIndex, hi = all.endIndex
+            var lo = all.startIndex
+            var hi = all.endIndex
             while lo < hi {
                 let mid = (lo + hi) / 2
                 if all[mid].t <= entry.t { lo = mid + 1 } else { hi = mid }
@@ -132,9 +135,11 @@ public struct LogbookModel: Sendable, Equatable {
     public var ahead: String?
     public var behind: String?
 
-    public init(number: String, position: Int? = nil, tyre: (compound: String, laps: Int)? = nil, lastLap: String? = nil,
-                radio: [RadioClip] = [], laps: [CompletedLap] = [], stops: [LogbookStop] = [],
-                raceControl: [RaceControlEntry] = [], ahead: String? = nil, behind: String? = nil) {
+    public init(
+        number: String, position: Int? = nil, tyre: (compound: String, laps: Int)? = nil, lastLap: String? = nil,
+        radio: [RadioClip] = [], laps: [CompletedLap] = [], stops: [LogbookStop] = [],
+        raceControl: [RaceControlEntry] = [], ahead: String? = nil, behind: String? = nil
+    ) {
         self.number = number
         self.position = position
         self.tyre = tyre
@@ -160,14 +165,17 @@ public enum Logbook {
     /// when the session knows no such car (no driver, no timing). Everything is read at or before
     /// `t`: a stop still in the lane has no lane time, and its new tyre is named only once the
     /// stints data at `t` has it.
-    public static func at(_ t: UTCms?, car: String, session: LoadedSession, radio: RadioClips,
-                          raceControl: [RaceControlEntry]) -> LogbookModel? {
+    public static func at(
+        _ t: UTCms?, car: String, session: LoadedSession, radio: RadioClips,
+        raceControl: [RaceControlEntry]
+    ) -> LogbookModel? {
         guard session.drivers[car] != nil || session.timing.cars[car] != nil else { return nil }
         let cut = t ?? .max
         let state = session.timing.state(of: car, at: cut)
         let stints = session.stints.at(cut)[car] ?? []
 
-        var ahead: String?, behind: String?
+        var ahead: String?
+        var behind: String?
         if let position = state?.position {
             for (number, other) in session.timing.at(cut) where number != car {
                 guard let p = other.position else { continue }
@@ -183,11 +191,12 @@ public enum Logbook {
             // The set after the one on at pit-in (the opening stint when none was known yet).
             let next = max(before.count, 1)
             let lap = session.timing.state(of: car, at: event.t)?.numberOfLaps.map { $0 == .max ? $0 : $0 + 1 }
-            stops.append(LogbookStop(
-                lap: lap,
-                laneMs: event.end.map { Int(clamping: F1Values.sub($0, event.t)) },
-                off: before.last.flatMap(RaceLines.tyre)?.compound,
-                on: stints.count > next ? RaceLines.tyre(stints[next])?.compound : nil))
+            stops.append(
+                LogbookStop(
+                    lap: lap,
+                    laneMs: event.end.map { Int(clamping: F1Values.sub($0, event.t)) },
+                    off: before.last.flatMap(RaceLines.tyre)?.compound,
+                    on: stints.count > next ? RaceLines.tyre(stints[next])?.compound : nil))
         }
 
         return LogbookModel(

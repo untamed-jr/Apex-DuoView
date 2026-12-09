@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import F1TV
 
 private func fixtureData(_ name: String) throws -> Data {
@@ -54,7 +55,10 @@ private let empty = #"{"resultObj":{"containers":[]}}"#
         #expect(!meetings.isEmpty)
         let r = await Self.last(f)
         #expect(r.url.path == "/2.0/A/ENG/WEB_HLS/ALL/PAGE/SEARCH/VOD/ANONYMOUS/1")
-        #expect(r.url.query == "orderBy=meeting_End_Date&sortOrder=asc&filter_objectSubtype=Meeting&filter_season=2026&filter_orderByFom=Y&maxResults=100")
+        #expect(
+            r.url.query
+                == "orderBy=meeting_End_Date&sortOrder=asc&filter_objectSubtype=Meeting&filter_season=2026&filter_orderByFom=Y&maxResults=100"
+        )
     }
 
     @Test func archiveAndReplayQueries() async throws {
@@ -62,9 +66,15 @@ private let empty = #"{"resultObj":{"containers":[]}}"#
         await f.respond(pathSuffix: "/PAGE/SEARCH/VOD/ANONYMOUS/1", body: try fixtureData("archive-races"))
         let items = try await c.archiveRaces()
         #expect(!items.isEmpty)
-        #expect(await Self.last(f).url.query == "filter_Series=Formula%201&filter_genres=Full%20Race,Race&filter_objectSubtype=Replay&filter_objectType=Video&orderBy=shortPeriod&sortOrder=desc&maxResults=100")
+        #expect(
+            await Self.last(f).url.query
+                == "filter_Series=Formula%201&filter_genres=Full%20Race,Race&filter_objectSubtype=Replay&filter_objectType=Video&orderBy=shortPeriod&sortOrder=desc&maxResults=100"
+        )
         _ = try await c.raceReplays(season: 2025)
-        #expect(await Self.last(f).url.query == "filter_Series=Formula%201&filter_genres=Full%20Race,Race&filter_objectSubtype=Replay&filter_objectType=Video&filter_season=2025&maxResults=100")
+        #expect(
+            await Self.last(f).url.query
+                == "filter_Series=Formula%201&filter_genres=Full%20Race,Race&filter_objectSubtype=Replay&filter_objectType=Video&filter_season=2025&maxResults=100"
+        )
     }
 
     @Test func seasonVideosQuery() async throws {
@@ -106,7 +116,9 @@ private let empty = #"{"resultObj":{"containers":[]}}"#
         _ = try await c.weekend(Self.meeting)
         let r = await Self.last(f)
         #expect(r.url.path == "/2.0/A/ENG/WEB_HLS/ALL/PAGE/SEARCH/VOD/ANONYMOUS/1")
-        #expect(r.url.query == "orderBy=meeting_End_Date&sortOrder=asc&filter_MeetingKey=1297&filter_orderByFom=Y&maxResults=100")
+        #expect(
+            r.url.query
+                == "orderBy=meeting_End_Date&sortOrder=asc&filter_MeetingKey=1297&filter_orderByFom=Y&maxResults=100")
     }
 
     @Test func weekendFallsBackOnEmptySchedule() async throws {
@@ -129,7 +141,8 @@ private let empty = #"{"resultObj":{"containers":[]}}"#
 
     @Test func videoUsesVideoVersionAndEntitlement() async throws {
         let (f, _, c) = try await Self.signedIn()
-        await f.respond(pathSuffix: "/CONTENT/VIDEO/1000010431/PREMIUM/5", body: try fixtureData("video-1000010431-WEB_HLS"))
+        await f.respond(
+            pathSuffix: "/CONTENT/VIDEO/1000010431/PREMIUM/5", body: try fixtureData("video-1000010431-WEB_HLS"))
         let v = try await c.video(contentId: 1000010431)
         #expect(v.contentId == 1000010431)
         let r = await Self.last(f)

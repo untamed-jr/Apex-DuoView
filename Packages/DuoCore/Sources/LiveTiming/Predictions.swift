@@ -37,8 +37,10 @@ public struct Call: Codable, Sendable, Equatable, Identifiable {
     /// The racing number "{CODE} finishes" is about.
     public var driver: String?
 
-    public init(kind: CallKind, pick: CallPick, madeAt: UTCms, lockedAt: UTCms? = nil, startLap: Int? = nil,
-                driver: String? = nil) {
+    public init(
+        kind: CallKind, pick: CallPick, madeAt: UTCms, lockedAt: UTCms? = nil, startLap: Int? = nil,
+        driver: String? = nil
+    ) {
         self.id = kind.isPreStart ? kind.rawValue : "\(kind.rawValue)@\(madeAt)"
         self.kind = kind
         self.pick = pick
@@ -82,8 +84,10 @@ public struct PredictionCard: Codable, Sendable, Equatable {
     /// on the pad, not here).
     public var settled: [String: Int]
 
-    public init(sessionKey: String, season: Int?, title: String, isReplay: Bool, calls: [Call] = [],
-                settled: [String: Int] = [:]) {
+    public init(
+        sessionKey: String, season: Int?, title: String, isReplay: Bool, calls: [Call] = [],
+        settled: [String: Int] = [:]
+    ) {
         self.sessionKey = sessionKey
         self.season = season
         self.title = title
@@ -152,8 +156,10 @@ public enum Predictions {
     /// needs a driver. An in-race kind needs a known lights out: it is made from lights out until
     /// the flag, one open call of each kind at a time, and is locked as it is made. A feed that
     /// joined with the session under way gets no call of either kind.
-    public static func make(_ kind: CallKind, pick: CallPick, driver: String?, card: inout PredictionCard,
-                            at t: UTCms, session: LoadedSession) -> Bool {
+    public static func make(
+        _ kind: CallKind, pick: CallPick, driver: String?, card: inout PredictionCard,
+        at t: UTCms, session: LoadedSession
+    ) -> Bool {
         guard session.info.isRace, fits(pick, kind) else { return false }
         if kind.isPreStart {
             guard beforeStart(session, at: t) else { return false }
@@ -172,7 +178,9 @@ public enum Predictions {
             return true
         }
         guard let start = lightsOut(session), t >= start, flag(session, upTo: t) == nil else { return false }
-        if card.calls.contains(where: { $0.kind == kind && outcome($0, at: t, session: session) == .locked }) { return false }
+        if card.calls.contains(where: { $0.kind == kind && outcome($0, at: t, session: session) == .locked }) {
+            return false
+        }
         var call = Call(kind: kind, pick: pick, madeAt: t, lockedAt: t)
         if kind == .safetyCarInTen { call.startLap = leaderLaps(at: t, session: session) + 1 }
         card.calls.append(call)
@@ -202,7 +210,11 @@ public enum Predictions {
             let actual = (1...3).map { placed[$0] }
             var points = 0
             for (i, number) in pick.prefix(3).enumerated() {
-                if actual[i] == number { points += podiumExact } else if actual.contains(number) { points += podiumNear }
+                if actual[i] == number {
+                    points += podiumExact
+                } else if actual.contains(number) {
+                    points += podiumNear
+                }
             }
             if points == podiumExact * 3 { return .right(points: points) }
             return points > 0 ? .partly(points: points) : .wrong
@@ -216,7 +228,9 @@ public enum Predictions {
         case .myDriverFinish:
             guard let end, case .finish(let pick) = call.pick, let driver = call.driver else { return .locked }
             var actual: Int?
-            if let state = session.timing.state(of: driver, at: end), !state.retired, !state.stopped { actual = state.position }
+            if let state = session.timing.state(of: driver, at: end), !state.retired, !state.stopped {
+                actual = state.position
+            }
             if pick == actual { return .right(points: finishExact) }
             if let pick, let actual, abs(pick - actual) <= 2 { return .partly(points: finishNear) }
             return .wrong
@@ -273,7 +287,8 @@ public enum Predictions {
     }
 
     /// Settled points by season, newest season first; cards without a season are left out.
-    public static func seasonTotals(_ cards: [PredictionCard]) -> [(season: Int, points: Int, cards: [PredictionCard])] {
+    public static func seasonTotals(_ cards: [PredictionCard]) -> [(season: Int, points: Int, cards: [PredictionCard])]
+    {
         var bySeason: [Int: [PredictionCard]] = [:]
         for card in cards { if let season = card.season { bySeason[season, default: []].append(card) } }
         return bySeason.keys.sorted(by: >).map { season in
@@ -328,7 +343,9 @@ public enum Predictions {
 
     /// The first safety car (not a VSC or a red flag) starting from `from` to `t`, and before
     /// `limit` when there is one.
-    private static func firstSafetyCar(from: UTCms, upTo t: UTCms, before limit: UTCms?, session: LoadedSession) -> UTCms? {
+    private static func firstSafetyCar(from: UTCms, upTo t: UTCms, before limit: UTCms?, session: LoadedSession)
+        -> UTCms?
+    {
         session.flags.spans.first {
             $0.kind == .safetyCar && $0.start >= from && $0.start <= t && $0.start < (limit ?? .max)
         }?.start

@@ -23,26 +23,34 @@ struct RadioSettingsSection: View {
 
     var body: some View {
         Section {
-            Toggle("Transcripts", isOn: Binding(
-                get: { transcripts },
-                set: { on in
-                    transcripts = on
-                    settings.transcripts = on
-                }))
+            Toggle(
+                "Transcripts",
+                isOn: Binding(
+                    get: { transcripts },
+                    set: { on in
+                        transcripts = on
+                        settings.transcripts = on
+                    })
+            )
             .tint(Theme.accent)
-            Toggle("Play radio as it happens", isOn: Binding(
-                get: { autoPlay },
-                set: { on in
-                    autoPlay = on
-                    settings.autoPlayRadio = on
-                }))
+            Toggle(
+                "Play radio as it happens",
+                isOn: Binding(
+                    get: { autoPlay },
+                    set: { on in
+                        autoPlay = on
+                        settings.autoPlayRadio = on
+                    })
+            )
             .tint(Theme.accent)
-            Toggle(isOn: Binding(
-                get: { hingeMixer },
-                set: { on in
-                    hingeMixer = on
-                    settings.hingeMixer = on
-                })) {
+            Toggle(
+                isOn: Binding(
+                    get: { hingeMixer },
+                    set: { on in
+                        hingeMixer = on
+                        settings.hingeMixer = on
+                    })
+            ) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(BookModels.mixerSetting)
                     Text(BookModels.mixerFooter)
@@ -54,9 +62,10 @@ struct RadioSettingsSection: View {
         } header: {
             Text("Team radio").sectionLabel()
         } footer: {
-            Text("Clips show only once the picture reaches them. Transcripts are made on this iPhone; the "
-                + "audio is never sent anywhere. The first time, iOS may download its English speech model "
-                + "from Apple. Play radio as it happens is for the Radio Scanner and Rivals.")
+            Text(
+                "Clips show only once the picture reaches them. Transcripts are made on this iPhone; the "
+                    + "audio is never sent anywhere. The first time, iOS may download its English speech model "
+                    + "from Apple. Play radio as it happens is for the Radio Scanner and Rivals.")
         }
     }
 }

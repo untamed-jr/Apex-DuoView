@@ -1,14 +1,17 @@
 import Foundation
 import Testing
+
 @testable import F1TV
 
 private func cfDate(_ iso: String) -> Date { ISO8601DateFormatter().date(from: iso)! }
 
 @Suite struct CountdownFaceTests {
-    let quali = NextSession(contentId: 1, title: "Qualifying", weekend: "GP a", weekendKey: "a",
-                            start: cfDate("2026-11-21T14:00:00Z"), raceStart: cfDate("2026-11-22T17:00:00Z"))
-    let race = NextSession(contentId: 2, title: "Race", weekend: "GP a", weekendKey: "a",
-                           start: cfDate("2026-11-22T17:00:00Z"), raceStart: cfDate("2026-11-22T17:00:00Z"))
+    let quali = NextSession(
+        contentId: 1, title: "Qualifying", weekend: "GP a", weekendKey: "a",
+        start: cfDate("2026-11-21T14:00:00Z"), raceStart: cfDate("2026-11-22T17:00:00Z"))
+    let race = NextSession(
+        contentId: 2, title: "Race", weekend: "GP a", weekendKey: "a",
+        start: cfDate("2026-11-22T17:00:00Z"), raceStart: cfDate("2026-11-22T17:00:00Z"))
     var snapshot: NextSessionsSnapshot {
         NextSessionsSnapshot(savedAt: cfDate("2026-11-18T12:00:00Z"), sessions: [quali, race])
     }
@@ -53,7 +56,9 @@ private func cfDate(_ iso: String) -> Date { ISO8601DateFormatter().date(from: i
         let windowEnd = quali.start.addingTimeInterval(NextSessionsSnapshot.liveWindow)
         // The race is 25 h after qualifying's window ends: its date, then its timer.
         #expect(CountdownFace.face(snapshot: snapshot, at: windowEnd) == .date(race))
-        #expect(CountdownFace.face(snapshot: snapshot, at: race.start.addingTimeInterval(-NextSessionsSnapshot.timerLead)) == .timer(race))
+        #expect(
+            CountdownFace.face(snapshot: snapshot, at: race.start.addingTimeInterval(-NextSessionsSnapshot.timerLead))
+                == .timer(race))
         #expect(CountdownFace.face(snapshot: snapshot, at: race.start) == .live(race))
     }
 

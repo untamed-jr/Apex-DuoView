@@ -20,7 +20,8 @@ public enum CardGroup: String, CaseIterable, Codable, Sendable {
 
 /// Which radio messages the Radio page lists.
 public enum RadioFilter: Codable, Sendable, Equatable {
-    case all, myDriver, driver(String)
+    case all, myDriver
+    case driver(String)
 }
 
 /// The beta.4 choices (radio, closed phone, haptics), kept between launches. Stored as JSON under
@@ -97,27 +98,46 @@ public final class CompanionSettings: @unchecked Sendable {
     /// 3, 5, 10 or 15; anything else (set or stored) is 5.
     public var rewindSeconds: Int {
         get {
-            lock.lock(); defer { lock.unlock() }
+            lock.lock()
+            defer { lock.unlock() }
             return Self.allowedRewind(read(Int.self, Self.rewindSecondsKey) ?? Self.defaultRewindSeconds)
         }
         set {
-            lock.lock(); defer { lock.unlock() }
+            lock.lock()
+            defer { lock.unlock() }
             write(Self.allowedRewind(newValue), Self.rewindSecondsKey)
         }
     }
 
     /// The page the closed phone opens on: the one used last, the picture the first time.
     public var lastClosedPage: ClosedPage {
-        get { lock.lock(); defer { lock.unlock() }; return read(ClosedPage.self, Self.lastClosedPageKey) ?? .picture }
-        set { lock.lock(); defer { lock.unlock() }; write(newValue, Self.lastClosedPageKey) }
+        get {
+            lock.lock()
+            defer { lock.unlock() }
+            return read(ClosedPage.self, Self.lastClosedPageKey) ?? .picture
+        }
+        set {
+            lock.lock()
+            defer { lock.unlock() }
+            write(newValue, Self.lastClosedPageKey)
+        }
     }
 
     /// The racing number the Radio Scanner is on; nil when none was chosen. nil forgets it.
     public var scannerDriver: String? {
-        get { lock.lock(); defer { lock.unlock() }; return read(String.self, Self.scannerDriverKey) }
+        get {
+            lock.lock()
+            defer { lock.unlock() }
+            return read(String.self, Self.scannerDriverKey)
+        }
         set {
-            lock.lock(); defer { lock.unlock() }
-            if let newValue { write(newValue, Self.scannerDriverKey) } else { store.set(nil, forKey: Self.scannerDriverKey) }
+            lock.lock()
+            defer { lock.unlock() }
+            if let newValue {
+                write(newValue, Self.scannerDriverKey)
+            } else {
+                store.set(nil, forKey: Self.scannerDriverKey)
+            }
         }
     }
 
@@ -126,13 +146,18 @@ public final class CompanionSettings: @unchecked Sendable {
     /// (more than two keep the first two). nil forgets it.
     public var gapPair: [String]? {
         get {
-            lock.lock(); defer { lock.unlock() }
+            lock.lock()
+            defer { lock.unlock() }
             guard let pair = read([String].self, Self.gapPairKey), Self.validPair(pair) else { return nil }
             return pair
         }
         set {
-            lock.lock(); defer { lock.unlock() }
-            guard let newValue else { store.set(nil, forKey: Self.gapPairKey); return }
+            lock.lock()
+            defer { lock.unlock() }
+            guard let newValue else {
+                store.set(nil, forKey: Self.gapPairKey)
+                return
+            }
             let pair = Array(newValue.prefix(2))
             if Self.validPair(pair) { write(pair, Self.gapPairKey) } else { store.set(nil, forKey: Self.gapPairKey) }
         }
@@ -140,8 +165,16 @@ public final class CompanionSettings: @unchecked Sendable {
 
     /// Which radio the Radio page lists; all until chosen.
     public var radioFilter: RadioFilter {
-        get { lock.lock(); defer { lock.unlock() }; return read(RadioFilter.self, Self.radioFilterKey) ?? .all }
-        set { lock.lock(); defer { lock.unlock() }; write(newValue, Self.radioFilterKey) }
+        get {
+            lock.lock()
+            defer { lock.unlock() }
+            return read(RadioFilter.self, Self.radioFilterKey) ?? .all
+        }
+        set {
+            lock.lock()
+            defer { lock.unlock() }
+            write(newValue, Self.radioFilterKey)
+        }
     }
 
     /// Whether the hint about the closed phone was shown. Off until shown.
@@ -161,12 +194,14 @@ public final class CompanionSettings: @unchecked Sendable {
     }
 
     private func bool(_ key: String, default value: Bool) -> Bool {
-        lock.lock(); defer { lock.unlock() }
+        lock.lock()
+        defer { lock.unlock() }
         return read(Bool.self, key) ?? value
     }
 
     private func setBool(_ key: String, _ value: Bool) {
-        lock.lock(); defer { lock.unlock() }
+        lock.lock()
+        defer { lock.unlock() }
         write(value, key)
     }
 

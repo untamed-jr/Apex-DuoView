@@ -1,5 +1,5 @@
-import Foundation
 import F1TV
+import Foundation
 
 /// One car's telemetry at one moment, from CarData.z. Channels: 0 rpm, 2 speed (km/h),
 /// 3 gear, 4 throttle (%), 5 brake, 45 DRS on older cars. A channel F1 leaves out is nil
@@ -14,8 +14,10 @@ public struct CarSample: Sendable, Equatable {
     public var brake: Int?
     public var ch45: Int?
 
-    public init(t: UTCms, rpm: Int? = nil, speedKmh: Int? = nil, gear: Int? = nil, throttle: Int? = nil,
-                brake: Int? = nil, ch45: Int? = nil) {
+    public init(
+        t: UTCms, rpm: Int? = nil, speedKmh: Int? = nil, gear: Int? = nil, throttle: Int? = nil,
+        brake: Int? = nil, ch45: Int? = nil
+    ) {
         self.t = t
         self.rpm = rpm
         self.speedKmh = speedKmh
@@ -40,14 +42,16 @@ public enum CarDataWindow {
             guard let object = F1Values.zObject(line), let entries = object["Entries"] as? [Any] else { continue }
             for case let entry as [String: Any] in entries {
                 guard let stamp = entry["Utc"] as? String, let t = F1Values.utc(stamp),
-                      let list = entry["Cars"] as? [String: Any] else { continue }
+                    let list = entry["Cars"] as? [String: Any]
+                else { continue }
                 for (number, value) in list {
                     guard let channels = (value as? [String: Any])?["Channels"] as? [String: Any] else { continue }
                     if let last = cars[number]?.last, t <= last.t { continue }
                     func channel(_ key: String) -> Int? { F1Values.int(channels[key]) }
-                    cars[number, default: []].append(CarSample(
-                        t: t, rpm: channel("0"), speedKmh: channel("2"), gear: channel("3"),
-                        throttle: channel("4"), brake: channel("5"), ch45: channel("45")))
+                    cars[number, default: []].append(
+                        CarSample(
+                            t: t, rpm: channel("0"), speedKmh: channel("2"), gear: channel("3"),
+                            throttle: channel("4"), brake: channel("5"), ch45: channel("45")))
                 }
             }
         }
@@ -57,7 +61,8 @@ public enum CarDataWindow {
     /// The latest sample at or before `t`; nil before the first. Stale when that sample is more
     /// than 5 s before `t` (the data has stopped coming, or not reached `t` yet).
     public static func readout(_ samples: [CarSample], at t: UTCms) -> (sample: CarSample, stale: Bool)? {
-        var lo = 0, hi = samples.count
+        var lo = 0
+        var hi = samples.count
         while lo < hi {
             let mid = (lo + hi) / 2
             if samples[mid].t <= t { lo = mid + 1 } else { hi = mid }

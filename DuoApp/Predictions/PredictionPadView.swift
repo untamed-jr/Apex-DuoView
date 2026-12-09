@@ -97,7 +97,9 @@ struct PredictionPadView: View {
         return VStack(alignment: .leading, spacing: 4) {
             ForEach(Self.preStart, id: \.self) { kind in
                 // "{CODE} finishes" is hidden with no driver picked (unless already called).
-                if kind != .myDriverFinish || predictions.driver != nil || card.calls.contains(where: { $0.kind == kind }) {
+                if kind != .myDriverFinish || predictions.driver != nil
+                    || card.calls.contains(where: { $0.kind == kind })
+                {
                     row(kind, card: card, codes: codes)
                 }
             }
@@ -234,8 +236,9 @@ struct PredictionPadView: View {
             CallGrid(cars: cars, selected: picked) { number in commit(kind, pick: .car(number)) }
         case .podium:
             let draft = podiumDraft.isEmpty ? Self.podium(call?.pick) : podiumDraft
-            let places = Dictionary(draft.enumerated().map { ($0.element, $0.offset + 1) },
-                                    uniquingKeysWith: { first, _ in first })
+            let places = Dictionary(
+                draft.enumerated().map { ($0.element, $0.offset + 1) },
+                uniquingKeysWith: { first, _ in first })
             CallGrid(cars: cars, places: places) { number in podiumTapped(number) }
         case .safetyCar, .safetyCarInTen:
             YesNoPicker(selected: kind.isPreStart ? Self.yesNo(call?.pick) : nil) { yes in
@@ -270,7 +273,9 @@ struct PredictionPadView: View {
     /// Codes by racing number: the grid's, else the session's drivers.
     private func codeBook() -> [String: String] {
         var codes: [String: String] = [:]
-        for (number, driver) in timing.loadedSession?.drivers ?? [:] where !driver.tla.isEmpty { codes[number] = driver.tla }
+        for (number, driver) in timing.loadedSession?.drivers ?? [:] where !driver.tla.isEmpty {
+            codes[number] = driver.tla
+        }
         for car in predictions.cars where !car.tla.isEmpty { codes[car.number] = car.tla }
         return codes
     }
@@ -369,11 +374,12 @@ private struct PredictionsSheet: ViewModifier {
 
     func body(content: Content) -> some View {
         let shown = predictions.sheetShown
-        content.sheet(isPresented: Binding(
-            get: { shown },
-            set: { presented in
-                if !presented { predictions.hideSheet() }
-            })
+        content.sheet(
+            isPresented: Binding(
+                get: { shown },
+                set: { presented in
+                    if !presented { predictions.hideSheet() }
+                })
         ) {
             NavigationStack {
                 PredictionPadView(predictions: predictions, timing: timing, showsTitle: false)

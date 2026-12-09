@@ -62,7 +62,8 @@ public struct StruggleMonitor: Sendable {
     public func shouldFreezeOthers(at: Date) -> Bool {
         let stallCount = stalls.filter { within($0, at, Self.stallWindow) }.count
         if stallCount >= Self.stallLimit { return true }
-        let frames = drops
+        let frames =
+            drops
             .filter { within($0.at, at, Self.droppedWindow) }
             .reduce(0) { $0 + $1.frames }
         return Double(frames) / Self.droppedWindow > Self.droppedFramesPerSecondLimit

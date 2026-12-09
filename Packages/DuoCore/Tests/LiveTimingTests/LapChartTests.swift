@@ -1,6 +1,7 @@
-import Testing
-import Foundation
 import F1TV
+import Foundation
+import Testing
+
 @testable import LiveTiming
 
 /// The São Paulo 2026 fixtures with every stream the race calculations read: TimingData,
@@ -18,7 +19,9 @@ enum RaceFixture {
     static func load(_ folder: String, streamStart: UTCms, cutAt: UTCms? = nil) throws -> LoadedSession {
         func stream(_ name: String, optional: Bool = false) throws -> [StreamLine] {
             let all: [StreamLine]
-            do { all = try Fixture.lines("\(folder)/\(name).jsonStream") } catch is FixtureMissing where optional { return [] }
+            do { all = try Fixture.lines("\(folder)/\(name).jsonStream") } catch is FixtureMissing where optional {
+                return []
+            }
             guard let cutAt else { return all }
             return all.filter { F1Values.add(streamStart, $0.offsetMs) <= cutAt }
         }
@@ -30,23 +33,28 @@ enum RaceFixture {
             positions: PositionSeries(cars: [:]),
             timing: TimingTimeline.build(lines: try stream("TimingData"), streamStart: streamStart),
             stints: StintTimeline.build(lines: try stream("TimingAppData"), streamStart: streamStart),
-            header: HeaderTimeline.build(lapCount: try stream("LapCount", optional: true), clock: [], weather: [],
-                                         streamStart: streamStart),
-            flags: TrackFlags.build(trackStatus: try stream("TrackStatus"), raceControl: try stream("RaceControlMessages"),
-                                    streamStart: streamStart, gmtOffsetSeconds: info.gmtOffsetSeconds),
+            header: HeaderTimeline.build(
+                lapCount: try stream("LapCount", optional: true), clock: [], weather: [],
+                streamStart: streamStart),
+            flags: TrackFlags.build(
+                trackStatus: try stream("TrackStatus"), raceControl: try stream("RaceControlMessages"),
+                streamStart: streamStart, gmtOffsetSeconds: info.gmtOffsetSeconds),
             sessionStatus: SessionStatusTimeline.build(lines: try stream("SessionStatus"), streamStart: streamStart),
             missing: []
         )
     }
 
     /// A session from hand-written lines (timed from `start`), with no positions.
-    static func synthetic(type: String = "Race", timing: [StreamLine], trackStatus: [StreamLine] = [],
-                          sessionStatus: [StreamLine] = [], lapCount: [StreamLine] = [],
-                          drivers: [String: DriverInfo] = [:], stints: [StreamLine] = [],
-                          start: UTCms = 1_000_000) -> LoadedSession {
+    static func synthetic(
+        type: String = "Race", timing: [StreamLine], trackStatus: [StreamLine] = [],
+        sessionStatus: [StreamLine] = [], lapCount: [StreamLine] = [],
+        drivers: [String: DriverInfo] = [:], stints: [StreamLine] = [],
+        start: UTCms = 1_000_000
+    ) -> LoadedSession {
         LoadedSession(
-            info: TimingSessionInfo(key: 1, name: type, type: type, path: "x/", start: start, gmtOffsetSeconds: 0,
-                                    circuitKey: 14, meetingName: "Test", year: 2026),
+            info: TimingSessionInfo(
+                key: 1, name: type, type: type, path: "x/", start: start, gmtOffsetSeconds: 0,
+                circuitKey: 14, meetingName: "Test", year: 2026),
             drivers: drivers,
             streamStart: start,
             positions: PositionSeries(cars: [:]),
@@ -69,7 +77,9 @@ enum RaceFixture {
         let t = RaceFixture.raceT
         let rows = LapChart.rows(until: t, session: race)
         // Running order at t, as the tower's (check:raceTowerOrderAtLightsOutPlus10min).
-        #expect(rows.map(\.number).joined(separator: ",") == "12,1,6,30,63,27,3,81,23,44,87,41,16,14,55,10,43,51,18,5,11,77")
+        #expect(
+            rows.map(\.number).joined(separator: ",") == "12,1,6,30,63,27,3,81,23,44,87,41,16,14,55,10,43,51,18,5,11,77"
+        )
         // spike/race_checks.py: check:raceLapChartColumnsAtLightsOutPlus10min = 6 (LapCount's
         // CurrentLap is 7 then: the leader has finished 6), and no lap beyond it in any row.
         #expect(rows.allSatisfy { $0.positions.count == 6 })

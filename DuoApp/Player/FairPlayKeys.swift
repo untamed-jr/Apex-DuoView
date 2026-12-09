@@ -49,12 +49,16 @@ final class FairPlayKeys: NSObject, AVContentKeySessionDelegate, @unchecked Send
         handle(keyRequest)
     }
 
-    func contentKeySession(_ session: AVContentKeySession, didProvideRenewingContentKeyRequest keyRequest: AVContentKeyRequest) {
+    func contentKeySession(
+        _ session: AVContentKeySession, didProvideRenewingContentKeyRequest keyRequest: AVContentKeyRequest
+    ) {
         handle(keyRequest)
     }
 
-    func contentKeySession(_ session: AVContentKeySession, contentKeyRequest keyRequest: AVContentKeyRequest,
-                           didFailWithError err: Error) {
+    func contentKeySession(
+        _ session: AVContentKeySession, contentKeyRequest keyRequest: AVContentKeyRequest,
+        didFailWithError err: Error
+    ) {
         record("the key was rejected (\(Self.code(err)))")
     }
 

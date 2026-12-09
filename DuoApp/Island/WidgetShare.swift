@@ -17,7 +17,7 @@ enum WidgetShare {
     /// unexpanded build setting ("$(…)").
     static var suiteName: String? {
         guard let value = Bundle.main.object(forInfoDictionaryKey: "DuoAppGroup") as? String,
-              !value.isEmpty, !value.hasPrefix("$(")
+            !value.isEmpty, !value.hasPrefix("$(")
         else { return nil }
         return value
     }
@@ -27,7 +27,7 @@ enum WidgetShare {
     /// default coders are used both ways, so the dates read back as written.
     static func write(_ snapshot: NextSessionsSnapshot) {
         guard let suiteName, let defaults = UserDefaults(suiteName: suiteName),
-              let data = try? JSONEncoder().encode(snapshot)
+            let data = try? JSONEncoder().encode(snapshot)
         else { return }
         defaults.set(data, forKey: NextSessionsSnapshot.defaultsKey)
         WidgetCenter.shared.reloadTimelines(ofKind: countdownKind)
@@ -36,7 +36,7 @@ enum WidgetShare {
     /// The snapshot the app last saved; nil without a suite, or with nothing readable saved.
     static func read() -> NextSessionsSnapshot? {
         guard let suiteName, let defaults = UserDefaults(suiteName: suiteName),
-              let data = defaults.data(forKey: NextSessionsSnapshot.defaultsKey)
+            let data = defaults.data(forKey: NextSessionsSnapshot.defaultsKey)
         else { return nil }
         return try? JSONDecoder().decode(NextSessionsSnapshot.self, from: data)
     }

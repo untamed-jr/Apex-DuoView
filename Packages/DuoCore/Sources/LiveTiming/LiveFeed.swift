@@ -1,5 +1,5 @@
-import Foundation
 import F1TV
+import Foundation
 
 /// A live session's timing, assembled from live timing's messages (or the recording of them)
 /// into each topic's `.jsonStream` lines, so the archive's parsers build the same timelines as
@@ -98,7 +98,7 @@ public struct LiveFeed: Sendable {
             snapshotTopics = nil
             snapshotRun = []
             inFirstSnapshot = false
-            guard let start = streamStart else { return }  // before the first snapshot
+            guard let start = streamStart else { return } // before the first snapshot
             state.apply(topic: m.topic, delta: m.json)
             merged[m.topic] = TopicMerge.merge(merged[m.topic] ?? .null, m.json)
             if firstChange[m.topic] == nil { firstChange[m.topic] = deltas[m.topic]?.count ?? 0 }
@@ -178,8 +178,10 @@ public struct LiveFeed: Sendable {
     }
 
     /// The topics `session()` reads.
-    static let sessionTopics = ["Position.z", "TimingData", "TimingAppData", "LapCount", "ExtrapolatedClock",
-                                "WeatherData", "TrackStatus", "RaceControlMessages", "SessionStatus", "TeamRadio"]
+    static let sessionTopics = [
+        "Position.z", "TimingData", "TimingAppData", "LapCount", "ExtrapolatedClock",
+        "WeatherData", "TrackStatus", "RaceControlMessages", "SessionStatus", "TeamRadio",
+    ]
     /// The topics whose timelines `session()` keeps between calls (the costly ones: the rest are
     /// a few hundred lines a race and are built afresh). Radio clips and race control's log are
     /// kept too: each only grows, so each call adds just the new lines.
@@ -195,9 +197,10 @@ public struct LiveFeed: Sendable {
     /// snapshot or a new session, which start them again): the session is the one a fresh
     /// feed would build, at a cost that doesn't grow with the race. The caller still decides
     /// how often (Android: 10 s).
-    public mutating func session(drivers: [String: DriverInfo]? = nil, info: TimingSessionInfo? = nil) -> LoadedSession? {
+    public mutating func session(drivers: [String: DriverInfo]? = nil, info: TimingSessionInfo? = nil) -> LoadedSession?
+    {
         guard let start = streamStart,
-              let info = info ?? TimingSessionInfo.parse(state.topics["SessionInfo"] ?? .null)
+            let info = info ?? TimingSessionInfo.parse(state.topics["SessionInfo"] ?? .null)
         else { return nil }
         var topics: [String: [StreamLine]] = [:]
         for topic in Self.sessionTopics { topics[topic] = lines(topic) }
@@ -219,12 +222,15 @@ public struct LiveFeed: Sendable {
             positions: kept.positions.builder.series,
             timing: kept.timing.builder.timeline,
             stints: kept.stints.builder.timeline,
-            header: HeaderTimeline.build(lapCount: of("LapCount"), clock: of("ExtrapolatedClock"),
-                                         weather: of("WeatherData"), streamStart: start),
-            flags: TrackFlags.build(trackStatus: of("TrackStatus"), raceControl: of("RaceControlMessages"),
-                                    streamStart: start, gmtOffsetSeconds: info.gmtOffsetSeconds),
-            sessionStatus: SessionStatusTimeline.build(lines: of("SessionStatus"), streamStart: start,
-                                                       snapshotLines: snapshotLines("SessionStatus")),
+            header: HeaderTimeline.build(
+                lapCount: of("LapCount"), clock: of("ExtrapolatedClock"),
+                weather: of("WeatherData"), streamStart: start),
+            flags: TrackFlags.build(
+                trackStatus: of("TrackStatus"), raceControl: of("RaceControlMessages"),
+                streamStart: start, gmtOffsetSeconds: info.gmtOffsetSeconds),
+            sessionStatus: SessionStatusTimeline.build(
+                lines: of("SessionStatus"), streamStart: start,
+                snapshotLines: snapshotLines("SessionStatus")),
             missing: optional.filter { of($0).isEmpty },
             radio: kept.radio.builder,
             raceControl: kept.raceControl.builder.all
@@ -346,7 +352,9 @@ public struct LiveFeed: Sendable {
                 archivePart = Array(archiveLines.prefix { $0.offsetMs < cut })
                 if let anchor, !archivePart.isEmpty {
                     let reached = archivePart.reduce(JSONValue.null) { TopicMerge.merge($0, $1.json) }
-                    patch = TopicPatch.delta(from: reached, to: anchor.state).map { StreamLine(offsetMs: cut, json: $0) }
+                    patch = TopicPatch.delta(from: reached, to: anchor.state).map {
+                        StreamLine(offsetMs: cut, json: $0)
+                    }
                 }
             }
             guard !archivePart.isEmpty else {
@@ -357,8 +365,9 @@ public struct LiveFeed: Sendable {
                 let given = Set(((patch.map { [$0] } ?? []) + live[from...]).flatMap(Self.messageKeys))
                 if !given.isEmpty { archivePart = archivePart.map { Self.dropping(given, from: $0) } }
             }
-            topped[topic] = Topped(lines: archivePart + (patch.map { [$0] } ?? []), from: from,
-                                   patchIndex: patch == nil ? nil : archivePart.count)
+            topped[topic] = Topped(
+                lines: archivePart + (patch.map { [$0] } ?? []), from: from,
+                patchIndex: patch == nil ? nil : archivePart.count)
         }
     }
 
@@ -370,11 +379,11 @@ public struct LiveFeed: Sendable {
         // or follows it.
         let earliest = F1Values.sub(change.offsetMs, Self.seamToleranceMs)
         guard let last = archive.last, last.offsetMs >= earliest,
-              let j = Self.match(change, in: archive),
-              // An earlier copy is further back,
-              archive[j].offsetMs >= earliest,
-              // or has the archive's next lines before the change (whatever they merge to).
-              j + 1 == archive.count || archive[j + 1].offsetMs >= earliest
+            let j = Self.match(change, in: archive),
+            // An earlier copy is further back,
+            archive[j].offsetMs >= earliest,
+            // or has the archive's next lines before the change (whatever they merge to).
+            j + 1 == archive.count || archive[j + 1].offsetMs >= earliest
         else { return nil }
         // At the archive's first line there is nothing before it to compare, and neither is
         // there for a topic first seen as a change (no live state before it).
@@ -505,7 +514,7 @@ enum TopicPatch {
             var deleted = o.keys.filter { n[$0] == nil }
             for (key, value) in n {
                 guard let was = o[key] else {
-                    members[key] = value  // a missing key isn't a null one: always given
+                    members[key] = value // a missing key isn't a null one: always given
                     continue
                 }
                 switch patch(was, value) {
@@ -534,7 +543,8 @@ enum TopicPatch {
                 }
             }
             return members.isEmpty ? .same : .delta(.object(members))
-        case (.object(let o), .array(let n)) where !o.isEmpty && o.keys.allSatisfy({ Int($0).map { $0 >= 0 } ?? false }):
+        case (.object(let o), .array(let n))
+        where !o.isEmpty && o.keys.allSatisfy({ Int($0).map { $0 >= 0 } ?? false }):
             // A list whose first entries came as changes ({"0": …}) and now comes whole: compared
             // entry by entry, so entries already there aren't sent again. The result keeps the
             // index-keyed form, which the parsers read as the same list.

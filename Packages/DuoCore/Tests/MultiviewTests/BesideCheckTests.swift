@@ -1,6 +1,7 @@
-import Testing
-import Foundation
 import F1TV
+import Foundation
+import Testing
+
 @testable import Multiview
 
 @Suite struct BesideCheckTests {
@@ -27,8 +28,10 @@ import F1TV
 
     /// Only F1 TV's own answer counts: a refusal (401/403) or another 4xx.
     @Test func f1TVsAnswerIsRefusal() {
-        for error in [F1TVError.refused(status: 403), .refused(status: 401), .server(status: 409, message: ""),
-                      .server(status: 499, message: "")] {
+        for error in [
+            F1TVError.refused(status: 403), .refused(status: 401), .server(status: 409, message: ""),
+            .server(status: 499, message: ""),
+        ] {
             var c = BesideCheck(startedAt: 100)
             let answer = c.secondFailed(error: error)
             #expect(answer, "\(error)")

@@ -1,7 +1,8 @@
-import Testing
 import Foundation
 import Library
 import LiveTiming
+import Testing
+
 @testable import Multiview
 
 @Suite struct ShowpieceSettingsTests {

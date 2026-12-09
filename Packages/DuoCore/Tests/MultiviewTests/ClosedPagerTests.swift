@@ -1,7 +1,8 @@
-import Foundation
-import Testing
 import F1TV
+import Foundation
 import LiveTiming
+import Testing
+
 @testable import Multiview
 
 @Suite struct ClosedPagerTests {
@@ -11,17 +12,20 @@ import LiveTiming
         let start: UTCms = 1_000_000
         var lines: [String: JSONValue] = [:]
         for (number, position) in positions {
-            lines[number] = position.map { .object(["Position": .string(String($0))]) } ?? .object(["NumberOfLaps": .number(1)])
+            lines[number] =
+                position.map { .object(["Position": .string(String($0))]) } ?? .object(["NumberOfLaps": .number(1)])
         }
         let timing = TimingTimeline.build(
             lines: [StreamLine(offsetMs: 0, json: .object(["Lines": .object(lines)]))], streamStart: start)
         var drivers: [String: DriverInfo] = [:]
         for number in Array(positions.keys) + onlyListed {
-            drivers[number] = DriverInfo(number: number, tla: "D" + number, firstName: "", lastName: "",
-                                         teamName: "", teamColour: "")
+            drivers[number] = DriverInfo(
+                number: number, tla: "D" + number, firstName: "", lastName: "",
+                teamName: "", teamColour: "")
         }
-        let info = TimingSessionInfo(key: 1, name: "Race", type: "Race", path: "", start: start,
-                                     gmtOffsetSeconds: 0, circuitKey: nil, meetingName: "", year: 2026)
+        let info = TimingSessionInfo(
+            key: 1, name: "Race", type: "Race", path: "", start: start,
+            gmtOffsetSeconds: 0, circuitKey: nil, meetingName: "", year: 2026)
         return LoadedSession(
             info: info, drivers: drivers, streamStart: start, positions: PositionSeries(cars: [:]), timing: timing,
             stints: StintTimeline.build(lines: [], streamStart: start),

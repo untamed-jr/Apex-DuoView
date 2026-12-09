@@ -1,13 +1,17 @@
+import F1TV
 import Foundation
 import Testing
-import F1TV
+
 @testable import Multiview
 
 @Suite struct DriverChoiceTests {
     @Test func newestRaceIsLatestStartNotListOrder() {
-        let older = CatalogItem(contentId: 1, title: "Popular", year: 2021, start: Date(timeIntervalSince1970: 1_600_000_000))
-        let newest = CatalogItem(contentId: 2, title: "Newest", year: 2026, start: Date(timeIntervalSince1970: 1_790_000_000))
-        let middle = CatalogItem(contentId: 3, title: "Middle", year: 2025, start: Date(timeIntervalSince1970: 1_750_000_000))
+        let older = CatalogItem(
+            contentId: 1, title: "Popular", year: 2021, start: Date(timeIntervalSince1970: 1_600_000_000))
+        let newest = CatalogItem(
+            contentId: 2, title: "Newest", year: 2026, start: Date(timeIntervalSince1970: 1_790_000_000))
+        let middle = CatalogItem(
+            contentId: 3, title: "Middle", year: 2025, start: Date(timeIntervalSince1970: 1_750_000_000))
         #expect(DriverChoice.newestRace([older, newest, middle])?.contentId == 2)
         #expect(DriverChoice.newestRace([]) == nil)
     }

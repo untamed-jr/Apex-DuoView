@@ -1,5 +1,5 @@
-import Foundation
 import F1TV
+import Foundation
 
 /// Which feed a multiview slot wants, independent of any one session's channel IDs.
 public enum FeedPick: Codable, Hashable, Sendable {
@@ -37,7 +37,8 @@ public enum FeedPick: Codable, Hashable, Sendable {
         switch self {
         case .onboard(let lastName):
             return channel.isOnboard
-                && channel.driverLastName.compare(lastName, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame
+                && channel.driverLastName.compare(lastName, options: [.caseInsensitive, .diacriticInsensitive])
+                    == .orderedSame
         case .other(let title):
             return FeedPick(channel) == .other(title: channel.title)
                 && channel.title.compare(title, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame
@@ -52,8 +53,10 @@ public enum FeedPick: Codable, Hashable, Sendable {
         var used = Set<Int>()
         return picks.map { pick in
             guard let pick,
-                  let found = channels.first(where: { ch in ch.id.map { !used.contains($0) } == true && pick.matches(ch) }),
-                  let id = found.id else { return nil }
+                let found = channels.first(where: { ch in ch.id.map { !used.contains($0) } == true && pick.matches(ch) }
+                ),
+                let id = found.id
+            else { return nil }
             used.insert(id)
             return found
         }

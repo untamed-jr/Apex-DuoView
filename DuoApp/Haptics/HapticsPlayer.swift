@@ -34,7 +34,9 @@ final class HapticsPlayer {
     /// it" plays whatever its row is).
     func play(_ kind: HapticKind) {
         lastShown = (kind, Date())
-        guard supported, let pattern = try? CHHapticPattern(events: Self.events(HapticPatterns.pattern(for: kind)), parameters: []) else { return }
+        guard supported,
+            let pattern = try? CHHapticPattern(events: Self.events(HapticPatterns.pattern(for: kind)), parameters: [])
+        else { return }
         if start(pattern) { return }
         // The engine may have stopped before its stopped handler reached the main actor (idle,
         // suspended): start it again and try once more.
@@ -130,8 +132,9 @@ final class HapticsPlayer {
                 CHHapticEventParameter(parameterID: .hapticSharpness, value: event.sharpness),
             ]
             if let duration = event.duration {
-                return CHHapticEvent(eventType: .hapticContinuous, parameters: parameters,
-                                     relativeTime: event.time, duration: duration)
+                return CHHapticEvent(
+                    eventType: .hapticContinuous, parameters: parameters,
+                    relativeTime: event.time, duration: duration)
             }
             return CHHapticEvent(eventType: .hapticTransient, parameters: parameters, relativeTime: event.time)
         }

@@ -71,8 +71,10 @@ final class CompanionController {
     /// Plays a haptic that is due (the app's `HapticsPlayer`); nil plays nothing.
     @ObservationIgnored var playHaptic: (@MainActor (HapticKind) -> Void)?
 
-    init(settings: CompanionSettings, timing: TimingController, radio: RadioController,
-         now: (@MainActor () -> Date)? = nil) {
+    init(
+        settings: CompanionSettings, timing: TimingController, radio: RadioController,
+        now: (@MainActor () -> Date)? = nil
+    ) {
         self.settings = settings
         self.timing = timing
         self.radio = radio
@@ -161,8 +163,10 @@ final class CompanionController {
         guard host.jump(toPictureTime: target) else { return }
         let drivers = timing.loadedSession?.drivers ?? [:]
         setStack { $0.jumped(to: card) }
-        backChip = (title: CompanionModels.cardTitle(card, drivers: drivers),
-                    until: CompanionModels.backChipUntil(from: now()))
+        backChip = (
+            title: CompanionModels.cardTitle(card, drivers: drivers),
+            until: CompanionModels.backChipUntil(from: now())
+        )
     }
 
     // MARK: Haptics
@@ -170,7 +174,8 @@ final class CompanionController {
     /// Every event crossed in normal play, from now on (each read is its own stream; a slow reader
     /// keeps the newest 16). Unfiltered: what is felt goes through `playHaptic`.
     var hapticEvents: AsyncStream<CompanionEvent> {
-        let (stream, continuation) = AsyncStream.makeStream(of: CompanionEvent.self, bufferingPolicy: .bufferingNewest(16))
+        let (stream, continuation) = AsyncStream.makeStream(
+            of: CompanionEvent.self, bufferingPolicy: .bufferingNewest(16))
         let id = UUID()
         hapticListeners[id] = continuation
         continuation.onTermination = { @Sendable [weak self] _ in
@@ -188,7 +193,9 @@ final class CompanionController {
             hapticSchedule.reset()
         } else {
             for event in events {
-                guard let kind = HapticKind.from(event.kind), HapticPatterns.wanted(kind, settings: settings) else { continue }
+                guard let kind = HapticKind.from(event.kind), HapticPatterns.wanted(kind, settings: settings) else {
+                    continue
+                }
                 hapticSchedule.offer(kind, now: seconds)
             }
         }
@@ -247,8 +254,9 @@ final class CompanionController {
         }
         if seekTicksLeft > 0 { seekTicksLeft -= 1 }
         if motion == .seek { setStack { $0.dropLater(than: t) } }
-        let events = detector.step(to: t, motion: motion, session: session, radio: session.radio,
-                                   favourite: mine, listening: [])
+        let events = detector.step(
+            to: t, motion: motion, session: session, radio: session.radio,
+            favourite: mine, listening: [])
         for event in events {
             for continuation in hapticListeners.values { continuation.yield(event) }
         }

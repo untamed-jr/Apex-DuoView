@@ -1,4 +1,5 @@
 import Testing
+
 @testable import Multiview
 
 /// Android 0.99.9: the speed that struggled is remembered for the app's run, per number of feeds.

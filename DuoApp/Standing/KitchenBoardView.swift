@@ -27,9 +27,10 @@ struct KitchenBoardView: View {
             let insets = safe.safeAreaInsets
             GeometryReader { screen in
                 let halves = Self.halves(screen: screen.size, posture: fold.posture, foldFrame: fold.foldFrame)
-                let safeRect = CGRect(x: insets.leading, y: insets.top,
-                                      width: max(screen.size.width - insets.leading - insets.trailing, 0),
-                                      height: max(screen.size.height - insets.top - insets.bottom, 0))
+                let safeRect = CGRect(
+                    x: insets.leading, y: insets.top,
+                    width: max(screen.size.width - insets.leading - insets.trailing, 0),
+                    height: max(screen.size.height - insets.top - insets.bottom, 0))
                 let tower = halves.tower.intersection(safeRect).insetBy(dx: 16, dy: 12)
                 let facts = halves.facts.intersection(safeRect).insetBy(dx: 16, dy: 12)
                 ZStack {
@@ -64,8 +65,8 @@ struct KitchenBoardView: View {
                     .frame(width: max(facts.width, 0), height: max(facts.height, 0))
                     .position(x: facts.midX, y: facts.midY)
                     .opacity(controlsShown ? 1 : 0)
-                        .allowsHitTesting(controlsShown)
-                        .accessibilityHidden(!controlsShown)
+                    .allowsHitTesting(controlsShown)
+                    .accessibilityHidden(!controlsShown)
                 }
                 .animation(.easeOut(duration: 0.2), value: controlsShown)
                 // A seek drops the board at once: its colour too, with no fade (`afterSeek`).
@@ -80,17 +81,23 @@ struct KitchenBoardView: View {
     /// side's halves: left and right in landscape, top and bottom in portrait.
     static func halves(screen: CGSize, posture: Posture, foldFrame: CGRect?) -> (tower: CGRect, facts: CGRect) {
         if posture == .book, let fold = foldFrame, fold.minX > 0, fold.maxX < screen.width {
-            return (CGRect(x: 0, y: 0, width: fold.minX, height: screen.height),
-                    CGRect(x: fold.maxX, y: 0, width: screen.width - fold.maxX, height: screen.height))
+            return (
+                CGRect(x: 0, y: 0, width: fold.minX, height: screen.height),
+                CGRect(x: fold.maxX, y: 0, width: screen.width - fold.maxX, height: screen.height)
+            )
         }
         if screen.width >= screen.height {
             let half = screen.width / 2
-            return (CGRect(x: 0, y: 0, width: half, height: screen.height),
-                    CGRect(x: half, y: 0, width: screen.width - half, height: screen.height))
+            return (
+                CGRect(x: 0, y: 0, width: half, height: screen.height),
+                CGRect(x: half, y: 0, width: screen.width - half, height: screen.height)
+            )
         }
         let half = screen.height / 2
-        return (CGRect(x: 0, y: 0, width: screen.width, height: half),
-                CGRect(x: 0, y: half, width: screen.width, height: screen.height - half))
+        return (
+            CGRect(x: 0, y: 0, width: screen.width, height: half),
+            CGRect(x: 0, y: half, width: screen.width, height: screen.height - half)
+        )
     }
 
     static func background(_ colour: BoardColour) -> Color {
@@ -280,8 +287,9 @@ private struct BoardControls: View {
         .foregroundStyle(.white)
         .padding(16)
         // Tinted dark, so the white type reads on yellow and red as on black.
-        .glassEffect(.regular.tint(.black.opacity(0.55)),
-                     in: RoundedRectangle(cornerRadius: Theme.cornerRadius, style: .continuous))
+        .glassEffect(
+            .regular.tint(.black.opacity(0.55)),
+            in: RoundedRectangle(cornerRadius: Theme.cornerRadius, style: .continuous))
     }
 
     /// "−5", "−1", "+1", "+5".

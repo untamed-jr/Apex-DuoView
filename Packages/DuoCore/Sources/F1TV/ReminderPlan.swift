@@ -57,15 +57,18 @@ public enum ReminderPlan {
 
     /// The sessions of the weekend under way, then of the next one, that have a start; a content
     /// ID seen twice is kept once. A show is never one (`CatalogItem.isShow`), wherever it came from.
-    public static func sessions(underWay: (Meeting, WeekendContent)?, next: (Meeting, WeekendContent)?) -> [ReminderSession] {
+    public static func sessions(underWay: (Meeting, WeekendContent)?, next: (Meeting, WeekendContent)?)
+        -> [ReminderSession]
+    {
         var seen = Set<Int>()
         var out: [ReminderSession] = []
         for (meeting, content) in [underWay, next].compactMap({ $0 }) {
             for item in content.sessions where !item.isShow {
                 guard let start = item.start, seen.insert(item.contentId).inserted else { continue }
-                out.append(ReminderSession(
-                    contentId: item.contentId, title: item.title, weekend: meeting.name,
-                    weekendKey: meeting.key, start: start))
+                out.append(
+                    ReminderSession(
+                        contentId: item.contentId, title: item.title, weekend: meeting.name,
+                        weekendKey: meeting.key, start: start))
             }
         }
         return out
@@ -73,9 +76,12 @@ public enum ReminderPlan {
 
     /// What to schedule: nothing when off; else each session (main ones only if asked) whose
     /// `start − lead` is still ahead, fired at that time.
-    public static func plan(_ sessions: [ReminderSession], on: Bool, mainOnly: Bool, leadMinutes: Int, now: Date) -> [PlannedReminder] {
+    public static func plan(_ sessions: [ReminderSession], on: Bool, mainOnly: Bool, leadMinutes: Int, now: Date)
+        -> [PlannedReminder]
+    {
         guard on else { return [] }
-        return sessions
+        return
+            sessions
             .filter { !mainOnly || isMain($0.title) }
             .map { s in
                 PlannedReminder(

@@ -1,5 +1,5 @@
-import Foundation
 import F1TV
+import Foundation
 
 /// The SignalR JSON protocol as F1's live timing uses it: frames end in 0x1E.
 public enum SignalR {
@@ -56,7 +56,8 @@ public enum SignalR {
         case 1:
             let args = json["arguments"]
             guard json["target"].string == "feed", case .string(let topic) = args[0],
-                  let utc = utc(args[2].string) else { return .other }
+                let utc = utc(args[2].string)
+            else { return .other }
             return .feed(topic: topic, data: args[1], utc: utc)
         case 3:
             return .snapshot(invocationId: json["invocationId"].string, state: json["result"])
@@ -83,9 +84,9 @@ public enum SignalR {
             return n
         }
         guard b[4] == 45, b[7] == 45, b[10] == 84, b[13] == 58, b[16] == 58,
-              let y = num(0..<4), let mo = num(5..<7), let d = num(8..<10),
-              let h = num(11..<13), let mi = num(14..<16), let s = num(17..<19),
-              (1...12).contains(mo), (1...31).contains(d), h < 24, mi < 60, s < 61
+            let y = num(0..<4), let mo = num(5..<7), let d = num(8..<10),
+            let h = num(11..<13), let mi = num(14..<16), let s = num(17..<19),
+            (1...12).contains(mo), (1...31).contains(d), h < 24, mi < 60, s < 61
         else { return nil }
         var ms: Int64 = 0
         if b.count > 20 {
@@ -96,7 +97,9 @@ public enum SignalR {
                 ms += Int64(b[i] - 48) * scale
                 scale /= 10
             }
-        } else if b[19] != 90 { return nil }
+        } else if b[19] != 90 {
+            return nil
+        }
         // Days from civil (Howard Hinnant).
         let yy = mo <= 2 ? y - 1 : y
         let era = yy / 400

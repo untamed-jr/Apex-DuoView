@@ -1,8 +1,9 @@
 import Foundation
+
 #if canImport(CoreGraphics)
-// On Apple platforms CGRect's Equatable conformance lives in CoreGraphics; Foundation alone
-// doesn't make it visible. On Linux Foundation defines the CG types itself.
-import CoreGraphics
+    // On Apple platforms CGRect's Equatable conformance lives in CoreGraphics; Foundation alone
+    // doesn't make it visible. On Linux Foundation defines the CG types itself.
+    import CoreGraphics
 #endif
 
 /// Device posture as the layout engine sees it (the app maps its own posture to this one).
@@ -50,10 +51,12 @@ public struct DataRegions: Equatable, Sendable {
     /// The Prediction Pad: the bottom half of the laptop screen.
     public var pad: CGRect?
 
-    public init(map: CGRect? = nil, tower: CGRect? = nil, console: CGRect? = nil, deck: CGRect? = nil,
-                logbook: CGRect? = nil, leftStrip: CGRect? = nil, rightStrip: CGRect? = nil,
-                leftHeader: CGRect? = nil, rightHeader: CGRect? = nil, hinge: CGRect? = nil,
-                lab: CGRect? = nil, classic: CGRect? = nil, nowStrip: CGRect? = nil, pad: CGRect? = nil) {
+    public init(
+        map: CGRect? = nil, tower: CGRect? = nil, console: CGRect? = nil, deck: CGRect? = nil,
+        logbook: CGRect? = nil, leftStrip: CGRect? = nil, rightStrip: CGRect? = nil,
+        leftHeader: CGRect? = nil, rightHeader: CGRect? = nil, hinge: CGRect? = nil,
+        lab: CGRect? = nil, classic: CGRect? = nil, nowStrip: CGRect? = nil, pad: CGRect? = nil
+    ) {
         self.map = map
         self.tower = tower
         self.console = console
@@ -72,17 +75,20 @@ public struct DataRegions: Equatable, Sendable {
 
     /// Every region but the hinge, which is checked separately.
     var rects: [CGRect] {
-        [map, tower, console, deck, logbook, leftStrip, rightStrip, leftHeader, rightHeader,
-         lab, classic, nowStrip, pad].compactMap { $0 }
+        [
+            map, tower, console, deck, logbook, leftStrip, rightStrip, leftHeader, rightHeader,
+            lab, classic, nowStrip, pad,
+        ].compactMap { $0 }
     }
 
     /// The same regions shifted by `dx`, `dy`, every one of them (the hinge too).
     public func offsetBy(dx: CGFloat, dy: CGFloat) -> DataRegions {
         func m(_ r: CGRect?) -> CGRect? { r?.offsetBy(dx: dx, dy: dy) }
-        return DataRegions(map: m(map), tower: m(tower), console: m(console), deck: m(deck),
-                           logbook: m(logbook), leftStrip: m(leftStrip), rightStrip: m(rightStrip),
-                           leftHeader: m(leftHeader), rightHeader: m(rightHeader), hinge: m(hinge),
-                           lab: m(lab), classic: m(classic), nowStrip: m(nowStrip), pad: m(pad))
+        return DataRegions(
+            map: m(map), tower: m(tower), console: m(console), deck: m(deck),
+            logbook: m(logbook), leftStrip: m(leftStrip), rightStrip: m(rightStrip),
+            leftHeader: m(leftHeader), rightHeader: m(rightHeader), hinge: m(hinge),
+            lab: m(lab), classic: m(classic), nowStrip: m(nowStrip), pad: m(pad))
     }
 }
 
@@ -136,7 +142,9 @@ public enum LayoutEngine {
             let two = min(max(feedCount, 1), 4) >= 2
             return plain + ["book.dataScreen", "book.logbook"] + (two ? ["book.rivals", "book.mirror"] : [])
         case .laptop:
-            if min(max(feedCount, 1), 4) == 1 { return ["laptop.scrubDeck", "laptop.raceEngineer", "laptop.predictions"] }
+            if min(max(feedCount, 1), 4) == 1 {
+                return ["laptop.scrubDeck", "laptop.raceEngineer", "laptop.predictions"]
+            }
             return plain + ["laptop.raceEngineer", "laptop.scrubDeck", "laptop.predictions"]
         }
     }
@@ -182,8 +190,10 @@ public enum LayoutEngine {
     /// `optionIDs(…, hasTiming: true)` lists a data layout first (laptop with one feed: Scrub
     /// Deck): to get a data layout, pass its id (the app always passes one). An option that does
     /// not fit this screen falls back as described in `compute`.
-    public static func frames(screen: CGSize, foldFrame: CGRect?, posture: Posture,
-                              feedCount: Int, optionID: String?) -> [TileFrame] {
+    public static func frames(
+        screen: CGSize, foldFrame: CGRect?, posture: Posture,
+        feedCount: Int, optionID: String?
+    ) -> [TileFrame] {
         guard feedCount > 0 else { return [] }
         guard screen.width > 0, screen.height > 0 else {
             return Array(repeating: TileFrame(rect: .zero, visible: false), count: feedCount)
@@ -200,24 +210,32 @@ public enum LayoutEngine {
     /// data layout (after any fallback), and for no feeds or an empty screen. Regions keep the 6 pt
     /// margins and gaps, are at least 200 pt wide, never overlap a visible tile or each other, and
     /// stay out of the fold.
-    public static func dataRegions(screen: CGSize, foldFrame: CGRect?, posture: Posture,
-                                   feedCount: Int, optionID: String) -> DataRegions {
+    public static func dataRegions(
+        screen: CGSize, foldFrame: CGRect?, posture: Posture,
+        feedCount: Int, optionID: String
+    ) -> DataRegions {
         guard feedCount > 0, screen.width > 0, screen.height > 0 else { return DataRegions() }
-        return compute(screen: screen, foldFrame: foldFrame, posture: posture,
-                       n: min(feedCount, 4), optionID: optionID).regions
+        return compute(
+            screen: screen, foldFrame: foldFrame, posture: posture,
+            n: min(feedCount, 4), optionID: optionID
+        ).regions
     }
 
     /// The options without timing data (`hasTiming: false`) that fit.
-    public static func usableOptionIDs(screen: CGSize, foldFrame: CGRect?, posture: Posture,
-                                       feedCount: Int) -> [String] {
+    public static func usableOptionIDs(
+        screen: CGSize, foldFrame: CGRect?, posture: Posture,
+        feedCount: Int
+    ) -> [String] {
         usableOptionIDs(screen: screen, foldFrame: foldFrame, posture: posture, feedCount: feedCount, hasTiming: false)
     }
 
     /// The options that fit this screen and fold (every visible tile and data region at least
     /// 200 pt wide), in `optionIDs` order of the posture the layout really uses (book or laptop
     /// without a usable fold lay out as flat). Never empty: if nothing fits, the first option.
-    public static func usableOptionIDs(screen: CGSize, foldFrame: CGRect?, posture: Posture,
-                                       feedCount: Int, hasTiming: Bool) -> [String] {
+    public static func usableOptionIDs(
+        screen: CGSize, foldFrame: CGRect?, posture: Posture,
+        feedCount: Int, hasTiming: Bool
+    ) -> [String] {
         let n = min(max(feedCount, 1), 4)
         if posture == .closed { return optionIDs(posture: .closed, feedCount: n, hasTiming: hasTiming) }
         let (effective, fold) = resolve(screen: screen, foldFrame: foldFrame, posture: posture)
@@ -230,8 +248,10 @@ public enum LayoutEngine {
     }
 
     /// The laptop lower region (below the fold region), clamped to the screen inset by the margin.
-    public static func reservedArea(screen: CGSize, foldFrame: CGRect?, posture: Posture,
-                                    feedCount: Int) -> CGRect? {
+    public static func reservedArea(
+        screen: CGSize, foldFrame: CGRect?, posture: Posture,
+        feedCount: Int
+    ) -> CGRect? {
         guard posture == .laptop, feedCount == 1, screen.width > 0, screen.height > 0 else { return nil }
         let (effective, fold) = resolve(screen: screen, foldFrame: foldFrame, posture: posture)
         guard effective == .laptop, let f = fold else { return nil }
@@ -268,9 +288,10 @@ public enum LayoutEngine {
         let bounds = CGRect(origin: .zero, size: screen).insetBy(dx: -0.01, dy: -0.01)
         return layout.tiles.filter(\.visible).map(\.rect).allSatisfy {
             $0.width >= minWidth - 0.01 && bounds.contains($0)
-        } && layout.regions.rects.allSatisfy {
-            $0.width >= minWidth - 0.01 && $0.height > 0 && bounds.contains($0)
-        } && hingeFits(layout, bounds: bounds)
+        }
+            && layout.regions.rects.allSatisfy {
+                $0.width >= minWidth - 0.01 && $0.height > 0 && bounds.contains($0)
+            } && hingeFits(layout, bounds: bounds)
     }
 
     /// The hinge is inside the screen and between the two tiles; nothing else about it is checked.
@@ -293,8 +314,10 @@ public enum LayoutEngine {
 
     /// Preferred option first, then the posture's other options in order; if none fits, a single
     /// main tile (the 200 pt minimum is relaxed only for it) with the rest hidden.
-    static func compute(screen: CGSize, foldFrame: CGRect?, posture: Posture,
-                                n: Int, optionID: String?) -> Layout {
+    static func compute(
+        screen: CGSize, foldFrame: CGRect?, posture: Posture,
+        n: Int, optionID: String?
+    ) -> Layout {
         if posture == .closed {
             if optionID == "closed.thenAndNow", let l = closedThenAndNow(screen: screen, n: n) { return l }
             // "closed.main" asked by name keeps one tile; anything else is the count's default.
@@ -305,7 +328,10 @@ public enum LayoutEngine {
         // The posture's Then and Now id is looked up before its lists; when it doesn't fit, the
         // layout falls back to the default and `classic` is nil.
         if let id = optionID, id == thenAndNowOption(posture: effective),
-           let l = build(id: id, screen: screen, fold: fold, n: n), fits(l, screen: screen) { return l }
+            let l = build(id: id, screen: screen, fold: fold, n: n), fits(l, screen: screen)
+        {
+            return l
+        }
         let options = candidates(posture: effective, n: n, optionID: optionID)
         let chosen = optionID.flatMap { options.contains($0) ? $0 : nil } ?? options[0]
         for id in [chosen] + options.filter({ $0 != chosen }) {
@@ -398,8 +424,10 @@ public enum LayoutEngine {
         let s = fit((r.w - gap) / 2, (r.h - gap) / 2)
         let x0 = r.x + (r.w - (2 * s.width + gap)) / 2
         let y0 = r.y + (r.h - (2 * s.height + gap)) / 2
-        let cells = [tile(x0, y0, s.width), tile(x0 + s.width + gap, y0, s.width),
-                     tile(x0, y0 + s.height + gap, s.width), tile(x0 + s.width + gap, y0 + s.height + gap, s.width)]
+        let cells = [
+            tile(x0, y0, s.width), tile(x0 + s.width + gap, y0, s.width),
+            tile(x0, y0 + s.height + gap, s.width), tile(x0 + s.width + gap, y0 + s.height + gap, s.width),
+        ]
         return (cells, s, y0 + s.height + gap)
     }
 
@@ -423,7 +451,9 @@ public enum LayoutEngine {
             let total = CGFloat(k) * s.width + gap * CGFloat(k - 1)
             let y0 = r.y + (r.h - (mh + gap + s.height)) / 2
             var rs = [tile(r.x + (r.w - mw) / 2, y0, mw)]
-            for j in 0..<k { rs.append(tile(r.x + (r.w - total) / 2 + CGFloat(j) * (s.width + gap), y0 + mh + gap, s.width)) }
+            for j in 0..<k {
+                rs.append(tile(r.x + (r.w - total) / 2 + CGFloat(j) * (s.width + gap), y0 + mh + gap, s.width))
+            }
             let a = rs.reduce(0) { $0 + $1.width * $1.height }
             if best == nil || a > best!.area { best = (a, rs) }
         }
@@ -443,10 +473,13 @@ public enum LayoutEngine {
             let beside = fit(rw, mh)
             let below = fit((r.w - gap) / 2, rh)
             guard beside.width >= minWidth - 0.01, below.width >= minWidth - 0.01,
-                  mw >= minWidth - 0.01 else { continue }
+                mw >= minWidth - 0.01
+            else { continue }
             let y0 = r.y + (r.h - (mh + gap + below.height)) / 2
-            let rs = [tile(r.x, y0, mw), tile(r.x + mw + gap, y0, beside.width),
-                      tile(r.x, y0 + mh + gap, below.width), tile(r.x + below.width + gap, y0 + mh + gap, below.width)]
+            let rs = [
+                tile(r.x, y0, mw), tile(r.x + mw + gap, y0, beside.width),
+                tile(r.x, y0 + mh + gap, below.width), tile(r.x + below.width + gap, y0 + mh + gap, below.width),
+            ]
             let a = rs.reduce(0) { $0 + $1.width * $1.height }
             if best == nil || a > best!.area { best = (a, rs) }
         }
@@ -472,7 +505,8 @@ public enum LayoutEngine {
         let feed = fit(slot, rowH)
         var tiles = [TileFrame(rect: tile(r.x + (left - mw) / 2, r.y, mw))]
         for j in 0..<k {
-            tiles.append(TileFrame(rect: tile(r.x + CGFloat(j) * (slot + gap) + (slot - feed.width) / 2, rowY, feed.width)))
+            tiles.append(
+                TileFrame(rect: tile(r.x + CGFloat(j) * (slot + gap) + (slot - feed.width) / 2, rowY, feed.width)))
         }
         while tiles.count < n { tiles.append(TileFrame(rect: tiles[0].rect, visible: false)) }
         let map = CGRect(x: r.x + CGFloat(k) * (slot + gap), y: rowY, width: slot, height: rowH)
@@ -505,8 +539,10 @@ public enum LayoutEngine {
     /// The inset screen split at its middle with one gap.
     static func middleSplit(_ whole: Region) -> (Region, Region) {
         let w = (whole.w - gap) / 2
-        return (Region(x: whole.x, y: whole.y, w: w, h: whole.h),
-                Region(x: whole.x + w + gap, y: whole.y, w: w, h: whole.h))
+        return (
+            Region(x: whole.x, y: whole.y, w: w, h: whole.h),
+            Region(x: whole.x + w + gap, y: whole.y, w: w, h: whole.h)
+        )
     }
 
     /// Strategy (flat): the inset screen split at its middle with a 6 pt gap; the feeds on the
@@ -533,13 +569,18 @@ public enum LayoutEngine {
             let block = mirrorHeaderHeight + gap + s.height
             let y = region.y + (region.h - block) / 2
             let x = region.x + (region.w - s.width) / 2
-            return (CGRect(x: x, y: y, width: s.width, height: mirrorHeaderHeight),
-                    tile(x, y + mirrorHeaderHeight + gap, s.width))
+            return (
+                CGRect(x: x, y: y, width: s.width, height: mirrorHeaderHeight),
+                tile(x, y + mirrorHeaderHeight + gap, s.width)
+            )
         }
         guard let left = pair(l), let right = pair(r) else { return nil }
-        let tiles = (0..<n).map { $0 < 2 ? TileFrame(rect: [left.tile, right.tile][$0]) : TileFrame(rect: left.tile, visible: false) }
+        let tiles = (0..<n).map {
+            $0 < 2 ? TileFrame(rect: [left.tile, right.tile][$0]) : TileFrame(rect: left.tile, visible: false)
+        }
         let hinge = CGRect(x: l.x + l.w, y: l.y, width: r.x - (l.x + l.w), height: l.h)
-        return Layout(tiles: tiles, regions: DataRegions(leftHeader: left.header, rightHeader: right.header, hinge: hinge))
+        return Layout(
+            tiles: tiles, regions: DataRegions(leftHeader: left.header, rightHeader: right.header, hinge: hinge))
     }
 
     /// Then and Now (book): tile 0 the largest 16:9 on the left screen that leaves a Now strip of
@@ -559,8 +600,9 @@ public enum LayoutEngine {
     /// Then and Now (laptop): tile 0 in the top half, `classic` the bottom half.
     private static func laptopThenAndNow(top: Region, bottom: Region, n: Int) -> Layout {
         let main = one(top)
-        return Layout(tiles: (0..<n).map { TileFrame(rect: main, visible: $0 == 0) },
-                      regions: DataRegions(classic: bottom.rect))
+        return Layout(
+            tiles: (0..<n).map { TileFrame(rect: main, visible: $0 == 0) },
+            regions: DataRegions(classic: bottom.rect))
     }
 
     /// Then and Now (flat, unknown, and a landscape iPhone): split at the middle as Strategy;
@@ -568,8 +610,9 @@ public enum LayoutEngine {
     private static func flatThenAndNow(_ whole: Region, _ n: Int) -> Layout {
         let (l, r) = middleSplit(whole)
         let main = one(l)
-        return Layout(tiles: (0..<n).map { TileFrame(rect: main, visible: $0 == 0) },
-                      regions: DataRegions(classic: r.rect))
+        return Layout(
+            tiles: (0..<n).map { TileFrame(rect: main, visible: $0 == 0) },
+            regions: DataRegions(classic: r.rect))
     }
 
     /// Onboard and Logbook: the main feed on the left screen, the logbook the whole right screen;
@@ -594,7 +637,9 @@ public enum LayoutEngine {
             return (tile, CGRect(x: tile.minX, y: stripY, width: tile.width, height: region.y + region.h - stripY))
         }
         guard let left = pair(l), let right = pair(r) else { return nil }
-        let tiles = (0..<n).map { $0 < 2 ? TileFrame(rect: [left.tile, right.tile][$0]) : TileFrame(rect: left.tile, visible: false) }
+        let tiles = (0..<n).map {
+            $0 < 2 ? TileFrame(rect: [left.tile, right.tile][$0]) : TileFrame(rect: left.tile, visible: false)
+        }
         return Layout(tiles: tiles, regions: DataRegions(leftStrip: left.strip, rightStrip: right.strip))
     }
 
@@ -620,15 +665,17 @@ public enum LayoutEngine {
     }
 
     static func clamp(_ whole: Region, x0: CGFloat, y0: CGFloat, x1: CGFloat, y1: CGFloat) -> Region? {
-        let ax = max(x0, whole.x), ay = max(y0, whole.y)
-        let bx = min(x1, whole.x + whole.w), by = min(y1, whole.y + whole.h)
+        let ax = max(x0, whole.x)
+        let ay = max(y0, whole.y)
+        let bx = min(x1, whole.x + whole.w)
+        let by = min(y1, whole.y + whole.h)
         return bx - ax > 0 && by - ay > 0 ? Region(x: ax, y: ay, w: bx - ax, h: by - ay) : nil
     }
 
     /// Left and right regions around a vertical fold, each clamped to the inset screen.
     static func sides(_ whole: Region, _ f: CGRect) -> (Region, Region)? {
         guard let l = clamp(whole, x0: whole.x, y0: whole.y, x1: f.minX - gap, y1: whole.y + whole.h),
-              let r = clamp(whole, x0: f.maxX + gap, y0: whole.y, x1: whole.x + whole.w, y1: whole.y + whole.h)
+            let r = clamp(whole, x0: f.maxX + gap, y0: whole.y, x1: whole.x + whole.w, y1: whole.y + whole.h)
         else { return nil }
         return (l, r)
     }
@@ -636,7 +683,7 @@ public enum LayoutEngine {
     /// Top and bottom regions around a horizontal fold, each clamped to the inset screen.
     static func halves(_ whole: Region, _ f: CGRect) -> (Region, Region)? {
         guard let t = clamp(whole, x0: whole.x, y0: whole.y, x1: whole.x + whole.w, y1: f.minY - gap),
-              let b = clamp(whole, x0: whole.x, y0: f.maxY + gap, x1: whole.x + whole.w, y1: whole.y + whole.h)
+            let b = clamp(whole, x0: whole.x, y0: f.maxY + gap, x1: whole.x + whole.w, y1: whole.y + whole.h)
         else { return nil }
         return (t, b)
     }
@@ -669,7 +716,8 @@ public enum LayoutEngine {
             // tile, as in "across".
             guard n >= 2, let halves = s() else { return nil }
             let pair = [one(halves.0), one(halves.1)]
-            return Layout(tiles: (0..<n).map { $0 < 2 ? TileFrame(rect: pair[$0]) : TileFrame(rect: pair[0], visible: false) })
+            return Layout(
+                tiles: (0..<n).map { $0 < 2 ? TileFrame(rect: pair[$0]) : TileFrame(rect: pair[0], visible: false) })
         case "book.dataScreen": return s().flatMap { dataScreen($0.0, $0.1, n) }
         case "book.logbook": return s().map { logbook($0.0, $0.1, n) }
         case "book.rivals": return s().flatMap { rivals($0.0, $0.1, n) }

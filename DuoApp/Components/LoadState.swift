@@ -22,7 +22,8 @@ enum LoadState<Value> {
     /// when cancelled, and also when the refresh failed but `current` already holds content: a
     /// failed refresh never replaces what is on screen.
     @MainActor
-    static func run(keeping current: LoadState<Value>, _ operation: () async throws -> Value) async -> LoadState<Value>? {
+    static func run(keeping current: LoadState<Value>, _ operation: () async throws -> Value) async -> LoadState<Value>?
+    {
         guard let result = await run(operation) else { return nil }
         if case .failed = result, current.isLoaded { return nil }
         return result

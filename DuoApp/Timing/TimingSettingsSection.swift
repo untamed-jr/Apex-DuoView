@@ -20,22 +20,29 @@ struct TimingSettingsSection: View {
                 timing.resetOffset()
             }
             .disabled(timing.offsetMs == PictureClock.defaultOffsetMs)
-            Toggle("Show the whole race", isOn: Binding(
-                get: { timing.showWholeRace },
-                set: { timing.setShowWholeRace($0) }))
+            Toggle(
+                "Show the whole race",
+                isOn: Binding(
+                    get: { timing.showWholeRace },
+                    set: { timing.setShowWholeRace($0) })
+            )
             .tint(Theme.accent)
-            Toggle("Speed readouts on mobile data", isOn: Binding(
-                get: { timing.speedOnMobileData },
-                set: { timing.setSpeedOnMobileData($0) }))
+            Toggle(
+                "Speed readouts on mobile data",
+                isOn: Binding(
+                    get: { timing.speedOnMobileData },
+                    set: { timing.setSpeedOnMobileData($0) })
+            )
             .tint(Theme.accent)
         } header: {
             Text("Track map").sectionLabel()
         } footer: {
-            Text("Timing follows the picture: the stream's own clock less 7 s, as F1 stamps its video "
-                + "about 7 s after its timing. If the cars on the map run ahead of the video or behind "
-                + "it, move the offset here or with the map's \u{2212}1 s and +1 s. The Scrub Deck's lap "
-                + "chart and events, and the safety car and red flag periods on the timeline, show only "
-                + "as far as you've watched. Show the whole race (for rewatching) to see all of them.")
+            Text(
+                "Timing follows the picture: the stream's own clock less 7 s, as F1 stamps its video "
+                    + "about 7 s after its timing. If the cars on the map run ahead of the video or behind "
+                    + "it, move the offset here or with the map's \u{2212}1 s and +1 s. The Scrub Deck's lap "
+                    + "chart and events, and the safety car and red flag periods on the timeline, show only "
+                    + "as far as you've watched. Show the whole race (for rewatching) to see all of them.")
         }
         // Only with a session attached: the pit loss belongs to its circuit.
         if timing.circuitKeyForSettings != nil {

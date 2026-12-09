@@ -1,12 +1,17 @@
+import F1TV
 import Foundation
 import Testing
-import F1TV
+
 @testable import LiveTiming
 
 @Suite struct CircuitTests {
     @Test func parsesSquare() throws {
         let circuit = try #require(Circuit.parse(try Fixture.json("circuit-square.json")))
-        #expect(circuit.outline == [TrackPoint(x: 0, y: 0), TrackPoint(x: 1000, y: 0), TrackPoint(x: 1000, y: 1000), TrackPoint(x: 0, y: 1000)])
+        #expect(
+            circuit.outline == [
+                TrackPoint(x: 0, y: 0), TrackPoint(x: 1000, y: 0), TrackPoint(x: 1000, y: 1000),
+                TrackPoint(x: 0, y: 1000),
+            ])
         #expect(circuit.corners.map(\.number) == [1, 2, 3, 4])
         #expect(circuit.corners[0].at == TrackPoint(x: 1000, y: 0))
         #expect(circuit.corners[0].letter == "")
@@ -22,7 +27,9 @@ import F1TV
     }
 
     @Test func urlIsMultiViewers() {
-        #expect(Circuit.url(circuitKey: 14, year: 2026).absoluteString == "https://api.multiviewer.app/api/v1/circuits/14/2026")
+        #expect(
+            Circuit.url(circuitKey: 14, year: 2026).absoluteString
+                == "https://api.multiviewer.app/api/v1/circuits/14/2026")
     }
 
     /// check: the counts, rotation, area sign (> 0), length and progress values below were computed
@@ -42,7 +49,8 @@ import F1TV
         #expect(abs(geometry.length - 42315.230497342076) < 1e-6)
         #expect(geometry.counterClockwise)
         #expect(abs(geometry.progress(of: circuit.outline[100]) - 0.398285511535276) < 1e-9)
-        let a = circuit.outline[100], b = circuit.outline[101]
+        let a = circuit.outline[100]
+        let b = circuit.outline[101]
         let mid = TrackPoint(x: (a.x + b.x) / 2, y: (a.y + b.y) / 2)
         #expect(abs(geometry.progress(of: mid) - 0.4012718247112572) < 1e-9)
     }

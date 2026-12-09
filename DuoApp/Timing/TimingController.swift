@@ -316,8 +316,10 @@ final class TimingController {
     /// shows the marks (the multiview's scrubber), so the 2 Hz tick runs for them. Attaching the
     /// content already attached keeps its timing and takes the new clock (a feed change in the
     /// single player).
-    func attach(item: CatalogItem, owner: AnyObject? = nil, timelineMarks: Bool = false,
-                clock: @escaping @MainActor () -> (programDate: Date?, playerSeconds: Double)) {
+    func attach(
+        item: CatalogItem, owner: AnyObject? = nil, timelineMarks: Bool = false,
+        clock: @escaping @MainActor () -> (programDate: Date?, playerSeconds: Double)
+    ) {
         if contentId == item.contentId, status != .idle {
             self.clock = clock
             let newOwner = owner.map(ObjectIdentifier.init)
@@ -441,8 +443,9 @@ final class TimingController {
     private func reading() -> (t: UTCms, estimated: Bool, playerSeconds: Double)? {
         guard let loaded, let clock else { return nil }
         let now = clock()
-        guard let time = PictureClock(offsetMs: offsetMs).time(
-            programDate: now.programDate, sessionStart: loaded.info.start, playerSeconds: now.playerSeconds)
+        guard
+            let time = PictureClock(offsetMs: offsetMs).time(
+                programDate: now.programDate, sessionStart: loaded.info.start, playerSeconds: now.playerSeconds)
         else { return nil }
         return (time.t, time.estimated, now.playerSeconds)
     }
@@ -460,8 +463,9 @@ final class TimingController {
         let visible = MapCars.visible(at: t, session: loaded, lapStates: lapStates)
         let leader = visible.first { $0.position == 1 }?.point
         let cars = visible.map {
-            MapCar(number: $0.number, tla: $0.tla, colour: $0.teamColour, point: $0.point, dimmed: $0.dimmed,
-                   flyingRing: $0.flying)
+            MapCar(
+                number: $0.number, tla: $0.tla, colour: $0.teamColour, point: $0.point, dimmed: $0.dimmed,
+                flyingRing: $0.flying)
         }
         let flags = loaded.flags.at(t)
         var safetyCar: TrackPoint?
@@ -705,8 +709,9 @@ final class TimingController {
     /// own clock would only measure the viewer's delay back (preflight F4).
     var liveDelaySeconds: Int? {
         guard liveContentId != nil, let now = reading() else { return nil }
-        return BoardClock.measuredDelay(now: Date(), pictureTime: now.t, estimated: now.estimated,
-                                        fromPlayer: attachedToPlayer)
+        return BoardClock.measuredDelay(
+            now: Date(), pictureTime: now.t, estimated: now.estimated,
+            fromPlayer: attachedToPlayer)
     }
 
     /// Any pit loss is stored for the attached session's circuit, this session's own included:
@@ -974,8 +979,10 @@ final class TimingController {
             updateLiveNote(pictureTime: t)
             return
         }
-        let marks = wantsMarks
-            ? TimelineMark.marks(for: loaded, pictureTime: t, playerSeconds: now.playerSeconds, wholeRace: showWholeRace)
+        let marks =
+            wantsMarks
+            ? TimelineMark.marks(
+                for: loaded, pictureTime: t, playerSeconds: now.playerSeconds, wholeRace: showWholeRace)
             : []
         if timelineMarks != marks { timelineMarks = marks }
         publishPanels(loaded, at: t)
@@ -1016,8 +1023,9 @@ final class TimingController {
         let stored = storedPitLossMs
         let selected = pitCircleCar
         let toLeader = pitGapsToLeader
-        let key = PitCircleKey(session: loadedRevision, t: t, storedPitLossMs: stored, selected: selected,
-                               toLeader: toLeader)
+        let key = PitCircleKey(
+            session: loadedRevision, t: t, storedPitLossMs: stored, selected: selected,
+            toLeader: toLeader)
         // Rewound past the circle shown: it holds a later moment, so it goes now, not at the
         // next build.
         if let built = pitCircleBuild, built.key.t > t {
@@ -1032,8 +1040,9 @@ final class TimingController {
         guard pitCircleTask == nil else { return }
         pitCircleTask = Task { [weak self] in
             let state = await Task.detached(priority: .userInitiated) {
-                PitCircleViewState.make(at: t, session: loaded, storedPitLossMs: stored, selected: selected,
-                                        toLeader: toLeader)
+                PitCircleViewState.make(
+                    at: t, session: loaded, storedPitLossMs: stored, selected: selected,
+                    toLeader: toLeader)
             }.value
             guard let self, !Task.isCancelled else { return }
             self.pitCircleTask = nil
@@ -1045,19 +1054,22 @@ final class TimingController {
     /// the picture moved back before its moment (no data ahead of the picture).
     private func adoptPitCircle(_ state: PitCircleViewState, key: PitCircleKey) {
         guard mapMode == .pitCircle, readPanels.contains(.map), loadedRevision == key.session,
-              let now = pictureTime, key.t <= now else { return }
+            let now = pictureTime, key.t <= now
+        else { return }
         pitCircleBuild = (key, state)
         if pitCircle != state { pitCircle = state }
         // The measured pit loss is kept for the circuit (three stops or more), each time the
         // count of measured stops changes.
         if let circle = state.circle, let circuitKey, let sessionKey = timingSessionKey,
-           circle.measuredStops != rememberedStops {
+            circle.measuredStops != rememberedStops
+        {
             rememberedStops = circle.measuredStops
             settings.rememberPitLoss(circle, circuitKey: circuitKey, sessionKey: sessionKey)
         }
         // A tap or the toggle while it was built: build again now, not at the next tick.
         if key.selected != pitCircleCar || key.toLeader != pitGapsToLeader || key.storedPitLossMs != storedPitLossMs,
-           let loaded, let t = pictureTime {
+            let loaded, let t = pictureTime
+        {
             publishPitCircle(loaded, at: t)
         }
     }
@@ -1136,7 +1148,8 @@ final class TimingController {
     /// One refresh: the session (when rebuilt), the link, the car data around picture time,
     /// and the top-up for the feed's session.
     private func refreshLive(_ builder: LiveSessionBuilder, generation mine: Int) async {
-        let wanted = LiveRebuildClock.wanted(wrongSession: liveWrongSession, reading: needsTicking, hasSession: loaded != nil)
+        let wanted = LiveRebuildClock.wanted(
+            wrongSession: liveWrongSession, reading: needsTicking, hasSession: loaded != nil)
         let r = await builder.refresh(pictureTime: pictureTime, wanted: wanted)
         guard generation == mine, liveBuilder === builder, !Task.isCancelled else { return }
         livePhase = r.phase
@@ -1209,7 +1222,8 @@ final class TimingController {
             guard let self, self.generation == mine, !Task.isCancelled else { return }
             self.mapStartTask = nil
             if let found, let now = self.map, now.startIndex == nil,
-               now.geometry.outline == found.geometry.outline {
+                now.geometry.outline == found.geometry.outline
+            {
                 self.map = found
             }
         }
@@ -1249,11 +1263,12 @@ final class TimingController {
     private func updateLiveNote(pictureTime t: UTCms?) {
         var note: String?
         if liveBuilder != nil, !liveWrongSession {
-            note = LiveNote.note(phase: livePhase, everSubscribed: liveEverSubscribed, refused: liveRefused,
-                                 hasSession: loaded != nil,
-                                 hasPositions: loaded.map { !$0.positions.cars.isEmpty } ?? true,
-                                 pictureTime: t, joinedAt: liveJoinedAt, archiveReach: liveArchiveReach,
-                                 gaps: liveGaps)
+            note = LiveNote.note(
+                phase: livePhase, everSubscribed: liveEverSubscribed, refused: liveRefused,
+                hasSession: loaded != nil,
+                hasPositions: loaded.map { !$0.positions.cars.isEmpty } ?? true,
+                pictureTime: t, joinedAt: liveJoinedAt, archiveReach: liveArchiveReach,
+                gaps: liveGaps)
         }
         if liveNote != note { liveNote = note }
     }
@@ -1272,10 +1287,14 @@ final class TimingController {
                 }.value
                 guard !Task.isCancelled, let self, self.generation == mine else { return }
                 if let fetched {
-                    await builder.topUp(archive: fetched.lines, archiveStart: fetched.start, reach: fetched.reach,
-                                        sessionPath: path)
+                    await builder.topUp(
+                        archive: fetched.lines, archiveStart: fetched.start, reach: fetched.reach,
+                        sessionPath: path)
                     if let reach = fetched.reach, let joined = self.liveJoinedAt,
-                       Backfill.isComplete(archiveLast: reach, joinedAt: joined) { return }
+                        Backfill.isComplete(archiveLast: reach, joinedAt: joined)
+                    {
+                        return
+                    }
                 }
                 do {
                     try await Task.sleep(for: Backfill.spacing)
@@ -1304,11 +1323,12 @@ final class TimingController {
             return out
         }
         guard let positions = lines["Position.z"], !positions.isEmpty,
-              let start = ArchiveClock.streamStart(heartbeat: lines["Heartbeat"] ?? [], positions: positions)
+            let start = ArchiveClock.streamStart(heartbeat: lines["Heartbeat"] ?? [], positions: positions)
         else { return nil }
         var topics = lines
         topics["Heartbeat"] = nil
-        return TopUpFetch(lines: topics, start: start, reach: Backfill.archiveLast(PositionSeries.parse(lines: positions)))
+        return TopUpFetch(
+            lines: topics, start: start, reach: Backfill.archiveLast(PositionSeries.parse(lines: positions)))
     }
 
     /// Race Engineer's console for the top onboard's car, while it shows. Built off the main
@@ -1323,8 +1343,9 @@ final class TimingController {
         if meaning == .activeAero { activeAeroSeen = true }
         if activeAeroSeen, meaning == .absent { meaning = .activeAero }
         let stored = storedPitLossMs
-        let key = ConsoleKey(session: loadedRevision, car: car, t: t, samples: samples.count,
-                             lastSample: samples.last?.t, channel45: meaning, storedPitLossMs: stored)
+        let key = ConsoleKey(
+            session: loadedRevision, car: car, t: t, samples: samples.count,
+            lastSample: samples.last?.t, channel45: meaning, storedPitLossMs: stored)
         // The console shown is another car's, or from later than the picture (a rewind): it goes
         // now, not when the next build lands.
         if let built = consoleBuild, built.key.car != car || built.key.t > t {
@@ -1340,8 +1361,9 @@ final class TimingController {
         let channel45 = meaning
         consoleTask = Task { [weak self] in
             let state = await Task.detached(priority: .userInitiated) {
-                ConsoleState.make(number: car, at: t, session: loaded, samples: samples, channel45: channel45,
-                                  storedPitLossMs: stored)
+                ConsoleState.make(
+                    number: car, at: t, session: loaded, samples: samples, channel45: channel45,
+                    storedPitLossMs: stored)
             }.value
             guard let self, !Task.isCancelled else { return }
             self.consoleTask = nil
@@ -1353,7 +1375,8 @@ final class TimingController {
     /// gone, or the picture moved back before its moment (no data ahead of the picture).
     private func adoptConsole(_ state: ConsoleState, key: ConsoleKey) {
         guard consoleShown, consoleCar == key.car, loadedRevision == key.session,
-              let now = pictureTime, key.t <= now else { return }
+            let now = pictureTime, key.t <= now
+        else { return }
         consoleBuild = (key, state)
         if console != state { console = state }
     }
@@ -1385,7 +1408,8 @@ final class TimingController {
         guard deckTask == nil else { return }
         deckTask = Task { [weak self] in
             let state = await Task.detached(priority: .userInitiated) {
-                DeckState.make(session: loaded, at: t, playerSeconds: playerSeconds, wholeRace: whole, favourite: favourite)
+                DeckState.make(
+                    session: loaded, at: t, playerSeconds: playerSeconds, wholeRace: whole, favourite: favourite)
             }.value
             guard let self, !Task.isCancelled else { return }
             self.deckTask = nil

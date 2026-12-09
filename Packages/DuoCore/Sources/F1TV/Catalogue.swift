@@ -33,7 +33,8 @@ public struct Catalogue: Sendable {
                 let json = try await get("PAGE/\(pageId)/\(tier)/\(group)", version: "2.0")
                 let content = Parsers.weekend(json, meetingName: meeting.name)
                 if !(content.sessions.isEmpty && content.videos.isEmpty
-                    && content.schedule.isEmpty && content.rows.isEmpty) {
+                    && content.schedule.isEmpty && content.rows.isEmpty)
+                {
                     return content
                 }
             } catch is CancellationError {
@@ -61,20 +62,22 @@ public struct Catalogue: Sendable {
 
     /// The most watched full race replays from every season.
     public func archiveRaces() async throws -> [CatalogItem] {
-        Parsers.search(try await search([
-            ("filter_Series", "Formula 1"), ("filter_genres", "Full Race,Race"),
-            ("filter_objectSubtype", "Replay"), ("filter_objectType", "Video"),
-            ("orderBy", "shortPeriod"), ("sortOrder", "desc"), ("maxResults", "100"),
-        ]))
+        Parsers.search(
+            try await search([
+                ("filter_Series", "Formula 1"), ("filter_genres", "Full Race,Race"),
+                ("filter_objectSubtype", "Replay"), ("filter_objectType", "Video"),
+                ("orderBy", "shortPeriod"), ("sortOrder", "desc"), ("maxResults", "100"),
+            ]))
     }
 
     /// A season's full race replays.
     public func raceReplays(season: Int) async throws -> [CatalogItem] {
-        Parsers.search(try await search([
-            ("filter_Series", "Formula 1"), ("filter_genres", "Full Race,Race"),
-            ("filter_objectSubtype", "Replay"), ("filter_objectType", "Video"),
-            ("filter_season", "\(season)"), ("maxResults", "100"),
-        ]))
+        Parsers.search(
+            try await search([
+                ("filter_Series", "Formula 1"), ("filter_genres", "Full Race,Race"),
+                ("filter_objectSubtype", "Replay"), ("filter_objectType", "Video"),
+                ("filter_season", "\(season)"), ("maxResults", "100"),
+            ]))
     }
 
     /// A season from before F1 TV's race weekends: a flat set of videos, replays first.

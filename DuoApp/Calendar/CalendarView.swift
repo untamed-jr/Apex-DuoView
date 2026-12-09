@@ -66,7 +66,9 @@ struct CalendarView: View {
             }
             .task(id: LoadKey(season: season, attempt: attempt)) { await loadSeason() }
             .task(id: page?.focus?.key) { await loadExtraSessions() }
-            .onReceive(NotificationCenter.default.publisher(for: .NSSystemTimeZoneDidChange).receive(on: DispatchQueue.main)) { _ in
+            .onReceive(
+                NotificationCenter.default.publisher(for: .NSSystemTimeZoneDidChange).receive(on: DispatchQueue.main)
+            ) { _ in
                 readClock()
             }
             .onChange(of: scenePhase) { _, phase in
@@ -82,14 +84,16 @@ struct CalendarView: View {
     }
 
     private var seasonPicker: some View {
-        Picker("Season", selection: Binding(
-            get: { season },
-            set: { year in
-                guard year != season else { return }
-                season = year
-                load = .loading
-                scrolled = false
-            })
+        Picker(
+            "Season",
+            selection: Binding(
+                get: { season },
+                set: { year in
+                    guard year != season else { return }
+                    season = year
+                    load = .loading
+                    scrolled = false
+                })
         ) {
             ForEach(Array((Self.firstSeason...max(thisYear, Self.firstSeason)).reversed()), id: \.self) { year in
                 Text(String(year)).tag(year)
@@ -108,7 +112,8 @@ struct CalendarView: View {
         guard year >= Self.firstSeasonWithWeekends else { return }
         let service = service
         guard let result = await LoadState.run(keeping: load, { try await service.loadSeason(year) }),
-              year == season else { return }
+            year == season
+        else { return }
         load = result
     }
 
@@ -153,7 +158,8 @@ struct CalendarView: View {
             focusKey = next.focusKey
         }
         let known = meetings + service.meetings.values.flatMap { $0 }
-        let marked = focus.flatMap { key in known.first { $0.key == key } }
+        let marked =
+            focus.flatMap { key in known.first { $0.key == key } }
             ?? focusKey.flatMap { key in known.first { $0.key == key } }
         return Page(months: built.months, upcoming: upcoming, focus: marked, current: true)
     }
@@ -210,8 +216,10 @@ struct CalendarView: View {
                             .id(Self.upcomingID)
                     }
                     ForEach(Array(page.months.enumerated()), id: \.offset) { _, month in
-                        monthSection(month, marked: page.focus, sessionsInline: sessionsInline
-                            && !page.upcoming.contains(where: { $0.key == page.focus?.key }))
+                        monthSection(
+                            month, marked: page.focus,
+                            sessionsInline: sessionsInline
+                                && !page.upcoming.contains(where: { $0.key == page.focus?.key }))
                     }
                 }
                 .padding(.horizontal)

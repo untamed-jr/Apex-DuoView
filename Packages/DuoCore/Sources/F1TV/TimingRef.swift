@@ -16,8 +16,10 @@ public struct TimingRef: Sendable, Hashable {
     /// When the session starts or ran.
     public var start: Date?
 
-    public init(year: Int, meetingKey: String, sessionKey: String? = nil, circuitKey: Int? = nil,
-                meetingName: String, title: String, start: Date? = nil) {
+    public init(
+        year: Int, meetingKey: String, sessionKey: String? = nil, circuitKey: Int? = nil,
+        meetingName: String, title: String, start: Date? = nil
+    ) {
         self.year = year
         self.meetingKey = meetingKey
         self.sessionKey = sessionKey
@@ -30,8 +32,10 @@ public struct TimingRef: Sendable, Hashable {
 
 extension TimingRef {
     /// What F1 TV titles a session after its last " - " ("2026 São Paulo GP - Practice 2").
-    static let sessionTitles = ["Practice 1", "Practice 2", "Practice 3", "Qualifying", "Sprint", "Sprint Race",
-                                "Sprint Qualifying", "Sprint Shootout", "Race"]
+    static let sessionTitles = [
+        "Practice 1", "Practice 2", "Practice 3", "Qualifying", "Sprint", "Sprint Race",
+        "Sprint Qualifying", "Sprint Shootout", "Race",
+    ]
 
     /// Whether this video is a timed session itself (a race, sprint, qualifying, sprint
     /// qualifying or shootout, or practice) rather than something about one, so the timing views
@@ -43,7 +47,8 @@ extension TimingRef {
     /// A title with ":" ("1998 in Review: Australian Grand Prix") is never one.
     public var isSession: Bool {
         guard let key = sessionKey?.trimmingCharacters(in: .whitespaces), !key.isEmpty,
-              key.unicodeScalars.allSatisfy({ ("0"..."9").contains($0) }) else { return false }
+            key.unicodeScalars.allSatisfy({ ("0"..."9").contains($0) })
+        else { return false }
         let text = title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.contains(":") else { return false }
         if let dash = text.range(of: " - ", options: .backwards) {

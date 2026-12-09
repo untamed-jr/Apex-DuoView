@@ -1,5 +1,5 @@
-import Foundation
 import F1TV
+import Foundation
 
 /// One car from the archive's DriverList.json.
 public struct DriverInfo: Sendable, Equatable {
@@ -11,7 +11,8 @@ public struct DriverInfo: Sendable, Equatable {
     /// "RRGGBB", or "" when F1 leaves it out.
     public var teamColour: String
 
-    public init(number: String, tla: String, firstName: String, lastName: String, teamName: String, teamColour: String) {
+    public init(number: String, tla: String, firstName: String, lastName: String, teamName: String, teamColour: String)
+    {
         self.number = number
         self.tla = tla
         self.firstName = firstName
@@ -59,8 +60,10 @@ public struct TimingSessionInfo: Sendable, Equatable {
     /// SessionInfo's `Meeting.Circuit.ShortName` ("Interlagos"); "" when it isn't there.
     public var circuitShortName: String
 
-    public init(key: Int?, name: String, type: String, path: String, start: UTCms?, gmtOffsetSeconds: Int,
-                circuitKey: Int?, meetingName: String, year: Int?, circuitShortName: String = "") {
+    public init(
+        key: Int?, name: String, type: String, path: String, start: UTCms?, gmtOffsetSeconds: Int,
+        circuitKey: Int?, meetingName: String, year: Int?, circuitShortName: String = ""
+    ) {
         self.key = key
         self.name = name
         self.type = type

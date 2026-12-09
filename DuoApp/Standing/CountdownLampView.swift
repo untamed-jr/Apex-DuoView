@@ -33,7 +33,9 @@ struct CountdownLampView: View {
                 .accessibilityHidden(true)
             if let outline = standing.outline {
                 LampOutline(points: outline.points)
-                    .stroke(Self.glow.opacity(0.18), style: StrokeStyle(lineWidth: 6, lineCap: .round, lineJoin: .round))
+                    .stroke(
+                        Self.glow.opacity(0.18), style: StrokeStyle(lineWidth: 6, lineCap: .round, lineJoin: .round)
+                    )
                     .padding(48)
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)

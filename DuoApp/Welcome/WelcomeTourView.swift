@@ -134,21 +134,31 @@ struct WelcomeCard: Identifiable {
     let button: String
 
     static let all: [WelcomeCard] = [
-        WelcomeCard(id: 0, title: "Every lap, every angle.",
-                    line: "Apex DuoView plays F1 TV on your iPhone Duo, several feeds at once. Sign in with your F1 TV account. Live races and onboards need a video plan; multiview needs F1 TV Premium.",
-                    image: "Tour1", symbol: "play.rectangle.on.rectangle", button: "Next"),
-        WelcomeCard(id: 1, title: "Fold it, the view changes",
-                    line: "Flat shows up to four feeds. Half-open like a book or a laptop, video sits on one half and timing on the other. Closed, the outer screen keeps playing.",
-                    image: "Tour2", symbol: "rectangle.split.2x1", button: "Next"),
-        WelcomeCard(id: 2, title: "Pick your feeds",
-                    line: "Tap Feeds to choose the world feed, onboards, pit lane, tracker or data. The speaker on a feed moves the sound to it; SOUND marks the one you hear.",
-                    image: "Tour3", symbol: "rectangle.grid.2x2", button: "Next"),
-        WelcomeCard(id: 3, title: "Tap a car",
-                    line: "Open the map or the tower and tap a car to put its onboard on screen. Hold a car on the map to see its pit window.",
-                    image: "Tour4", symbol: "map", button: "Next"),
-        WelcomeCard(id: 4, title: "Live, or from the start",
-                    line: "Live sessions show in Race Weekend: watch live, or from the start. Every past race is in Archive, and Continue watching picks up where you stopped.",
-                    image: "Tour5", symbol: "dot.radiowaves.left.and.right", button: "Start watching"),
+        WelcomeCard(
+            id: 0, title: "Every lap, every angle.",
+            line:
+                "Apex DuoView plays F1 TV on your iPhone Duo, several feeds at once. Sign in with your F1 TV account. Live races and onboards need a video plan; multiview needs F1 TV Premium.",
+            image: "Tour1", symbol: "play.rectangle.on.rectangle", button: "Next"),
+        WelcomeCard(
+            id: 1, title: "Fold it, the view changes",
+            line:
+                "Flat shows up to four feeds. Half-open like a book or a laptop, video sits on one half and timing on the other. Closed, the outer screen keeps playing.",
+            image: "Tour2", symbol: "rectangle.split.2x1", button: "Next"),
+        WelcomeCard(
+            id: 2, title: "Pick your feeds",
+            line:
+                "Tap Feeds to choose the world feed, onboards, pit lane, tracker or data. The speaker on a feed moves the sound to it; SOUND marks the one you hear.",
+            image: "Tour3", symbol: "rectangle.grid.2x2", button: "Next"),
+        WelcomeCard(
+            id: 3, title: "Tap a car",
+            line:
+                "Open the map or the tower and tap a car to put its onboard on screen. Hold a car on the map to see its pit window.",
+            image: "Tour4", symbol: "map", button: "Next"),
+        WelcomeCard(
+            id: 4, title: "Live, or from the start",
+            line:
+                "Live sessions show in Race Weekend: watch live, or from the start. Every past race is in Archive, and Continue watching picks up where you stopped.",
+            image: "Tour5", symbol: "dot.radiowaves.left.and.right", button: "Start watching"),
     ]
 }
 

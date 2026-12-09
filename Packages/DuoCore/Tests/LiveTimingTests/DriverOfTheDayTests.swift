@@ -1,22 +1,27 @@
 import Foundation
 import Testing
+
 @testable import LiveTiming
 
 @Suite struct DriverOfTheDayTests {
     static let flag: UTCms = 1_794_160_000_000
 
     /// Offered or not, for a live Grand Prix with the setting on unless said otherwise.
-    static func offer(isLive: Bool = true, grandPrix: Bool = true, lap: Int? = 70, total: Int? = 71,
-                      flagAt: UTCms? = nil, picture: UTCms = DriverOfTheDayTests.flag, settingOn: Bool = true,
-                      noteOpen: Bool = false, askedFor: Int? = nil, contentId: Int = 1234) -> Bool {
-        DriverOfTheDay.shouldOffer(isLive: isLive, isGrandPrix: grandPrix, lap: lap, totalLaps: total, flagAt: flagAt,
-                                   pictureTime: picture, now: Date(timeIntervalSince1970: 1_794_160_000),
-                                   settingOn: settingOn, noteOpen: noteOpen, askedFor: askedFor, contentId: contentId)
+    static func offer(
+        isLive: Bool = true, grandPrix: Bool = true, lap: Int? = 70, total: Int? = 71,
+        flagAt: UTCms? = nil, picture: UTCms = DriverOfTheDayTests.flag, settingOn: Bool = true,
+        noteOpen: Bool = false, askedFor: Int? = nil, contentId: Int = 1234
+    ) -> Bool {
+        DriverOfTheDay.shouldOffer(
+            isLive: isLive, isGrandPrix: grandPrix, lap: lap, totalLaps: total, flagAt: flagAt,
+            pictureTime: picture, now: Date(timeIntervalSince1970: 1_794_160_000),
+            settingOn: settingOn, noteOpen: noteOpen, askedFor: askedFor, contentId: contentId)
     }
 
     static func info(name: String, type: String) -> TimingSessionInfo {
-        TimingSessionInfo(key: 1, name: name, type: type, path: "", start: nil, gmtOffsetSeconds: 0,
-                          circuitKey: nil, meetingName: "", year: 2026)
+        TimingSessionInfo(
+            key: 1, name: name, type: type, path: "", start: nil, gmtOffsetSeconds: 0,
+            circuitKey: nil, meetingName: "", year: 2026)
     }
 
     @Test func sixLapsToGo() {
@@ -52,7 +57,8 @@ import Testing
     }
 
     @Test func flagWindowKeepsEveryGuard() {
-        let flag = Self.flag, inWindow = flag + 60_000
+        let flag = Self.flag
+        let inWindow = flag + 60_000
         #expect(Self.offer(flagAt: flag, picture: inWindow))
         #expect(!Self.offer(isLive: false, flagAt: flag, picture: inWindow))
         #expect(!Self.offer(grandPrix: false, flagAt: flag, picture: inWindow))

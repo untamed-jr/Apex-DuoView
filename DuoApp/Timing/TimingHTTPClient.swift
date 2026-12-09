@@ -1,7 +1,8 @@
 import F1TV
 import Foundation
+
 #if canImport(FoundationNetworking)
-import FoundationNetworking
+    import FoundationNetworking
 #endif
 
 /// `HTTPClient` for timing: F1's archive (`livetiming.formula1.com`, with the F1 TV token in

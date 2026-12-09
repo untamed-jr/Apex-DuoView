@@ -9,14 +9,20 @@ struct IslandSettingsSection: View {
 
     var body: some View {
         Section {
-            Toggle(IslandText.settingShow, isOn: Binding(
-                get: { island.islandOn },
-                set: { island.setIslandOn($0) }))
-                .tint(Theme.accent)
-            Toggle(IslandText.settingAlerts, isOn: Binding(
-                get: { island.alertsOn },
-                set: { island.setAlertsOn($0) }))
-                .tint(Theme.accent)
+            Toggle(
+                IslandText.settingShow,
+                isOn: Binding(
+                    get: { island.islandOn },
+                    set: { island.setIslandOn($0) })
+            )
+            .tint(Theme.accent)
+            Toggle(
+                IslandText.settingAlerts,
+                isOn: Binding(
+                    get: { island.alertsOn },
+                    set: { island.setAlertsOn($0) })
+            )
+            .tint(Theme.accent)
         } header: {
             Text(IslandText.title).sectionLabel()
         } footer: {

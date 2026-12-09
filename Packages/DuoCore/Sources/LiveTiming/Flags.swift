@@ -1,5 +1,5 @@
-import Foundation
 import F1TV
+import Foundation
 
 /// What the whole track is under, from TrackStatus (1 clear, 2 yellow, 4 safety car, 5 red,
 /// 6 VSC, 7 VSC ending) and race control.
@@ -29,7 +29,9 @@ public struct FlagState: Sendable, Equatable {
     /// The next announced restart, while one is coming.
     public var resumesAt: UTCms?
 
-    public init(status: TrackStatusKind, yellowSectors: [Int: Int] = [:], caption: String? = nil, resumesAt: UTCms? = nil) {
+    public init(
+        status: TrackStatusKind, yellowSectors: [Int: Int] = [:], caption: String? = nil, resumesAt: UTCms? = nil
+    ) {
         self.status = status
         self.yellowSectors = yellowSectors
         self.caption = caption
@@ -58,9 +60,20 @@ public struct FlagSpan: Sendable, Equatable {
 /// LAP", red flags from race control until the green light (TrackStatus doesn't always mark
 /// them), and announced restart times.
 public struct TrackFlags: Sendable {
-    struct SectorFlag: Sendable { var utc: UTCms; var sector: Int; var level: Int }
-    struct Resumption: Sendable { var announced: UTCms; var at: UTCms; var what: String }
-    struct RedFlag: Sendable { var start: UTCms; var end: UTCms? }
+    struct SectorFlag: Sendable {
+        var utc: UTCms
+        var sector: Int
+        var level: Int
+    }
+    struct Resumption: Sendable {
+        var announced: UTCms
+        var at: UTCms
+        var what: String
+    }
+    struct RedFlag: Sendable {
+        var start: UTCms
+        var end: UTCms?
+    }
 
     let sectorFlags: [SectorFlag]
     let statusTimes: [UTCms]
@@ -76,7 +89,10 @@ public struct TrackFlags: Sendable {
     /// An announcement is shown for an hour at most, so a stale one never lingers.
     static let announcementLifeMs: Int64 = 3_600_000
 
-    init(sectorFlags: [SectorFlag], status: [(UTCms, Int)], safetyCarIn: [UTCms], resumptions: [Resumption], redFlags: [RedFlag]) {
+    init(
+        sectorFlags: [SectorFlag], status: [(UTCms, Int)], safetyCarIn: [UTCms], resumptions: [Resumption],
+        redFlags: [RedFlag]
+    ) {
         self.sectorFlags = sectorFlags
         statusTimes = status.map(\.0)
         statusCodes = status.map(\.1)
@@ -88,8 +104,10 @@ public struct TrackFlags: Sendable {
 
     /// TrackStatus lines are timed at `streamStart + offset`; race control's by their own Utc.
     /// Announced restart times are the track's local time, `gmtOffsetSeconds` east of GMT.
-    public static func build(trackStatus: [StreamLine], raceControl: [StreamLine], streamStart: UTCms,
-                             gmtOffsetSeconds: Int) -> TrackFlags {
+    public static func build(
+        trackStatus: [StreamLine], raceControl: [StreamLine], streamStart: UTCms,
+        gmtOffsetSeconds: Int
+    ) -> TrackFlags {
         let status = trackStatus.compactMap { line -> (UTCms, Int)? in
             guard let code = line.json["Status"].int else { return nil }
             return (F1Values.add(streamStart, line.offsetMs), code)
@@ -101,7 +119,9 @@ public struct TrackFlags: Sendable {
             safetyCarIn: messages.filter {
                 $0.message["Category"].string == "SafetyCar" && $0.message["Message"].string.contains("IN THIS LAP")
             }.map(\.utc),
-            resumptions: messages.compactMap { resumption($0.message["Message"].string, said: $0.utc, offset: gmtOffsetSeconds) },
+            resumptions: messages.compactMap {
+                resumption($0.message["Message"].string, said: $0.utc, offset: gmtOffsetSeconds)
+            },
             redFlags: redFlags(messages)
         )
     }
@@ -111,14 +131,22 @@ public struct TrackFlags: Sendable {
         var yellow: [Int: Int] = [:]
         for f in sectorFlags {
             if f.utc > t { break }
-            if f.sector == 0 { yellow.removeAll() } else if f.level == 0 { yellow[f.sector] = nil } else { yellow[f.sector] = f.level }
+            if f.sector == 0 {
+                yellow.removeAll()
+            } else if f.level == 0 {
+                yellow[f.sector] = nil
+            } else {
+                yellow[f.sector] = f.level
+            }
         }
         let resumption = resumptions.last {
             $0.announced <= t && t < $0.at && F1Values.sub(t, $0.announced) < Self.announcementLifeMs
         }
-        let parts = [status.label, resumption.map { "\($0.what) in \(Self.countdown(F1Values.sub($0.at, t)))" }].compactMap { $0 }
-        return FlagState(status: status, yellowSectors: yellow,
-                         caption: parts.isEmpty ? nil : parts.joined(separator: " · "), resumesAt: resumption?.at)
+        let parts = [status.label, resumption.map { "\($0.what) in \(Self.countdown(F1Values.sub($0.at, t)))" }]
+            .compactMap { $0 }
+        return FlagState(
+            status: status, yellowSectors: yellow,
+            caption: parts.isEmpty ? nil : parts.joined(separator: " · "), resumesAt: resumption?.at)
     }
 
     func status(at t: UTCms) -> TrackStatusKind {
@@ -149,7 +177,10 @@ public struct TrackFlags: Sendable {
         var code = 1
         for (i, time) in statusTimes.enumerated() {
             if time > to { break }
-            if time <= from { code = statusCodes[i]; continue }
+            if time <= from {
+                code = statusCodes[i]
+                continue
+            }
             if statusCodes[i] != 1 { return false }
         }
         return code == 1
@@ -186,7 +217,10 @@ public struct TrackFlags: Sendable {
 
     // MARK: Race control
 
-    struct Message { var message: JSONValue; var utc: UTCms }
+    struct Message {
+        var message: JSONValue
+        var utc: UTCms
+    }
 
     /// Each line adds Messages, as a list or as index-keyed entries. A message without a
     /// readable Utc (given with or without its "Z") takes its line's time.
@@ -205,8 +239,10 @@ public struct TrackFlags: Sendable {
             let scope = m.message["Scope"].string
             let sector = m.message["Sector"].int ?? 0
             switch m.message["Flag"].string {
-            case "YELLOW": return scope == "Sector" && sector > 0 ? SectorFlag(utc: m.utc, sector: sector, level: 1) : nil
-            case "DOUBLE YELLOW": return scope == "Sector" && sector > 0 ? SectorFlag(utc: m.utc, sector: sector, level: 2) : nil
+            case "YELLOW":
+                return scope == "Sector" && sector > 0 ? SectorFlag(utc: m.utc, sector: sector, level: 1) : nil
+            case "DOUBLE YELLOW":
+                return scope == "Sector" && sector > 0 ? SectorFlag(utc: m.utc, sector: sector, level: 2) : nil
             case "CLEAR", "GREEN":
                 if scope == "Sector" { return sector > 0 ? SectorFlag(utc: m.utc, sector: sector, level: 0) : nil }
                 return scope == "Track" ? SectorFlag(utc: m.utc, sector: 0, level: 0) : nil
@@ -223,7 +259,8 @@ public struct TrackFlags: Sendable {
         var since: UTCms?
         for m in messages {
             let flag = m.message["Flag"].string
-            let green = flag == "GREEN" || flag == "CHEQUERED"
+            let green =
+                flag == "GREEN" || flag == "CHEQUERED"
                 || (m.message["Category"].string == "SessionStatus" && m.message["Message"].string.contains("STARTED"))
             if flag == "RED" {
                 if since == nil { since = m.utc }
@@ -244,7 +281,9 @@ public struct TrackFlags: Sendable {
         let groups: [String]
         if let g = match(#"^(?:THE )?([A-Z0-9 ]+?) WILL (RESUME|RESTART|START) AT (\d{1,2}):(\d{2})"#, upper) {
             groups = g
-        } else if let g = match(#"ESTIMATED TIME OF (?:THE )?([A-Z0-9 ]+?) (RESUMPTION|RESTART|START) ?-? ?(\d{1,2}):(\d{2})"#, upper) {
+        } else if let g = match(
+            #"ESTIMATED TIME OF (?:THE )?([A-Z0-9 ]+?) (RESUMPTION|RESTART|START) ?-? ?(\d{1,2}):(\d{2})"#, upper)
+        {
             groups = [g[0], g[1] == "RESUMPTION" ? "RESUME" : g[1], g[2], g[3]]
         } else {
             return nil
@@ -269,7 +308,8 @@ public struct TrackFlags: Sendable {
     /// The capture groups of the first match of `pattern` in `text`.
     private static func match(_ pattern: String, _ text: String) -> [String]? {
         guard let regex = try? NSRegularExpression(pattern: pattern),
-              let m = regex.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) else { return nil }
+            let m = regex.firstMatch(in: text, range: NSRange(text.startIndex..., in: text))
+        else { return nil }
         return (1..<m.numberOfRanges).map { i in
             Range(m.range(at: i), in: text).map { String(text[$0]) } ?? ""
         }

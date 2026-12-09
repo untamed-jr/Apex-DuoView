@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import F1TV
 @testable import LiveTiming
 
@@ -22,14 +23,17 @@ import Testing
         guard stream else { return [Data(body)] }
         return body.split(separator: 0x0A).compactMap { line in
             let bytes = line.last == 0x0D ? line.dropLast() : line
-            guard let start = bytes.firstIndex(where: { $0 == UInt8(ascii: "{") || $0 == UInt8(ascii: "\"") }) else { return nil }
+            guard let start = bytes.firstIndex(where: { $0 == UInt8(ascii: "{") || $0 == UInt8(ascii: "\"") }) else {
+                return nil
+            }
             return Data(bytes[start...])
         }
     }
 
     @Test(arguments: ["sp26-race", "sp26-quali"])
     func everyFixtureLineParsesTheSameBothWays(session: String) throws {
-        var compared = 0, booleans = 0
+        var compared = 0
+        var booleans = 0
         for name in Self.streams {
             guard let data = try? Fixture.data("\(session)/\(name)") else { continue }
             for (i, payload) in Self.payloads(data, stream: name.hasSuffix(".jsonStream")).enumerated() {
@@ -40,14 +44,17 @@ import Testing
                 compared += 1
                 // A .z line's payload, inflated: every 25th, as the decoder is slow on them.
                 if name.contains(".z."), i % 25 == 0, case .string(let base64)? = fast,
-                   let packed = Data(base64Encoded: base64), let json = try? Inflate.raw(packed) {
-                    #expect(try JSONValue.parse(json) == (try JSONValue.parseByDecoding(json)), "\(session)/\(name) inflated line \(i)")
+                    let packed = Data(base64Encoded: base64), let json = try? Inflate.raw(packed)
+                {
+                    #expect(
+                        try JSONValue.parse(json) == (try JSONValue.parseByDecoding(json)),
+                        "\(session)/\(name) inflated line \(i)")
                     compared += 1
                 }
             }
         }
         #expect(compared > 1_000)
-        #expect(booleans > 100)  // the fixtures exercise booleans, not just numbers
+        #expect(booleans > 100) // the fixtures exercise booleans, not just numbers
     }
 
     @Test func indexParsesTheSameBothWays() throws {

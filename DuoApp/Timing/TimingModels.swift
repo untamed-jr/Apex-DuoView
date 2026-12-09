@@ -1,7 +1,8 @@
 import Foundation
 import LiveTiming
+
 #if canImport(CoreGraphics)
-import CoreGraphics
+    import CoreGraphics
 #endif
 
 // The timing views' plain values and the pure arithmetic behind them: no SwiftUI, no UIKit and no
@@ -99,7 +100,8 @@ struct BattleRival: Equatable, Sendable {
     /// one ahead first, as the rows run in position order. Nil without a favourite or a battle.
     static func from(_ rows: [TowerRow], favourite: String?) -> BattleRival? {
         guard let favourite, rows.contains(where: { $0.number == favourite && $0.battle }),
-              let row = rows.first(where: { $0.battle && $0.number != favourite }) else { return nil }
+            let row = rows.first(where: { $0.battle && $0.number != favourite })
+        else { return nil }
         return BattleRival(number: row.number, tla: row.tla)
     }
 }
@@ -119,7 +121,9 @@ enum TimingText {
     /// Whole seconds as "h:mm:ss", or "m:ss" under an hour.
     static func clock(_ seconds: Int) -> String {
         let s = max(seconds, 0)
-        let h = s / 3600, m = s / 60 % 60, r = s % 60
+        let h = s / 3600
+        let m = s / 60 % 60
+        let r = s % 60
         func two(_ n: Int) -> String { n < 10 ? "0\(n)" : "\(n)" }
         return h > 0 ? "\(h):\(two(m)):\(two(r))" : "\(m):\(two(r))"
     }
@@ -217,7 +221,8 @@ struct TrackMap: Sendable {
         for k in 0..<m { total += (starts[(k + 1) % m] - starts[k] + n) % n }
         let forward = total * 2 <= m * n
         return (0..<m).map { k in
-            let a = starts[k], b = starts[(k + 1) % m]
+            let a = starts[k]
+            let b = starts[(k + 1) % m]
             let (from, to) = forward ? (a, b) : (b, a)
             var run = [from]
             var i = from
@@ -267,18 +272,22 @@ struct ProjectedMap: Sendable {
         corners = map.corners.map { corner in
             let p = transform.point(corner.at)
             let away = Self.unit(CGPoint(x: p.x - centre.x, y: p.y - centre.y))
-            return CornerLabel(text: "\(corner.number)\(corner.letter)",
-                               at: CGPoint(x: p.x + away.x * Self.cornerOffset, y: p.y + away.y * Self.cornerOffset))
+            return CornerLabel(
+                text: "\(corner.number)\(corner.letter)",
+                at: CGPoint(x: p.x + away.x * Self.cornerOffset, y: p.y + away.y * Self.cornerOffset))
         }
         guard let i = map.startIndex, outline.count >= 3, outline.indices.contains(i) else { return }
         let n = outline.count
         let p = outline[i]
-        let ahead = outline[(i + 1) % n], behind = outline[(i - 1 + n) % n]
+        let ahead = outline[(i + 1) % n]
+        let behind = outline[(i - 1 + n) % n]
         var along = Self.unit(CGPoint(x: ahead.x - behind.x, y: ahead.y - behind.y))
         if !map.forward { along = CGPoint(x: -along.x, y: -along.y) }
         let across = CGPoint(x: -along.y, y: along.x)
         let h = Self.startHalfLength
-        startLine = (CGPoint(x: p.x - across.x * h, y: p.y - across.y * h), CGPoint(x: p.x + across.x * h, y: p.y + across.y * h))
+        startLine = (
+            CGPoint(x: p.x - across.x * h, y: p.y - across.y * h), CGPoint(x: p.x + across.x * h, y: p.y + across.y * h)
+        )
         startLabel = CGPoint(x: p.x + along.x * 18 + across.x * 12, y: p.y + along.y * 18 + across.y * 12)
         finishLabel = CGPoint(x: p.x - along.x * 18 + across.x * 12, y: p.y - along.y * 18 + across.y * 12)
     }
@@ -296,10 +305,13 @@ enum MapHitTest {
     static let radius: CGFloat = 22
 
     /// The car whose dot is nearest `point`, if within `radius`.
-    static func car(at point: CGPoint, among dots: [(number: String, at: CGPoint)], radius: CGFloat = MapHitTest.radius) -> String? {
+    static func car(at point: CGPoint, among dots: [(number: String, at: CGPoint)], radius: CGFloat = MapHitTest.radius)
+        -> String?
+    {
         var best: (number: String, distance: CGFloat)?
         for dot in dots {
-            let d = ((dot.at.x - point.x) * (dot.at.x - point.x) + (dot.at.y - point.y) * (dot.at.y - point.y)).squareRoot()
+            let d = ((dot.at.x - point.x) * (dot.at.x - point.x) + (dot.at.y - point.y) * (dot.at.y - point.y))
+                .squareRoot()
             if d <= radius, d < (best?.distance ?? .infinity) { best = (dot.number, d) }
         }
         return best?.number
@@ -328,7 +340,8 @@ enum PanelLayout {
         switch panel {
         case .map:
             let size = CGSize(width: 320, height: 230)
-            return clamped(CGRect(x: bounds.maxX - size.width - 12, y: top, width: size.width, height: size.height), in: bounds)
+            return clamped(
+                CGRect(x: bounds.maxX - size.width - 12, y: top, width: size.width, height: size.height), in: bounds)
         case .tower:
             // Room for every column (position, code, last lap, gap, interval, tyre) and the header.
             let size = CGSize(width: 300, height: 360)
@@ -341,7 +354,8 @@ enum PanelLayout {
     static func defaultRadioFrame(in bounds: CGRect) -> CGRect {
         let size = CGSize(width: 300, height: 280)
         let top = bounds.minY + 60 + 230 + 12
-        return clamped(CGRect(x: bounds.maxX - size.width - 12, y: top, width: size.width, height: size.height), in: bounds)
+        return clamped(
+            CGRect(x: bounds.maxX - size.width - 12, y: top, width: size.width, height: size.height), in: bounds)
     }
 
     /// At least the minimum size (unless the area is smaller), no larger than the area, and
@@ -350,7 +364,8 @@ enum PanelLayout {
         let area = bounds.insetBy(dx: margin, dy: margin)
         guard area.width > 0, area.height > 0 else { return frame }
         let finite = frame.origin.x.isFinite && frame.origin.y.isFinite && frame.width.isFinite && frame.height.isFinite
-        let source = finite ? frame : CGRect(x: area.minX, y: area.minY, width: minimumSize.width, height: minimumSize.height)
+        let source =
+            finite ? frame : CGRect(x: area.minX, y: area.minY, width: minimumSize.width, height: minimumSize.height)
         let width = min(max(source.width, min(minimumSize.width, area.width)), area.width)
         let height = min(max(source.height, min(minimumSize.height, area.height)), area.height)
         let x = min(max(source.minX, area.minX), area.maxX - width)
@@ -366,16 +381,20 @@ enum PanelLayout {
     static func resized(_ frame: CGRect, by translation: CGSize, in bounds: CGRect) -> CGRect {
         let area = bounds.insetBy(dx: margin, dy: margin)
         var out = frame
-        out.size.width = min(max(frame.width + translation.width, minimumSize.width), max(area.maxX - frame.minX, minimumSize.width))
-        out.size.height = min(max(frame.height + translation.height, minimumSize.height), max(area.maxY - frame.minY, minimumSize.height))
+        out.size.width = min(
+            max(frame.width + translation.width, minimumSize.width), max(area.maxX - frame.minX, minimumSize.width))
+        out.size.height = min(
+            max(frame.height + translation.height, minimumSize.height), max(area.maxY - frame.minY, minimumSize.height))
         return clamped(out, in: bounds)
     }
 
     /// A pinch: scaled about its centre.
     static func scaled(_ frame: CGRect, by scale: CGFloat, in bounds: CGRect) -> CGRect {
         guard scale.isFinite, scale > 0 else { return frame }
-        let width = frame.width * scale, height = frame.height * scale
-        return clamped(CGRect(x: frame.midX - width / 2, y: frame.midY - height / 2, width: width, height: height), in: bounds)
+        let width = frame.width * scale
+        let height = frame.height * scale
+        return clamped(
+            CGRect(x: frame.midX - width / 2, y: frame.midY - height / 2, width: width, height: height), in: bounds)
     }
 }
 

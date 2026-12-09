@@ -1,5 +1,6 @@
-import Foundation
 import F1TV
+import Foundation
+
 @testable import LiveTiming
 
 struct FixtureMissing: Error { let path: String }
@@ -8,7 +9,9 @@ struct FixtureMissing: Error { let path: String }
 /// `spike/trim_fixtures.py` decodes from them independently, named by its "check:" lines.
 enum Fixture {
     static func url(_ path: String) throws -> URL {
-        guard let dir = Bundle.module.url(forResource: "Fixtures", withExtension: nil) else { throw FixtureMissing(path: "Fixtures") }
+        guard let dir = Bundle.module.url(forResource: "Fixtures", withExtension: nil) else {
+            throw FixtureMissing(path: "Fixtures")
+        }
         let url = dir.appendingPathComponent(path)
         guard FileManager.default.fileExists(atPath: url.path) else { throw FixtureMissing(path: path) }
         return url
@@ -37,7 +40,8 @@ enum Fixture {
 
 /// A `.z` stream line built in the test: the JSON packed with fixed-Huffman literals.
 func zLine(_ offsetMs: Int64, _ json: String) -> StreamLine {
-    StreamLine(offsetMs: offsetMs, json: .string(InflateTests.fixedLiteralStream(Array(json.utf8)).base64EncodedString()))
+    StreamLine(
+        offsetMs: offsetMs, json: .string(InflateTests.fixedLiteralStream(Array(json.utf8)).base64EncodedString()))
 }
 
 func line(_ text: String) -> StreamLine {

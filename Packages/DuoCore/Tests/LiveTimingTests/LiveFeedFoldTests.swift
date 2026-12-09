@@ -1,6 +1,7 @@
+import F1TV
 import Foundation
 import Testing
-import F1TV
+
 @testable import LiveTiming
 
 /// `LiveFeed.session()` folds only the lines added since its last call into the timelines it
@@ -25,8 +26,10 @@ struct LiveFeedFoldTests {
     }
 
     /// Every timeline of the two sessions, whole.
-    func expectIdentical(_ a: LoadedSession?, _ b: LoadedSession?, _ label: String,
-                         sourceLocation: SourceLocation = #_sourceLocation) {
+    func expectIdentical(
+        _ a: LoadedSession?, _ b: LoadedSession?, _ label: String,
+        sourceLocation: SourceLocation = #_sourceLocation
+    ) {
         guard let a, let b else {
             #expect(a == nil && b == nil, "\(label): one is nil", sourceLocation: sourceLocation)
             return
@@ -39,38 +42,49 @@ struct LiveFeedFoldTests {
         #expect(a.radio == b.radio, "\(label) radio", sourceLocation: sourceLocation)
         #expect(a.raceControl == b.raceControl, "\(label) race control", sourceLocation: sourceLocation)
         // Positions: every sample of every car.
-        #expect(Set(a.positions.cars.keys) == Set(b.positions.cars.keys), "\(label) cars", sourceLocation: sourceLocation)
+        #expect(
+            Set(a.positions.cars.keys) == Set(b.positions.cars.keys), "\(label) cars", sourceLocation: sourceLocation)
         for (number, car) in b.positions.cars {
             guard let mine = a.positions.cars[number] else { continue }
             #expect(mine.times == car.times, "\(label) car \(number) times", sourceLocation: sourceLocation)
             if mine.times == car.times {
-                #expect(mine.times.indices.allSatisfy { mine.point($0) == car.point($0) }, "\(label) car \(number) points",
-                        sourceLocation: sourceLocation)
+                #expect(
+                    mine.times.indices.allSatisfy { mine.point($0) == car.point($0) }, "\(label) car \(number) points",
+                    sourceLocation: sourceLocation)
             }
         }
         // Timing: every state, update, part and finished lap.
         #expect(a.timing.updateTimes == b.timing.updateTimes, "\(label) updates", sourceLocation: sourceLocation)
-        #expect(a.timing.partTimes == b.timing.partTimes && a.timing.parts == b.timing.parts, "\(label) parts",
-                sourceLocation: sourceLocation)
-        #expect(a.timing.cars.mapValues(\.times) == b.timing.cars.mapValues(\.times), "\(label) timing times",
-                sourceLocation: sourceLocation)
-        #expect(a.timing.cars.mapValues(\.states) == b.timing.cars.mapValues(\.states), "\(label) timing states",
-                sourceLocation: sourceLocation)
-        #expect(a.timing.completed.mapValues(\.times) == b.timing.completed.mapValues(\.times), "\(label) lap times",
-                sourceLocation: sourceLocation)
-        #expect(a.timing.completed.mapValues(\.laps) == b.timing.completed.mapValues(\.laps), "\(label) laps",
-                sourceLocation: sourceLocation)
-        #expect(a.stints.cars.mapValues(\.times) == b.stints.cars.mapValues(\.times), "\(label) stint times",
-                sourceLocation: sourceLocation)
-        #expect(a.stints.cars.mapValues(\.stints) == b.stints.cars.mapValues(\.stints), "\(label) stints",
-                sourceLocation: sourceLocation)
-        #expect(a.header.lapTimes == b.header.lapTimes && a.header.laps == b.header.laps
+        #expect(
+            a.timing.partTimes == b.timing.partTimes && a.timing.parts == b.timing.parts, "\(label) parts",
+            sourceLocation: sourceLocation)
+        #expect(
+            a.timing.cars.mapValues(\.times) == b.timing.cars.mapValues(\.times), "\(label) timing times",
+            sourceLocation: sourceLocation)
+        #expect(
+            a.timing.cars.mapValues(\.states) == b.timing.cars.mapValues(\.states), "\(label) timing states",
+            sourceLocation: sourceLocation)
+        #expect(
+            a.timing.completed.mapValues(\.times) == b.timing.completed.mapValues(\.times), "\(label) lap times",
+            sourceLocation: sourceLocation)
+        #expect(
+            a.timing.completed.mapValues(\.laps) == b.timing.completed.mapValues(\.laps), "\(label) laps",
+            sourceLocation: sourceLocation)
+        #expect(
+            a.stints.cars.mapValues(\.times) == b.stints.cars.mapValues(\.times), "\(label) stint times",
+            sourceLocation: sourceLocation)
+        #expect(
+            a.stints.cars.mapValues(\.stints) == b.stints.cars.mapValues(\.stints), "\(label) stints",
+            sourceLocation: sourceLocation)
+        #expect(
+            a.header.lapTimes == b.header.lapTimes && a.header.laps == b.header.laps
                 && a.header.totalTimes == b.header.totalTimes && a.header.totals == b.header.totals
                 && a.header.marks == b.header.marks && a.header.weather == b.header.weather
                 && a.header.weatherTimes == b.header.weatherTimes, "\(label) header", sourceLocation: sourceLocation)
-        #expect(a.flags.spans == b.flags.spans && a.flags.statusTimes == b.flags.statusTimes
+        #expect(
+            a.flags.spans == b.flags.spans && a.flags.statusTimes == b.flags.statusTimes
                 && a.flags.statusCodes == b.flags.statusCodes && a.flags.sectorFlags.count == b.flags.sectorFlags.count,
-                "\(label) flags", sourceLocation: sourceLocation)
+            "\(label) flags", sourceLocation: sourceLocation)
     }
 
     @Test func incrementalSessionIsTheFreshOne() async throws {
@@ -132,8 +146,10 @@ struct LiveFeedFoldTests {
             info = .object(members)
         }
         let next = try #require(changes.last).utc + 60_000
-        apply([RecordedMessage(topic: "SessionInfo", utc: next, opening: true, json: info),
-               RecordedMessage(topic: "LapCount", utc: next, opening: true, json: .object(["CurrentLap": .number(1)]))])
+        apply([
+            RecordedMessage(topic: "SessionInfo", utc: next, opening: true, json: info),
+            RecordedMessage(topic: "LapCount", utc: next, opening: true, json: .object(["CurrentLap": .number(1)])),
+        ])
         let renewed = feed.session()
         expectIdentical(renewed, fresh(steps), "new session")
         #expect(renewed?.info.path == "2026/next/")
@@ -145,7 +161,10 @@ struct LiveFeedFoldTests {
         let changes = replay.changes
         var feed = LiveFeed()
         var steps: [Step] = []
-        for m in replay.opening { feed.apply(m); steps.append(.message(m)) }
+        for m in replay.opening {
+            feed.apply(m)
+            steps.append(.message(m))
+        }
         var sizes: [(radio: Int, control: Int)] = []
         for chunk in stride(from: 0, to: changes.count, by: max(changes.count / 12, 1)) {
             for m in changes[chunk..<min(chunk + max(changes.count / 12, 1), changes.count)] {

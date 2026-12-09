@@ -101,9 +101,10 @@ private struct ScrubDeckContent: View {
                 let drag = dragFraction
                 let scale = textScale
                 Canvas { graphics, canvasSize in
-                    DeckDrawing.draw(in: &graphics, size: canvasSize, deck: deck, axis: axis, markers: markers,
-                                     stripHeight: strip, chartHeight: chart.height, selected: chosen, drag: drag,
-                                     textScale: scale, radio: radio)
+                    DeckDrawing.draw(
+                        in: &graphics, size: canvasSize, deck: deck, axis: axis, markers: markers,
+                        stripHeight: strip, chartHeight: chart.height, selected: chosen, drag: drag,
+                        textScale: scale, radio: radio)
                 }
                 .contentShape(Rectangle())
                 .gesture(
@@ -119,8 +120,9 @@ private struct ScrubDeckContent: View {
                                 dragFraction = nil
                                 if let seconds = axis.seconds(atFraction: f) { controller.seek(toSeconds: seconds) }
                             } else {
-                                tapped(at: value.location, deck: deck, axis: axis, markers: markers, radio: radio,
-                                       width: size.width, strip: strip, chart: chart)
+                                tapped(
+                                    at: value.location, deck: deck, axis: axis, markers: markers, radio: radio,
+                                    width: size.width, strip: strip, chart: chart)
                             }
                         })
             }
@@ -162,10 +164,14 @@ private struct ScrubDeckContent: View {
                     .controlSize(.small)
                     .accessibilityHint("Shows \(tla)'s onboard")
             } else {
-                Text(deck.race ? "Drag to move every feed \u{00B7} tap a marker or a line" : "Drag to move every feed \u{00B7} tap a marker")
-                    .font(.caption)
-                    .foregroundStyle(Theme.textTertiary)
-                    .lineLimit(1)
+                Text(
+                    deck.race
+                        ? "Drag to move every feed \u{00B7} tap a marker or a line"
+                        : "Drag to move every feed \u{00B7} tap a marker"
+                )
+                .font(.caption)
+                .foregroundStyle(Theme.textTertiary)
+                .lineLimit(1)
             }
             Spacer(minLength: 0)
             // Every key whole (it is fixed size); the hint, sized before the spacer, keeps its
@@ -179,13 +185,17 @@ private struct ScrubDeckContent: View {
 
     /// A tap: on the strip, the nearer of a marker and a radio tick (5 s before it); on the chart,
     /// a line (highlighted), or nothing (the highlight goes).
-    private func tapped(at point: CGPoint, deck: DeckState, axis: DeckAxis, markers: [DeckMarker], radio: [RadioTick],
-                        width: CGFloat, strip: CGFloat, chart: CGSize) {
+    private func tapped(
+        at point: CGPoint, deck: DeckState, axis: DeckAxis, markers: [DeckMarker], radio: [RadioTick],
+        width: CGFloat, strip: CGFloat, chart: CGSize
+    ) {
         if point.y <= strip {
-            let x = Double(point.x), w = Double(width)
+            let x = Double(point.x)
+            let w = Double(width)
             let marker = DeckHitTest.marker(atX: x, in: markers, width: w)
             if let tick = RadioModels.tick(atX: x, in: radio, width: w),
-               marker.map({ tick.distance < abs($0.f * w - x) }) ?? true {
+                marker.map({ tick.distance < abs($0.f * w - x) }) ?? true
+            {
                 controller.seek(toSeconds: deck.markerTarget(tick.tick.utc, timeline: controller.timeline))
             } else if let marker {
                 controller.seek(toSeconds: deck.markerTarget(marker.event.t, timeline: controller.timeline))
@@ -194,8 +204,9 @@ private struct ScrubDeckContent: View {
         }
         guard deck.race else { return }
         let local = (x: Double(point.x), y: Double(point.y - strip - 4))
-        selected = DeckHitTest.line(at: local, rows: deck.rows, axis: axis,
-                                    size: (width: Double(chart.width), height: Double(chart.height)))
+        selected = DeckHitTest.line(
+            at: local, rows: deck.rows, axis: axis,
+            size: (width: Double(chart.width), height: Double(chart.height)))
     }
 
     static func stripHeight(_ deck: DeckState) -> CGFloat {
@@ -239,9 +250,11 @@ private struct Legend: View {
 /// Draws the deck: the strip, the lap chart, the fog, the picture-time line and the drag cursor.
 /// Plain values in, no actor (as `MapDrawing`).
 enum DeckDrawing {
-    static func draw(in graphics: inout GraphicsContext, size: CGSize, deck: DeckState, axis: DeckAxis,
-                     markers: [DeckMarker], stripHeight: CGFloat, chartHeight: CGFloat, selected: String?,
-                     drag: Double?, textScale: CGFloat = 1, radio: [RadioTick] = []) {
+    static func draw(
+        in graphics: inout GraphicsContext, size: CGSize, deck: DeckState, axis: DeckAxis,
+        markers: [DeckMarker], stripHeight: CGFloat, chartHeight: CGFloat, selected: String?,
+        drag: Double?, textScale: CGFloat = 1, radio: [RadioTick] = []
+    ) {
         let width = size.width
         guard width > 0 else { return }
         func x(_ f: Double) -> CGFloat { CGFloat(f) * width }
@@ -260,8 +273,9 @@ enum DeckDrawing {
                 grid.move(to: CGPoint(x: x(f), y: stripHeight + 4))
                 grid.addLine(to: CGPoint(x: x(f), y: stripHeight + 4 + chartHeight))
                 graphics.stroke(grid, with: .color(Theme.hairline), lineWidth: 1)
-                graphics.draw(Text("\(lap)").font(.caption2).foregroundStyle(Theme.textTertiary),
-                              at: CGPoint(x: x(f), y: stripHeight + 4 + chartHeight + 7))
+                graphics.draw(
+                    Text("\(lap)").font(.caption2).foregroundStyle(Theme.textTertiary),
+                    at: CGPoint(x: x(f), y: stripHeight + 4 + chartHeight + 7))
             }
         }
 
@@ -274,8 +288,9 @@ enum DeckDrawing {
             graphics.stroke(mark, with: .color(Theme.radio), lineWidth: tick.mine ? 2 : 1.2)
         }
         if deck.race {
-            drawChart(in: &graphics, deck: deck, axis: axis, top: stripHeight + 4,
-                      size: CGSize(width: width, height: chartHeight), selected: selected)
+            drawChart(
+                in: &graphics, deck: deck, axis: axis, top: stripHeight + 4,
+                size: CGSize(width: width, height: chartHeight), selected: selected)
         }
 
         // The fog: an empty, hatched stretch from picture time on.
@@ -310,16 +325,20 @@ enum DeckDrawing {
         }
     }
 
-    private static func drawMarkers(in graphics: inout GraphicsContext, markers: [DeckMarker], deck: DeckState,
-                                    stripHeight: CGFloat, x: (Double) -> CGFloat, textScale: CGFloat = 1) {
+    private static func drawMarkers(
+        in graphics: inout GraphicsContext, markers: [DeckMarker], deck: DeckState,
+        stripHeight: CGFloat, x: (Double) -> CGFloat, textScale: CGFloat = 1
+    ) {
         let mid = stripHeight / 2
         // Bands under the points.
         for marker in markers where marker.isBand {
-            let start = x(marker.f), end = x(marker.endF ?? marker.f)
+            let start = x(marker.f)
+            let end = x(marker.endF ?? marker.f)
             let colour = marker.event.kind == .red ? Theme.flagRed : Theme.flagYellow
             let rect = CGRect(x: start, y: mid - 5, width: max(end - start, 2), height: 10)
-            graphics.fill(Path(roundedRect: rect, cornerRadius: 2),
-                          with: .color(marker.event.kind == .vsc ? colour.opacity(0.55) : colour))
+            graphics.fill(
+                Path(roundedRect: rect, cornerRadius: 2),
+                with: .color(marker.event.kind == .vsc ? colour.opacity(0.55) : colour))
         }
         for marker in markers where !marker.isBand {
             let p = CGPoint(x: x(marker.f), y: mid)
@@ -332,12 +351,14 @@ enum DeckDrawing {
             case .chequered:
                 for row in 0..<3 {
                     for column in 0..<3 where (row + column) % 2 == 0 {
-                        let cell = CGRect(x: p.x - 4.5 + CGFloat(column) * 3, y: p.y - 4.5 + CGFloat(row) * 3, width: 3, height: 3)
+                        let cell = CGRect(
+                            x: p.x - 4.5 + CGFloat(column) * 3, y: p.y - 4.5 + CGFloat(row) * 3, width: 3, height: 3)
                         graphics.fill(Path(cell), with: .color(Color.white))
                     }
                 }
-                graphics.stroke(Path(CGRect(x: p.x - 4.5, y: p.y - 4.5, width: 9, height: 9)),
-                                with: .color(Color.white), lineWidth: 0.5)
+                graphics.stroke(
+                    Path(CGRect(x: p.x - 4.5, y: p.y - 4.5, width: 9, height: 9)),
+                    with: .color(Color.white), lineWidth: 0.5)
             case .pit(let car):
                 let mine = car == deck.favourite
                 var tick = Path()
@@ -346,27 +367,32 @@ enum DeckDrawing {
                 let colour = mine ? Theme.teamColour(deck.drivers[car]?.colour ?? "") : Theme.textSecondary
                 graphics.stroke(tick, with: .color(colour), lineWidth: mine ? 3 : 1)
                 if mine {
-                    graphics.draw(Text("PIT").font(.system(size: min(8 * textScale, 12), weight: .heavy)).foregroundStyle(colour),
-                                  at: CGPoint(x: p.x + 3, y: 6), anchor: .leading)
+                    graphics.draw(
+                        Text("PIT").font(.system(size: min(8 * textScale, 12), weight: .heavy)).foregroundStyle(colour),
+                        at: CGPoint(x: p.x + 3, y: 6), anchor: .leading)
                 }
             case .fastestLap:
-                graphics.fill(Path(ellipseIn: CGRect(x: p.x - 3.5, y: p.y - 3.5, width: 7, height: 7)),
-                              with: .color(Theme.timingPurple))
+                graphics.fill(
+                    Path(ellipseIn: CGRect(x: p.x - 3.5, y: p.y - 3.5, width: 7, height: 7)),
+                    with: .color(Theme.timingPurple))
             case .retirement(let car):
                 var cross = Path()
                 cross.move(to: CGPoint(x: p.x - 3.5, y: p.y - 3.5))
                 cross.addLine(to: CGPoint(x: p.x + 3.5, y: p.y + 3.5))
                 cross.move(to: CGPoint(x: p.x + 3.5, y: p.y - 3.5))
                 cross.addLine(to: CGPoint(x: p.x - 3.5, y: p.y + 3.5))
-                graphics.stroke(cross, with: .color(car == deck.favourite ? Theme.flagRed : Theme.textSecondary), lineWidth: 1.5)
+                graphics.stroke(
+                    cross, with: .color(car == deck.favourite ? Theme.flagRed : Theme.textSecondary), lineWidth: 1.5)
             case .safetyCar, .vsc, .red:
                 break
             }
         }
     }
 
-    private static func drawChart(in graphics: inout GraphicsContext, deck: DeckState, axis: DeckAxis, top: CGFloat,
-                                  size: CGSize, selected: String?) {
+    private static func drawChart(
+        in graphics: inout GraphicsContext, deck: DeckState, axis: DeckAxis, top: CGFloat,
+        size: CGSize, selected: String?
+    ) {
         guard size.width > 0, size.height > 0 else { return }
         let places = max(deck.rows.count, 2)
         let box = (width: Double(size.width), height: Double(size.height))
@@ -378,8 +404,9 @@ enum DeckDrawing {
                     started = false
                     continue
                 }
-                let p = CGPoint(x: CGFloat(f) * size.width,
-                                y: top + CGFloat(LapChartGeometry.y(position: position, places: places, height: box.height)))
+                let p = CGPoint(
+                    x: CGFloat(f) * size.width,
+                    y: top + CGFloat(LapChartGeometry.y(position: position, places: places, height: box.height)))
                 if started { path.addLine(to: p) } else { path.move(to: p) }
                 started = true
             }
@@ -388,17 +415,20 @@ enum DeckDrawing {
         let style = StrokeStyle(lineWidth: 1.2, lineCap: .round, lineJoin: .round)
         // Everyone faintly, then your driver and the tapped line on top.
         for row in deck.rows where row.number != deck.favourite && row.number != selected {
-            graphics.stroke(line(row), with: .color(Theme.teamColour(deck.drivers[row.number]?.colour ?? "").opacity(0.45)),
-                            style: style)
+            graphics.stroke(
+                line(row), with: .color(Theme.teamColour(deck.drivers[row.number]?.colour ?? "").opacity(0.45)),
+                style: style)
         }
         for number in [deck.favourite, selected].compactMap({ $0 }) {
             guard let row = deck.rows.first(where: { $0.number == number }) else { continue }
             let colour = number == selected ? Color.white : Theme.teamColour(deck.drivers[number]?.colour ?? "")
-            graphics.stroke(line(row), with: .color(colour),
-                            style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
+            graphics.stroke(
+                line(row), with: .color(colour),
+                style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
             if let last = LapChartGeometry.points(row, axis: axis, size: box, places: places).last {
-                graphics.draw(Text(deck.drivers[number]?.tla ?? number).font(.caption2).bold().foregroundStyle(colour),
-                              at: CGPoint(x: CGFloat(last.x) + 4, y: top + CGFloat(last.y)), anchor: .leading)
+                graphics.draw(
+                    Text(deck.drivers[number]?.tla ?? number).font(.caption2).bold().foregroundStyle(colour),
+                    at: CGPoint(x: CGFloat(last.x) + 4, y: top + CGFloat(last.y)), anchor: .leading)
             }
         }
     }

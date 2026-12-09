@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import F1TV
 
 private let multiSuffix = "/3.0/R/ENG/WEB_DASH/ALL/CONTENT/PLAY"
@@ -53,7 +54,10 @@ private func inline(
         let json = try JSONValue.parse(Data(#"{"resultObj":{"tme":{},"streamType":"SDR_HD_CMAF"}}"#.utf8))
         #expect(throws: F1TVError.self) { try Parsers.multiPlay(json) }
         do { _ = try Parsers.multiPlay(json) } catch let e as F1TVError {
-            guard case .badResponse = e else { Issue.record("expected badResponse, got \(e)"); return }
+            guard case .badResponse = e else {
+                Issue.record("expected badResponse, got \(e)")
+                return
+            }
         }
     }
 
@@ -67,21 +71,33 @@ private func inline(
 
     @Test func emptyResultIsStillBadResponse() throws {
         let json = try JSONValue.parse(Data(#"{"resultObj":{}}"#.utf8))
-        do { _ = try Parsers.multiPlay(json); Issue.record("expected a throw") } catch let e as F1TVError {
-            guard case .badResponse = e else { Issue.record("expected badResponse, got \(e)"); return }
+        do {
+            _ = try Parsers.multiPlay(json)
+            Issue.record("expected a throw")
+        } catch let e as F1TVError {
+            guard case .badResponse = e else {
+                Issue.record("expected badResponse, got \(e)")
+                return
+            }
         }
     }
 
     @Test func feedWithoutChannelIdOrURLIsNotUsable() throws {
         let text = #"""
-        {"resultObj":{"tme":{"feeds":[
-          {"metadata":{},"url":"https://example.com/a.m3u8"},
-          {"metadata":{"channel_id":1001},"url":"<removed>"},
-          {"metadata":{"channel_id":1002},"url":"ftp://example.com/b.m3u8"}]},"streamType":"X"}}
-        """#
+            {"resultObj":{"tme":{"feeds":[
+              {"metadata":{},"url":"https://example.com/a.m3u8"},
+              {"metadata":{"channel_id":1001},"url":"<removed>"},
+              {"metadata":{"channel_id":1002},"url":"ftp://example.com/b.m3u8"}]},"streamType":"X"}}
+            """#
         let json = try JSONValue.parse(Data(text.utf8))
-        do { _ = try Parsers.multiPlay(json); Issue.record("expected a throw") } catch let e as F1TVError {
-            guard case .badResponse = e else { Issue.record("expected badResponse, got \(e)"); return }
+        do {
+            _ = try Parsers.multiPlay(json)
+            Issue.record("expected a throw")
+        } catch let e as F1TVError {
+            guard case .badResponse = e else {
+                Issue.record("expected badResponse, got \(e)")
+                return
+            }
         }
     }
 

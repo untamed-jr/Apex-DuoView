@@ -1,5 +1,5 @@
-import Foundation
 import F1TV
+import Foundation
 
 /// How a sector or lap compares: grey (none yet), yellow, green, purple.
 public enum SectorPace: Sendable, Equatable {
@@ -39,11 +39,13 @@ public struct DriverTimingState: Sendable, Equatable {
     /// lap count there (qualifying), whichever is later. The running lap clock counts from it.
     public var lapStartedAt: UTCms?
 
-    public init(position: Int? = nil, numberOfLaps: Int? = nil, lastLapMs: Int? = nil, lastLapPace: SectorPace = .empty,
-                bestLapMs: Int? = nil, gapToLeader: String = "", interval: String = "",
-                sectors: [SectorPace] = [.empty, .empty, .empty], inPit: Bool = false, pitOut: Bool = false,
-                retired: Bool = false, stopped: Bool = false, knockedOut: Bool = false, lineCrossedAt: UTCms? = nil,
-                lapStartedAt: UTCms? = nil) {
+    public init(
+        position: Int? = nil, numberOfLaps: Int? = nil, lastLapMs: Int? = nil, lastLapPace: SectorPace = .empty,
+        bestLapMs: Int? = nil, gapToLeader: String = "", interval: String = "",
+        sectors: [SectorPace] = [.empty, .empty, .empty], inPit: Bool = false, pitOut: Bool = false,
+        retired: Bool = false, stopped: Bool = false, knockedOut: Bool = false, lineCrossedAt: UTCms? = nil,
+        lapStartedAt: UTCms? = nil
+    ) {
         self.position = position
         self.numberOfLaps = numberOfLaps
         self.lastLapMs = lastLapMs
@@ -127,7 +129,9 @@ public struct TimingTimeline: Sendable {
     /// The laps `number` finished, as known at `t`: each as it stood at or before `t` (a final
     /// sector or lap time sent after `t` is not there yet), oldest first.
     public func completedLaps(of number: String, upTo t: UTCms) -> [CompletedLap] {
-        guard let history = completed[number], let last = F1Values.lastIndex(in: history.times, atOrBefore: t) else { return [] }
+        guard let history = completed[number], let last = F1Values.lastIndex(in: history.times, atOrBefore: t) else {
+            return []
+        }
         var out: [CompletedLap] = []
         for lap in history.laps[...last] {
             if out.last?.crossedAt == lap.crossedAt { out[out.count - 1] = lap } else { out.append(lap) }
@@ -145,7 +149,9 @@ public struct TimingTimeline: Sendable {
     }
 
     public func state(of number: String, at t: UTCms) -> DriverTimingState? {
-        guard let history = cars[number], let i = F1Values.lastIndex(in: history.times, atOrBefore: t) else { return nil }
+        guard let history = cars[number], let i = F1Values.lastIndex(in: history.times, atOrBefore: t) else {
+            return nil
+        }
         return history.states[i]
     }
 
@@ -212,7 +218,7 @@ public struct TimingTimeline: Sendable {
                     part = p
                     partTimes.append(t)
                     parts.append(p)
-                    touched.formUnion(live.keys)  // the gaps come from another part's Stats now
+                    touched.formUnion(live.keys) // the gaps come from another part's Stats now
                 }
             }
             if case .object(let deltas) = lineDeltas {
@@ -236,7 +242,7 @@ public struct TimingTimeline: Sendable {
                 var state = car.state(part: part)
                 if let last = cars[number]?.states.last {
                     if last == state { continue }
-                    if last.sectors == state.sectors { state.sectors = last.sectors }  // share storage
+                    if last.sectors == state.sectors { state.sectors = last.sectors } // share storage
                 }
                 if cars[number]?.times.last == t, let i = cars[number]?.states.indices.last {
                     cars[number]?.states[i] = state
@@ -268,7 +274,9 @@ public struct TimingTimeline: Sendable {
             for (i, cell) in Self.sectorCells(delta["Sectors"]) where (0..<3).contains(i) {
                 guard case .object(let members) = cell, let value = members["Value"] else { continue }
                 if value.string.isEmpty { continue }
-                let late = i == 2 && !fresh[0] && crossedAt.map { (1...TimingTimeline.lateSectorMs).contains(F1Values.sub(t, $0)) } == true
+                let late =
+                    i == 2 && !fresh[0]
+                    && crossedAt.map { (1...TimingTimeline.lateSectorMs).contains(F1Values.sub(t, $0)) } == true
                 if late { lateFinal = true } else { fresh[i] = true }
             }
             let known = !line.isNull
@@ -284,8 +292,9 @@ public struct TimingTimeline: Sendable {
                         crossedAt = t
                         // The lap just finished: the sectors set since the last crossing.
                         let sectors = line["Sectors"]
-                        lap = CompletedLap(lap: n, crossedAt: t, lapMs: nil, pace: .empty,
-                                           sectors: (0..<3).map { fresh[$0] ? SectorPace.of(Self.element(sectors, $0)) : .empty })
+                        lap = CompletedLap(
+                            lap: n, crossedAt: t, lapMs: nil, pace: .empty,
+                            sectors: (0..<3).map { fresh[$0] ? SectorPace.of(Self.element(sectors, $0)) : .empty })
                     }
                     lapStart = t
                     fresh = [false, false, false]
@@ -323,8 +332,9 @@ public struct TimingTimeline: Sendable {
                 lastLapPace: SectorPace.of(line["LastLapTime"]),
                 bestLapMs: F1Values.durationMs(line["BestLapTime"]["Value"].string),
                 gapToLeader: text(line["GapToLeader"], line["TimeDiffToFastest"], stats["TimeDiffToFastest"]),
-                interval: text(line["IntervalToPositionAhead"]["Value"], line["TimeDiffToPositionAhead"],
-                               stats["TimeDifftoPositionAhead"], stats["TimeDiffToPositionAhead"]),
+                interval: text(
+                    line["IntervalToPositionAhead"]["Value"], line["TimeDiffToPositionAhead"],
+                    stats["TimeDifftoPositionAhead"], stats["TimeDiffToPositionAhead"]),
                 sectors: (0..<3).map { fresh[$0] ? SectorPace.of(Self.element(sectors, $0)) : .empty },
                 inPit: inPit,
                 pitOut: line["PitOut"].bool ?? false,
@@ -408,8 +418,9 @@ public struct StintTimeline: Sendable {
                 let stints = F1Values.ordered(state["Stints"]).compactMap { s -> Stint? in
                     let compound = s["Compound"].string
                     guard !compound.isEmpty else { return nil }
-                    return Stint(compound: compound, isNew: s["New"].bool ?? false,
-                                 startLaps: s["StartLaps"].int ?? 0, totalLaps: s["TotalLaps"].int ?? 0)
+                    return Stint(
+                        compound: compound, isNew: s["New"].bool ?? false,
+                        startLaps: s["StartLaps"].int ?? 0, totalLaps: s["TotalLaps"].int ?? 0)
                 }
                 if cars[number]?.stints.last == stints { continue }
                 if cars[number]?.times.last == t, let i = cars[number]?.stints.indices.last {
@@ -442,8 +453,10 @@ public struct SessionHeader: Sendable, Equatable {
     public var trackTemp: Double?
     public var raining: Bool
 
-    public init(lap: Int? = nil, totalLaps: Int? = nil, clockRemaining: Int? = nil,
-                airTemp: Double? = nil, trackTemp: Double? = nil, raining: Bool = false) {
+    public init(
+        lap: Int? = nil, totalLaps: Int? = nil, clockRemaining: Int? = nil,
+        airTemp: Double? = nil, trackTemp: Double? = nil, raining: Bool = false
+    ) {
         self.lap = lap
         self.totalLaps = totalLaps
         self.clockRemaining = clockRemaining
@@ -473,13 +486,23 @@ public struct HeaderTimeline: Sendable {
     let markTimes: [UTCms], marks: [ClockMark]
     let weatherTimes: [UTCms], weather: [Weather]
 
-    public static func build(lapCount: [StreamLine], clock: [StreamLine], weather: [StreamLine], streamStart: UTCms) -> HeaderTimeline {
-        var lapTimes: [UTCms] = [], laps: [Int] = []
-        var totalTimes: [UTCms] = [], totals: [Int] = []
+    public static func build(lapCount: [StreamLine], clock: [StreamLine], weather: [StreamLine], streamStart: UTCms)
+        -> HeaderTimeline
+    {
+        var lapTimes: [UTCms] = []
+        var laps: [Int] = []
+        var totalTimes: [UTCms] = []
+        var totals: [Int] = []
         for line in lapCount {
             let t = F1Values.add(streamStart, line.offsetMs)
-            if let lap = F1Values.lapCount(line.json["CurrentLap"]) { lapTimes.append(t); laps.append(lap) }
-            if let total = F1Values.lapCount(line.json["TotalLaps"]) { totalTimes.append(t); totals.append(total) }
+            if let lap = F1Values.lapCount(line.json["CurrentLap"]) {
+                lapTimes.append(t)
+                laps.append(lap)
+            }
+            if let total = F1Values.lapCount(line.json["TotalLaps"]) {
+                totalTimes.append(t)
+                totals.append(total)
+            }
         }
 
         // Android's parseClock: a line can leave out any of Utc, Remaining and Extrapolating.
@@ -491,7 +514,9 @@ public struct HeaderTimeline: Sendable {
             if let ms = F1Values.durationMs(line.json["Remaining"].string) {
                 remaining = Int64(ms)
             } else if let last {
-                remaining = last.running ? max(F1Values.sub(last.remainingMs, F1Values.sub(utc, last.utc)), 0) : last.remainingMs
+                remaining =
+                    last.running
+                    ? max(F1Values.sub(last.remainingMs, F1Values.sub(utc, last.utc)), 0) : last.remainingMs
             } else {
                 continue
             }
@@ -500,18 +525,21 @@ public struct HeaderTimeline: Sendable {
         }
         marks = marks.enumerated().sorted { ($0.element.utc, $0.offset) < ($1.element.utc, $1.offset) }.map(\.element)
 
-        var weatherTimes: [UTCms] = [], readings: [Weather] = []
+        var weatherTimes: [UTCms] = []
+        var readings: [Weather] = []
         var state: JSONValue = .null
         for line in weather {
             state = TopicMerge.merge(state, line.json)
-            let reading = Weather(air: F1Values.temperature(state["AirTemp"]), track: F1Values.temperature(state["TrackTemp"]),
-                                  raining: (Double(state["Rainfall"].string) ?? 0) > 0)
+            let reading = Weather(
+                air: F1Values.temperature(state["AirTemp"]), track: F1Values.temperature(state["TrackTemp"]),
+                raining: (Double(state["Rainfall"].string) ?? 0) > 0)
             if readings.last == reading { continue }
             weatherTimes.append(F1Values.add(streamStart, line.offsetMs))
             readings.append(reading)
         }
-        return HeaderTimeline(lapTimes: lapTimes, laps: laps, totalTimes: totalTimes, totals: totals,
-                              markTimes: marks.map(\.utc), marks: marks, weatherTimes: weatherTimes, weather: readings)
+        return HeaderTimeline(
+            lapTimes: lapTimes, laps: laps, totalTimes: totalTimes, totals: totals,
+            markTimes: marks.map(\.utc), marks: marks, weatherTimes: weatherTimes, weather: readings)
     }
 
     public func at(_ t: UTCms) -> SessionHeader {

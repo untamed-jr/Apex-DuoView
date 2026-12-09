@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import Library
 
 private func bookmark(
@@ -87,8 +88,8 @@ private func bookmark(
     @Test func oldBookmarksDecodeAsSingleFeed() {
         // Saved by beta.1 / build 6: no "multiview" key. `savedAt` is a number, as JSONEncoder writes it.
         let json = """
-        [{"contentId":42,"title":"Race","channelId":7,"positionMs":61000,"durationMs":3600000,"live":false,"savedAt":100}]
-        """
+            [{"contentId":42,"title":"Race","channelId":7,"positionMs":61000,"durationMs":3600000,"live":false,"savedAt":100}]
+            """
         let backing = MemoryStore()
         backing.set(Data(json.utf8), forKey: "recents")
         let all = RecentsStore(store: backing).all()

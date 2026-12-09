@@ -6,18 +6,22 @@ public enum NextWeekends {
 
     /// From `meetings` sorted by start: the latest to have started, the one under way
     /// (`start <= now < end + underWayTail`) and the next to start.
-    public static func pick(_ meetings: [Meeting], now: Date) -> (latest: Meeting?, underWay: Meeting?, next: Meeting?) {
+    public static func pick(_ meetings: [Meeting], now: Date) -> (latest: Meeting?, underWay: Meeting?, next: Meeting?)
+    {
         let sorted = meetings.sorted { $0.start < $1.start }
         return (
             latest: sorted.last { $0.start <= now },
             underWay: sorted.last { $0.start <= now && now < $0.end.addingTimeInterval(underWayTail) },
-            next: sorted.first { $0.start > now })
+            next: sorted.first { $0.start > now }
+        )
     }
 
     /// The seasons to ask F1 TV for: this year's first; next year's too once this year's has
     /// nothing upcoming (`thisYearHasUpcoming` false); last year's too when this year's calendar is
     /// empty (the latest weekend may still be last year's, as in January).
-    public static func seasonsToAsk(now: Date, calendar: Calendar, thisYearHasUpcoming: Bool?, thisYearIsEmpty: Bool) -> [Int] {
+    public static func seasonsToAsk(now: Date, calendar: Calendar, thisYearHasUpcoming: Bool?, thisYearIsEmpty: Bool)
+        -> [Int]
+    {
         let year = calendar.component(.year, from: now)
         var seasons = thisYearHasUpcoming == false ? [year, year + 1] : [year]
         if thisYearIsEmpty { seasons.insert(year - 1, at: 0) }
@@ -35,7 +39,8 @@ public struct NextSession: Codable, Sendable, Hashable {
     /// The start of that weekend's "Race", when it has one.
     public var raceStart: Date?
 
-    public init(contentId: Int, title: String, weekend: String, weekendKey: String, start: Date, raceStart: Date? = nil) {
+    public init(contentId: Int, title: String, weekend: String, weekendKey: String, start: Date, raceStart: Date? = nil)
+    {
         self.contentId = contentId
         self.title = title
         self.weekend = weekend
@@ -72,9 +77,10 @@ public struct NextSessionsSnapshot: Codable, Sendable, Equatable {
             let race = content.sessions.first { $0.title.caseInsensitiveCompare("Race") == .orderedSame }?.start
             for item in content.sessions {
                 guard let start = item.start, start > now.addingTimeInterval(-keepFor) else { continue }
-                out.append(NextSession(
-                    contentId: item.contentId, title: item.title, weekend: meeting.name,
-                    weekendKey: meeting.key, start: start, raceStart: race))
+                out.append(
+                    NextSession(
+                        contentId: item.contentId, title: item.title, weekend: meeting.name,
+                        weekendKey: meeting.key, start: start, raceStart: race))
             }
         }
         return NextSessionsSnapshot(savedAt: now, sessions: out.sorted { $0.start < $1.start })
@@ -92,7 +98,9 @@ public struct NextSessionsSnapshot: Codable, Sendable, Equatable {
     public func entryDates(now: Date) -> [Date] {
         var dates: Set<Date> = [now]
         for s in sessions {
-            for d in [s.start.addingTimeInterval(-Self.timerLead), s.start, s.start.addingTimeInterval(Self.liveWindow)] where d > now {
+            for d in [
+                s.start.addingTimeInterval(-Self.timerLead), s.start, s.start.addingTimeInterval(Self.liveWindow),
+            ] where d > now {
                 dates.insert(d)
             }
         }

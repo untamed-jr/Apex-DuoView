@@ -1,5 +1,5 @@
-import Foundation
 import F1TV
+import Foundation
 
 /// The drivers offered for "My driver": the onboard feeds of this season's newest race that has
 /// them, or, when this season has none, of the newest race in F1 TV's archive. These helpers order
@@ -15,7 +15,8 @@ public enum DriverChoice {
     public static func newestFirst(_ items: [CatalogItem]) -> [CatalogItem] {
         items.enumerated()
             .sorted { a, b in
-                let ra = rank(a.element), rb = rank(b.element)
+                let ra = rank(a.element)
+                let rb = rank(b.element)
                 return ra != rb ? ra > rb : a.offset < b.offset
             }
             .map(\.element)

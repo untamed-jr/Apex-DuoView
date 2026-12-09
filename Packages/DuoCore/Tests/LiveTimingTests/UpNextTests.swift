@@ -1,7 +1,8 @@
-import Foundation
-import Testing
 import F1TV
+import Foundation
 import Library
+import Testing
+
 @testable import LiveTiming
 
 /// Synthetic catalogue items only (the F1 TV fixtures live in the other test bundle).
@@ -11,29 +12,38 @@ import Library
     static func ago(_ seconds: TimeInterval) -> Date { now.addingTimeInterval(-seconds) }
     static let day: TimeInterval = 86_400
 
-    static func item(_ id: Int, _ title: String = "", subtype: String = "REPLAY", genre: String = "", start: Date? = nil,
-                     meeting: String = "", pageId: Int? = nil) -> CatalogItem {
-        CatalogItem(contentId: id, title: title.isEmpty ? "Item \(id)" : title, subtype: subtype, genre: genre,
-                    meeting: meeting, start: start, pageId: pageId)
+    static func item(
+        _ id: Int, _ title: String = "", subtype: String = "REPLAY", genre: String = "", start: Date? = nil,
+        meeting: String = "", pageId: Int? = nil
+    ) -> CatalogItem {
+        CatalogItem(
+            contentId: id, title: title.isEmpty ? "Item \(id)" : title, subtype: subtype, genre: genre,
+            meeting: meeting, start: start, pageId: pageId)
     }
 
-    static func meeting(_ name: String = "São Paulo Grand Prix", place: String = "São Paulo",
-                        start: Date, end: Date) -> Meeting {
+    static func meeting(
+        _ name: String = "São Paulo Grand Prix", place: String = "São Paulo",
+        start: Date, end: Date
+    ) -> Meeting {
         Meeting(key: name, round: 20, name: name, place: place, start: start, end: end)
     }
 
     static func bookmark(_ id: Int, savedAgo: TimeInterval, live: Bool = false) -> WatchBookmark {
-        WatchBookmark(contentId: id, title: "Saved \(id)", picturePath: nil, channelId: nil, positionMs: 60_000,
-                      durationMs: 3_600_000, live: live, savedAt: ago(savedAgo))
+        WatchBookmark(
+            contentId: id, title: "Saved \(id)", picturePath: nil, channelId: nil, positionMs: 60_000,
+            durationMs: 3_600_000, live: live, savedAt: ago(savedAgo))
     }
 
-    static func input(liveNow: [CatalogItem] = [], featured: [CatalogItem] = [], latestContent: WeekendContent? = nil,
-                      next: Meeting? = nil, nextContent: WeekendContent? = nil, underWay: Bool = false,
-                      lastYear: [CatalogItem] = [], bookmarks: [WatchBookmark] = [], archive: [CatalogItem] = [],
-                      finished: Set<Int> = [], watched: Set<Int> = [], now: Date = UpNextTests.now) -> UpNextInput {
-        UpNextInput(now: now, liveNow: liveNow, featured: featured, latest: nil, latestContent: latestContent,
-                    next: next, nextContent: nextContent, nextIsUnderWay: underWay, lastYearRaces: lastYear,
-                    bookmarks: bookmarks, archive: archive, finished: finished, watched: watched, timeZone: zone)
+    static func input(
+        liveNow: [CatalogItem] = [], featured: [CatalogItem] = [], latestContent: WeekendContent? = nil,
+        next: Meeting? = nil, nextContent: WeekendContent? = nil, underWay: Bool = false,
+        lastYear: [CatalogItem] = [], bookmarks: [WatchBookmark] = [], archive: [CatalogItem] = [],
+        finished: Set<Int> = [], watched: Set<Int> = [], now: Date = UpNextTests.now
+    ) -> UpNextInput {
+        UpNextInput(
+            now: now, liveNow: liveNow, featured: featured, latest: nil, latestContent: latestContent,
+            next: next, nextContent: nextContent, nextIsUnderWay: underWay, lastYearRaces: lastYear,
+            bookmarks: bookmarks, archive: archive, finished: finished, watched: watched, timeZone: zone)
     }
 
     static func ids(_ picks: [UpNextPick]) -> [Int] {
@@ -53,8 +63,10 @@ import Library
 
     @Test func liveFirstEvenIfFinished() {
         let live = Self.item(1, subtype: "LIVE")
-        let picks = UpNext.picks(Self.input(liveNow: [live, Self.item(0, subtype: "LIVE")],
-                                            featured: [Self.item(2), live], finished: [1, 2]))
+        let picks = UpNext.picks(
+            Self.input(
+                liveNow: [live, Self.item(0, subtype: "LIVE")],
+                featured: [Self.item(2), live], finished: [1, 2]))
         #expect(picks == [.item(reason: "Live now", live)])
         // Featured 2 is finished, so left out; the live item is not repeated as featured.
         let again = UpNext.picks(Self.input(liveNow: [live], featured: [live, Self.item(3)], finished: [1]))
@@ -71,9 +83,10 @@ import Library
     @Test func finishedAndUpcomingLeftOut() {
         let future = Self.item(7, subtype: "LIVE_EVENT", start: Self.now.addingTimeInterval(3_600))
         let started = Self.item(8, subtype: "LIVE_EVENT", start: Self.ago(3_600))
-        let picks = UpNext.picks(Self.input(
-            featured: [Self.item(1), Self.item(2), future, started, Self.item(0), Self.item(9, pageId: 90)],
-            finished: [2]))
+        let picks = UpNext.picks(
+            Self.input(
+                featured: [Self.item(1), Self.item(2), future, started, Self.item(0), Self.item(9, pageId: 90)],
+                finished: [2]))
         #expect(Self.ids(picks) == [1, 8])
     }
 
@@ -105,8 +118,10 @@ import Library
         let live = Self.item(12, "Sprint", subtype: "LIVE", start: Self.ago(3_600))
         let upcoming = Self.item(13, "Warm-up", subtype: "LIVE_EVENT", start: Self.now.addingTimeInterval(3_600))
         // The newest first, in the middle and last of the array: the answer does not depend on the order.
-        for sessions in [[latest, live, upcoming, older, oldest], [older, live, latest, oldest, upcoming],
-                         [oldest, older, upcoming, live, latest]] {
+        for sessions in [
+            [latest, live, upcoming, older, oldest], [older, live, latest, oldest, upcoming],
+            [oldest, older, upcoming, live, latest],
+        ] {
             let picks = UpNext.picks(Self.input(latestContent: WeekendContent(sessions: sessions)))
             #expect(Self.ids(picks) == [11])
             #expect(picks.map(\.reason) == ["In case you missed it"])
@@ -122,7 +137,8 @@ import Library
             Self.item(24, "Post-Race Show", genre: "Post-Race Show"),
             Self.item(25, "Race in 30 minutes", genre: "Highlights"),
         ]
-        let picks = UpNext.picks(Self.input(latestContent: WeekendContent(sessions: [race], videos: videos), watched: [11]))
+        let picks = UpNext.picks(
+            Self.input(latestContent: WeekendContent(sessions: [race], videos: videos), watched: [11]))
         #expect(Self.ids(picks) == [24, 22, 21, 25])
         #expect(Set(picks.map(\.reason)) == ["After the race"])
     }
@@ -130,8 +146,11 @@ import Library
     @Test func afterQualifyingWording() {
         let quali = Self.item(11, "Qualifying", start: Self.ago(Self.day))
         let race = Self.item(12, "Race", subtype: "LIVE_EVENT", start: Self.now.addingTimeInterval(Self.day))
-        let videos = [Self.item(21, "Qualifying Highlights", genre: "Highlights"), Self.item(22, "Post-Qualifying Show")]
-        let picks = UpNext.picks(Self.input(latestContent: WeekendContent(sessions: [quali, race], videos: videos), watched: [11]))
+        let videos = [
+            Self.item(21, "Qualifying Highlights", genre: "Highlights"), Self.item(22, "Post-Qualifying Show"),
+        ]
+        let picks = UpNext.picks(
+            Self.input(latestContent: WeekendContent(sessions: [quali, race], videos: videos), watched: [11]))
         #expect(Self.ids(picks) == [22, 21])
         #expect(Set(picks.map(\.reason)) == ["After qualifying"])
     }
@@ -141,8 +160,9 @@ import Library
     @Test func buildUpOnlyWithinSevenDays() {
         let videos = [Self.item(31, "Build-up Show"), Self.item(32, "Previewing the race")]
         func picks(daysAway: Double) -> [UpNextPick] {
-            let next = Self.meeting(start: Self.now.addingTimeInterval(daysAway * Self.day),
-                                    end: Self.now.addingTimeInterval((daysAway + 2) * Self.day))
+            let next = Self.meeting(
+                start: Self.now.addingTimeInterval(daysAway * Self.day),
+                end: Self.now.addingTimeInterval((daysAway + 2) * Self.day))
             return UpNext.picks(Self.input(next: next, nextContent: WeekendContent(videos: videos)))
         }
         let near = picks(daysAway: 6)
@@ -195,8 +215,9 @@ import Library
     }
 
     @Test func scheduleCardUnderWayAndBefore() {
-        let next = Self.meeting(start: Self.now.addingTimeInterval(-21 * 3_600), // Nov 20 15:00 UTC
-                                end: Self.now.addingTimeInterval(27 * 3_600))    // Nov 22 15:00 UTC
+        let next = Self.meeting(
+            start: Self.now.addingTimeInterval(-21 * 3_600), // Nov 20 15:00 UTC
+            end: Self.now.addingTimeInterval(27 * 3_600)) // Nov 22 15:00 UTC
         let quali = Self.item(51, "Qualifying", subtype: "LIVE_EVENT", start: Self.ago(4 * 3_600))
         let race = Self.item(52, "Race", subtype: "LIVE_EVENT", start: Self.now.addingTimeInterval(29 * 3_600)) // Nov 22 17:00 UTC
         let content = WeekendContent(sessions: [quali, race])
@@ -214,18 +235,20 @@ import Library
 
     @Test func meetingDatesAreUTCNotThePhonesZone() {
         // 20 to 22 Nov at UTC midnight; in Sao Paulo (UTC-3) those instants are the evenings before.
-        let next = Self.meeting(start: Date(timeIntervalSince1970: 1_795_132_800),  // 2026-11-20 00:00 UTC
-                                end: Date(timeIntervalSince1970: 1_795_305_600))    // 2026-11-22 00:00 UTC
+        let next = Self.meeting(
+            start: Date(timeIntervalSince1970: 1_795_132_800), // 2026-11-20 00:00 UTC
+            end: Date(timeIntervalSince1970: 1_795_305_600)) // 2026-11-22 00:00 UTC
         let picks = UpNext.picks(Self.input(next: next, underWay: false))
         #expect(Self.zone.secondsFromGMT(for: next.start) == -10_800)
         #expect(picks.map(\.reason) == ["Next race weekend · Nov 20 to Nov 22"])
     }
 
     @Test func upNextWithoutNextWeekend() {
-        let picks = UpNext.picks(Self.input(
-            featured: [Self.item(1)],
-            nextContent: WeekendContent(videos: [Self.item(31, "Build-up Show")]), underWay: true,
-            lastYear: [Self.item(41, meeting: "São Paulo Grand Prix")]))
+        let picks = UpNext.picks(
+            Self.input(
+                featured: [Self.item(1)],
+                nextContent: WeekendContent(videos: [Self.item(31, "Build-up Show")]), underWay: true,
+                lastYear: [Self.item(41, meeting: "São Paulo Grand Prix")]))
         #expect(Self.ids(picks) == [1])
         #expect(!picks.contains { if case .weekend = $0 { return true } else { return false } })
     }
@@ -242,7 +265,8 @@ import Library
         // A live bookmark is skipped for the next one; a title already picked is not repeated.
         let skipping = picks([Self.bookmark(61, savedAgo: 3_600, live: true), Self.bookmark(62, savedAgo: 7_200)])
         #expect(Self.ids(skipping) == [62])
-        let used = picks([Self.bookmark(1, savedAgo: 3_600), Self.bookmark(63, savedAgo: 7_200)], featured: [Self.item(1)])
+        let used = picks(
+            [Self.bookmark(1, savedAgo: 3_600), Self.bookmark(63, savedAgo: 7_200)], featured: [Self.item(1)])
         #expect(Self.ids(used) == [1, 63])
     }
 
@@ -270,9 +294,11 @@ import Library
 
         // A card inside the first seven stays where it is and later picks are cut.
         let five = (1...5).map { Self.item($0) }
-        let later = UpNext.picks(Self.input(featured: five, next: Self.comingSoon,
-                                            bookmarks: [Self.bookmark(60, savedAgo: 3_600)],
-                                            archive: [Self.item(70), Self.item(71)]))
+        let later = UpNext.picks(
+            Self.input(
+                featured: five, next: Self.comingSoon,
+                bookmarks: [Self.bookmark(60, savedAgo: 3_600)],
+                archive: [Self.item(70), Self.item(71)]))
         #expect(later.count == 7)
         #expect(Self.ids(later).prefix(7) == [1, 2, 3, 4, 5, -1, 60])
     }
@@ -289,7 +315,9 @@ import Library
         #expect(UpNextText.afterThe("race") == "After the race")
         #expect(UpNextText.before("Monaco Grand Prix") == "Before the Monaco Grand Prix")
         #expect(UpNextText.lastYear("Monte Carlo") == "Last year in Monte Carlo")
-        #expect(UpNextText.nextSession(title: "Race", when: "Sun, Nov 22 · 2:00 PM") == "Next: Race · Sun, Nov 22 · 2:00 PM")
+        #expect(
+            UpNextText.nextSession(title: "Race", when: "Sun, Nov 22 · 2:00 PM") == "Next: Race · Sun, Nov 22 · 2:00 PM"
+        )
         #expect(UpNextText.nextWeekend(from: "Nov 20", to: "Nov 22") == "Next race weekend · Nov 20 to Nov 22")
         #expect(UpNext.maxPicks == 7)
         #expect(UpNext.missedWindow == 172_800 && UpNext.buildUpWindow == 604_800 && UpNext.resumeWindow == 259_200)
@@ -297,8 +325,10 @@ import Library
 
     // MARK: Plain tiles
 
-    static func ref(_ title: String, key: String? = "11412", year: Int = 2026,
-                    meeting: String = "São Paulo Grand Prix") -> TimingRef {
+    static func ref(
+        _ title: String, key: String? = "11412", year: Int = 2026,
+        meeting: String = "São Paulo Grand Prix"
+    ) -> TimingRef {
         TimingRef(year: year, meetingKey: "1299", sessionKey: key, meetingName: meeting, title: title)
     }
 
@@ -316,12 +346,14 @@ import Library
     /// that isn't live and that the viewer hasn't finished; anything else as F1 TV gives it.
     @Test func pageShowsPlainForThisSeasonsUnfinishedSessions() {
         func session(year: Int = 2026, subtype: String = "REPLAY") -> CatalogItem {
-            CatalogItem(contentId: 1, title: "\(year) São Paulo Grand Prix", subtype: subtype, genre: "Race", year: year,
-                        meeting: "São Paulo Grand Prix", timingRef: Self.ref("\(year) São Paulo Grand Prix", year: year))
+            CatalogItem(
+                contentId: 1, title: "\(year) São Paulo Grand Prix", subtype: subtype, genre: "Race", year: year,
+                meeting: "São Paulo Grand Prix", timingRef: Self.ref("\(year) São Paulo Grand Prix", year: year))
         }
         #expect(UpNextText.showsPlain(session(), season: 2026, finished: false))
-        let fp2 = CatalogItem(contentId: 2, title: "2026 São Paulo GP - Practice 2", genre: "Practice", year: 2026,
-                              timingRef: Self.ref("2026 São Paulo GP - Practice 2"))
+        let fp2 = CatalogItem(
+            contentId: 2, title: "2026 São Paulo GP - Practice 2", genre: "Practice", year: 2026,
+            timingRef: Self.ref("2026 São Paulo GP - Practice 2"))
         #expect(UpNextText.showsPlain(fp2, season: 2026, finished: false))
         // Finished, live, or another season: as before.
         #expect(!UpNextText.showsPlain(session(), season: 2026, finished: true))
@@ -329,36 +361,43 @@ import Library
         #expect(!UpNextText.showsPlain(session(year: 2025), season: 2026, finished: false))
         // Not a session (highlights carry the race's key, a show has no session title), or no
         // timing reference at all (a bookmark's page): as before.
-        let highlights = CatalogItem(contentId: 3, title: "NOR wins in Brazil", genre: "Race Highlights", year: 2026,
-                                     timingRef: Self.ref("NOR wins in Brazil"))
+        let highlights = CatalogItem(
+            contentId: 3, title: "NOR wins in Brazil", genre: "Race Highlights", year: 2026,
+            timingRef: Self.ref("NOR wins in Brazil"))
         #expect(!UpNextText.showsPlain(highlights, season: 2026, finished: false))
         #expect(!UpNextText.showsPlain(CatalogItem(contentId: 4, title: "Saved"), season: 2026, finished: false))
     }
 
     @Test func plainTitleNamesSessionAndWeekend() {
         // A session: its own name, never F1 TV's title.
-        let fp2 = CatalogItem(contentId: 1, title: "2026 São Paulo GP - Practice 2", genre: "Practice", year: 2026,
-                              meeting: "São Paulo Grand Prix", timingRef: Self.ref("2026 São Paulo GP - Practice 2"))
+        let fp2 = CatalogItem(
+            contentId: 1, title: "2026 São Paulo GP - Practice 2", genre: "Practice", year: 2026,
+            meeting: "São Paulo Grand Prix", timingRef: Self.ref("2026 São Paulo GP - Practice 2"))
         #expect(Self.plain(fp2) == "Practice 2 · 2026 São Paulo Grand Prix")
-        let fp3 = CatalogItem(contentId: 2, title: "2026 São Paulo GP - Practice 3", genre: "Practice", year: 2026,
-                              meeting: "São Paulo Grand Prix", timingRef: Self.ref("2026 São Paulo GP - Practice 3"))
+        let fp3 = CatalogItem(
+            contentId: 2, title: "2026 São Paulo GP - Practice 3", genre: "Practice", year: 2026,
+            meeting: "São Paulo Grand Prix", timingRef: Self.ref("2026 São Paulo GP - Practice 3"))
         #expect(Self.plain(fp3) == "Practice 3 · 2026 São Paulo Grand Prix")
-        let race = CatalogItem(contentId: 3, title: "2025 São Paulo Grand Prix", genre: "Race", year: 2025,
-                               meeting: "São Paulo Grand Prix",
-                               timingRef: Self.ref("2025 São Paulo Grand Prix", year: 2025))
+        let race = CatalogItem(
+            contentId: 3, title: "2025 São Paulo Grand Prix", genre: "Race", year: 2025,
+            meeting: "São Paulo Grand Prix",
+            timingRef: Self.ref("2025 São Paulo Grand Prix", year: 2025))
         #expect(Self.plain(race) == "Race · 2025 São Paulo Grand Prix")
         // A video about a session (it carries the race's own key): F1 TV's kind, not its title.
-        let highlights = CatalogItem(contentId: 4, title: "NOR wins in Brazil", genre: "Race Highlights", year: 2026,
-                                     meeting: "São Paulo Grand Prix", timingRef: Self.ref("NOR wins in Brazil"))
+        let highlights = CatalogItem(
+            contentId: 4, title: "NOR wins in Brazil", genre: "Race Highlights", year: 2026,
+            meeting: "São Paulo Grand Prix", timingRef: Self.ref("NOR wins in Brazil"))
         #expect(Self.plain(highlights) == "Race Highlights · 2026 São Paulo Grand Prix")
         // The weekend from the timing reference when the tile has none.
-        let noMeeting = CatalogItem(contentId: 5, title: "Winner's interview", genre: "Post-Race Show",
-                                    timingRef: Self.ref("Winner's interview", key: nil))
+        let noMeeting = CatalogItem(
+            contentId: 5, title: "Winner's interview", genre: "Post-Race Show",
+            timingRef: Self.ref("Winner's interview", key: nil))
         #expect(Self.plain(noMeeting) == "Post-Race Show · 2026 São Paulo Grand Prix")
         // No weekend: the kind alone (no bare year).
         #expect(Self.plain(CatalogItem(contentId: 6, title: "Winner", genre: "Drivers", year: 2026)) == "Drivers")
         // Nothing to go on: F1 TV's kind in words, never the title.
-        #expect(Self.plain(CatalogItem(contentId: 7, title: "Winner", subtype: "PRESS_CONFERENCE")) == "Press conference")
+        #expect(
+            Self.plain(CatalogItem(contentId: 7, title: "Winner", subtype: "PRESS_CONFERENCE")) == "Press conference")
     }
 
     /// A plain block's symbol comes from F1 TV's subtype and genre only, never a title. The pairs
@@ -390,16 +429,18 @@ import Library
         // The title never decides, nor does a timing reference's title.
         #expect(kind("HIGHLIGHTS", "Race Highlights", title: "Show-stopping win: the post-race show") == .video)
         #expect(kind("", "", title: "Jolyon Palmer's Analysis") == .video)
-        let highlights = CatalogItem(contentId: 2, title: "NOR wins in Brazil", subtype: "HIGHLIGHTS",
-                                     genre: "Race Highlights", year: 2026,
-                                     timingRef: Self.ref("2026 São Paulo Grand Prix"))
+        let highlights = CatalogItem(
+            contentId: 2, title: "NOR wins in Brazil", subtype: "HIGHLIGHTS",
+            genre: "Race Highlights", year: 2026,
+            timingRef: Self.ref("2026 São Paulo Grand Prix"))
         #expect(UpNextText.plainKind(highlights) == .video)
     }
 
     @Test func distinctTilesDropsSameReadingVideos() {
         func video(_ id: Int, live: Bool = false) -> CatalogItem {
-            CatalogItem(contentId: id, title: "Conference \(id)", subtype: live ? "LIVE" : "REPLAY",
-                        genre: "Press Conference", year: 2026, meeting: "São Paulo Grand Prix")
+            CatalogItem(
+                contentId: id, title: "Conference \(id)", subtype: live ? "LIVE" : "REPLAY",
+                genre: "Press Conference", year: 2026, meeting: "São Paulo Grand Prix")
         }
         let picks: [UpNextPick] = [
             .item(reason: "Live now", video(1, live: true)), .item(reason: "Live now", video(2, live: true)),

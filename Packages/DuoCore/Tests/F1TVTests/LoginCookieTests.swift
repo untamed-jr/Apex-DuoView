@@ -1,12 +1,15 @@
 import Foundation
 import Testing
+
 @testable import F1TV
 
 @Suite struct LoginCookieTests {
     static let json = #"{"data":{"subscriptionToken":"TOK123"}}"#
 
     static func encoded(_ s: String) -> String {
-        s.addingPercentEncoding(withAllowedCharacters: CharacterSet(charactersIn: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._~")) ?? s
+        s.addingPercentEncoding(
+            withAllowedCharacters: CharacterSet(
+                charactersIn: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._~")) ?? s
     }
 
     @Test func rawJSON() {

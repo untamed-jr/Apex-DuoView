@@ -17,12 +17,14 @@ public final class PredictionStore: @unchecked Sendable {
     }
 
     public func card(sessionKey: String) -> PredictionCard? {
-        lock.lock(); defer { lock.unlock() }
+        lock.lock()
+        defer { lock.unlock() }
         return readCard(sessionKey)
     }
 
     public func save(_ card: PredictionCard) {
-        lock.lock(); defer { lock.unlock() }
+        lock.lock()
+        defer { lock.unlock() }
         guard let data = try? JSONEncoder().encode(card) else { return }
         store.set(data, forKey: Self.cardKey(card.sessionKey))
         var index = readIndex()
@@ -34,13 +36,15 @@ public final class PredictionStore: @unchecked Sendable {
 
     /// Every card that can be read, in the order first saved.
     public func all() -> [PredictionCard] {
-        lock.lock(); defer { lock.unlock() }
+        lock.lock()
+        defer { lock.unlock() }
         return readIndex().compactMap(readCard)
     }
 
     /// "Clear my calls": every card and the index.
     public func clear() {
-        lock.lock(); defer { lock.unlock() }
+        lock.lock()
+        defer { lock.unlock() }
         for key in readIndex() { store.set(nil, forKey: Self.cardKey(key)) }
         store.set(nil, forKey: Self.indexKey)
     }

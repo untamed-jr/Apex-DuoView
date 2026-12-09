@@ -1,5 +1,5 @@
-import Foundation
 import F1TV
+import Foundation
 
 public struct AtlasCircuit: Sendable, Equatable, Identifiable {
     public var circuit: HistoryCircuit
@@ -62,8 +62,9 @@ public enum Atlas {
         var byCountry: [String: [AtlasCircuit]] = [:]
         for circuit in history.circuits {
             if !wanted.isEmpty,
-               !([circuit.name, circuit.fullName, circuit.place, circuit.country] + circuit.previousNames)
-                .contains(where: { RaceHistory.fold($0).contains(wanted) }) {
+                !([circuit.name, circuit.fullName, circuit.place, circuit.country] + circuit.previousNames)
+                    .contains(where: { RaceHistory.fold($0).contains(wanted) })
+            {
                 continue
             }
             let races = Self.races(at: circuit.id, history: history, today: today)
@@ -72,7 +73,8 @@ public enum Atlas {
                 AtlasCircuit(circuit: circuit, raceCount: races.count, drawing: history.layout(newest.layoutId)))
         }
         return byCountry.keys.sorted(by: before).map { name in
-            AtlasCountry(name: name, circuits: (byCountry[name] ?? []).sorted { before($0.circuit.name, $1.circuit.name) })
+            AtlasCountry(
+                name: name, circuits: (byCountry[name] ?? []).sorted { before($0.circuit.name, $1.circuit.name) })
         }
     }
 
@@ -99,7 +101,8 @@ public enum Atlas {
                     }
                 }
             }
-            return AtlasRow(race: race, layout: history.layout(race.layoutId), video: found[i], thenAndNowWith: newer?.video)
+            return AtlasRow(
+                race: race, layout: history.layout(race.layoutId), video: found[i], thenAndNowWith: newer?.video)
         }
     }
 
@@ -113,7 +116,9 @@ public enum Atlas {
 
     /// A row's result: nothing with "Show results" off (or without a result); "Show result" for a
     /// race of `tapToShowSeason` or later until it is `revealed`; otherwise its lines.
-    public static func result(_ race: HistoryRace, showResults: Bool, tapToShowSeason: Int?, revealed: Bool) -> AtlasResult {
+    public static func result(_ race: HistoryRace, showResults: Bool, tapToShowSeason: Int?, revealed: Bool)
+        -> AtlasResult
+    {
         guard showResults, let result = race.result else { return .hidden }
         if let season = tapToShowSeason, race.season >= season, !revealed { return .tapToShow }
         let lines = ClassicText.resultLines(result)
@@ -132,10 +137,14 @@ public enum Atlas {
     public static func byGrandPrix(_ items: [CatalogItem]) -> [(grandPrix: String, items: [CatalogItem])] {
         let groups = Dictionary(grouping: items, by: grandPrix)
         return groups.keys.sorted(by: before).map { name in
-            (grandPrix: name, items: (groups[name] ?? []).sorted {
-                let a = $0.year ?? 0, b = $1.year ?? 0
-                return a != b ? a > b : $0.contentId < $1.contentId
-            })
+            (
+                grandPrix: name,
+                items: (groups[name] ?? []).sorted {
+                    let a = $0.year ?? 0
+                    let b = $1.year ?? 0
+                    return a != b ? a > b : $0.contentId < $1.contentId
+                }
+            )
         }
     }
 
@@ -151,7 +160,8 @@ public enum Atlas {
     }
 
     private static func before(_ a: String, _ b: String) -> Bool {
-        let x = RaceHistory.fold(a), y = RaceHistory.fold(b)
+        let x = RaceHistory.fold(a)
+        let y = RaceHistory.fold(b)
         return x != y ? x < y : a < b
     }
 }

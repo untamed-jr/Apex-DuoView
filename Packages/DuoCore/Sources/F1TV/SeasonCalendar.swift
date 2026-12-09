@@ -42,8 +42,9 @@ public struct SeasonCalendar: Sendable, Equatable {
                 months[at].meetings.append(meeting)
             } else {
                 monthIndex[id] = months.count
-                months.append(CalendarMonth(
-                    title: DateText.format(meeting.start, "\(month: .wide)", calendar: utc), meetings: [meeting]))
+                months.append(
+                    CalendarMonth(
+                        title: DateText.format(meeting.start, "\(month: .wide)", calendar: utc), meetings: [meeting]))
             }
         }
         guard current else { return SeasonCalendar(months: months, upcoming: [], focusKey: nil) }
@@ -70,8 +71,9 @@ public enum CalendarText {
     /// "Nov 20": a meeting's date-only start or end. It is a UTC date, shown as F1 published it: the
     /// same day in every zone, Gregorian whatever calendar the phone shows.
     public static func day(_ date: Date) -> String {
-        DateText.format(date, "\(month: .abbreviated) \(day: .defaultDigits)",
-                        calendar: DateText.calendar(TimeZone(identifier: "UTC")!))
+        DateText.format(
+            date, "\(month: .abbreviated) \(day: .defaultDigits)",
+            calendar: DateText.calendar(TimeZone(identifier: "UTC")!))
     }
 
     /// A weekend's line under its name, "Round 21 · São Paulo · Nov 20": its round and place when

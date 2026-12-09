@@ -1,5 +1,5 @@
-import Foundation
 import F1TV
+import Foundation
 import LiveTiming
 
 /// Where a tapped car's onboard goes in multiview.
@@ -44,12 +44,17 @@ public enum OnboardPlacement {
     ///
     /// `lapStates` are by car number at picture time (`LapStates.at`); push laps only appear in
     /// qualifying, so elsewhere every car on track ranks the same.
-    public static func place(racingNumber: Int, slots: [Channel?], channels: [Channel], audioChannelId: Int?,
-                             lapStates: [String: LapState], placedAt: [Int: Date]) -> Placement {
-        guard let onboard = channels.first(where: { $0.isOnboard && $0.racingNumber == racingNumber && $0.id != nil }) else {
+    public static func place(
+        racingNumber: Int, slots: [Channel?], channels: [Channel], audioChannelId: Int?,
+        lapStates: [String: LapState], placedAt: [Int: Date]
+    ) -> Placement {
+        guard let onboard = channels.first(where: { $0.isOnboard && $0.racingNumber == racingNumber && $0.id != nil })
+        else {
             return .noOnboard(racingNumber)
         }
-        if let showing = slots.firstIndex(where: { $0.map { isOnboard($0, of: racingNumber) || $0.id == onboard.id } ?? false }) {
+        if let showing = slots.firstIndex(where: {
+            $0.map { isOnboard($0, of: racingNumber) || $0.id == onboard.id } ?? false
+        }) {
             return .makeMain(slot: showing)
         }
         if let empty = slots.firstIndex(where: { $0 == nil }) {

@@ -16,9 +16,11 @@ struct RadioButton: View {
                 onInteraction()
                 radio.togglePanel()
             } label: {
-                MultiviewChromeLabel(title: RadioModels.button,
-                                     systemImage: showing ? "antenna.radiowaves.left.and.right.circle.fill"
-                                         : "antenna.radiowaves.left.and.right")
+                MultiviewChromeLabel(
+                    title: RadioModels.button,
+                    systemImage: showing
+                        ? "antenna.radiowaves.left.and.right.circle.fill"
+                        : "antenna.radiowaves.left.and.right")
             }
             .buttonStyle(.plain)
             .fixedSize()
@@ -68,8 +70,9 @@ private struct RadioChips: View {
     let radio: RadioController
 
     var body: some View {
-        let filter = RadioModels.effective(radio.filter, favourite: radio.favourite,
-                                           drivers: radio.drivers.map(\.number))
+        let filter = RadioModels.effective(
+            radio.filter, favourite: radio.favourite,
+            drivers: radio.drivers.map(\.number))
         let picked: String? = {
             if case .driver(let number) = filter { return number }
             return nil
@@ -85,9 +88,10 @@ private struct RadioChips: View {
                         Button(driver.tla) { radio.filter = .driver(driver.number) }
                     }
                 } label: {
-                    chipLabel(picked.map { number in radio.drivers.first { $0.number == number }?.tla ?? number }
-                                  ?? RadioModels.driverChip,
-                              selected: picked != nil, menu: true)
+                    chipLabel(
+                        picked.map { number in radio.drivers.first { $0.number == number }?.tla ?? number }
+                            ?? RadioModels.driverChip,
+                        selected: picked != nil, menu: true)
                 }
                 .disabled(radio.drivers.isEmpty)
                 .accessibilityLabel("Choose a driver")
@@ -174,8 +178,9 @@ private struct RadioList: View {
     }
 
     private var emptyText: String {
-        let filter = RadioModels.effective(radio.filter, favourite: radio.favourite,
-                                           drivers: radio.drivers.map(\.number))
+        let filter = RadioModels.effective(
+            radio.filter, favourite: radio.favourite,
+            drivers: radio.drivers.map(\.number))
         let number = RadioModels.driver(of: filter, favourite: radio.favourite)
         let tla = number.map { number in radio.drivers.first { $0.number == number }?.tla ?? number }
         return RadioModels.emptyText(filter: filter, tla: tla)

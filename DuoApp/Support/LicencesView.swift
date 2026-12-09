@@ -29,10 +29,12 @@ struct LicencesView: View {
         """
 
     private static let notices: [Notice] = [
-        Notice(id: "Apex DuoView", copyright: """
-            Copyright (c) 2026 The Apexview contributors
-            Copyright (c) 2026 untamed-jr and the Apex DuoView contributors
-            """, body: mit),
+        Notice(
+            id: "Apex DuoView",
+            copyright: """
+                Copyright (c) 2026 The Apexview contributors
+                Copyright (c) 2026 untamed-jr and the Apex DuoView contributors
+                """, body: mit),
         Notice(id: "Apexview", copyright: "Copyright (c) 2026 The Apexview contributors", body: mit),
         Notice(id: "eXhumer/f1tv-api", copyright: "Copyright © 2024-2026 eXhumer", body: mit),
         Notice(id: "eXhumer/eXViewer", copyright: "Copyright © 2026 eXhumer", body: mit),
@@ -54,13 +56,15 @@ struct LicencesView: View {
                 .listRowBackground(Theme.surface)
             }
             Section {
-                Text("""
+                Text(
+                    """
                     Race history and circuit drawings: F1DB (github.com/f1db/f1db), licensed under \
                     the Creative Commons Attribution 4.0 International License \
                     (creativecommons.org/licenses/by/4.0). Changed: the app keeps a subset of the \
                     fields, and the circuit drawings are resampled to normalised points.
-                    """)
-                    .font(.footnote)
+                    """
+                )
+                .font(.footnote)
             } header: {
                 Text("F1DB · CC BY 4.0").sectionLabel()
             }

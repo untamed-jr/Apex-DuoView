@@ -1,20 +1,24 @@
-import Testing
 import Foundation
+import Testing
+
 @testable import LiveTiming
 
 @Suite struct GapPairTests {
     static let s: UTCms = 1_000_000
 
     /// A race of five cars, P1...P5 (numbers 1, 2, 3, 4, 5). Each of `extra` lines is added after.
-    static func session(type: String = "Race", cars: [(String, String)]? = nil, extra: [StreamLine] = [],
-                        laps: Bool = true) -> LoadedSession {
-        let base: [(String, String)] = cars ?? [
-            ("1", #""Position":"1","GapToLeader":"LAP 3","IntervalToPositionAhead":{"Value":""}"#),
-            ("2", #""Position":"2","GapToLeader":"+2.000","IntervalToPositionAhead":{"Value":"+2.000"}"#),
-            ("3", #""Position":"3","GapToLeader":"+5.500","IntervalToPositionAhead":{"Value":"+3.000"}"#),
-            ("4", #""Position":"4","GapToLeader":"+9.000","IntervalToPositionAhead":{"Value":"+3.500"}"#),
-            ("5", #""Position":"5","GapToLeader":"1L","IntervalToPositionAhead":{"Value":"1L"}"#),
-        ]
+    static func session(
+        type: String = "Race", cars: [(String, String)]? = nil, extra: [StreamLine] = [],
+        laps: Bool = true
+    ) -> LoadedSession {
+        let base: [(String, String)] =
+            cars ?? [
+                ("1", #""Position":"1","GapToLeader":"LAP 3","IntervalToPositionAhead":{"Value":""}"#),
+                ("2", #""Position":"2","GapToLeader":"+2.000","IntervalToPositionAhead":{"Value":"+2.000"}"#),
+                ("3", #""Position":"3","GapToLeader":"+5.500","IntervalToPositionAhead":{"Value":"+3.000"}"#),
+                ("4", #""Position":"4","GapToLeader":"+9.000","IntervalToPositionAhead":{"Value":"+3.500"}"#),
+                ("5", #""Position":"5","GapToLeader":"1L","IntervalToPositionAhead":{"Value":"1L"}"#),
+            ]
         var lines = [timingLine("00:00:00.000", base)]
         if laps {
             lines.append(timingLine("00:01:40.000", ["1", "2", "3", "4", "5"].map { ($0, #""NumberOfLaps":1"#) }))
@@ -27,30 +31,37 @@ import Foundation
     @Test func adjacentUsesInterval() {
         let session = Self.session()
         // 3 is 5.500 behind the leader and 2 is 2.000 behind it, but the interval says 3.000.
-        #expect(GapPair.reading("2", "3", at: Self.t, session: session)
+        #expect(
+            GapPair.reading("2", "3", at: Self.t, session: session)
                 == .gap(ms: 3000, ahead: "2", behind: "3", trend: nil, heat: 0))
         // Either way round.
-        #expect(GapPair.reading("3", "2", at: Self.t, session: session)
+        #expect(
+            GapPair.reading("3", "2", at: Self.t, session: session)
                 == .gap(ms: 3000, ahead: "2", behind: "3", trend: nil, heat: 0))
-        #expect(GapPair.reading("3", "4", at: Self.t, session: session)
+        #expect(
+            GapPair.reading("3", "4", at: Self.t, session: session)
                 == .gap(ms: 3500, ahead: "3", behind: "4", trend: nil, heat: 0))
     }
 
     @Test func nonAdjacentSubtractsGaps() {
         let session = Self.session()
-        #expect(GapPair.reading("2", "4", at: Self.t, session: session)
+        #expect(
+            GapPair.reading("2", "4", at: Self.t, session: session)
                 == .gap(ms: 7000, ahead: "2", behind: "4", trend: nil, heat: 0))
         // With the leader, the gap to the leader is the whole gap.
-        #expect(GapPair.reading("1", "3", at: Self.t, session: session)
+        #expect(
+            GapPair.reading("1", "3", at: Self.t, session: session)
                 == .gap(ms: 5500, ahead: "1", behind: "3", trend: nil, heat: 0))
     }
 
     @Test func lappedKeepsF1Text() {
         let session = Self.session()
-        #expect(GapPair.reading("4", "5", at: Self.t, session: session)
+        #expect(
+            GapPair.reading("4", "5", at: Self.t, session: session)
                 == .lapped(text: "1L", ahead: "4", behind: "5"))
         // A non-adjacent pair with one lapped car: F1's word for it.
-        #expect(GapPair.reading("3", "5", at: Self.t, session: session)
+        #expect(
+            GapPair.reading("3", "5", at: Self.t, session: session)
                 == .lapped(text: "1L", ahead: "3", behind: "5"))
     }
 
@@ -101,16 +112,24 @@ import Foundation
             ("3", #""Position":"3","GapToLeader":"+5.000","IntervalToPositionAhead":{"Value":"+3.000"}"#),
         ]
         func run(laterGap: String, interval: String) -> GapReading {
-            let change = timingLine("00:05:00.000", [
-                ("3", #""GapToLeader":"\#(laterGap)","IntervalToPositionAhead":{"Value":"\#(interval)"}"#),
-            ])
+            let change = timingLine(
+                "00:05:00.000",
+                [
+                    ("3", #""GapToLeader":"\#(laterGap)","IntervalToPositionAhead":{"Value":"\#(interval)"}"#)
+                ])
             let session = Self.session(cars: cars, extra: crossings + [change])
             return GapPair.reading("2", "3", at: Self.s + 380_000, session: session)
         }
-        #expect(run(laterGap: "+4.000", interval: "+2.000") == .gap(ms: 2000, ahead: "2", behind: "3", trend: .closing, heat: 0.5))
-        #expect(run(laterGap: "+6.000", interval: "+4.000") == .gap(ms: 4000, ahead: "2", behind: "3", trend: .growing, heat: 0))
+        #expect(
+            run(laterGap: "+4.000", interval: "+2.000")
+                == .gap(ms: 2000, ahead: "2", behind: "3", trend: .closing, heat: 0.5))
+        #expect(
+            run(laterGap: "+6.000", interval: "+4.000")
+                == .gap(ms: 4000, ahead: "2", behind: "3", trend: .growing, heat: 0))
         // Within 100 ms is steady.
-        #expect(run(laterGap: "+5.050", interval: "+3.050") == .gap(ms: 3050, ahead: "2", behind: "3", trend: .steady, heat: 0))
+        #expect(
+            run(laterGap: "+5.050", interval: "+3.050")
+                == .gap(ms: 3050, ahead: "2", behind: "3", trend: .steady, heat: 0))
         // Fewer than 3 laps in: no trend.
         let early = Self.session(cars: cars, extra: Array(crossings.prefix(1)))
         guard case let .gap(_, _, _, trend, _) = GapPair.reading("2", "3", at: Self.s + 200_000, session: early) else {
@@ -142,7 +161,9 @@ import Foundation
         // The last car has only the car ahead.
         #expect(try #require(GapPair.defaultPair(favourite: "5", at: Self.t, session: session)) == ("4", "5"))
         // A nearer car behind.
-        let close = Self.session(extra: [timingLine("00:01:45.000", [("4", #""IntervalToPositionAhead":{"Value":"+1.000"}"#)])])
+        let close = Self.session(extra: [
+            timingLine("00:01:45.000", [("4", #""IntervalToPositionAhead":{"Value":"+1.000"}"#)])
+        ])
         #expect(try #require(GapPair.defaultPair(favourite: "3", at: Self.t, session: close)) == ("3", "4"))
     }
 
@@ -174,9 +195,13 @@ import Foundation
     }
 
     @Test func outBeatsPit() {
-        let both = Self.session(extra: [timingLine("00:01:45.000", [
-            ("3", #""InPit":true"#), ("4", #""Retired":true,"Stopped":true"#),
-        ])])
+        let both = Self.session(extra: [
+            timingLine(
+                "00:01:45.000",
+                [
+                    ("3", #""InPit":true"#), ("4", #""Retired":true,"Stopped":true"#),
+                ])
+        ])
         #expect(GapPair.reading("3", "4", at: Self.t, session: both) == .out(car: "4"))
         #expect(GapPair.reading("4", "3", at: Self.t, session: both) == .out(car: "4"))
     }
@@ -201,9 +226,11 @@ import Foundation
     @Test func nothingAfterT() {
         let later = timingLine("00:02:00.000", [("3", #""IntervalToPositionAhead":{"Value":"+0.800"}"#)])
         let session = Self.session(extra: [later])
-        #expect(GapPair.reading("2", "3", at: Self.t, session: session)
+        #expect(
+            GapPair.reading("2", "3", at: Self.t, session: session)
                 == .gap(ms: 3000, ahead: "2", behind: "3", trend: nil, heat: 0))
-        #expect(GapPair.reading("2", "3", at: Self.s + 120_000, session: session)
+        #expect(
+            GapPair.reading("2", "3", at: Self.s + 120_000, session: session)
                 == .gap(ms: 800, ahead: "2", behind: "3", trend: nil, heat: 1))
     }
 }

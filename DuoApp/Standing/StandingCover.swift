@@ -30,8 +30,9 @@ struct StandingCover: View {
             Color.black.ignoresSafeArea()
             switch standing.mode {
             case .boardWithVideo, .boardOnly:
-                KitchenBoardView(standing: standing, fold: fold, controlsShown: controlsShown,
-                                 onInteraction: { noteUse() })
+                KitchenBoardView(
+                    standing: standing, fold: fold, controlsShown: controlsShown,
+                    onInteraction: { noteUse() })
             case .lamp:
                 CountdownLampView(standing: standing, controlsShown: controlsShown, onWatch: onWatch)
             case .off:
@@ -93,7 +94,9 @@ private struct KitchenBoardCover: ViewModifier {
 
 extension View {
     /// The Kitchen Board over `player` while it follows that player's picture (last in the chain).
-    func kitchenBoardCover(_ standing: StandingController, over player: any BoardVideoHost, fold: FoldState) -> some View {
+    func kitchenBoardCover(_ standing: StandingController, over player: any BoardVideoHost, fold: FoldState)
+        -> some View
+    {
         modifier(KitchenBoardCover(standing: standing, player: player, fold: fold))
     }
 }

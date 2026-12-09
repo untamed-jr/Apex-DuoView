@@ -159,7 +159,8 @@ public enum Strategy {
     /// A car with timing but no stints yet has a row with no bars. Any session.
     public static func stints(at t: UTCms, session: LoadedSession) -> [StintRow] {
         let states = session.timing.at(t)
-        let numbers = Set(states.keys).union(session.stints.cars.keys.filter { stints(of: $0, at: t, session: session) != nil })
+        let numbers = Set(states.keys).union(
+            session.stints.cars.keys.filter { stints(of: $0, at: t, session: session) != nil })
         let ranked = numbers.sorted { a, b in
             switch (states[a]?.position, states[b]?.position) {
             case let (x?, y?) where x != y: return x < y
@@ -169,15 +170,17 @@ public enum Strategy {
             }
         }
         return ranked.map { number in
-            StintRow(number: number, tla: session.drivers[number]?.tla ?? number,
-                     teamColour: session.drivers[number]?.teamColour ?? "",
-                     position: states[number]?.position,
-                     bars: bars(of: stints(of: number, at: t, session: session) ?? []))
+            StintRow(
+                number: number, tla: session.drivers[number]?.tla ?? number,
+                teamColour: session.drivers[number]?.teamColour ?? "",
+                position: states[number]?.position,
+                bars: bars(of: stints(of: number, at: t, session: session) ?? []))
         }
     }
 
     static func stints(of car: String, at t: UTCms, session: LoadedSession) -> [Stint]? {
-        guard let history = session.stints.cars[car], let i = F1Values.lastIndex(in: history.times, atOrBefore: t) else { return nil }
+        guard let history = session.stints.cars[car], let i = F1Values.lastIndex(in: history.times, atOrBefore: t)
+        else { return nil }
         return history.stints[i]
     }
 
@@ -187,14 +190,17 @@ public enum Strategy {
         return stints.enumerated().map { i, stint in
             let run = max(stint.totalLaps - stint.startLaps, 0)
             defer { next += run }
-            return StintBar(compound: stint.compound, isNew: stint.isNew, fromLap: next, toLap: next + run - 1,
-                            running: i == stints.count - 1)
+            return StintBar(
+                compound: stint.compound, isNew: stint.isNew, fromLap: next, toLap: next + run - 1,
+                running: i == stints.count - 1)
         }
     }
 
     /// The car's running stint (the last): its compound and the lap it began on. Nil with no stints.
     static func runningStint(of car: String, at t: UTCms, session: LoadedSession) -> (compound: String, fromLap: Int)? {
-        guard let stints = stints(of: car, at: t, session: session), let last = bars(of: stints).last else { return nil }
+        guard let stints = stints(of: car, at: t, session: session), let last = bars(of: stints).last else {
+            return nil
+        }
         return (last.compound, last.fromLap)
     }
 
@@ -224,7 +230,8 @@ public enum Strategy {
             // The line before it, else as long before the line as the lap took.
             let start = byLap[lap.lap - 1]?.crossedAt ?? end - Int64(ms)
             let previousStart = byLap[lap.lap - 2]?.crossedAt ?? start - Int64(byLap[lap.lap - 1]?.lapMs ?? ms)
-            let ok = !wet
+            let ok =
+                !wet
                 && lap.lap >= 2
                 && lap.sectors.count == 3 && !lap.sectors.contains(.empty)
                 && !stops.contains { $0.in < end && ($0.out ?? t) > start }
@@ -255,7 +262,8 @@ public enum Strategy {
         let xs = clean.map { Double($0.lap - first) }
         let ys = zip(clean, xs).map { Double($0.ms) + fuelMsPerLap * $1 }
         let n = Double(clean.count)
-        let sx = xs.reduce(0, +), sy = ys.reduce(0, +)
+        let sx = xs.reduce(0, +)
+        let sy = ys.reduce(0, +)
         let sxx = xs.reduce(0) { $0 + $1 * $1 }
         let sxy = zip(xs, ys).reduce(0) { $0 + $1.0 * $1.1 }
         let denominator = n * sxx - sx * sx
@@ -290,7 +298,9 @@ public enum Strategy {
         var laps: [String: [Int: UTCms]] = [:]
         func crossings(_ car: String) -> [Int: UTCms] {
             if let known = laps[car] { return known }
-            let made = Dictionary(session.timing.completedLaps(of: car, upTo: t).map { ($0.lap, $0.crossedAt) }) { _, last in last }
+            let made = Dictionary(session.timing.completedLaps(of: car, upTo: t).map { ($0.lap, $0.crossedAt) }) {
+                _, last in last
+            }
             laps[car] = made
             return made
         }
@@ -304,15 +314,18 @@ public enum Strategy {
         var costs: [Int] = []
         for walk in PitCircle.stopWalks(until: t, session: session) {
             guard neutralised(walk.stop.in),
-                  !spans.contains(where: { $0.kind == .red && $0.start < walk.after && ($0.end ?? .max) > walk.before }) else { continue }
+                !spans.contains(where: { $0.kind == .red && $0.start < walk.after && ($0.end ?? .max) > walk.before })
+            else { continue }
             let mine = crossings(walk.car)
             guard let from = mine.first(where: { $0.value == walk.before })?.key,
-                  let to = mine.first(where: { $0.value == walk.after })?.key else { continue }
+                let to = mine.first(where: { $0.value == walk.after })?.key
+            else { continue }
             var field: [Int] = []
             for other in session.timing.cars.keys where other != walk.car {
                 let theirs = crossings(other)
                 guard let a = theirs[from], let b = theirs[to],
-                      !stops(other).contains(where: { $0.in < b && ($0.out ?? t) > a }) else { continue }
+                    !stops(other).contains(where: { $0.in < b && ($0.out ?? t) > a })
+                else { continue }
                 field.append(Int(b - a))
             }
             guard field.count >= minFieldCars else { continue }
@@ -345,20 +358,25 @@ public enum Strategy {
         let leader = states.first { $0.value.position == 1 }?.key
 
         let status = session.flags.at(t).status
-        let neutralised = status == .safetyCar || status == .safetyCarInThisLap || status == .vsc || status == .vscEnding
+        let neutralised =
+            status == .safetyCar || status == .safetyCarInThisLap || status == .vsc || status == .vscEnding
         let scLoss = neutralised ? safetyCarLossMs(until: t, session: session) : nil
         let loss = scLoss ?? pitLossMs
 
         func line(_ at: [String: Int]) -> RejoinLine? {
-            guard let place = PitCircle.rejoin(car: car, gaps: at, inPit: inPit, leader: leader, pitLossMs: loss) else { return nil }
-            return RejoinLine(position: place.position, behind: place.behind?.car, behindMs: place.behind?.gapMs ?? 0,
-                              ahead: place.ahead?.car, aheadMs: place.ahead?.gapMs ?? 0)
+            guard let place = PitCircle.rejoin(car: car, gaps: at, inPit: inPit, leader: leader, pitLossMs: loss) else {
+                return nil
+            }
+            return RejoinLine(
+                position: place.position, behind: place.behind?.car, behindMs: place.behind?.gapMs ?? 0,
+                ahead: place.ahead?.car, aheadMs: place.ahead?.gapMs ?? 0)
         }
         guard let now = line(gaps) else { return nil }
 
         var lapTimes: [String: (Int) -> Double?] = [:]
         for number in gaps.keys {
-            lapTimes[number] = lapTimeModel(of: number, laps: states[number]?.numberOfLaps ?? 0, at: t, session: session)
+            lapTimes[number] = lapTimeModel(
+                of: number, laps: states[number]?.numberOfLaps ?? 0, at: t, session: session)
         }
         let inLaps = projectedLaps.compactMap { n -> RejoinLine? in
             var projected = gaps
@@ -386,7 +404,8 @@ public enum Strategy {
     /// typical lap.
     static func lapTimeModel(of car: String, laps: Int, at t: UTCms, session: LoadedSession) -> ((Int) -> Double?)? {
         if let trend = pace(of: car, at: t, session: session), let slope = trend.slopeMsPerLap,
-           let intercept = trend.interceptMs, let first = runningStint(of: car, at: t, session: session)?.fromLap {
+            let intercept = trend.interceptMs, let first = runningStint(of: car, at: t, session: session)?.fromLap
+        {
             return { k in intercept + (slope - fuelMsPerLap) * Double(laps + k - first) }
         }
         if let typical = PitCircle.typicalLapMs(of: car, at: t, session: session) {

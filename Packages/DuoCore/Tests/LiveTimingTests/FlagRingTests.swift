@@ -1,41 +1,54 @@
+import F1TV
 import Foundation
 import Testing
-import F1TV
+
 @testable import LiveTiming
 
 @Suite struct FlagRingTests {
     private static let s = RecapFixture.start
 
-    private static func state(_ ring: RingColour = .green, label: String? = nil, lap: Int? = 12, position: Int? = 3,
-                              ahead: String? = nil, paused: Bool = false, word: String? = nil) -> FlagRingState {
-        FlagRingState(ring: ring, ringLabel: label, flagWord: word ?? ring.rawValue.uppercased(), number: "44", tla: "HAM",
-                      isYou: true, position: position, lap: lap, totalLaps: 71, session: "Race", ahead: ahead, behind: nil,
-                      paused: paused)
+    private static func state(
+        _ ring: RingColour = .green, label: String? = nil, lap: Int? = 12, position: Int? = 3,
+        ahead: String? = nil, paused: Bool = false, word: String? = nil
+    ) -> FlagRingState {
+        FlagRingState(
+            ring: ring, ringLabel: label, flagWord: word ?? ring.rawValue.uppercased(), number: "44", tla: "HAM",
+            isYou: true, position: position, lap: lap, totalLaps: 71, session: "Race", ahead: ahead, behind: nil,
+            paused: paused)
     }
 
     private static func trackLines(_ codes: [(String, Int)]) -> [StreamLine] {
         codes.map { line($0.0 + #"{"Status":""# + String($0.1) + #""}"#) }
     }
 
-    private static let threeCars = [timingLine("00:00:01.000", [
-        ("1", #""Position":"1""#),
-        ("44", #""Position":"2","IntervalToPositionAhead":{"Value":"+1.234"}"#),
-        ("16", #""Position":"3","IntervalToPositionAhead":{"Value":"+0.800"}"#),
-    ])]
+    private static let threeCars = [
+        timingLine(
+            "00:00:01.000",
+            [
+                ("1", #""Position":"1""#),
+                ("44", #""Position":"2","IntervalToPositionAhead":{"Value":"+1.234"}"#),
+                ("16", #""Position":"3","IntervalToPositionAhead":{"Value":"+0.800"}"#),
+            ])
+    ]
 
     // MARK: The ring
 
     @Test func ringFollowsBoardFlag() {
-        let track = Self.trackLines([("00:01:00.000", 1), ("00:02:00.000", 2), ("00:03:00.000", 4), ("00:04:00.000", 6),
-                                     ("00:05:00.000", 5), ("00:06:00.000", 1), ("00:08:00.000", 5)])
-        let session = RecapFixture.session(timing: Self.threeCars, track: track,
-                                           status: RecapFixture.statuses([("00:07:00.000", "Finished")]), numbers: ["1", "44", "16"])
+        let track = Self.trackLines([
+            ("00:01:00.000", 1), ("00:02:00.000", 2), ("00:03:00.000", 4), ("00:04:00.000", 6),
+            ("00:05:00.000", 5), ("00:06:00.000", 1), ("00:08:00.000", 5),
+        ])
+        let session = RecapFixture.session(
+            timing: Self.threeCars, track: track,
+            status: RecapFixture.statuses([("00:07:00.000", "Finished")]), numbers: ["1", "44", "16"])
         func ring(_ minute: Int64) -> FlagRingState? {
             FlagRing.state(at: Self.s + minute * 60_000 + 2_000, session: session, favourite: nil, paused: false)
         }
         let expected: [(Int64, RingColour, String?, String)] = [
-            (0, .green, nil, "GREEN"), (1, .green, nil, "GREEN"), (2, .yellow, nil, "YELLOW"), (3, .yellow, "SC", "SAFETY CAR"),
-            (4, .yellow, "VSC", "VSC"), (5, .red, nil, "RED FLAG"), (6, .green, nil, "GREEN"), (7, .chequered, nil, "CHEQUERED"),
+            (0, .green, nil, "GREEN"), (1, .green, nil, "GREEN"), (2, .yellow, nil, "YELLOW"),
+            (3, .yellow, "SC", "SAFETY CAR"),
+            (4, .yellow, "VSC", "VSC"), (5, .red, nil, "RED FLAG"), (6, .green, nil, "GREEN"),
+            (7, .chequered, nil, "CHEQUERED"),
             (8, .red, nil, "RED FLAG"),
         ]
         for (minute, colour, label, word) in expected {
@@ -63,8 +76,9 @@ import F1TV
             #expect(leader.position == 1)
         }
         // Nobody in P1: the first car in running order stands for the leader.
-        let noLeader = RecapFixture.session(timing: [timingLine("00:00:01.000", [("5", #""Position":"3""#), ("6", #""Position":"2""#)])],
-                                            numbers: ["5", "6"])
+        let noLeader = RecapFixture.session(
+            timing: [timingLine("00:00:01.000", [("5", #""Position":"3""#), ("6", #""Position":"2""#)])],
+            numbers: ["5", "6"])
         #expect(FlagRing.state(at: t, session: noLeader, favourite: nil, paused: false)?.number == "6")
         // The session's name and the pause flag come through.
         #expect(you.session == "Race")
@@ -86,8 +100,15 @@ import F1TV
         #expect(last.ahead == "+0.800 to T44")
         #expect(last.behind == nil)
         // A leader whose interval holds text still has nothing ahead.
-        let odd = RecapFixture.session(timing: [timingLine("00:00:01.000", [
-            ("1", #""Position":"1","IntervalToPositionAhead":{"Value":"LAP 5"}"#), ("2", #""Position":"2""#)])], numbers: ["1", "2"])
+        let odd = RecapFixture.session(
+            timing: [
+                timingLine(
+                    "00:00:01.000",
+                    [
+                        ("1", #""Position":"1","IntervalToPositionAhead":{"Value":"LAP 5"}"#),
+                        ("2", #""Position":"2""#),
+                    ])
+            ], numbers: ["1", "2"])
         #expect(FlagRing.state(at: t, session: odd, favourite: "1", paused: false)?.ahead == nil)
         // An empty interval is no gap.
         #expect(FlagRing.state(at: t, session: odd, favourite: "2", paused: false)?.ahead == nil)
@@ -119,7 +140,8 @@ import F1TV
     @Test func ringOnTheRealRace() throws {
         let session = try RadioRaceTests.longRace()
         let flag = try #require(SessionFlag.time(session))
-        let mid = try #require(FlagRing.state(at: Fixture.raceLightsOut + 3_600_000, session: session, favourite: "12", paused: false))
+        let mid = try #require(
+            FlagRing.state(at: Fixture.raceLightsOut + 3_600_000, session: session, favourite: "12", paused: false))
         #expect(mid.number == "12")
         #expect(mid.isYou)
         #expect(mid.totalLaps == 71)
@@ -134,14 +156,16 @@ import F1TV
         for t in [Fixture.raceLightsOut + 600_000, before, flag, flag + 300_000] {
             let cut = try RecapFixture.longRace(cutAt: t)
             for favourite in [nil, "12"] {
-                #expect(FlagRing.state(at: t, session: cut, favourite: favourite, paused: false)
+                #expect(
+                    FlagRing.state(at: t, session: cut, favourite: favourite, paused: false)
                         == FlagRing.state(at: t, session: session, favourite: favourite, paused: false))
             }
         }
     }
 
     @Test func endsTenMinutesAfterFlag() throws {
-        let session = RecapFixture.session(status: RecapFixture.statuses([("00:00:10.000", "Started"), ("00:30:00.000", "Finished")]))
+        let session = RecapFixture.session(
+            status: RecapFixture.statuses([("00:00:10.000", "Started"), ("00:30:00.000", "Finished")]))
         let flag = try #require(SessionFlag.time(session))
         #expect(!FlagRing.shouldEnd(at: Self.s, session: session))
         #expect(!FlagRing.shouldEnd(at: flag, session: session))
@@ -155,9 +179,10 @@ import F1TV
     }
 
     @Test func stateRoundTripsCodable() throws {
-        let original = FlagRingState(ring: .yellow, ringLabel: "SC", flagWord: "SAFETY CAR", number: "44", tla: "HAM", isYou: true,
-                                     position: 4, lap: 23, totalLaps: 71, session: "Race", ahead: "+1.234 to VER", behind: "+0.8 to NOR",
-                                     paused: true)
+        let original = FlagRingState(
+            ring: .yellow, ringLabel: "SC", flagWord: "SAFETY CAR", number: "44", tla: "HAM", isYou: true,
+            position: 4, lap: 23, totalLaps: 71, session: "Race", ahead: "+1.234 to VER", behind: "+0.8 to NOR",
+            paused: true)
         let decoded = try JSONDecoder().decode(FlagRingState.self, from: JSONEncoder().encode(original))
         #expect(decoded == original)
         #expect(Set([original, decoded]).count == 1)
@@ -179,7 +204,10 @@ import F1TV
         #expect(b.key == a.key)
         var otherCar = a
         otherCar.number = "1"
-        for changed in [otherCar, Self.state(.red), Self.state(label: "SC"), Self.state(lap: 13), Self.state(position: 4), Self.state(paused: true)] {
+        for changed in [
+            otherCar, Self.state(.red), Self.state(label: "SC"), Self.state(lap: 13), Self.state(position: 4),
+            Self.state(paused: true),
+        ] {
             #expect(changed.key != a.key)
         }
     }
@@ -188,7 +216,9 @@ import F1TV
 
     @Test func throttleTwoSeconds() {
         var throttle = IslandThrottle()
-        let a = Self.state(lap: 10), b = Self.state(lap: 11), c = Self.state(lap: 12)
+        let a = Self.state(lap: 10)
+        let b = Self.state(lap: 11)
+        let c = Self.state(lap: 12)
         #expect(IslandThrottle.minInterval == 2)
         #expect(throttle.offer(a, now: 100) == a)
         // A change after 2 s goes out at once; a second one 0.5 s later waits for 2 s after the first.
@@ -240,7 +270,8 @@ import F1TV
 
     @Test func noKeepAliveWhilePaused() {
         var throttle = IslandThrottle()
-        let moving = Self.state(), paused = Self.state(paused: true)
+        let moving = Self.state()
+        let paused = Self.state(paused: true)
         #expect(throttle.offer(moving, now: 0) == moving)
         // Pausing is a change: one push, soon after.
         #expect(throttle.offer(paused, now: 5) == paused)
@@ -251,10 +282,11 @@ import F1TV
 
     @Test func keyChangeStillThrottledTo2Seconds() {
         var throttle = IslandThrottle()
-        let a = Self.state(lap: 1), b = Self.state(lap: 2)
+        let a = Self.state(lap: 1)
+        let b = Self.state(lap: 2)
         #expect(throttle.offer(a, now: 0) == a)
-        #expect(throttle.offer(a, now: 30) == a)          // the refresh
-        #expect(throttle.offer(b, now: 31) == nil)         // 1 s after it
+        #expect(throttle.offer(a, now: 30) == a) // the refresh
+        #expect(throttle.offer(b, now: 31) == nil) // 1 s after it
         #expect(throttle.offer(b, now: 31.99) == nil)
         #expect(throttle.offer(b, now: 32) == b)
     }
@@ -293,12 +325,17 @@ import F1TV
         #expect(text(nil, red) == nil)
         #expect(IslandAlert.text(previous: green, current: red, previousT: nil, t: 2_000) == nil)
         // The lap is the current state's.
-        #expect(IslandAlert.text(previous: Self.state(lap: 11), current: Self.state(.red, lap: 12), previousT: 0, t: 1) == "Red flag · Lap 12")
+        #expect(
+            IslandAlert.text(previous: Self.state(lap: 11), current: Self.state(.red, lap: 12), previousT: 0, t: 1)
+                == "Red flag · Lap 12")
     }
 
     @Test func noAlertOnSeekForward() {
-        let green = Self.state(), red = Self.state(.red)
-        func text(_ moved: Int64) -> String? { IslandAlert.text(previous: green, current: red, previousT: 5_000, t: 5_000 + moved) }
+        let green = Self.state()
+        let red = Self.state(.red)
+        func text(_ moved: Int64) -> String? {
+            IslandAlert.text(previous: green, current: red, previousT: 5_000, t: 5_000 + moved)
+        }
         #expect(text(11_000) == nil)
         #expect(text(10_001) == nil)
         #expect(text(10_000) == "Red flag · Lap 12")
@@ -307,7 +344,8 @@ import F1TV
     }
 
     @Test func noAlertStepBack() {
-        let green = Self.state(), sc = Self.state(.yellow, label: "SC")
+        let green = Self.state()
+        let sc = Self.state(.yellow, label: "SC")
         #expect(IslandAlert.text(previous: green, current: sc, previousT: 5_000, t: 4_999) == nil)
         #expect(IslandAlert.text(previous: green, current: sc, previousT: 5_000, t: 4_000) == nil)
         #expect(IslandAlert.text(previous: green, current: sc, previousT: 5_000, t: 5_000) == "Safety car · Lap 12")
@@ -315,8 +353,11 @@ import F1TV
 
     @Test func alertWithoutLap() {
         let green = Self.state(lap: nil)
-        #expect(IslandAlert.text(previous: green, current: Self.state(.red, lap: nil), previousT: 0, t: 500) == "Red flag")
-        #expect(IslandAlert.text(previous: green, current: Self.state(.yellow, label: "SC", lap: nil), previousT: 0, t: 500) == "Safety car")
+        #expect(
+            IslandAlert.text(previous: green, current: Self.state(.red, lap: nil), previousT: 0, t: 500) == "Red flag")
+        #expect(
+            IslandAlert.text(previous: green, current: Self.state(.yellow, label: "SC", lap: nil), previousT: 0, t: 500)
+                == "Safety car")
     }
 
     // MARK: The ticker: alerts under the throttle
@@ -331,7 +372,9 @@ import F1TV
     @Test func alertSurvivesThrottle() {
         var ticker = Self.running()
         let t0: UTCms = 5_000_000
-        let green = Self.state(position: 3), greenP2 = Self.state(position: 2), red = Self.state(.red, position: 2)
+        let green = Self.state(position: 3)
+        let greenP2 = Self.state(position: 2)
+        let red = Self.state(.red, position: 2)
         let first = ticker.tick(state: green, t: t0, now: 100, alertsOn: true)
         #expect(first == IslandPush(state: green, alert: nil))
         // A position change at 100.9 is held back by the throttle; the red flag at 101.2 too. The
@@ -340,19 +383,26 @@ import F1TV
         #expect(ticker.tick(state: red, t: t0 + 2_000, now: 101.2, alertsOn: true) == nil)
         #expect(ticker.tick(state: red, t: t0 + 2_900, now: 101.9, alertsOn: true) == nil)
         // Two seconds after the first push the held change goes out, with its alert.
-        #expect(ticker.tick(state: red, t: t0 + 3_000, now: 102.0, alertsOn: true) == IslandPush(state: red, alert: "Red flag · Lap 12"))
+        #expect(
+            ticker.tick(state: red, t: t0 + 3_000, now: 102.0, alertsOn: true)
+                == IslandPush(state: red, alert: "Red flag · Lap 12"))
         #expect(ticker.tick(state: red, t: t0 + 4_000, now: 103, alertsOn: true) == nil)
     }
 
     @Test func alertNotRepeatedByKeepAlive() {
         var ticker = Self.running()
         let t0: UTCms = 5_000_000
-        let green = Self.state(), sc = Self.state(.yellow, label: "SC", word: "SAFETY CAR")
+        let green = Self.state()
+        let sc = Self.state(.yellow, label: "SC", word: "SAFETY CAR")
         _ = ticker.tick(state: green, t: t0, now: 100, alertsOn: true)
-        #expect(ticker.tick(state: sc, t: t0 + 5_000, now: 105, alertsOn: true) == IslandPush(state: sc, alert: "Safety car · Lap 12"))
+        #expect(
+            ticker.tick(state: sc, t: t0 + 5_000, now: 105, alertsOn: true)
+                == IslandPush(state: sc, alert: "Safety car · Lap 12"))
         var pushes: [IslandPush] = []
         for i in 1...40 {
-            if let p = ticker.tick(state: sc, t: t0 + 5_000 + Int64(i) * 1_000, now: 105 + Double(i), alertsOn: true) { pushes.append(p) }
+            if let p = ticker.tick(state: sc, t: t0 + 5_000 + Int64(i) * 1_000, now: 105 + Double(i), alertsOn: true) {
+                pushes.append(p)
+            }
         }
         // One refresh, 30 s after that push, and it carries no alert.
         #expect(pushes == [IslandPush(state: sc, alert: nil)])
@@ -366,7 +416,8 @@ import F1TV
 
     @Test func tickerAlertNotOnSeekOrStepBack() {
         let t0: UTCms = 5_000_000
-        let green = Self.state(), red = Self.state(.red)
+        let green = Self.state()
+        let red = Self.state(.red)
         // Forward by a minute: a seek.
         var forward = Self.running()
         _ = forward.tick(state: green, t: t0, now: 0, alertsOn: true)
@@ -384,37 +435,49 @@ import F1TV
     @Test func heldAlertDroppedOnSeek() {
         var ticker = Self.running()
         let t0: UTCms = 5_000_000
-        let green = Self.state(), red = Self.state(.red)
+        let green = Self.state()
+        let red = Self.state(.red)
         _ = ticker.tick(state: green, t: t0, now: 100, alertsOn: true)
         // The step into red is held by the throttle; then the viewer seeks (still red): no alert.
         #expect(ticker.tick(state: red, t: t0 + 1_000, now: 101, alertsOn: true) == nil)
-        #expect(ticker.tick(state: red, t: t0 + 600_000, now: 102, alertsOn: true) == IslandPush(state: red, alert: nil))
+        #expect(
+            ticker.tick(state: red, t: t0 + 600_000, now: 102, alertsOn: true) == IslandPush(state: red, alert: nil))
     }
 
     @Test func heldAlertDroppedWhenTheFlagIsGoneBeforeThePush() {
         var ticker = Self.running()
         let t0: UTCms = 5_000_000
-        let green = Self.state(), red = Self.state(.red), yellow = Self.state(.yellow)
+        let green = Self.state()
+        let red = Self.state(.red)
+        let yellow = Self.state(.yellow)
         _ = ticker.tick(state: green, t: t0, now: 100, alertsOn: true)
         #expect(ticker.tick(state: red, t: t0 + 500, now: 100.5, alertsOn: true) == nil)
         // The red flag is gone (a step back by a second): what goes out is the yellow, with no red alert.
         #expect(ticker.tick(state: yellow, t: t0 + 1_000, now: 101, alertsOn: true) == nil)
-        #expect(ticker.tick(state: yellow, t: t0 + 2_000, now: 102, alertsOn: true) == IslandPush(state: yellow, alert: nil))
+        #expect(
+            ticker.tick(state: yellow, t: t0 + 2_000, now: 102, alertsOn: true) == IslandPush(state: yellow, alert: nil)
+        )
     }
 
     @Test func lateAlertIsNotDeliveredByTheKeepAlive() {
         var ticker = Self.running()
         let t0: UTCms = 5_000_000
-        let green = Self.state(), red = Self.state(.red), yellow = Self.state(.yellow)
+        let green = Self.state()
+        let red = Self.state(.red)
+        let yellow = Self.state(.yellow)
         _ = ticker.tick(state: green, t: t0, now: 100, alertsOn: true)
-        #expect(ticker.tick(state: red, t: t0 + 2_500, now: 102.5, alertsOn: true) == IslandPush(state: red, alert: "Red flag · Lap 12"))
+        #expect(
+            ticker.tick(state: red, t: t0 + 2_500, now: 102.5, alertsOn: true)
+                == IslandPush(state: red, alert: "Red flag · Lap 12"))
         // A one-tick blip to yellow and back to red: red is what was pushed, so nothing is
         // waiting to go out, and the new "step into red" must not ride on the refresh 30 s later.
         #expect(ticker.tick(state: yellow, t: t0 + 3_000, now: 103, alertsOn: true) == nil)
         var pushes: [IslandPush] = []
         for i in 0..<75 {
             let now = 103.5 + Double(i) * 0.5
-            if let p = ticker.tick(state: red, t: t0 + 3_500 + Int64(i) * 500, now: now, alertsOn: true) { pushes.append(p) }
+            if let p = ticker.tick(state: red, t: t0 + 3_500 + Int64(i) * 500, now: now, alertsOn: true) {
+                pushes.append(p)
+            }
         }
         #expect(pushes == [IslandPush(state: red, alert: nil)])
     }
@@ -422,41 +485,54 @@ import F1TV
     @Test func lateTickStillDeliversTheAlert() {
         var ticker = Self.running()
         let t0: UTCms = 5_000_000
-        let green = Self.state(), red = Self.state(.red)
+        let green = Self.state()
+        let red = Self.state(.red)
         _ = ticker.tick(state: green, t: t0, now: 100, alertsOn: true)
         #expect(ticker.tick(state: red, t: t0 + 1_000, now: 101, alertsOn: true) == nil)
         // The next tick is 4.5 s late (the app was busy): the held alert still goes out.
-        #expect(ticker.tick(state: red, t: t0 + 5_500, now: 105.5, alertsOn: true) == IslandPush(state: red, alert: "Red flag · Lap 12"))
+        #expect(
+            ticker.tick(state: red, t: t0 + 5_500, now: 105.5, alertsOn: true)
+                == IslandPush(state: red, alert: "Red flag · Lap 12"))
     }
 
     @Test func blipBackIntoTheFlagGivesNoSecondAlert() {
         var ticker = Self.running()
         let t0: UTCms = 5_000_000
-        let green = Self.state(), red = Self.state(.red), redP4 = Self.state(.red, position: 4)
+        let green = Self.state()
+        let red = Self.state(.red)
+        let redP4 = Self.state(.red, position: 4)
         _ = ticker.tick(state: green, t: t0, now: 100, alertsOn: true)
-        #expect(ticker.tick(state: red, t: t0 + 2_500, now: 102.5, alertsOn: true) == IslandPush(state: red, alert: "Red flag · Lap 12"))
+        #expect(
+            ticker.tick(state: red, t: t0 + 2_500, now: 102.5, alertsOn: true)
+                == IslandPush(state: red, alert: "Red flag · Lap 12"))
         #expect(ticker.tick(state: green, t: t0 + 3_000, now: 103, alertsOn: true) == nil)
         #expect(ticker.tick(state: red, t: t0 + 3_500, now: 103.5, alertsOn: true) == nil)
         #expect(ticker.tick(state: redP4, t: t0 + 4_000, now: 104, alertsOn: true) == nil)
-        #expect(ticker.tick(state: redP4, t: t0 + 4_500, now: 104.5, alertsOn: true) == IslandPush(state: redP4, alert: nil))
+        #expect(
+            ticker.tick(state: redP4, t: t0 + 4_500, now: 104.5, alertsOn: true) == IslandPush(state: redP4, alert: nil)
+        )
     }
 
     @Test func alertsOffGivesNoAlert() {
         var ticker = Self.running()
         let t0: UTCms = 5_000_000
-        let green = Self.state(), red = Self.state(.red)
+        let green = Self.state()
+        let red = Self.state(.red)
         _ = ticker.tick(state: green, t: t0, now: 0, alertsOn: false)
         #expect(ticker.tick(state: red, t: t0 + 1_000, now: 5, alertsOn: false) == IslandPush(state: red, alert: nil))
         // Switched on before the step: the alert comes.
         var late = Self.running()
         _ = late.tick(state: green, t: t0, now: 0, alertsOn: false)
-        #expect(late.tick(state: red, t: t0 + 1_000, now: 5, alertsOn: true) == IslandPush(state: red, alert: "Red flag · Lap 12"))
+        #expect(
+            late.tick(state: red, t: t0 + 1_000, now: 5, alertsOn: true)
+                == IslandPush(state: red, alert: "Red flag · Lap 12"))
     }
 
     @Test func tickerKeepsNothingWithoutAState() {
         var ticker = Self.running()
         let t0: UTCms = 5_000_000
-        let green = Self.state(), red = Self.state(.red)
+        let green = Self.state()
+        let red = Self.state(.red)
         _ = ticker.tick(state: green, t: t0, now: 0, alertsOn: true)
         #expect(ticker.tick(state: nil, t: t0 + 1_000, now: 5, alertsOn: true) == nil)
         // The tower came back already red: no previous reading, no alert.
@@ -574,7 +650,9 @@ import F1TV
         let green = Self.state()
         #expect(ticker.tick(state: green, t: 0, now: 50, alertsOn: true) == IslandPush(state: green, alert: nil))
         let red = Self.state(.red)
-        #expect(ticker.tick(state: red, t: 1_000, now: 52, alertsOn: true) == IslandPush(state: red, alert: "Red flag · Lap 12"))
+        #expect(
+            ticker.tick(state: red, t: 1_000, now: 52, alertsOn: true)
+                == IslandPush(state: red, alert: "Red flag · Lap 12"))
         // Over again, and again back.
         #expect(ticker.sessionOver(true) == .end)
         #expect(ticker.sessionOver(false) == nil)
@@ -583,7 +661,7 @@ import F1TV
 
     @Test func aNewSessionForgetsTheEnd() {
         var ticker = Self.running()
-        #expect(ticker.update(active: true, wanted: true, session: "a") == .end)   // "" to "a": a change
+        #expect(ticker.update(active: true, wanted: true, session: "a") == .end) // "" to "a": a change
         #expect(ticker.update(active: true, wanted: true, session: "a") == .request)
         #expect(ticker.sessionOver(true) == .end)
         #expect(ticker.update(active: true, wanted: true, session: "a") == nil)
@@ -600,7 +678,8 @@ import F1TV
     @Test func seekPushesSameKeyAtOnce() {
         var ticker = Self.running()
         let t0: UTCms = 2_400_000
-        let later = Self.state(ahead: "+0.300 to VER"), earlier = Self.state(ahead: "+2.100 to VER")
+        let later = Self.state(ahead: "+0.300 to VER")
+        let earlier = Self.state(ahead: "+2.100 to VER")
         #expect(later.key == earlier.key)
         #expect(ticker.tick(state: later, t: t0, now: 100, alertsOn: true) == IslandPush(state: later, alert: nil))
         // Without a seek the same key is no push.
@@ -608,7 +687,9 @@ import F1TV
         // A seek (forward here, as the player's count says): the gap at the new time goes out on the very next tick.
         #expect(ticker.seeked(landsOnState: true) == nil)
         #expect(ticker.phase == .running)
-        #expect(ticker.tick(state: earlier, t: t0 + 60_000, now: 101.2, alertsOn: true) == IslandPush(state: earlier, alert: nil))
+        #expect(
+            ticker.tick(state: earlier, t: t0 + 60_000, now: 101.2, alertsOn: true)
+                == IslandPush(state: earlier, alert: nil))
         // Then the usual rules again: the same key is no push.
         #expect(ticker.tick(state: earlier, t: t0 + 61_000, now: 102.2, alertsOn: true) == nil)
     }
@@ -616,23 +697,27 @@ import F1TV
     @Test func seekPushesChangedKeyAtOnce() {
         var ticker = Self.running()
         let t0: UTCms = 2_400_000
-        let p3 = Self.state(position: 3), p5 = Self.state(position: 5)
+        let p3 = Self.state(position: 3)
+        let p5 = Self.state(position: 5)
         _ = ticker.tick(state: p3, t: t0, now: 100, alertsOn: true)
         // Half a second after a push a change would wait for the 2 s rule; after a seek it doesn't.
         #expect(ticker.tick(state: p5, t: t0 + 400, now: 100.4, alertsOn: true) == nil)
         ticker.seeked(landsOnState: true)
-        #expect(ticker.tick(state: p5, t: t0 + 120_000, now: 100.5, alertsOn: true) == IslandPush(state: p5, alert: nil))
+        #expect(
+            ticker.tick(state: p5, t: t0 + 120_000, now: 100.5, alertsOn: true) == IslandPush(state: p5, alert: nil))
     }
 
     @Test func seekCarriesNoAlert() {
         var ticker = Self.running()
         let t0: UTCms = 2_400_000
-        let green = Self.state(), red = Self.state(.red)
+        let green = Self.state()
+        let red = Self.state(.red)
         _ = ticker.tick(state: green, t: t0, now: 100, alertsOn: true)
         // A step into red is held by the throttle; then a seek lands 5 s later, still red: no alert.
         #expect(ticker.tick(state: red, t: t0 + 1_000, now: 101, alertsOn: true) == nil)
         ticker.seeked(landsOnState: true)
-        #expect(ticker.tick(state: red, t: t0 + 5_000, now: 101.2, alertsOn: true) == IslandPush(state: red, alert: nil))
+        #expect(
+            ticker.tick(state: red, t: t0 + 5_000, now: 101.2, alertsOn: true) == IslandPush(state: red, alert: nil))
         // Nor is the first step after a seek compared with the reading before it.
         var other = Self.running()
         _ = other.tick(state: green, t: t0, now: 100, alertsOn: true)
@@ -643,13 +728,17 @@ import F1TV
     @Test func backwardTickIsASeek() {
         var ticker = Self.running()
         let t0: UTCms = 2_400_000
-        let later = Self.state(ahead: "+0.300 to VER"), earlier = Self.state(ahead: "+2.100 to VER")
+        let later = Self.state(ahead: "+0.300 to VER")
+        let earlier = Self.state(ahead: "+2.100 to VER")
         let p5 = Self.state(position: 5)
         _ = ticker.tick(state: later, t: t0, now: 100, alertsOn: true)
         // Back 300 s with no `seeked`: the same key goes out at once.
-        #expect(ticker.tick(state: earlier, t: t0 - 300_000, now: 101, alertsOn: true) == IslandPush(state: earlier, alert: nil))
+        #expect(
+            ticker.tick(state: earlier, t: t0 - 300_000, now: 101, alertsOn: true)
+                == IslandPush(state: earlier, alert: nil))
         // And a changed key half a second after that push, also back: at once.
-        #expect(ticker.tick(state: p5, t: t0 - 400_000, now: 101.5, alertsOn: true) == IslandPush(state: p5, alert: nil))
+        #expect(
+            ticker.tick(state: p5, t: t0 - 400_000, now: 101.5, alertsOn: true) == IslandPush(state: p5, alert: nil))
         // Forward again by a second: the 2 s rule holds.
         #expect(ticker.tick(state: Self.state(position: 4), t: t0 - 399_000, now: 102, alertsOn: true) == nil)
     }

@@ -15,7 +15,10 @@ public enum MapCars {
         /// On a flying lap in qualifying: the yellow ring.
         public var flying: Bool
 
-        public init(number: String, tla: String, teamColour: String, point: TrackPoint, position: Int?, dimmed: Bool, flying: Bool) {
+        public init(
+            number: String, tla: String, teamColour: String, point: TrackPoint, position: Int?, dimmed: Bool,
+            flying: Bool
+        ) {
             self.number = number
             self.tla = tla
             self.teamColour = teamColour
@@ -42,19 +45,21 @@ public enum MapCars {
             if s?.retired == true { continue }
             guard let point = track.mapPoint(at: t) else { continue }
             let driver = session.drivers[number]
-            cars.append(Car(
-                number: number,
-                tla: driver?.tla ?? number,
-                teamColour: driver?.teamColour ?? "",
-                point: point,
-                position: s?.position,
-                dimmed: s.map { $0.inPit || $0.knockedOut || $0.stopped } ?? false,
-                flying: states?.state(of: number, at: t) == .push
-            ))
+            cars.append(
+                Car(
+                    number: number,
+                    tla: driver?.tla ?? number,
+                    teamColour: driver?.teamColour ?? "",
+                    point: point,
+                    position: s?.position,
+                    dimmed: s.map { $0.inPit || $0.knockedOut || $0.stopped } ?? false,
+                    flying: states?.state(of: number, at: t) == .push
+                ))
         }
         cars.sort { a, b in
             if a.dimmed != b.dimmed { return a.dimmed }
-            let pa = a.position ?? .max, pb = b.position ?? .max
+            let pa = a.position ?? .max
+            let pb = b.position ?? .max
             return pa != pb ? pa > pb : Tower.numberOrder(a.number, b.number)
         }
         return cars

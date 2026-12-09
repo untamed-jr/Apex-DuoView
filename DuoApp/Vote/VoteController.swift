@@ -104,9 +104,9 @@ final class VoteController {
             return
         }
         guard settled, onScreen, reminderOn, let item, timing.isLiveContent, timing.attachedToPlayer,
-              timing.hasTiming, !timing.timingHidden,
-              let session = timing.loadedSession, let t = timing.pictureTime,
-              offered(item: item, session: session, at: t, noteOpen: false, askedFor: settings.voteAskedFor)
+            timing.hasTiming, !timing.timingHidden,
+            let session = timing.loadedSession, let t = timing.pictureTime,
+            offered(item: item, session: session, at: t, noteOpen: false, askedFor: settings.voteAskedFor)
         else { return }
         show(for: item.contentId, generation: generation)
     }
@@ -171,8 +171,10 @@ final class VoteController {
 
     /// DuoCore's rule at picture time `t`: the header's lap and total at `t`, the session's flag
     /// time (counted only once `t` has reached it).
-    private func offered(item: CatalogItem, session: LoadedSession, at t: UTCms, noteOpen: Bool,
-                         askedFor: Int?) -> Bool {
+    private func offered(
+        item: CatalogItem, session: LoadedSession, at t: UTCms, noteOpen: Bool,
+        askedFor: Int?
+    ) -> Bool {
         let header = session.header.at(t)
         return DriverOfTheDay.shouldOffer(
             isLive: item.isLive, isGrandPrix: DriverOfTheDay.isGrandPrix(session.info), lap: header.lap,
@@ -213,7 +215,7 @@ final class VoteController {
             if !judging { judging = true }
         }
         guard timing.hasTiming, !timing.timingHidden, let session = timing.loadedSession,
-              let t = timing.pictureTime
+            let t = timing.pictureTime
         else {
             if !judging { judging = true }
             return

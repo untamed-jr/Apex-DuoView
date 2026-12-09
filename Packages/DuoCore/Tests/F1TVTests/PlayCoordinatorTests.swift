@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import F1TV
 
 private let stream = "https://example.invalid/x/index.m3u8"
@@ -188,7 +189,8 @@ private let playSuffix = "/3.0/R/ENG/WEB_HLS/ALL/CONTENT/PLAY"
         await f.fail(pathSuffix: playSuffix, with: URLError(.notConnectedToInternet))
         let p = PlayCoordinator(session: try await Self.signedIn(f))
         let result = await Task { try await p.play(contentId: 1000010431, channelId: nil) }.result
-        #expect({ if case .failure(let e) = result, case F1TVError.network = e { return true } else { return false } }())
+        #expect(
+            { if case .failure(let e) = result, case F1TVError.network = e { return true } else { return false } }())
     }
 
     // MARK: Live multiview: each feed on its own PLAY
@@ -452,7 +454,9 @@ private let playSuffix = "/3.0/R/ENG/WEB_HLS/ALL/CONTENT/PLAY"
         let f = await Self.fake()
         await f.respond(
             pathSuffix: playSuffix,
-            json: #"{"resultCode":"OK","resultObj":{"url":"https://example.invalid/x.m3u8","streamType":"X","drmType":"widevine"}}"#)
+            json:
+                #"{"resultCode":"OK","resultObj":{"url":"https://example.invalid/x.m3u8","streamType":"X","drmType":"widevine"}}"#
+        )
         let p = PlayCoordinator(session: try await Self.signedIn(f))
         await #expect(throws: F1TVError.protectedContent) {
             try await p.playBeside(contentId: 1000010431)

@@ -94,8 +94,10 @@ final class AtlasController {
     @ObservationIgnored private var pending: [Int] = []
     @ObservationIgnored private var loadingFallback = false
 
-    init(history: RaceHistory?, catalogue: Catalogue, settings: BetweenRacesSettings, showpieces: ShowpieceSettings,
-         seasons: SeasonLists) {
+    init(
+        history: RaceHistory?, catalogue: Catalogue, settings: BetweenRacesSettings, showpieces: ShowpieceSettings,
+        seasons: SeasonLists
+    ) {
         self.history = history
         self.seasons = seasons
         self.catalogue = catalogue
@@ -117,7 +119,8 @@ final class AtlasController {
         guard history != nil else { return }
         updateCountries()
         if selected == nil, let id = settings.atlasCircuit,
-           let circuit = allCircuits().first(where: { $0.id == id }) {
+            let circuit = allCircuits().first(where: { $0.id == id })
+        {
             select(circuit)
         } else {
             rebuildRows()
@@ -249,8 +252,9 @@ final class AtlasController {
     /// The result lines when "Show results" is on; "Show result" for this season's races until
     /// tapped; nothing otherwise (or without a result). The rule is `Atlas.result`.
     func result(for row: AtlasRow) -> AtlasResult {
-        Atlas.result(row.race, showResults: showResults, tapToShowSeason: tapToShowSeason,
-                     revealed: revealed.contains(row.id))
+        Atlas.result(
+            row.race, showResults: showResults, tapToShowSeason: tapToShowSeason,
+            revealed: revealed.contains(row.id))
     }
 
     /// "Show result" tapped on a row: its result shows until another circuit is picked.

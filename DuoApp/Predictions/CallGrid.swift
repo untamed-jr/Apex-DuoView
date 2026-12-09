@@ -35,8 +35,10 @@ struct CallGrid: View {
                             .padding(.horizontal, 8)
                     }
                     .frame(maxWidth: .infinity, minHeight: 44)
-                    .background(lit ? Theme.teamColour(car.teamColour).opacity(0.35) : Theme.raised,
-                                in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .background(
+                        lit ? Theme.teamColour(car.teamColour).opacity(0.35) : Theme.raised,
+                        in: RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    )
                     .overlay(alignment: .topTrailing) {
                         if let place = places[car.number] {
                             Text("\(place)")
@@ -69,11 +71,15 @@ struct FinishGrid: View {
     var body: some View {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: CallGrid.cellWidth), spacing: 6)], spacing: 6) {
             ForEach(1...max(field, 1), id: \.self) { place in
-                cell(Text("\(place)").font(.subheadline.bold().monospacedDigit()), lit: selected == .some(place),
-                     label: "\(place)") { onPick(place) }
+                cell(
+                    Text("\(place)").font(.subheadline.bold().monospacedDigit()), lit: selected == .some(place),
+                    label: "\(place)"
+                ) { onPick(place) }
             }
-            cell(Text(PredictionText.out).font(.subheadline.bold()).fontWidth(.condensed),
-                 lit: selected == .some(nil), label: PredictionText.out) { onPick(nil) }
+            cell(
+                Text(PredictionText.out).font(.subheadline.bold()).fontWidth(.condensed),
+                lit: selected == .some(nil), label: PredictionText.out
+            ) { onPick(nil) }
         }
     }
 
@@ -82,8 +88,10 @@ struct FinishGrid: View {
             text
                 .foregroundStyle(Theme.textPrimary)
                 .frame(maxWidth: .infinity, minHeight: 44)
-                .background(lit ? Theme.accent.opacity(0.35) : Theme.raised,
-                            in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .background(
+                    lit ? Theme.accent.opacity(0.35) : Theme.raised,
+                    in: RoundedRectangle(cornerRadius: 8, style: .continuous)
+                )
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -114,8 +122,10 @@ struct YesNoPicker: View {
                 .font(.subheadline.bold())
                 .foregroundStyle(Theme.textPrimary)
                 .frame(maxWidth: .infinity, minHeight: 44)
-                .background(lit ? Theme.accent.opacity(0.35) : Theme.raised,
-                            in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .background(
+                    lit ? Theme.accent.opacity(0.35) : Theme.raised,
+                    in: RoundedRectangle(cornerRadius: 8, style: .continuous)
+                )
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

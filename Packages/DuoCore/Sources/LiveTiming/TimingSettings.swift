@@ -1,8 +1,9 @@
 import Foundation
 import Library
+
 #if canImport(CoreGraphics)
-// On Apple platforms CGRect lives in CoreGraphics; on Linux Foundation defines it.
-import CoreGraphics
+    // On Apple platforms CGRect lives in CoreGraphics; on Linux Foundation defines it.
+    import CoreGraphics
 #endif
 
 /// The viewer's timing choices, kept between launches: the picture offset, each circuit's map
@@ -48,20 +49,30 @@ public final class TimingSettings: @unchecked Sendable {
     /// `PictureClock`'s offset; `PictureClock.defaultOffsetMs` until changed. Kept within
     /// ±`offsetLimitMs` when set and when read.
     public var offsetMs: Int64 {
-        get { lock.lock(); defer { lock.unlock() }; return loadOffset() }
-        set { lock.lock(); defer { lock.unlock() }; write(Self.clampedOffset(newValue), Self.offsetKey) }
+        get {
+            lock.lock()
+            defer { lock.unlock() }
+            return loadOffset()
+        }
+        set {
+            lock.lock()
+            defer { lock.unlock() }
+            write(Self.clampedOffset(newValue), Self.offsetKey)
+        }
     }
 
     /// Moves the offset by whole seconds (positive is later), within ±`offsetLimitMs`.
     public func nudge(by seconds: Int) {
-        lock.lock(); defer { lock.unlock() }
+        lock.lock()
+        defer { lock.unlock() }
         let (ms, overflow) = Int64(seconds).multipliedReportingOverflow(by: 1000)
         let step = overflow ? (seconds > 0 ? Int64.max : .min) : ms
         write(Self.clampedOffset(F1Values.add(loadOffset(), step)), Self.offsetKey)
     }
 
     public func resetOffset() {
-        lock.lock(); defer { lock.unlock() }
+        lock.lock()
+        defer { lock.unlock() }
         write(PictureClock.defaultOffsetMs, Self.offsetKey)
     }
 
@@ -69,28 +80,36 @@ public final class TimingSettings: @unchecked Sendable {
 
     /// How far the viewer turned this circuit's map, in degrees; 0 until turned.
     public func mapTurn(circuitKey: Int) -> Double {
-        lock.lock(); defer { lock.unlock() }
+        lock.lock()
+        defer { lock.unlock() }
         guard let turn = read(Double.self, Self.mapTurnKey(circuitKey)), turn.isFinite else { return 0 }
         return turn
     }
 
     public func setMapTurn(_ degrees: Double, circuitKey: Int) {
-        lock.lock(); defer { lock.unlock() }
+        lock.lock()
+        defer { lock.unlock() }
         write(degrees, Self.mapTurnKey(circuitKey))
     }
 
     /// The time a pit stop costs at this circuit, as the viewer set it; nil when unset (or
     /// stored negative).
     public func pitLossMs(circuitKey: Int) -> Int64? {
-        lock.lock(); defer { lock.unlock() }
+        lock.lock()
+        defer { lock.unlock() }
         guard let ms = read(Int64.self, Self.pitLossKey(circuitKey)), ms >= 0 else { return nil }
         return ms
     }
 
     /// nil forgets it. A value set this way holds for every session (no session measured it).
     public func setPitLossMs(_ ms: Int64?, circuitKey: Int) {
-        lock.lock(); defer { lock.unlock() }
-        if let ms { write(ms, Self.pitLossKey(circuitKey)) } else { store.set(nil, forKey: Self.pitLossKey(circuitKey)) }
+        lock.lock()
+        defer { lock.unlock() }
+        if let ms {
+            write(ms, Self.pitLossKey(circuitKey))
+        } else {
+            store.set(nil, forKey: Self.pitLossKey(circuitKey))
+        }
         store.set(nil, forKey: Self.pitLossFromKey(circuitKey))
     }
 
@@ -100,7 +119,8 @@ public final class TimingSettings: @unchecked Sendable {
     /// viewer's), or nil. A value with no session recorded (set by the viewer, or kept before
     /// sessions were recorded) holds for every session.
     public func pitLossMs(circuitKey: Int, notFrom sessionKey: String) -> Int64? {
-        lock.lock(); defer { lock.unlock() }
+        lock.lock()
+        defer { lock.unlock() }
         guard let from = read(PitLossFrom.self, Self.pitLossFromKey(circuitKey)), from.session == sessionKey else {
             guard let ms = read(Int64.self, Self.pitLossKey(circuitKey)), ms >= 0 else { return nil }
             return ms
@@ -130,9 +150,11 @@ public final class TimingSettings: @unchecked Sendable {
     @discardableResult
     public func rememberPitLoss(_ circle: PitCircleState, circuitKey: Int, sessionKey: String) -> Bool {
         guard circle.measuredStops >= Self.pitLossStopsToRemember,
-              PitCircle.lossRangeMs.contains(circle.pitLossMs) else { return false }
+            PitCircle.lossRangeMs.contains(circle.pitLossMs)
+        else { return false }
         let ms = Int64(circle.pitLossMs)
-        lock.lock(); defer { lock.unlock() }
+        lock.lock()
+        defer { lock.unlock() }
         let stored = read(Int64.self, Self.pitLossKey(circuitKey)).flatMap { $0 >= 0 ? $0 : nil }
         let from = read(PitLossFrom.self, Self.pitLossFromKey(circuitKey))
         if from?.session == sessionKey {
@@ -151,44 +173,65 @@ public final class TimingSettings: @unchecked Sendable {
     /// "landscape", ...); nil when never moved, or when what is stored is not a finite frame
     /// with some width and height.
     public func panelFrame(_ panel: String, posture: String) -> CGRect? {
-        lock.lock(); defer { lock.unlock() }
+        lock.lock()
+        defer { lock.unlock() }
         guard let v = read([Double].self, Self.panelFrameKey(panel, posture: posture)), v.count == 4,
-              v.allSatisfy(\.isFinite), v[2] > 0, v[3] > 0 else { return nil }
+            v.allSatisfy(\.isFinite), v[2] > 0, v[3] > 0
+        else { return nil }
         return CGRect(x: v[0], y: v[1], width: v[2], height: v[3])
     }
 
     /// nil forgets it.
     public func setPanelFrame(_ frame: CGRect?, panel: String, posture: String) {
-        lock.lock(); defer { lock.unlock() }
+        lock.lock()
+        defer { lock.unlock() }
         let key = Self.panelFrameKey(panel, posture: posture)
-        guard let frame else { store.set(nil, forKey: key); return }
+        guard let frame else {
+            store.set(nil, forKey: key)
+            return
+        }
         // Stored as four plain numbers: a frame that isn't finite then fails to encode.
-        write([Double(frame.origin.x), Double(frame.origin.y), Double(frame.size.width), Double(frame.size.height)], key)
+        write(
+            [Double(frame.origin.x), Double(frame.origin.y), Double(frame.size.width), Double(frame.size.height)], key)
     }
 
     // MARK: Switches
 
     /// "Show the whole race on the Scrub Deck": data later than the picture, opt-in.
     public var showWholeRace: Bool {
-        get { lock.lock(); defer { lock.unlock() }; return read(Bool.self, Self.showWholeRaceKey) ?? false }
-        set { lock.lock(); defer { lock.unlock() }; write(newValue, Self.showWholeRaceKey) }
+        get {
+            lock.lock()
+            defer { lock.unlock() }
+            return read(Bool.self, Self.showWholeRaceKey) ?? false
+        }
+        set {
+            lock.lock()
+            defer { lock.unlock() }
+            write(newValue, Self.showWholeRaceKey)
+        }
     }
 
     /// How far the tracker trails the picture, in half-seconds, kept within `trackerDelayRange`
     /// when set and when read. Applied by the multiview sync.
     public var trackerDelayHalfSeconds: Int {
         get {
-            lock.lock(); defer { lock.unlock() }
+            lock.lock()
+            defer { lock.unlock() }
             return Self.clampedDelay(read(Int.self, Self.trackerDelayKey) ?? 0)
         }
-        set { lock.lock(); defer { lock.unlock() }; write(Self.clampedDelay(newValue), Self.trackerDelayKey) }
+        set {
+            lock.lock()
+            defer { lock.unlock() }
+            write(Self.clampedDelay(newValue), Self.trackerDelayKey)
+        }
     }
 
     /// Moves the tracker delay by `halfSeconds` (positive is longer), within `trackerDelayRange`.
     /// Returns the new value.
     @discardableResult
     public func nudgeTrackerDelay(by halfSeconds: Int) -> Int {
-        lock.lock(); defer { lock.unlock() }
+        lock.lock()
+        defer { lock.unlock() }
         let current = Self.clampedDelay(read(Int.self, Self.trackerDelayKey) ?? 0)
         let (sum, overflow) = current.addingReportingOverflow(halfSeconds)
         let value = Self.clampedDelay(overflow ? (halfSeconds > 0 ? Int.max : Int.min) : sum)
@@ -198,15 +241,24 @@ public final class TimingSettings: @unchecked Sendable {
 
     /// Channel ids whose driver cards the viewer hid.
     public var hiddenCards: Set<Int> {
-        get { lock.lock(); defer { lock.unlock() }; return Set(read([Int].self, Self.hiddenCardsKey) ?? []) }
+        get {
+            lock.lock()
+            defer { lock.unlock() }
+            return Set(read([Int].self, Self.hiddenCardsKey) ?? [])
+        }
         // Sorted, so the same set is always stored the same way.
-        set { lock.lock(); defer { lock.unlock() }; write(newValue.sorted(), Self.hiddenCardsKey) }
+        set {
+            lock.lock()
+            defer { lock.unlock() }
+            write(newValue.sorted(), Self.hiddenCardsKey)
+        }
     }
 
     /// Hides this channel's card if it shows, shows it if hidden. Returns whether it is now hidden.
     @discardableResult
     public func toggleHiddenCard(_ channelId: Int) -> Bool {
-        lock.lock(); defer { lock.unlock() }
+        lock.lock()
+        defer { lock.unlock() }
         var cards = Set(read([Int].self, Self.hiddenCardsKey) ?? [])
         let hidden = cards.remove(channelId) == nil
         if hidden { cards.insert(channelId) }
@@ -217,8 +269,16 @@ public final class TimingSettings: @unchecked Sendable {
     /// "Speed readouts on mobile data": the car data behind the speed readouts may download on
     /// an expensive (cellular) connection.
     public var speedOnMobileData: Bool {
-        get { lock.lock(); defer { lock.unlock() }; return read(Bool.self, Self.speedOnMobileDataKey) ?? true }
-        set { lock.lock(); defer { lock.unlock() }; write(newValue, Self.speedOnMobileDataKey) }
+        get {
+            lock.lock()
+            defer { lock.unlock() }
+            return read(Bool.self, Self.speedOnMobileDataKey) ?? true
+        }
+        set {
+            lock.lock()
+            defer { lock.unlock() }
+            write(newValue, Self.speedOnMobileDataKey)
+        }
     }
 
     // MARK: - Private (callers hold the lock)
@@ -231,7 +291,9 @@ public final class TimingSettings: @unchecked Sendable {
         min(max(ms, -offsetLimitMs), offsetLimitMs)
     }
 
-    private func loadOffset() -> Int64 { Self.clampedOffset(read(Int64.self, Self.offsetKey) ?? PictureClock.defaultOffsetMs) }
+    private func loadOffset() -> Int64 {
+        Self.clampedOffset(read(Int64.self, Self.offsetKey) ?? PictureClock.defaultOffsetMs)
+    }
 
     private func read<T: Decodable>(_ type: T.Type, _ key: String) -> T? {
         guard let data = store.data(forKey: key) else { return nil }

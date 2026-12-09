@@ -46,7 +46,8 @@ enum RadioFetch {
     /// The clip's MP3: without the sign-in first; on 401 or 403 once more with it, to this URL
     /// only (and only if it is F1's archive over https).
     @concurrent
-    static func fetch(_ url: URL, http: any HTTPClient, token: @Sendable () async -> String?) async -> RadioFetchResult {
+    static func fetch(_ url: URL, http: any HTTPClient, token: @Sendable () async -> String?) async -> RadioFetchResult
+    {
         guard let first = await get(url, http: http, bearer: nil) else { return .failed }
         switch first.status {
         case 200..<300:
@@ -75,16 +76,19 @@ enum RadioFetch {
     /// Run at launch, off the main actor.
     static func deleteExpired(in base: URL, now: Date) {
         let manager = FileManager.default
-        guard let sessions = try? manager.contentsOfDirectory(
-            at: base, includingPropertiesForKeys: [.contentModificationDateKey], options: [.skipsHiddenFiles])
+        guard
+            let sessions = try? manager.contentsOfDirectory(
+                at: base, includingPropertiesForKeys: [.contentModificationDateKey], options: [.skipsHiddenFiles])
         else { return }
         for session in sessions {
-            guard let files = try? manager.contentsOfDirectory(
-                at: session, includingPropertiesForKeys: [.contentModificationDateKey], options: [])
+            guard
+                let files = try? manager.contentsOfDirectory(
+                    at: session, includingPropertiesForKeys: [.contentModificationDateKey], options: [])
             else { continue }
             var left = files.count
             for file in files {
-                let modified = (try? file.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
+                let modified = (try? file.resourceValues(forKeys: [.contentModificationDateKey]))?
+                    .contentModificationDate
                 if let modified, expired(modified: modified, now: now) {
                     if (try? manager.removeItem(at: file)) != nil { left -= 1 }
                 }

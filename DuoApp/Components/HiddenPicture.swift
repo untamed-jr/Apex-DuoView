@@ -39,8 +39,9 @@ struct HiddenPicture: View {
             Rectangle().fill(Theme.raised)
         } else {
             Rectangle().fill(
-                .linearGradient(colors: [Theme.raised, Theme.surface],
-                                startPoint: .topLeading, endPoint: .bottomTrailing))
+                .linearGradient(
+                    colors: [Theme.raised, Theme.surface],
+                    startPoint: .topLeading, endPoint: .bottomTrailing))
         }
     }
 

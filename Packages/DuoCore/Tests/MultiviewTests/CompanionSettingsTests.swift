@@ -1,7 +1,8 @@
-import Testing
 import Foundation
 import Library
 import LiveTiming
+import Testing
+
 @testable import Multiview
 
 @Suite struct CompanionSettingsTests {
@@ -81,7 +82,10 @@ import LiveTiming
 
     @Test func rewindOnlyAllowedValues() {
         let (s, _) = Self.make()
-        for v in [3, 5, 10, 15] { s.rewindSeconds = v; #expect(s.rewindSeconds == v) }
+        for v in [3, 5, 10, 15] {
+            s.rewindSeconds = v
+            #expect(s.rewindSeconds == v)
+        }
         s.rewindSeconds = 15
         s.rewindSeconds = 7
         #expect(s.rewindSeconds == 5)
@@ -92,9 +96,11 @@ import LiveTiming
     @Test func corruptFallsBack() {
         let (s, mem) = Self.make()
         let junk = Data("not json".utf8)
-        for key in ["transcripts", "autoPlayRadio", "hingeMixer", "haptics", "showHapticsOnScreen",
-                    "rewindSeconds", "lastClosedPage", "scannerDriver", "gapPair", "radioFilter",
-                    "closedHintShown", "haptic.red", "cardGroup.flags"] {
+        for key in [
+            "transcripts", "autoPlayRadio", "hingeMixer", "haptics", "showHapticsOnScreen",
+            "rewindSeconds", "lastClosedPage", "scannerDriver", "gapPair", "radioFilter",
+            "closedHintShown", "haptic.red", "cardGroup.flags",
+        ] {
             mem.set(junk, forKey: "companion." + key)
         }
         #expect(s.transcripts)

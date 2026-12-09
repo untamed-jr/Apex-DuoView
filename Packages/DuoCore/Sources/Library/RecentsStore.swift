@@ -22,7 +22,8 @@ public final class RecentsStore: @unchecked Sendable {
         defer { lock.unlock() }
         var items = load()
         items.removeAll { $0.contentId == bookmark.contentId }
-        let finished = !bookmark.live
+        let finished =
+            !bookmark.live
             && bookmark.durationMs > 0
             && bookmark.positionMs >= bookmark.durationMs - Self.finishedToleranceMs
         if !finished {

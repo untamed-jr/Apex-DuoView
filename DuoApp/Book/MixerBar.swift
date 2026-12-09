@@ -18,9 +18,10 @@ struct MixerBar: View {
             .videoGlass(in: Capsule())
             .allowsHitTesting(false)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(hasRadio
-                ? "Mix: \(Int((levels.radio * 100).rounded())) percent radio"
-                : BookModels.noRadioToMix)
+            .accessibilityLabel(
+                hasRadio
+                    ? "Mix: \(Int((levels.radio * 100).rounded())) percent radio"
+                    : BookModels.noRadioToMix)
     }
 }
 
@@ -60,8 +61,9 @@ struct HingeMixerOverlay: View {
     }
 
     var body: some View {
-        let input = Input(active: BookModels.mixerActive(posture: fold.posture, on: settings.hingeMixer),
-                          angle: fold.hingeAngle)
+        let input = Input(
+            active: BookModels.mixerActive(posture: fold.posture, on: settings.hingeMixer),
+            angle: fold.hingeAngle)
         ZStack {
             if barShown, let levels {
                 MixerBar(levels: levels, hasRadio: !radio.allRows.isEmpty)

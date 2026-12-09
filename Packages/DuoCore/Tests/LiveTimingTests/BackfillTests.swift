@@ -1,5 +1,6 @@
-import Testing
 import F1TV
+import Testing
+
 @testable import LiveTiming
 
 struct BackfillTests {
@@ -25,8 +26,10 @@ struct BackfillTests {
 
     @Test func rebaseKeepsTheLinesBeforeTheJoin() {
         let archiveStart: UTCms = 1_000_000
-        let source = lines(#"00:00:01.000{"a":1}"#, #"00:00:05.000{"a":2}"#, #"00:00:09.000{"a":3}"#, #"00:00:12.000{"a":4}"#)
-        let rebased = Backfill.rebase(source, archiveStart: archiveStart, newStart: archiveStart + 2_000, until: archiveStart + 9_000)
+        let source = lines(
+            #"00:00:01.000{"a":1}"#, #"00:00:05.000{"a":2}"#, #"00:00:09.000{"a":3}"#, #"00:00:12.000{"a":4}"#)
+        let rebased = Backfill.rebase(
+            source, archiveStart: archiveStart, newStart: archiveStart + 2_000, until: archiveStart + 9_000)
         #expect(rebased == [StreamLine(offsetMs: 3_000, json: .object(["a": .number(2)]))])
         // A stream start long before the archive's, as the live feed's head start.
         let early = Backfill.rebase(source, archiveStart: archiveStart, newStart: 0, until: .max)

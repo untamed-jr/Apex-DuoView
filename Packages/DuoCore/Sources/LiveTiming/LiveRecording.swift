@@ -1,5 +1,5 @@
-import Foundation
 import F1TV
+import Foundation
 
 /// One live timing message as received and recorded: a topic's change, or its whole state on
 /// subscribing (`opening`).
@@ -25,7 +25,9 @@ public struct RecordedMessage: Equatable, Sendable {
         case .feed(let topic, let data, let utc):
             return [RecordedMessage(topic: topic, utc: utc, opening: false, json: data)]
         case .snapshot(_, .object(let topics)):
-            return topics.keys.sorted().map { RecordedMessage(topic: $0, utc: receivedAt, opening: true, json: topics[$0] ?? .null) }
+            return topics.keys.sorted().map {
+                RecordedMessage(topic: $0, utc: receivedAt, opening: true, json: topics[$0] ?? .null)
+            }
         default:
             return []
         }
@@ -43,7 +45,8 @@ public enum LiveRecording {
 
     /// Whether a topic's messages are written: not excluded, and a name the format can hold.
     public static func records(_ topic: String) -> Bool {
-        !topic.isEmpty && !excluded.contains(topic) && !topic.utf8.contains(where: { $0 == 0x09 || $0 == 0x0A || $0 == 0x0D })
+        !topic.isEmpty && !excluded.contains(topic)
+            && !topic.utf8.contains(where: { $0 == 0x09 || $0 == 0x0A || $0 == 0x0D })
     }
 
     /// The message's line, ending in "\n"; empty for a topic that is not recorded. The JSON
@@ -91,7 +94,7 @@ public enum LiveRecording {
         var sessionPath: String?
         var messages: [RecordedMessage] = []
         var lines = data.split(separator: 0x0A, omittingEmptySubsequences: false)
-        _ = lines.popLast()  // after the last "\n": empty, or a line not yet finished
+        _ = lines.popLast() // after the last "\n": empty, or a line not yet finished
         let prefix = Array(headerPrefix.utf8)
         for raw in lines {
             let line = raw.last == 0x0D ? raw.dropLast() : raw
@@ -101,12 +104,14 @@ public enum LiveRecording {
             }
             let fields = line.split(separator: 0x09, maxSplits: 3, omittingEmptySubsequences: false)
             guard fields.count == 4, !fields[0].isEmpty,
-                  let utc = Int64(String(decoding: fields[1], as: UTF8.self)),
-                  fields[2].count == 1, let flag = fields[2].first, flag == 0x30 || flag == 0x31,
-                  let json = try? JSONValue.parse(Data(fields[3]))
+                let utc = Int64(String(decoding: fields[1], as: UTF8.self)),
+                fields[2].count == 1, let flag = fields[2].first, flag == 0x30 || flag == 0x31,
+                let json = try? JSONValue.parse(Data(fields[3]))
             else { continue }
-            messages.append(RecordedMessage(topic: String(decoding: fields[0], as: UTF8.self), utc: utc,
-                                            opening: flag == 0x31, json: json))
+            messages.append(
+                RecordedMessage(
+                    topic: String(decoding: fields[0], as: UTF8.self), utc: utc,
+                    opening: flag == 0x31, json: json))
         }
         return (sessionPath, messages)
     }

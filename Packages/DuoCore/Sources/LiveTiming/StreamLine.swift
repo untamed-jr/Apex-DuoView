@@ -1,5 +1,5 @@
-import Foundation
 import F1TV
+import Foundation
 
 /// One line of a `.jsonStream` file: `HH:MM:SS.mmm` followed by a JSON value. Once F1's recorder
 /// has run past a day the prefix is `d.HH:MM:SS.mmm` (the 2026 Mexico race's radio was all
@@ -31,12 +31,17 @@ public struct StreamLine: Sendable, Equatable {
             days = days * 10 + d
             p += 1
         }
-        if p > 0, p < bytes.count, bytes[p] == 46, p <= maxDayDigits { p += 1 } else { p = 0; days = 0 }
+        if p > 0, p < bytes.count, bytes[p] == 46, p <= maxDayDigits {
+            p += 1
+        } else {
+            p = 0
+            days = 0
+        }
         guard bytes.count > p + 12 else { return nil }
         guard bytes[p + 2] == 58, bytes[p + 5] == 58, bytes[p + 8] == 46,
-              let h1 = digit(p), let h2 = digit(p + 1), let m1 = digit(p + 3), let m2 = digit(p + 4),
-              let s1 = digit(p + 6), let s2 = digit(p + 7),
-              let f1 = digit(p + 9), let f2 = digit(p + 10), let f3 = digit(p + 11)
+            let h1 = digit(p), let h2 = digit(p + 1), let m1 = digit(p + 3), let m2 = digit(p + 4),
+            let s1 = digit(p + 6), let s2 = digit(p + 7),
+            let f1 = digit(p + 9), let f2 = digit(p + 10), let f3 = digit(p + 11)
         else { return nil }
         let seconds = days * 86_400 + (h1 * 10 + h2) * 3600 + (m1 * 10 + m2) * 60 + (s1 * 10 + s2)
         let offset = seconds * 1000 + f1 * 100 + f2 * 10 + f3

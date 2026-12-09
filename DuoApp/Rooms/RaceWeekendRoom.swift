@@ -102,7 +102,8 @@ struct RaceWeekendRoom: View {
         let model = context.model
         let playback = model.playback
         if context.isSignedIn, !playback.isPresented, !playback.isInPictureInPicture, !model.multiview.isPresented,
-           !playback.resumeBannerDismissed, let latest = bookmarks.first, ResumeBanner.isFresh(latest) {
+            !playback.resumeBannerDismissed, let latest = bookmarks.first, ResumeBanner.isFresh(latest)
+        {
             ResumeBanner(
                 bookmark: latest,
                 onResume: { Task { await model.resume(latest) } },
@@ -145,13 +146,16 @@ struct RaceWeekendRoom: View {
                                 title: bookmark.title,
                                 subtitle: Self.timeLeft(bookmark),
                                 picturePath: bookmark.picturePath,
-                                route: .detail(CatalogItem(
-                                    contentId: bookmark.contentId, title: bookmark.title,
-                                    picturePath: bookmark.picturePath)),
-                                progress: Self.progress(bookmark))
+                                route: .detail(
+                                    CatalogItem(
+                                        contentId: bookmark.contentId, title: bookmark.title,
+                                        picturePath: bookmark.picturePath)),
+                                progress: Self.progress(bookmark)
+                            )
                             // Long-press: remove just this one (VoiceOver lists it as an action).
                             .contextMenu {
-                                Button("Remove from Continue watching", systemImage: "minus.circle", role: .destructive) {
+                                Button("Remove from Continue watching", systemImage: "minus.circle", role: .destructive)
+                                {
                                     context.model.recents.remove(contentId: bookmark.contentId)
                                     withAnimation(.snappy) { bookmarks = context.model.recents.all() }
                                 }
@@ -371,9 +375,10 @@ private struct ScheduleView: View {
     private func openDay(_ days: [[CatalogItem]]) -> Int {
         let calendar = Calendar.current
         let today = calendar.startOfDay(for: now)
-        let todayIndex = days.firstIndex { day in
-            day.first?.start.map { calendar.startOfDay(for: $0) == today } ?? false
-        } ?? -1
+        let todayIndex =
+            days.firstIndex { day in
+                day.first?.start.map { calendar.startOfDay(for: $0) == today } ?? false
+            } ?? -1
         return scheduleDayToOpen(
             days: days, today: todayIndex, now: now,
             sessions: Set(sessions.map(\.contentId)), finished: finished)

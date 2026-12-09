@@ -45,8 +45,9 @@ struct StintRowsView: View {
                             .lineLimit(1)
                             .frame(width: codeWidth, alignment: .leading)
                         Canvas { graphics, size in
-                            StintDrawing.draw(in: &graphics, size: size, bars: row.bars, laps: laps, lap: lap,
-                                              totalLaps: totalLaps, textScale: scale)
+                            StintDrawing.draw(
+                                in: &graphics, size: size, bars: row.bars, laps: laps, lap: lap,
+                                totalLaps: totalLaps, textScale: scale)
                         }
                     }
                     .frame(height: rowHeight)
@@ -73,9 +74,12 @@ enum StintDrawing {
 
     /// The bars in the lower part of the row, the stop laps over them, the fog from the end of the
     /// picture's lap to the race's last.
-    static func draw(in graphics: inout GraphicsContext, size: CGSize, bars: [StintBar], laps: Int, lap: Int?,
-                     totalLaps: Int?, textScale: CGFloat) {
-        let width = size.width, height = size.height
+    static func draw(
+        in graphics: inout GraphicsContext, size: CGSize, bars: [StintBar], laps: Int, lap: Int?,
+        totalLaps: Int?, textScale: CGFloat
+    ) {
+        let width = size.width
+        let height = size.height
         guard width > 0, height > 0, laps > 0 else { return }
         func x(_ n: Int) -> CGFloat { CGFloat(min(max(n, 0), laps)) / CGFloat(laps) * width }
         let barTop = (height * 0.5).rounded()

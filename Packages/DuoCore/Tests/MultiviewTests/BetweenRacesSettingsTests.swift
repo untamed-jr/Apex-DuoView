@@ -1,7 +1,8 @@
-import Foundation
-import Testing
 import F1TV
+import Foundation
 import Library
+import Testing
+
 @testable import Multiview
 
 @Suite struct BetweenRacesSettingsTests {
@@ -73,8 +74,10 @@ import Library
         s.tvDelaySeconds = 5
         s.setRecapShown(sessionKey: "k")
         // Every value is stored under "between." (checked through the keys the class names).
-        for key in [BetweenRacesSettings.remindersOnKey, BetweenRacesSettings.tvDelaySecondsKey,
-                    BetweenRacesSettings.recapShownKey("k"), BetweenRacesSettings.recapShownIndexKey] {
+        for key in [
+            BetweenRacesSettings.remindersOnKey, BetweenRacesSettings.tvDelaySecondsKey,
+            BetweenRacesSettings.recapShownKey("k"), BetweenRacesSettings.recapShownIndexKey,
+        ] {
             #expect(key.hasPrefix("between."))
             #expect(mem.data(forKey: key) != nil)
         }
@@ -98,14 +101,16 @@ import Library
     @Test func corruptFallsBack() {
         let (s, mem) = Self.make()
         let junk = Data("not json".utf8)
-        for key in [BetweenRacesSettings.remindersOnKey, BetweenRacesSettings.remindersMainOnlyKey,
-                    BetweenRacesSettings.reminderLeadKey, BetweenRacesSettings.tvDelaySecondsKey,
-                    BetweenRacesSettings.tvDelayMeasuredKey, BetweenRacesSettings.keepScreenOnKey,
-                    BetweenRacesSettings.recapAfterFlagKey, BetweenRacesSettings.recapShownKey("k"),
-                    BetweenRacesSettings.recapShownIndexKey, BetweenRacesSettings.islandOnKey,
-                    BetweenRacesSettings.islandAlertsKey, BetweenRacesSettings.voteReminderKey,
-                    BetweenRacesSettings.voteAskedForKey, BetweenRacesSettings.voteSeenKey,
-                    BetweenRacesSettings.atlasCircuitKey, BetweenRacesSettings.atlasShowResultsKey] {
+        for key in [
+            BetweenRacesSettings.remindersOnKey, BetweenRacesSettings.remindersMainOnlyKey,
+            BetweenRacesSettings.reminderLeadKey, BetweenRacesSettings.tvDelaySecondsKey,
+            BetweenRacesSettings.tvDelayMeasuredKey, BetweenRacesSettings.keepScreenOnKey,
+            BetweenRacesSettings.recapAfterFlagKey, BetweenRacesSettings.recapShownKey("k"),
+            BetweenRacesSettings.recapShownIndexKey, BetweenRacesSettings.islandOnKey,
+            BetweenRacesSettings.islandAlertsKey, BetweenRacesSettings.voteReminderKey,
+            BetweenRacesSettings.voteAskedForKey, BetweenRacesSettings.voteSeenKey,
+            BetweenRacesSettings.atlasCircuitKey, BetweenRacesSettings.atlasShowResultsKey,
+        ] {
             mem.set(junk, forKey: key)
         }
         #expect(!s.remindersOn)

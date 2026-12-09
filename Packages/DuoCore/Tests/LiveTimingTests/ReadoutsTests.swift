@@ -1,6 +1,7 @@
-import Testing
-import Foundation
 import F1TV
+import Foundation
+import Testing
+
 @testable import LiveTiming
 
 @Suite struct ReadoutsTests {
@@ -12,7 +13,8 @@ import F1TV
         ]
         #expect(Readouts.at(t0 - 1, samples: samples, channel45: .absent) == nil)
         // Throttle and brake are bars: F1's 104 reads as 100.
-        #expect(Readouts.at(t0 + 299, samples: samples, channel45: .absent)
+        #expect(
+            Readouts.at(t0 + 299, samples: samples, channel45: .absent)
                 == Readout(speedKmh: 287, gear: 7, rpm: 11_000, throttle: 100, brake: 0, aero: nil, stale: false))
         // The data pauses: the last values hold, then grey once more than 5 s old.
         let held = Readout(speedKmh: 250, gear: 6, rpm: 10_500, throttle: 0, brake: 100, aero: nil, stale: false)
@@ -27,8 +29,9 @@ import F1TV
     @Test func readoutLightFollowsChannel45Meaning() {
         let t0: UTCms = 1_000_000
         func light(_ value: Int, _ meaning: Channel45Meaning) -> Bool? {
-            Readouts.at(t0, samples: [CarSample(t: t0, rpm: 0, speedKmh: 0, gear: 0, throttle: 0, brake: 0, ch45: value)],
-                        channel45: meaning)?.aero
+            Readouts.at(
+                t0, samples: [CarSample(t: t0, rpm: 0, speedKmh: 0, gear: 0, throttle: 0, brake: 0, ch45: value)],
+                channel45: meaning)?.aero
         }
         // DRS: 10, 12 and 14 are open; 8 (eligible) and 0 are not.
         #expect([0, 8, 10, 12, 14].map { light($0, .drs) } == [false, false, true, true, true])
@@ -81,6 +84,7 @@ import F1TV
         // check:carDataFastestSample = ('11', 1794074504771, {'0': 11541, '2': 219, '3': 5, '4': 77, '5': 100})
         let car11 = try #require(cars["11"])
         let fastest = try #require(Readouts.at(1_794_074_504_771, samples: car11, channel45: .absent))
-        #expect(fastest == Readout(speedKmh: 219, gear: 5, rpm: 11_541, throttle: 77, brake: 100, aero: nil, stale: false))
+        #expect(
+            fastest == Readout(speedKmh: 219, gear: 5, rpm: 11_541, throttle: 77, brake: 100, aero: nil, stale: false))
     }
 }

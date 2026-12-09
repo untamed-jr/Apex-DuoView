@@ -1,6 +1,7 @@
-import Testing
-import Foundation
 import F1TV
+import Foundation
+import Testing
+
 @testable import LiveTiming
 
 @Suite struct StreamLineTests {
@@ -22,7 +23,8 @@ import F1TV
     }
 
     @Test func truncatedAndBlankLinesAreSkipped() {
-        let text = "00:00:01.000{\"a\":1}\n\n00:00:02.000{\"a\"\n00:00:03.000{\"a\":3}\ngarbage\n00:00:04.000{\"a\":4}\n00:00:05.000{\"a\""
+        let text =
+            "00:00:01.000{\"a\":1}\n\n00:00:02.000{\"a\"\n00:00:03.000{\"a\":3}\ngarbage\n00:00:04.000{\"a\":4}\n00:00:05.000{\"a\""
         let lines = StreamLine.parseFile(Data(text.utf8))
         #expect(lines.map(\.offsetMs) == [1000, 3000, 4000])
     }

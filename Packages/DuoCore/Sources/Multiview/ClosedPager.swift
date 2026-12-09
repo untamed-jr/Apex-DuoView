@@ -24,7 +24,8 @@ public enum ClosedPager {
         let timing = session.timing.at(t)
         let numbers = Set(timing.keys).union(session.drivers.keys)
         return numbers.sorted { a, b in
-            let pa = timing[a]?.position, pb = timing[b]?.position
+            let pa = timing[a]?.position
+            let pb = timing[b]?.position
             switch (pa, pb) {
             case let (x?, y?) where x != y: return x < y
             case (.some, nil): return true

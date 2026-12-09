@@ -199,10 +199,11 @@ private struct ClassicTransport: View {
                         guard !editing else { return }
                         if let preview { thenAndNow.seekClassic(toSeconds: preview) }
                         preview = nil
-                    })
-                    .tint(Theme.accent)
-                    .accessibilityLabel("Position")
-                    .accessibilityValue(MultiviewClock.text(shown))
+                    }
+                )
+                .tint(Theme.accent)
+                .accessibilityLabel("Position")
+                .accessibilityValue(MultiviewClock.text(shown))
                 Text(MultiviewClock.text(shown))
                     .font(.caption)
                     .fontWidth(.condensed)
@@ -322,13 +323,14 @@ private struct ThenAndNowSheet: ViewModifier {
     let paneAsSheet: Bool
 
     func body(content: Content) -> some View {
-        content.sheet(isPresented: Binding(
-            get: { shown },
-            set: { presented in
-                // Only the viewer's dismissal closes it (a pick moving the pane into its region
-                // hides the sheet by itself).
-                if !presented, shown { thenAndNow.close() }
-            })
+        content.sheet(
+            isPresented: Binding(
+                get: { shown },
+                set: { presented in
+                    // Only the viewer's dismissal closes it (a pick moving the pane into its region
+                    // hides the sheet by itself).
+                    if !presented, shown { thenAndNow.close() }
+                })
         ) {
             Group {
                 if thenAndNow.phase == .list {

@@ -31,7 +31,7 @@ public enum LoginCookie {
         }
 
         if candidates.contains(where: { $0.trimmingCharacters(in: .whitespaces).hasPrefix("{") }) {
-            return nil  // Looks like the cookie but has no token.
+            return nil // Looks like the cookie but has no token.
         }
         if value.isEmpty || value.rangeOfCharacter(from: .whitespacesAndNewlines) != nil { return nil }
         return value

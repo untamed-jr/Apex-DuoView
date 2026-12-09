@@ -28,9 +28,11 @@ public struct FlagRingState: Codable, Sendable, Hashable {
     /// The picture is not moving (so nothing new is coming).
     public var paused: Bool
 
-    public init(ring: RingColour, ringLabel: String? = nil, flagWord: String = "GREEN", number: String = "1", tla: String = "",
-                isYou: Bool = false, position: Int? = nil, lap: Int? = nil, totalLaps: Int? = nil, session: String = "",
-                ahead: String? = nil, behind: String? = nil, paused: Bool = false) {
+    public init(
+        ring: RingColour, ringLabel: String? = nil, flagWord: String = "GREEN", number: String = "1", tla: String = "",
+        isYou: Bool = false, position: Int? = nil, lap: Int? = nil, totalLaps: Int? = nil, session: String = "",
+        ahead: String? = nil, behind: String? = nil, paused: Bool = false
+    ) {
         self.ring = ring
         self.ringLabel = ringLabel
         self.flagWord = flagWord
@@ -49,7 +51,10 @@ public struct FlagRingState: Codable, Sendable, Hashable {
     /// The ring, its label, the car's number, the lap, the position and `paused`: only a change in
     /// these is a push (the number so that a new leader, with no favourite, shows at once).
     public var key: [String] {
-        [ring.rawValue, ringLabel ?? "", number, lap.map(String.init) ?? "", position.map(String.init) ?? "", paused ? "paused" : "moving"]
+        [
+            ring.rawValue, ringLabel ?? "", number, lap.map(String.init) ?? "", position.map(String.init) ?? "",
+            paused ? "paused" : "moving",
+        ]
     }
 }
 
@@ -70,7 +75,8 @@ public enum FlagRing {
         let header = session.header.at(t)
         let race = session.info.isRace
 
-        var ahead: String?, behind: String?
+        var ahead: String?
+        var behind: String?
         if let p = car.position {
             if p > 1, !car.interval.isEmpty, let other = rows.first(where: { $0.position == p - 1 }) {
                 ahead = "\(car.interval) to \(other.tla)"
@@ -79,7 +85,8 @@ public enum FlagRing {
                 behind = "\(other.interval) to \(other.tla)"
             }
         }
-        let ring: RingColour, label: String?
+        let ring: RingColour
+        let label: String?
         switch flag {
         case .green: (ring, label) = (.green, nil)
         case .yellow: (ring, label) = (.yellow, nil)
@@ -88,10 +95,11 @@ public enum FlagRing {
         case .red: (ring, label) = (.red, nil)
         case .chequered: (ring, label) = (.chequered, nil)
         }
-        return FlagRingState(ring: ring, ringLabel: label, flagWord: flag.word, number: car.number, tla: car.tla,
-                             isYou: yours != nil, position: car.position, lap: race ? header.lap : nil,
-                             totalLaps: race ? header.totalLaps : nil, session: session.info.name,
-                             ahead: ahead, behind: behind, paused: paused)
+        return FlagRingState(
+            ring: ring, ringLabel: label, flagWord: flag.word, number: car.number, tla: car.tla,
+            isYou: yours != nil, position: car.position, lap: race ? header.lap : nil,
+            totalLaps: race ? header.totalLaps : nil, session: session.info.name,
+            ahead: ahead, behind: behind, paused: paused)
     }
 
     /// Ten minutes of picture time after the session's flag (the board's sleep time).
@@ -157,7 +165,9 @@ public enum IslandAlert {
         let word: String
         if current.ring == .red, previous.ring != .red {
             word = "Red flag"
-        } else if current.ring == .yellow, current.ringLabel == "SC", !(previous.ring == .yellow && previous.ringLabel == "SC") {
+        } else if current.ring == .yellow, current.ringLabel == "SC",
+            !(previous.ring == .yellow && previous.ringLabel == "SC")
+        {
             word = "Safety car"
         } else {
             return nil
@@ -322,8 +332,14 @@ public struct IslandTicker: Sendable {
             throttle = IslandThrottle()
             clearReadings()
         }
-        defer { reading = state; readingT = t }
-        guard let state else { held = nil; return nil }
+        defer {
+            reading = state
+            readingT = t
+        }
+        guard let state else {
+            held = nil
+            return nil
+        }
 
         let moved = readingT.map { (0...IslandAlert.windowMs).contains(F1Values.sub(t, $0)) } ?? false
         if !moved || !alertsOn { held = nil }

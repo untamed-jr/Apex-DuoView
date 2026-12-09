@@ -1,6 +1,7 @@
+import F1TV
 import Foundation
 import Testing
-import F1TV
+
 @testable import LiveTiming
 
 /// Task 1's helpers: the São Paulo race slice with positions and its lap geometry, and a
@@ -74,8 +75,10 @@ enum MirrorFixture {
     static let end: UTCms = start + 400_000
 
     static let drivers: [String: DriverInfo] = [
-        "1": DriverInfo(number: "1", tla: "HAM", firstName: "A", lastName: "Ahead", teamName: "T1", teamColour: "FF0000"),
-        "2": DriverInfo(number: "2", tla: "VER", firstName: "B", lastName: "Behind", teamName: "T2", teamColour: "0000FF"),
+        "1": DriverInfo(
+            number: "1", tla: "HAM", firstName: "A", lastName: "Ahead", teamName: "T1", teamColour: "FF0000"),
+        "2": DriverInfo(
+            number: "2", tla: "VER", firstName: "B", lastName: "Behind", teamName: "T2", teamColour: "0000FF"),
     ]
 
     /// One car on the square: its race distance at moments (laps, linear between them, held
@@ -92,7 +95,8 @@ enum MirrorFixture {
             if u <= first.at { return first.d }
             if u >= last.at { return last.d }
             let i = knots.lastIndex { $0.at <= u } ?? 0
-            let a = knots[i], b = knots[i + 1]
+            let a = knots[i]
+            let b = knots[i + 1]
             return a.d + (b.d - a.d) * Double(u - a.at) / Double(b.at - a.at)
         }
 
@@ -127,8 +131,10 @@ enum MirrorFixture {
     /// outline's order. Positions come from `zLine`, TimingData lines give the crossings (with
     /// `Run.lapTimes`) and `extra` (a car's fields at a moment); SessionStatus says "Started" at
     /// `lightsOut` unless `started` is false.
-    static func square(_ runs: [Run], extra: [(at: UTCms, car: String, fields: String)] = [],
-                       started: Bool = true) throws -> Square {
+    static func square(
+        _ runs: [Run], extra: [(at: UTCms, car: String, fields: String)] = [],
+        started: Bool = true
+    ) throws -> Square {
         let outline = try #require(Circuit.parse(try Fixture.json("circuit-square.json"))).outline
         let lap = try #require(LapGeometry(outline: outline, startIndex: 1, forward: true))
         let geometry = TrackGeometry(outline: OutlineTracer.outline(outline, startingAt: 1))
@@ -142,11 +148,18 @@ enum MirrorFixture {
                 if p.x == 0 && p.y == 0 { p.x = 0.01 }
                 return #""\#(run.car)":{"Status":"OnTrack","X":\#(p.x),"Y":\#(p.y),"Z":0}"#
             }
-            positions.append(zLine(u - start, #"{"Position":[{"Timestamp":"\#(iso(u))","Entries":{\#(entries.joined(separator: ","))}}]}"#))
+            positions.append(
+                zLine(
+                    u - start,
+                    #"{"Position":[{"Timestamp":"\#(iso(u))","Entries":{\#(entries.joined(separator: ","))}}]}"#))
         }
 
         var timing: [(at: UTCms, json: String)] = [
-            (start, #"{"Lines":{"# + runs.enumerated().map { #""\#($1.car)":{"Position":"\#($0 + 1)"}"# }.joined(separator: ",") + "}}"),
+            (
+                start,
+                #"{"Lines":{"#
+                    + runs.enumerated().map { #""\#($1.car)":{"Position":"\#($0 + 1)"}"# }.joined(separator: ",") + "}}"
+            )
         ]
         var crossings: [String: [(lap: Int, at: UTCms)]] = [:]
         for run in runs {
@@ -159,8 +172,10 @@ enum MirrorFixture {
         for e in extra { timing.append((e.at, #"{"Lines":{"\#(e.car)":{\#(e.fields)}}}"#)) }
         let timingLines = try timing.enumerated().sorted { ($0.element.at, $0.offset) < ($1.element.at, $1.offset) }
             .map { StreamLine(offsetMs: $0.element.at - start, json: try JSONValue.parse(Data($0.element.json.utf8))) }
-        let status = started
-            ? [StreamLine(offsetMs: lightsOut - start, json: try JSONValue.parse(Data(#"{"Status":"Started"}"#.utf8)))] : []
+        let status =
+            started
+            ? [StreamLine(offsetMs: lightsOut - start, json: try JSONValue.parse(Data(#"{"Status":"Started"}"#.utf8)))]
+            : []
 
         var session = RaceFixture.synthetic(timing: timingLines, sessionStatus: status, drivers: drivers, start: start)
         session.positions = PositionSeries.parse(lines: positions)
@@ -171,10 +186,15 @@ enum MirrorFixture {
 
     /// Car 1 starts at −0.01 laps, car 2 at −0.03 (behind it on the grid): both 40 s a lap, so
     /// car 2 runs 0.8 s behind.
-    static func twoSteady(extra: [(at: UTCms, car: String, fields: String)] = [], holes2: [Range<UTCms>] = [],
-                          holes1: [Range<UTCms>] = []) throws -> Square {
-        try square([Run(car: "1", knots: steady(from: lightsOut, d0: -0.01), holes: holes1),
-                    Run(car: "2", knots: steady(from: lightsOut, d0: -0.03), holes: holes2)], extra: extra)
+    static func twoSteady(
+        extra: [(at: UTCms, car: String, fields: String)] = [], holes2: [Range<UTCms>] = [],
+        holes1: [Range<UTCms>] = []
+    ) throws -> Square {
+        try square(
+            [
+                Run(car: "1", knots: steady(from: lightsOut, d0: -0.01), holes: holes1),
+                Run(car: "2", knots: steady(from: lightsOut, d0: -0.03), holes: holes2),
+            ], extra: extra)
     }
 
     static func reading(_ state: MirrorState) -> MirrorReading? {
@@ -188,7 +208,8 @@ enum MirrorFixture {
 
     @Test func fractionNearZeroAtTheLine() throws {
         let race = try MirrorFixture.race()
-        var near = 0, total = 0
+        var near = 0
+        var total = 0
         for crossing in race.session.timing.lineCrossings(upTo: .max) {
             guard let p = race.session.positions.cars[crossing.car]?.at(crossing.at) else { continue }
             let f = race.lap.fraction(of: p)
@@ -206,7 +227,9 @@ enum MirrorFixture {
         for (car, series) in race.series {
             let laps = race.session.timing.completedLaps(of: car, upTo: .max)
             for (a, b) in zip(laps, laps.dropFirst()) {
-                guard let da = series.distance(at: a.crossedAt), let db = series.distance(at: b.crossedAt) else { continue }
+                guard let da = series.distance(at: a.crossedAt), let db = series.distance(at: b.crossedAt) else {
+                    continue
+                }
                 compared += 1
                 #expect(abs(db - da - 1) <= 0.03, "car \(car), laps \(a.lap) to \(b.lap): \(db - da)")
             }
@@ -236,7 +259,8 @@ enum MirrorFixture {
 
     @Test func timeAtDistanceInvertsDistance() throws {
         let race = try MirrorFixture.race()
-        var good = 0, total = 0
+        var good = 0
+        var total = 0
         for series in race.series.values {
             let d = series.distance
             for i in stride(from: 1, to: d.count - 1, by: 10) where d[i] != d[i - 1] && d[i] != d[i + 1] {
@@ -260,7 +284,7 @@ enum MirrorFixture {
             let whole = DistanceSeries.build(car: car, session: race.session, lap: race.lap, upTo: lightsOut + 600_000)
             #expect(whole.times.last.map { $0 <= lightsOut + 600_000 } == true)
             var stepped = DistanceSeries.build(car: car, session: race.session, lap: race.lap, upTo: lightsOut - 60_000)
-            #expect(stepped.times.isEmpty)  // the race's distance starts at lights out
+            #expect(stepped.times.isEmpty) // the race's distance starts at lights out
             for t in stride(from: lightsOut, through: lightsOut + 600_000, by: 37_000) {
                 stepped.extend(car: car, session: race.session, lap: race.lap, upTo: t)
                 #expect(stepped == DistanceSeries.build(car: car, session: race.session, lap: race.lap, upTo: t))
@@ -286,7 +310,9 @@ enum MirrorFixture {
             errors.append(gap - Int(behindAt - aheadAt))
         }
         let sorted = errors.map(abs).sorted()
-        let median = sorted.count % 2 == 1 ? Double(sorted[sorted.count / 2])
+        let median =
+            sorted.count % 2 == 1
+            ? Double(sorted[sorted.count / 2])
             : Double(sorted[sorted.count / 2 - 1] + sorted[sorted.count / 2]) / 2
         #expect(median <= 150, "pair \(pair.a)/\(pair.b), errors \(errors)")
         #expect(sorted.last ?? 0 <= 400, "pair \(pair.a)/\(pair.b), errors \(errors)")
@@ -319,7 +345,8 @@ enum MirrorFixture {
             if MirrorFixture.reading(raw)?.main == r.main {
                 func behindInTiming(_ u: UTCms) -> Bool? {
                     guard let pm = race.session.timing.state(of: r.main, at: u)?.position,
-                          let ph = race.session.timing.state(of: r.held, at: u)?.position else { return nil }
+                        let ph = race.session.timing.state(of: r.held, at: u)?.position
+                    else { return nil }
                     return pm > ph
                 }
                 guard let behind = behindInTiming(t) else {
@@ -330,7 +357,8 @@ enum MirrorFixture {
                     // Timing's order moves only at timing points, so it can trail a pass on
                     // track by more than the hold: it must come round within 5 s.
                     outOfOrder.append(t)
-                    #expect(stride(from: t, through: t + 5_000, by: 100).contains { behindInTiming($0) == true }, "t \(t)")
+                    #expect(
+                        stride(from: t, through: t + 5_000, by: 100).contains { behindInTiming($0) == true }, "t \(t)")
                 }
             } else {
                 #expect(r.lagMs == 0)
@@ -360,10 +388,12 @@ enum MirrorFixture {
             for car in [pair.a, pair.b] {
                 let times = try #require(race.session.positions.cars[car]).times
                 let next = F1Values.lastIndex(in: times, atOrBefore: t).map { $0 + 1 } ?? 0
-                cut[car]?.extend(car: car, session: race.session, lap: race.lap, upTo: next < times.count ? times[next] : t)
+                cut[car]?.extend(
+                    car: car, session: race.session, lap: race.lap, upTo: next < times.count ? times[next] : t)
             }
             steps += 1
-            #expect(MirrorLap.racing(pair.a, pair.b, at: t, session: race.session, series: cut)
+            #expect(
+                MirrorLap.racing(pair.a, pair.b, at: t, session: race.session, series: cut)
                     == MirrorLap.racing(pair.a, pair.b, at: t, session: race.session, series: race.series), "t \(t)")
         }
         #expect(steps >= 300)
@@ -387,7 +417,8 @@ enum MirrorFixture {
             live[car] = series
         }
         for t in stride(from: L, through: MirrorFixture.sliceEnd(race), by: 500) {
-            #expect(MirrorLap.racing(pair.a, pair.b, at: t, session: race.session, series: live)
+            #expect(
+                MirrorLap.racing(pair.a, pair.b, at: t, session: race.session, series: live)
                     == MirrorLap.racing(pair.a, pair.b, at: t, session: race.session, series: race.series), "t \(t)")
         }
     }
@@ -397,17 +428,23 @@ enum MirrorFixture {
     @Test func drivesForwardOnInterlagos() throws {
         let race = try MirrorFixture.race()
         let outline = try #require(Circuit.parse(try Fixture.json("circuit-14-2026.json"))).outline
-        #expect(LapGeometry.drivesForward(TrackGeometry(outline: outline), positions: race.session.positions)
+        #expect(
+            LapGeometry.drivesForward(TrackGeometry(outline: outline), positions: race.session.positions)
                 == race.lap.forward)
-        let start = try #require(OutlineTracer.startFinish(outline: outline,
-                                                           crossings: race.session.timing.lineCrossings(upTo: .max),
-                                                           tracks: race.session.positions.cars))
+        let start = try #require(
+            OutlineTracer.startFinish(
+                outline: outline,
+                crossings: race.session.timing.lineCrossings(upTo: .max),
+                tracks: race.session.positions.cars))
         let reversed = try #require(LapGeometry(outline: outline, startIndex: start, forward: !race.lap.forward))
-        var rising = 0, falling = 0, steps = 0
+        var rising = 0
+        var falling = 0
+        var steps = 0
         for car in race.session.positions.cars.values {
             for t in stride(from: Fixture.raceLightsOut, through: car.last ?? 0, by: 2_000) {
                 guard let a = car.mapPoint(at: t), let b = car.mapPoint(at: t + 2_000),
-                      hypot(b.x - a.x, b.y - a.y) >= 100 else { continue }
+                    hypot(b.x - a.x, b.y - a.y) >= 100
+                else { continue }
                 func change(_ g: LapGeometry) -> Double {
                     var d = g.fraction(of: b) - g.fraction(of: a)
                     if d > 0.5 { d -= 1 } else if d < -0.5 { d += 1 }
@@ -447,7 +484,8 @@ enum MirrorFixture {
 
     @Test func gridStartsBehindTheLine() throws {
         let square = try MirrorFixture.twoSteady()
-        let s1 = try #require(square.series["1"]), s2 = try #require(square.series["2"])
+        let s1 = try #require(square.series["1"])
+        let s2 = try #require(square.series["2"])
         // Nothing before lights out; on the grid the distance is just under 0.
         #expect(s1.times.first == MirrorFixture.lightsOut)
         #expect(abs((s1.distance.first ?? 0) + 0.01) < 1e-6)
@@ -459,8 +497,13 @@ enum MirrorFixture {
             }
         }
         // Without a lights-out time the first sample's lap count stands: the grid isn't known.
-        let unknown = try MirrorFixture.square([MirrorFixture.Run(car: "1", knots: MirrorFixture.steady(
-            from: MirrorFixture.lightsOut, d0: -0.01))], started: false)
+        let unknown = try MirrorFixture.square(
+            [
+                MirrorFixture.Run(
+                    car: "1",
+                    knots: MirrorFixture.steady(
+                        from: MirrorFixture.lightsOut, d0: -0.01))
+            ], started: false)
         #expect(unknown.series["1"]?.times.first == MirrorFixture.start)
         #expect(abs((unknown.series["1"]?.distance.first ?? 0) - 0.99) < 1e-6)
     }
@@ -490,8 +533,11 @@ enum MirrorFixture {
     @Test func reanchorsAfterAHoleOverTheLine() throws {
         let L = MirrorFixture.lightsOut
         let hole = (L + 28_400)..<(L + 52_400)
-        let square = try MirrorFixture.square([MirrorFixture.Run(car: "1", knots: MirrorFixture.steady(from: L, d0: -0.01),
-                                                                 holes: [hole])])
+        let square = try MirrorFixture.square([
+            MirrorFixture.Run(
+                car: "1", knots: MirrorFixture.steady(from: L, d0: -0.01),
+                holes: [hole])
+        ])
         let s1 = try #require(square.series["1"])
         // The first sample after the gap (on the 250 ms grid) is 1.3025 laps round.
         #expect(abs((s1.distance(at: L + 52_500) ?? -9) - 1.3025) < 1e-3)
@@ -509,8 +555,12 @@ enum MirrorFixture {
         func line(_ u: UTCms) -> Double { -0.03 + Double(u - L) / 40_000 }
         let square = try MirrorFixture.square([
             MirrorFixture.Run(car: "1", knots: MirrorFixture.steady(from: L, d0: -0.01)),
-            MirrorFixture.Run(car: "2", knots: [(L, -0.03), (S - 1, line(S - 1)), (S, line(S) + 0.4), (S + 1, line(S + 1)),
-                                                (MirrorFixture.end, line(MirrorFixture.end))]),
+            MirrorFixture.Run(
+                car: "2",
+                knots: [
+                    (L, -0.03), (S - 1, line(S - 1)), (S, line(S) + 0.4), (S + 1, line(S + 1)),
+                    (MirrorFixture.end, line(MirrorFixture.end)),
+                ]),
         ])
         let s2 = try #require(square.series["2"])
         #expect(!s2.times.contains(S))
@@ -519,8 +569,11 @@ enum MirrorFixture {
             #expect(abs(d - line(u)) < 0.01, "u \(u - L)")
         }
         for dt: Int64 in [250, 5_000, 15_000] {
-            let r = try #require(MirrorFixture.reading(MirrorLap.racing("1", "2", at: S + dt, session: square.session,
-                                                                        series: square.series)))
+            let r = try #require(
+                MirrorFixture.reading(
+                    MirrorLap.racing(
+                        "1", "2", at: S + dt, session: square.session,
+                        series: square.series)))
             #expect(r.main == "2" && abs(r.lagMs - 800) <= 2, "S + \(dt)")
         }
     }
@@ -537,10 +590,16 @@ enum MirrorFixture {
         let a = MirrorFixture.Run(car: "1", knots: MirrorFixture.steady(from: L, d0: -0.01))
         let square = try MirrorFixture.square([
             a,
-            MirrorFixture.Run(car: "2", knots: [(L, -0.03), (S - 1, line(S - 1)), (S, line(S) - 0.4), (S + 1, line(S + 1)),
-                                                (MirrorFixture.end, line(MirrorFixture.end))]),
+            MirrorFixture.Run(
+                car: "2",
+                knots: [
+                    (L, -0.03), (S - 1, line(S - 1)), (S, line(S) - 0.4), (S + 1, line(S + 1)),
+                    (MirrorFixture.end, line(MirrorFixture.end)),
+                ]),
         ])
-        let clean = try MirrorFixture.square([a, MirrorFixture.Run(car: "2", knots: MirrorFixture.steady(from: L, d0: -0.03))])
+        let clean = try MirrorFixture.square([
+            a, MirrorFixture.Run(car: "2", knots: MirrorFixture.steady(from: L, d0: -0.03)),
+        ])
         let s2 = try #require(square.series["2"])
         #expect(!s2.times.contains(S))
         #expect(s2.clamped == 0)
@@ -550,7 +609,9 @@ enum MirrorFixture {
         var differ = 0
         for t in stride(from: S - 5_000, through: S + 70_000, by: 250) {
             let glitched = MirrorLap.racing("1", "2", at: t, session: square.session, series: square.series)
-            if glitched != MirrorLap.racing("1", "2", at: t, session: clean.session, series: clean.series) { differ += 1 }
+            if glitched != MirrorLap.racing("1", "2", at: t, session: clean.session, series: clean.series) {
+                differ += 1
+            }
         }
         #expect(differ <= 1)
     }
@@ -565,8 +626,12 @@ enum MirrorFixture {
         func truth(_ u: UTCms) -> Double { -0.03 + Double(u - L) / 40_000 + (u >= S ? 0.325 : 0) }
         let square = try MirrorFixture.square([
             MirrorFixture.Run(car: "1", knots: MirrorFixture.steady(from: L, d0: -0.01)),
-            MirrorFixture.Run(car: "2", knots: [(L, -0.03), (S - 1, truth(S - 1)), (S, truth(S)),
-                                                (MirrorFixture.end, truth(MirrorFixture.end))]),
+            MirrorFixture.Run(
+                car: "2",
+                knots: [
+                    (L, -0.03), (S - 1, truth(S - 1)), (S, truth(S)),
+                    (MirrorFixture.end, truth(MirrorFixture.end)),
+                ]),
         ])
         let full = try #require(square.series["2"])
         #expect(full.times.contains(S) && full.clamped == 0)
@@ -576,8 +641,9 @@ enum MirrorFixture {
             s2.extend(car: "2", session: square.session, lap: square.lap, upTo: t + 750)
             #expect(abs((s2.distance(at: t) ?? -9) - truth(t)) < 0.01, "t \(t - S)")
             live["2"] = s2
-            #expect(MirrorFixture.reading(MirrorLap.racing("1", "2", at: t, session: square.session, series: live)) != nil,
-                    "t \(t - S)")
+            #expect(
+                MirrorFixture.reading(MirrorLap.racing("1", "2", at: t, session: square.session, series: live)) != nil,
+                "t \(t - S)")
         }
     }
 
@@ -586,11 +652,13 @@ enum MirrorFixture {
     @Test func racingGapIsTheTimeBetween() throws {
         let square = try MirrorFixture.twoSteady()
         let t = MirrorFixture.lightsOut + 60_000
-        let r = try #require(MirrorFixture.reading(MirrorLap.racing("1", "2", at: t, session: square.session, series: square.series)))
+        let r = try #require(
+            MirrorFixture.reading(MirrorLap.racing("1", "2", at: t, session: square.session, series: square.series)))
         #expect(r.main == "2" && r.held == "1")
         #expect(abs((r.gapMs ?? 0) - 800) <= 2 && abs(r.lagMs - 800) <= 2)
         // Either way round.
-        #expect(MirrorLap.racing("2", "1", at: t, session: square.session, series: square.series)
+        #expect(
+            MirrorLap.racing("2", "1", at: t, session: square.session, series: square.series)
                 == .mirroring(r))
     }
 
@@ -598,10 +666,16 @@ enum MirrorFixture {
         let L = MirrorFixture.lightsOut
         // B (car 2) runs 0.02 laps behind, gains 0.1 laps over 20 s and passes A (car 1).
         let a = MirrorFixture.Run(car: "1", knots: MirrorFixture.steady(from: L, d0: -0.01))
-        let b = MirrorFixture.Run(car: "2", knots: [(L, -0.03), (L + 80_000, 1.97), (L + 100_000, 2.57),
-                                                    (MirrorFixture.end, 2.57 + Double(MirrorFixture.end - L - 100_000) / 40_000)])
+        let b = MirrorFixture.Run(
+            car: "2",
+            knots: [
+                (L, -0.03), (L + 80_000, 1.97), (L + 100_000, 2.57),
+                (MirrorFixture.end, 2.57 + Double(MirrorFixture.end - L - 100_000) / 40_000),
+            ])
         let square = try MirrorFixture.square([a, b])
-        func raw(_ t: UTCms) -> MirrorState { MirrorLap.racing("1", "2", at: t, session: square.session, series: square.series) }
+        func raw(_ t: UTCms) -> MirrorState {
+            MirrorLap.racing("1", "2", at: t, session: square.session, series: square.series)
+        }
 
         var roles = MirrorRoles()
         var pass: UTCms?
@@ -636,10 +710,14 @@ enum MirrorFixture {
 
     @Test func pausesInPit() throws {
         let L = MirrorFixture.lightsOut
-        let square = try MirrorFixture.twoSteady(extra: [(L + 50_000, "2", #""InPit":true"#),
-                                                         (L + 60_000, "2", #""InPit":false,"PitOut":true"#),
-                                                         (L + 65_000, "2", #""PitOut":false"#)])
-        func at(_ t: UTCms) -> MirrorState { MirrorLap.racing("1", "2", at: L + t, session: square.session, series: square.series) }
+        let square = try MirrorFixture.twoSteady(extra: [
+            (L + 50_000, "2", #""InPit":true"#),
+            (L + 60_000, "2", #""InPit":false,"PitOut":true"#),
+            (L + 65_000, "2", #""PitOut":false"#),
+        ])
+        func at(_ t: UTCms) -> MirrorState {
+            MirrorLap.racing("1", "2", at: L + t, session: square.session, series: square.series)
+        }
         #expect(MirrorFixture.reading(at(45_000)) != nil)
         #expect(at(55_000) == .paused(.inPit(car: "2")))
         #expect(at(62_000) == .paused(.inPit(car: "2")))
@@ -648,16 +726,21 @@ enum MirrorFixture {
 
     @Test func pausesWhenOut() throws {
         let L = MirrorFixture.lightsOut
-        let retired = try MirrorFixture.twoSteady(extra: [(L + 50_000, "2", #""InPit":true"#),
-                                                          (L + 50_000, "1", #""Retired":true"#)])
+        let retired = try MirrorFixture.twoSteady(extra: [
+            (L + 50_000, "2", #""InPit":true"#),
+            (L + 50_000, "1", #""Retired":true"#),
+        ])
         // Out beats the pits.
-        #expect(MirrorLap.racing("2", "1", at: L + 55_000, session: retired.session, series: retired.series)
+        #expect(
+            MirrorLap.racing("2", "1", at: L + 55_000, session: retired.session, series: retired.series)
                 == .paused(.out(car: "1")))
         let stopped = try MirrorFixture.twoSteady(extra: [(L + 50_000, "2", #""Stopped":true"#)])
-        #expect(MirrorLap.racing("1", "2", at: L + 55_000, session: stopped.session, series: stopped.series)
+        #expect(
+            MirrorLap.racing("1", "2", at: L + 55_000, session: stopped.session, series: stopped.series)
                 == .paused(.out(car: "2")))
         // A car with no timing at all is out.
-        #expect(MirrorLap.racing("1", "99", at: L + 55_000, session: stopped.session, series: stopped.series)
+        #expect(
+            MirrorLap.racing("1", "99", at: L + 55_000, session: stopped.session, series: stopped.series)
                 == .paused(.out(car: "99")))
     }
 
@@ -665,14 +748,17 @@ enum MirrorFixture {
         let L = MirrorFixture.lightsOut
         let hole = (L + 50_000)..<(L + 56_000)
         let square = try MirrorFixture.twoSteady(holes2: [hole])
-        func at(_ t: UTCms) -> MirrorState { MirrorLap.racing("1", "2", at: L + t, session: square.session, series: square.series) }
+        func at(_ t: UTCms) -> MirrorState {
+            MirrorLap.racing("1", "2", at: L + t, session: square.session, series: square.series)
+        }
         #expect(MirrorFixture.reading(at(45_000)) != nil)
         #expect(at(53_000) == .paused(.noPosition(car: "2")))
         #expect(MirrorFixture.reading(at(60_000)) != nil)
 
         // A hole in the car ahead's past: the car behind reaches a place it has no time for.
         let ahead = try MirrorFixture.twoSteady(holes1: [hole])
-        #expect(MirrorLap.racing("1", "2", at: L + 56_500, session: ahead.session, series: ahead.series)
+        #expect(
+            MirrorLap.racing("1", "2", at: L + 56_500, session: ahead.session, series: ahead.series)
                 == .paused(.noPosition(car: "1")))
     }
 
@@ -683,9 +769,11 @@ enum MirrorFixture {
             MirrorFixture.Run(car: "1", knots: MirrorFixture.steady(from: L, d0: -0.01)),
             MirrorFixture.Run(car: "2", knots: [(L, -0.03), (L + 40_000, 0.97), (MirrorFixture.end, 0.97)]),
         ])
-        func at(_ t: UTCms) -> MirrorState { MirrorLap.racing("1", "2", at: L + t, session: square.session, series: square.series) }
-        #expect(MirrorFixture.reading(at(78_000)) != nil)  // 0.97 laps apart
-        #expect(at(80_000) == .paused(.tooFarApart))       // 1.02
+        func at(_ t: UTCms) -> MirrorState {
+            MirrorLap.racing("1", "2", at: L + t, session: square.session, series: square.series)
+        }
+        #expect(MirrorFixture.reading(at(78_000)) != nil) // 0.97 laps apart
+        #expect(at(80_000) == .paused(.tooFarApart)) // 1.02
     }
 
     @Test func waitsUntilBothCrossedAfterStart() throws {
@@ -693,11 +781,14 @@ enum MirrorFixture {
         // A crosses the line 0.4 s after lights out; B is slow away and crosses it after 6 s.
         let square = try MirrorFixture.square([
             MirrorFixture.Run(car: "1", knots: MirrorFixture.steady(from: L, d0: -0.01)),
-            MirrorFixture.Run(car: "2", knots: [(L, -0.03), (L + 6_000, 0)] + MirrorFixture.steady(from: L + 7_000, d0: 0.025)),
+            MirrorFixture.Run(
+                car: "2", knots: [(L, -0.03), (L + 6_000, 0)] + MirrorFixture.steady(from: L + 7_000, d0: 0.025)),
         ])
-        func at(_ t: UTCms) -> MirrorState { MirrorLap.racing("1", "2", at: t, session: square.session, series: square.series) }
-        #expect(at(L - 2_000) == .paused(.beforeStart))   // on the grid
-        #expect(at(L + 3_000) == .paused(.beforeStart))   // only A has crossed
+        func at(_ t: UTCms) -> MirrorState {
+            MirrorLap.racing("1", "2", at: t, session: square.session, series: square.series)
+        }
+        #expect(at(L - 2_000) == .paused(.beforeStart)) // on the grid
+        #expect(at(L + 3_000) == .paused(.beforeStart)) // only A has crossed
         #expect(MirrorFixture.reading(at(L + 6_500)) != nil)
     }
 
@@ -707,11 +798,13 @@ enum MirrorFixture {
     /// 41.2 s, 81.2 s, ... Its lap 3 takes 20.3 s to half distance, then 19.7 s.
     static func laps() throws -> MirrorFixture.Square {
         let L = MirrorFixture.lightsOut
-        let b: [(at: UTCms, d: Double)] = [(L, -0.03), (L + 81_200, 2.0), (L + 101_500, 2.5), (L + 121_200, 3.0)]
+        let b: [(at: UTCms, d: Double)] =
+            [(L, -0.03), (L + 81_200, 2.0), (L + 101_500, 2.5), (L + 121_200, 3.0)]
             + MirrorFixture.steady(from: L + 121_200, d0: 3.0).dropFirst()
         return try MirrorFixture.square([
-            MirrorFixture.Run(car: "1", knots: MirrorFixture.steady(from: L, d0: -0.01),
-                              lapTimes: [1: "0:30.000", 2: "0:40.000", 3: "0:39.500", 4: "0:39.800"]),
+            MirrorFixture.Run(
+                car: "1", knots: MirrorFixture.steady(from: L, d0: -0.01),
+                lapTimes: [1: "0:30.000", 2: "0:40.000", 3: "0:39.500", 4: "0:39.800"]),
             MirrorFixture.Run(car: "2", knots: b, lapTimes: [2: "0:40.100", 3: "0:40.300", 4: "0:39.900"]),
         ])
     }
@@ -759,11 +852,14 @@ enum MirrorFixture {
         let wy = try #require(MirrorLap.lapWindow(Self.y, at: L + 200_000, session: square.session))
         #expect(wy.start == L + 81_200)
         for t in [wy.start - MirrorLap.leadInMs, wy.start - 1, wy.start] {
-            let state = MirrorLap.lapAgainstLap(Self.x, Self.y, windows: (wx, wy), at: t, session: square.session, series: square.series)
+            let state = MirrorLap.lapAgainstLap(
+                Self.x, Self.y, windows: (wx, wy), at: t, session: square.session, series: square.series)
             #expect(state == .mirroring(MirrorReading(main: "2", held: "1", lagMs: wy.start - wx.start, gapMs: 0)))
         }
         // Either way round.
-        #expect(MirrorLap.lapAgainstLap(Self.y, Self.x, windows: (wy, wx), at: wy.start, session: square.session, series: square.series)
+        #expect(
+            MirrorLap.lapAgainstLap(
+                Self.y, Self.x, windows: (wy, wx), at: wy.start, session: square.session, series: square.series)
                 == .mirroring(MirrorReading(main: "2", held: "1", lagMs: wy.start - wx.start, gapMs: 0)))
     }
 
@@ -776,8 +872,11 @@ enum MirrorFixture {
         let wy = try #require(MirrorLap.lapWindow(Self.y, at: L + 200_000, session: square.session))
         let t = L + 90_000
         #expect(MirrorLap.lapWindow(Self.y, at: t, session: square.session) == nil)
-        let r = try #require(MirrorFixture.reading(MirrorLap.lapAgainstLap(Self.x, Self.y, windows: (wx, wy), at: t,
-                                                                           session: square.session, series: square.series)))
+        let r = try #require(
+            MirrorFixture.reading(
+                MirrorLap.lapAgainstLap(
+                    Self.x, Self.y, windows: (wx, wy), at: t,
+                    session: square.session, series: square.series)))
         #expect(r.main == "2" && r.held == "1")
         #expect(r.lagMs > 0 && (r.gapMs ?? 0) > 0)
     }
@@ -788,7 +887,8 @@ enum MirrorFixture {
         let wx = try #require(MirrorLap.lapWindow(Self.x, at: L + 200_000, session: square.session))
         let wy = try #require(MirrorLap.lapWindow(Self.y, at: L + 200_000, session: square.session))
         func at(_ t: UTCms) -> MirrorState {
-            MirrorLap.lapAgainstLap(Self.x, Self.y, windows: (wx, wy), at: t, session: square.session, series: square.series)
+            MirrorLap.lapAgainstLap(
+                Self.x, Self.y, windows: (wx, wy), at: t, session: square.session, series: square.series)
         }
         // Half distance: B took 20.3 s, A 20.0 s. B's lap is slower so far: +.
         let half = try #require(MirrorFixture.reading(at(L + 101_500)))
@@ -811,13 +911,16 @@ enum MirrorFixture {
         let L = MirrorFixture.lightsOut
         let runs = [
             // A: lap 2 from L + 40.4 s, half distance in 21 s, the second half in 19 s.
-            MirrorFixture.Run(car: "1", knots: [(L, -0.01), (L + 40_400, 1.0), (L + 61_400, 1.5), (L + 80_400, 2.0)]
-                              + MirrorFixture.steady(from: L + 80_400, d0: 2.0).dropFirst()),
+            MirrorFixture.Run(
+                car: "1",
+                knots: [(L, -0.01), (L + 40_400, 1.0), (L + 61_400, 1.5), (L + 80_400, 2.0)]
+                    + MirrorFixture.steady(from: L + 80_400, d0: 2.0).dropFirst()),
             // B: lap 2 from L + 40.8 s, 40 s a lap throughout.
             MirrorFixture.Run(car: "2", knots: [(L, -0.02)] + MirrorFixture.steady(from: L + 40_800, d0: 1.0)),
         ]
         let square = try MirrorFixture.square(runs)
-        let x = LapPick(car: "1", lap: 2), y = LapPick(car: "2", lap: 2)
+        let x = LapPick(car: "1", lap: 2)
+        let y = LapPick(car: "2", lap: 2)
         let wx = try #require(MirrorLap.lapWindow(x, at: L + 200_000, session: square.session))
         let wy = try #require(MirrorLap.lapWindow(y, at: L + 200_000, session: square.session))
         #expect(wy.start - wx.start == 400)
@@ -825,16 +928,20 @@ enum MirrorFixture {
             MirrorLap.lapAgainstLap(x, y, windows: (wx, wy), at: t, session: square.session, series: series)
         }
         func cut(at t: UTCms) -> [String: DistanceSeries] {
-            Dictionary(uniqueKeysWithValues: runs.map {
-                ($0.car, DistanceSeries.build(car: $0.car, session: square.session, lap: square.lap, upTo: t))
-            })
+            Dictionary(
+                uniqueKeysWithValues: runs.map {
+                    ($0.car, DistanceSeries.build(car: $0.car, session: square.session, lap: square.lap, upTo: t))
+                })
         }
 
         // B is 50.5 % round at t; A gets there at L + 61.59 s, after t (a sample time, so the
         // cut series still has the distance at t).
         let t = L + 61_000
-        let a = try #require(square.series["1"]), b = try #require(square.series["2"])
-        let target = try #require(a.distance(at: wx.start)) + (try #require(b.distance(at: t))) - (try #require(b.distance(at: wy.start)))
+        let a = try #require(square.series["1"])
+        let b = try #require(square.series["2"])
+        let target =
+            try #require(a.distance(at: wx.start)) + (try #require(b.distance(at: t)))
+            - (try #require(b.distance(at: wy.start)))
         #expect(try #require(a.time(atDistance: target)) > t)
         let unknown = MirrorState.mirroring(MirrorReading(main: "2", held: "1", lagMs: 0, gapMs: nil))
         #expect(reading(t, square.series) == unknown)
@@ -855,21 +962,27 @@ enum MirrorFixture {
         let L = MirrorFixture.lightsOut
         let hole = (L + 55_000)..<(L + 63_000)
         let runs = [
-            MirrorFixture.Run(car: "1", knots: [(L, -0.01), (L + 40_400, 1.0), (L + 61_400, 1.5), (L + 80_400, 2.0)]
-                              + MirrorFixture.steady(from: L + 80_400, d0: 2.0).dropFirst(), holes: [hole]),
+            MirrorFixture.Run(
+                car: "1",
+                knots: [(L, -0.01), (L + 40_400, 1.0), (L + 61_400, 1.5), (L + 80_400, 2.0)]
+                    + MirrorFixture.steady(from: L + 80_400, d0: 2.0).dropFirst(), holes: [hole]),
             MirrorFixture.Run(car: "2", knots: [(L, -0.02)] + MirrorFixture.steady(from: L + 40_800, d0: 1.0)),
         ]
         let square = try MirrorFixture.square(runs)
-        let x = LapPick(car: "1", lap: 2), y = LapPick(car: "2", lap: 2)
+        let x = LapPick(car: "1", lap: 2)
+        let y = LapPick(car: "2", lap: 2)
         let wx = try #require(MirrorLap.lapWindow(x, at: L + 200_000, session: square.session))
         let wy = try #require(MirrorLap.lapWindow(y, at: L + 200_000, session: square.session))
         let t = L + 61_000
-        let cut = Dictionary(uniqueKeysWithValues: runs.map {
-            ($0.car, DistanceSeries.build(car: $0.car, session: square.session, lap: square.lap, upTo: t))
-        })
-        #expect(MirrorLap.lapAgainstLap(x, y, windows: (wx, wy), at: t, session: square.session, series: square.series)
+        let cut = Dictionary(
+            uniqueKeysWithValues: runs.map {
+                ($0.car, DistanceSeries.build(car: $0.car, session: square.session, lap: square.lap, upTo: t))
+            })
+        #expect(
+            MirrorLap.lapAgainstLap(x, y, windows: (wx, wy), at: t, session: square.session, series: square.series)
                 == .paused(.noPosition(car: "1")))
-        #expect(MirrorLap.lapAgainstLap(x, y, windows: (wx, wy), at: t, session: square.session, series: cut)
+        #expect(
+            MirrorLap.lapAgainstLap(x, y, windows: (wx, wy), at: t, session: square.session, series: cut)
                 == .paused(.noPosition(car: "1")))
     }
 
@@ -878,8 +991,10 @@ enum MirrorFixture {
         let L = MirrorFixture.lightsOut
         let w2 = try #require(MirrorLap.lapWindow(LapPick(car: "1", lap: 2), at: L + 200_000, session: square.session))
         let w3 = try #require(MirrorLap.lapWindow(LapPick(car: "1", lap: 3), at: L + 200_000, session: square.session))
-        #expect(MirrorLap.lapAgainstLap(LapPick(car: "1", lap: 2), LapPick(car: "1", lap: 3), windows: (w2, w3),
-                                        at: L + 130_000, session: square.session, series: square.series)
+        #expect(
+            MirrorLap.lapAgainstLap(
+                LapPick(car: "1", lap: 2), LapPick(car: "1", lap: 3), windows: (w2, w3),
+                at: L + 130_000, session: square.session, series: square.series)
                 == .paused(.unavailable))
     }
 
@@ -908,16 +1023,21 @@ enum MirrorFixture {
         #expect(MirrorText.pause(.inPit(car: "1"), session: session) == "Mirror paused \u{2014} HAM in the pits")
         #expect(MirrorText.pause(.out(car: "2"), session: session) == "VER is out \u{2014} pick another car")
         #expect(MirrorText.pause(.noPosition(car: "2"), session: session) == "Mirror paused")
-        #expect(MirrorText.pause(.tooFarApart, session: session) == "Too far apart to mirror \u{2014} pick a closer car")
-        #expect(MirrorText.pause(.unavailable, session: session)
+        #expect(
+            MirrorText.pause(.tooFarApart, session: session) == "Too far apart to mirror \u{2014} pick a closer car")
+        #expect(
+            MirrorText.pause(.unavailable, session: session)
                 == "Mirror Lap needs two onboards and timing \u{2014} not available for this race")
         #expect(MirrorText.pause(.beforeStart, session: session) == nil)
         #expect(MirrorText.pause(.lapDone, session: session) == nil)
         // A car the driver list doesn't know goes by its number.
         #expect(MirrorText.pause(.inPit(car: "99"), session: session) == "Mirror paused \u{2014} 99 in the pits")
         #expect(MirrorText.behindHere(tla: "HAM", gapMs: 840) == "HAM is 0.84 s behind here")
-        #expect(MirrorText.notAvailable == "Mirror Lap needs two onboards and timing \u{2014} not available for this race")
-        #expect(MirrorText.firstTimeHint == "Both cars reach each corner together. The gap on the hinge is the time between them.")
+        #expect(
+            MirrorText.notAvailable == "Mirror Lap needs two onboards and timing \u{2014} not available for this race")
+        #expect(
+            MirrorText.firstTimeHint
+                == "Both cars reach each corner together. The gap on the hinge is the time between them.")
         #expect(MirrorText.title == "Mirror Lap")
         #expect(MirrorText.racing == "Racing")
         #expect(MirrorText.lapAgainstLap == "Lap against lap")

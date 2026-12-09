@@ -1,5 +1,5 @@
-import Foundation
 import F1TV
+import Foundation
 
 /// A point in archive coordinates (1/10 m), as Position and the circuit outline give them.
 public struct TrackPoint: Sendable, Equatable {
@@ -50,7 +50,8 @@ public struct CarTrack: Sendable {
         let span = times[hi] - times[lo]
         guard span <= Self.maxGapMs else { return nil }
         let f = Double(F1Values.sub(t, times[lo])) / Double(span)
-        let a = point(lo), b = point(hi)
+        let a = point(lo)
+        let b = point(hi)
         return TrackPoint(x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f)
     }
 
@@ -78,7 +79,8 @@ public struct CarTrack: Sendable {
         let span = F1Values.sub(times[hi], times[lo])
         guard span <= Self.maxGapMs else { return nil }
         let f = Double(F1Values.sub(t, times[lo])) / Double(span)
-        let a = point(lo), b = point(hi)
+        let a = point(lo)
+        let b = point(hi)
         return TrackPoint(x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f)
     }
 
@@ -133,14 +135,15 @@ public struct PositionSeries: Sendable {
             guard let object = F1Values.zObject(line), let samples = object["Position"] as? [Any] else { return }
             for case let sample as [String: Any] in samples {
                 guard let stamp = sample["Timestamp"] as? String, let t = F1Values.utc(stamp),
-                      let entries = sample["Entries"] as? [String: Any] else { continue }
+                    let entries = sample["Entries"] as? [String: Any]
+                else { continue }
                 for (number, value) in entries {
                     guard let e = value as? [String: Any], (e["Status"] as? String) != "OffTrack",
-                          let x = F1Values.number(e["X"]), let y = F1Values.number(e["Y"]),
-                          // Past a kilometre from the origin (a hundred times any circuit) it's
-                          // no position, and would narrow to an infinite Float.
-                          abs(x) <= Self.maxCoordinate, abs(y) <= Self.maxCoordinate,
-                          F1Values.number(e["Z"]).map({ abs($0) <= Self.maxCoordinate }) ?? true
+                        let x = F1Values.number(e["X"]), let y = F1Values.number(e["Y"]),
+                        // Past a kilometre from the origin (a hundred times any circuit) it's
+                        // no position, and would narrow to an infinite Float.
+                        abs(x) <= Self.maxCoordinate, abs(y) <= Self.maxCoordinate,
+                        F1Values.number(e["Z"]).map({ abs($0) <= Self.maxCoordinate }) ?? true
                     else { continue }
                     cars[number, default: Samples()].add(t, Float(x), Float(y))
                 }

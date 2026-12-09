@@ -84,7 +84,8 @@ struct LogbookView: View {
             if model != nil { model = nil }
             return
         }
-        let t = timing.pictureTime, whole = timing.showWholeRace
+        let t = timing.pictureTime
+        let whole = timing.showWholeRace
         // The one showing is from later than the picture (a rewind): gone now, not after this build.
         if model != nil, !BookModels.logbookShows(cut: modelCut, pictureTime: t, wholeRace: whole) { model = nil }
         let built = await Task.detached(priority: .userInitiated) {
@@ -105,7 +106,7 @@ struct LogbookView: View {
     /// The build, only while it isn't from later than the picture.
     private var shownModel: LogbookModel? {
         guard let model,
-              BookModels.logbookShows(cut: modelCut, pictureTime: timing.pictureTime, wholeRace: timing.showWholeRace)
+            BookModels.logbookShows(cut: modelCut, pictureTime: timing.pictureTime, wholeRace: timing.showWholeRace)
         else { return nil }
         return model
     }
@@ -126,8 +127,9 @@ struct LogbookView: View {
                 if let model {
                     LogbookLaps(rows: BookModels.lapRows(model.laps))
                     LogbookStops(stops: model.stops)
-                    LogbookRaceControl(rows: BookModels.raceControlRows(model.raceControl, car: car, session: session),
-                                       code: code)
+                    LogbookRaceControl(
+                        rows: BookModels.raceControlRows(model.raceControl, car: car, session: session),
+                        code: code)
                 }
             }
             .padding(12)

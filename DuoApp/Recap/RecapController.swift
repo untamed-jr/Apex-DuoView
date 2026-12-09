@@ -201,12 +201,17 @@ final class RecapController {
         // still sees every close (a phone closed under a cover before the flag never plays) and
         // holds a close made under a cover after the flag until the cover goes.
         guard next != .unknown, overlays > 0, let session = timing.loadedSession,
-              let t = timing.pictureTime else { return }
+            let t = timing.pictureTime
+        else { return }
         let path = session.info.path
-        let eligible = recapOn && Recap.eligible(session) && !settings.recapShown(sessionKey: path)
+        let eligible =
+            recapOn && Recap.eligible(session) && !settings.recapShown(sessionKey: path)
             && !isShowing && building == nil
         let passed = flagPassed(at: t, session: session)
-        if gate.step(closed: next == .closed, foreground: front && !coveredInPlayer, flagPassed: passed, eligible: eligible, now: Date()) {
+        if gate.step(
+            closed: next == .closed, foreground: front && !coveredInPlayer, flagPassed: passed, eligible: eligible,
+            now: Date())
+        {
             build(session: session, t: t, forced: false)
         }
     }
@@ -291,7 +296,8 @@ final class RecapController {
     /// without a session whose flag picture time has reached.
     func playNow() {
         guard !isShowing, building == nil, let session = timing.loadedSession, let t = timing.pictureTime,
-              flagPassed(at: t, session: session) else { return }
+            flagPassed(at: t, session: session)
+        else { return }
         startLoop()
         build(session: session, t: t, forced: true)
     }
@@ -316,8 +322,9 @@ final class RecapController {
     /// Builds the cards at `t` off the main actor, from plain values read here.
     private func build(session: LoadedSession, t: UTCms, forced: Bool) {
         let key = BuildKey(path: session.info.path, generation: timing.hostSeekGeneration, t: t, forced: forced)
-        let favourite = favourites.number(in: session, name: timing.favouriteDriverName,
-                                          revision: timing.sessionRevision)
+        let favourite = favourites.number(
+            in: session, name: timing.favouriteDriverName,
+            revision: timing.sessionRevision)
         let texts = transcripts(t)
         buildToken &+= 1
         let mine = buildToken
@@ -333,7 +340,9 @@ final class RecapController {
     /// The transcripts at picture time `t`, by clip path, from the radio's rows: only clips
     /// published by `t` (the rows can be cut later, with "Show the whole race" on), and only
     /// words, never "no words recognised". The rows carry none with Transcripts off.
-    nonisolated static func transcripts(in rows: [RadioRowModel], session: LoadedSession, at t: UTCms) -> [String: String] {
+    nonisolated static func transcripts(in rows: [RadioRowModel], session: LoadedSession, at t: UTCms) -> [String:
+        String]
+    {
         let visible = Set(session.radio.visible(at: t).map(\.path))
         var texts: [String: String] = [:]
         for row in rows where visible.contains(row.path) {
@@ -343,10 +352,13 @@ final class RecapController {
     }
 
     @concurrent
-    nonisolated static func script(at t: UTCms, session: LoadedSession, favourite: String?,
-                                   transcripts: [String: String]) async -> [RecapCard] {
-        Recap.script(at: t, session: session, favourite: favourite,
-                     hasTranscript: { transcripts[$0.path] != nil })
+    nonisolated static func script(
+        at t: UTCms, session: LoadedSession, favourite: String?,
+        transcripts: [String: String]
+    ) async -> [RecapCard] {
+        Recap.script(
+            at: t, session: session, favourite: favourite,
+            hasTranscript: { transcripts[$0.path] != nil })
     }
 
     /// Shows the cards if nothing moved while they were built, and only then marks the session
@@ -354,11 +366,11 @@ final class RecapController {
     /// are held on the first card and marked when it comes back (`resume`).
     private func adopt(_ made: [RecapCard], key: BuildKey, texts: [String: String]) {
         guard !made.isEmpty, !isShowing, watching, recapOn || key.forced,
-              let session = timing.loadedSession, session.info.path == key.path,
-              timing.hostSeekGeneration == key.generation,
-              let now = timing.pictureTime, key.t <= now, flagPassed(at: now, session: session),
-              let flag = SessionFlag.time(session),
-              key.forced || (posture == .closed && overlays > 0 && !coveredInPlayer)
+            let session = timing.loadedSession, session.info.path == key.path,
+            timing.hostSeekGeneration == key.generation,
+            let now = timing.pictureTime, key.t <= now, flagPassed(at: now, session: session),
+            let flag = SessionFlag.time(session),
+            key.forced || (posture == .closed && overlays > 0 && !coveredInPlayer)
         else { return }
         if !key.forced, settings.recapShown(sessionKey: key.path) { return }
         var radio: (utc: UTCms, text: String?)?
@@ -464,7 +476,9 @@ final class RecapController {
     private func dropRadioCard(afterSeek: Bool = false) {
         radioUtc = nil
         radioText = nil
-        guard let at = cards.firstIndex(where: { if case .radio = $0 { return true } else { return false } }) else { return }
+        guard let at = cards.firstIndex(where: { if case .radio = $0 { return true } else { return false } }) else {
+            return
+        }
         var kept = cards
         kept.remove(at: at)
         if kept.isEmpty || index >= kept.count {

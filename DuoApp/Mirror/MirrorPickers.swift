@@ -17,8 +17,10 @@ struct MirrorLapPicker: View {
     @Environment(\.dismiss) private var dismiss
 
     /// `start`: the laps in use; `fallbackCars`: the cars to start from without them.
-    init(session: LoadedSession, at t: UTCms, order: [String], start: (LapPick, LapPick)?,
-         fallbackCars: (String, String)?, onPick: @escaping @MainActor (LapPick, LapPick) -> Void) {
+    init(
+        session: LoadedSession, at t: UTCms, order: [String], start: (LapPick, LapPick)?,
+        fallbackCars: (String, String)?, onPick: @escaping @MainActor (LapPick, LapPick) -> Void
+    ) {
         self.session = session
         self.t = t
         self.order = order
@@ -189,9 +191,11 @@ struct MirrorModePanel: View {
         .disabled(mirror.unavailable)
         .sheet(isPresented: $pickingCars) {
             if let session = timing.loadedSession {
-                GapPairPicker(session: session, order: mirror.order(),
-                              start: mirror.shownPair.map { [$0.0, $0.1] } ?? [],
-                              title: MirrorText.pickTwoCars) { picked in
+                GapPairPicker(
+                    session: session, order: mirror.order(),
+                    start: mirror.shownPair.map { [$0.0, $0.1] } ?? [],
+                    title: MirrorText.pickTwoCars
+                ) { picked in
                     if picked.count == 2 { mirror.setPair(picked[0], picked[1]) }
                 }
                 .countsAsPlayerCover(onPicker)
@@ -199,8 +203,10 @@ struct MirrorModePanel: View {
         }
         .sheet(isPresented: $pickingLaps) {
             if let session = timing.loadedSession {
-                MirrorLapPicker(session: session, at: timing.pictureTime ?? .min, order: mirror.order(),
-                                start: mirror.laps, fallbackCars: mirror.shownPair) { x, y in
+                MirrorLapPicker(
+                    session: session, at: timing.pictureTime ?? .min, order: mirror.order(),
+                    start: mirror.laps, fallbackCars: mirror.shownPair
+                ) { x, y in
                     mirror.setLaps(x, y)
                 }
                 .countsAsPlayerCover(onPicker)

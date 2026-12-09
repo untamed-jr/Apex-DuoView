@@ -153,8 +153,10 @@ final class StandingController {
     /// The app is in the front (not in the background).
     @ObservationIgnored private var appActive = true
 
-    init(settings: BetweenRacesSettings, timing: TimingController, catalogue: Catalogue, calendar: CalendarService,
-         history: RaceHistory?) {
+    init(
+        settings: BetweenRacesSettings, timing: TimingController, catalogue: Catalogue, calendar: CalendarService,
+        history: RaceHistory?
+    ) {
         self.settings = settings
         self.timing = timing
         self.catalogue = catalogue
@@ -296,12 +298,17 @@ final class StandingController {
     }
 
     private func attachBoardOnly(_ item: CatalogItem) {
-        timing.attach(item: item, owner: self, clock: { [weak self] in
-            guard let self else { return (programDate: nil, playerSeconds: 0) }
-            return (programDate: BoardClock.programDate(now: Date(), delaySeconds: self.delaySeconds,
-                                                        offsetMs: self.timing.offsetMs),
-                    playerSeconds: 0)
-        })
+        timing.attach(
+            item: item, owner: self,
+            clock: { [weak self] in
+                guard let self else { return (programDate: nil, playerSeconds: 0) }
+                return (
+                    programDate: BoardClock.programDate(
+                        now: Date(), delaySeconds: self.delaySeconds,
+                        offsetMs: self.timing.offsetMs),
+                    playerSeconds: 0
+                )
+            })
         tick()
     }
 
@@ -378,7 +385,8 @@ final class StandingController {
         guard tickTask == nil else { return }
         tickTask = Task { [weak self] in
             while !Task.isCancelled {
-                let interval = self?.mode == .lamp ? StandingController.lampTickInterval : StandingController.tickInterval
+                let interval =
+                    self?.mode == .lamp ? StandingController.lampTickInterval : StandingController.tickInterval
                 do {
                     try await Task.sleep(for: interval)
                 } catch {
@@ -401,8 +409,9 @@ final class StandingController {
             // Nothing to count to: the calendar is read again, each minute until a first read
             // succeeds, then every 15 minutes (a read in flight is joined, not repeated).
             if lampSession(at: now) == nil,
-               now.timeIntervalSince(lampAskedAt ?? .distantPast)
-                >= (calendar.loadedOnce ? Self.lampRetryEmpty : Self.lampRetryUnread) {
+                now.timeIntervalSince(lampAskedAt ?? .distantPast)
+                    >= (calendar.loadedOnce ? Self.lampRetryEmpty : Self.lampRetryUnread)
+            {
                 lampAskedAt = now
                 refreshCalendar()
             }
@@ -427,7 +436,7 @@ final class StandingController {
         let seeked = generation != lastGeneration
         lastGeneration = generation
         guard let session = timing.loadedSession, timing.hasTiming, !timing.timingHidden,
-              let t = timing.pictureTime
+            let t = timing.pictureTime
         else {
             var none = false
             if case .unavailable(let reason) = timing.status { none = reason != TimingController.retrying }
@@ -463,7 +472,7 @@ final class StandingController {
     /// built, or the picture is now before its moment (nothing from ahead of the picture).
     private func adopt(_ made: BoardState, key: BoardKey) {
         guard showsBoard, timing.sessionRevision == key.session,
-              key.generation == host?.seekGeneration, let now = timing.pictureTime, key.t <= now
+            key.generation == host?.seekGeneration, let now = timing.pictureTime, key.t <= now
         else { return }
         build = (key, made)
         if board != made { board = made }

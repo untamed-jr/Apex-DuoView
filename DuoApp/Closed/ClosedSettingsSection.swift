@@ -30,29 +30,37 @@ struct ClosedSettingsSection: View {
                 .font(.subheadline.bold())
                 .foregroundStyle(Theme.textPrimary)
             ForEach(CardGroup.allCases, id: \.self) { group in
-                Toggle(Self.name(group), isOn: Binding(
-                    get: { groups[group] ?? true },
-                    set: { on in
-                        groups[group] = on
-                        settings.setCardGroup(group, on: on)
-                    }))
+                Toggle(
+                    Self.name(group),
+                    isOn: Binding(
+                        get: { groups[group] ?? true },
+                        set: { on in
+                            groups[group] = on
+                            settings.setCardGroup(group, on: on)
+                        })
+                )
                 .tint(Theme.accent)
             }
-            Picker("Rewind when opening", selection: Binding(
-                get: { rewind },
-                set: { seconds in
-                    rewind = seconds
-                    settings.rewindSeconds = seconds
-                })
+            Picker(
+                "Rewind when opening",
+                selection: Binding(
+                    get: { rewind },
+                    set: { seconds in
+                        rewind = seconds
+                        settings.rewindSeconds = seconds
+                    })
             ) {
                 ForEach(CompanionSettings.rewindChoices, id: \.self) { seconds in
                     Text("\(seconds) s").tag(seconds)
                 }
             }
-            Toggle(RecapText.setting, isOn: Binding(
-                get: { recap.recapOn },
-                set: { recap.setRecapOn($0) }))
-                .tint(Theme.accent)
+            Toggle(
+                RecapText.setting,
+                isOn: Binding(
+                    get: { recap.recapOn },
+                    set: { recap.setRecapOn($0) })
+            )
+            .tint(Theme.accent)
         } header: {
             Text("Closed phone").sectionLabel()
         }

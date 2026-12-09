@@ -190,11 +190,13 @@ final class RadioController {
     /// The audio was started for `playing` (not just downloading).
     @ObservationIgnored private var audioStarted = false
 
-    init(settings: CompanionSettings, timing: TimingController, http: any HTTPClient,
-         token: @escaping @Sendable () async -> String?,
-         audio: (any RadioPlayback)? = nil, cacheBase: URL? = RadioFetch.defaultBase,
-         transcriber: (any RadioTranscribing)? = nil, clock: (@MainActor () -> Int64)? = nil,
-         transcribeTimeout: Duration = .milliseconds(TranscriptionQueue.timeoutMs)) {
+    init(
+        settings: CompanionSettings, timing: TimingController, http: any HTTPClient,
+        token: @escaping @Sendable () async -> String?,
+        audio: (any RadioPlayback)? = nil, cacheBase: URL? = RadioFetch.defaultBase,
+        transcriber: (any RadioTranscribing)? = nil, clock: (@MainActor () -> Int64)? = nil,
+        transcribeTimeout: Duration = .milliseconds(TranscriptionQueue.timeoutMs)
+    ) {
         self.settings = settings
         self.timing = timing
         self.http = http
@@ -369,8 +371,11 @@ final class RadioController {
     func clips(for number: String, limit: Int?) -> [RadioRowModel] {
         guard let session = timing.loadedSession else { return [] }
         // Re-cut now: the rows are up to half a second old.
-        let shown = Set(RadioModels.visible(session.radio, pictureTime: timing.pictureTime,
-                                            wholeRace: timing.showWholeRace).map(\.path))
+        let shown = Set(
+            RadioModels.visible(
+                session.radio, pictureTime: timing.pictureTime,
+                wholeRace: timing.showWholeRace
+            ).map(\.path))
         let mine = allRows.filter { $0.number == number && shown.contains($0.path) }
         let kept = limit.map { Array(mine.suffix(max($0, 0))) } ?? mine
         var above: String?
@@ -393,8 +398,8 @@ final class RadioController {
     /// plays in its ear).
     func play(path: String, pan: Float = 0, ear: Bool? = nil) {
         guard host != nil, let session = timing.loadedSession,
-              let clip = session.radio.all.first(where: { $0.path == path }),
-              !RadioModels.shouldStop(playing: clip, pictureTime: timing.pictureTime, wholeRace: timing.showWholeRace)
+            let clip = session.radio.all.first(where: { $0.path == path }),
+            !RadioModels.shouldStop(playing: clip, pictureTime: timing.pictureTime, wholeRace: timing.showWholeRace)
         else { return }
         finish()
         let mine = playToken
@@ -402,13 +407,14 @@ final class RadioController {
         playingEar = ear
         let key = session.info.key.map { String($0) } ?? session.info.path
         guard let base = cacheBase, !key.isEmpty,
-              let url = RadioClips.audioURL(sessionPath: session.info.path, clipPath: path)
+            let url = RadioClips.audioURL(sessionPath: session.info.path, clipPath: path)
         else {
             finish(notice: RadioModels.couldNotLoad)
             return
         }
         let file = RadioFetch.cacheURL(base: base, sessionKey: key, clipPath: path)
-        let http = http, token = token
+        let http = http
+        let token = token
         playTask = Task { [weak self] in
             let problem = await RadioController.load(url, to: file, http: http, token: token)
             guard let self, !Task.isCancelled, self.playToken == mine else { return }
@@ -429,8 +435,8 @@ final class RadioController {
     private func start(file: URL, path: String, pan asked: Float, token mine: Int) {
         // The picture may have gone back past it while it downloaded.
         guard let host, let session = timing.loadedSession,
-              let clip = session.radio.all.first(where: { $0.path == path }),
-              !RadioModels.shouldStop(playing: clip, pictureTime: timing.pictureTime, wholeRace: timing.showWholeRace)
+            let clip = session.radio.all.first(where: { $0.path == path }),
+            !RadioModels.shouldStop(playing: clip, pictureTime: timing.pictureTime, wholeRace: timing.showWholeRace)
         else {
             finish()
             return
@@ -472,8 +478,10 @@ final class RadioController {
     /// The cached file, or the download written there; nil when the file is ready, else the line
     /// to show. Off the main actor.
     @concurrent
-    nonisolated static func load(_ url: URL, to file: URL, http: any HTTPClient,
-                                 token: @escaping @Sendable () async -> String?) async -> String? {
+    nonisolated static func load(
+        _ url: URL, to file: URL, http: any HTTPClient,
+        token: @escaping @Sendable () async -> String?
+    ) async -> String? {
         let manager = FileManager.default
         if manager.fileExists(atPath: file.path) { return nil }
         let result = await RadioFetch.fetch(url, http: http, token: token)
@@ -499,7 +507,7 @@ final class RadioController {
     private func driveTranscription() {
         // The panel is drawn only while the timing shows data; nothing is on screen in the background.
         guard let session = timing.loadedSession, host != nil, sessionID != nil, settings.transcripts, appActive,
-              (panelShown && timing.showsData) || !surfaces.isEmpty
+            (panelShown && timing.showsData) || !surfaces.isEmpty
         else {
             stopTranscribing()
             if transcriptNote != nil { transcriptNote = nil }
@@ -550,20 +558,24 @@ final class RadioController {
         let path = clip.path
         let key = session.info.key.map { String($0) } ?? session.info.path
         guard let base = cacheBase, !key.isEmpty,
-              let url = RadioClips.audioURL(sessionPath: session.info.path, clipPath: path)
+            let url = RadioClips.audioURL(sessionPath: session.info.path, clipPath: path)
         else {
             queue.failed(path: path, at: clock())
             return
         }
         let file = RadioFetch.cacheURL(base: base, sessionKey: key, clipPath: path)
         let hints = TranscriptState.hints(drivers: session.drivers)
-        let http = http, token = token, transcriber = transcriber, timeout = transcribeTimeout
+        let http = http
+        let token = token
+        let transcriber = transcriber
+        let timeout = transcribeTimeout
         let report: @Sendable @MainActor (TranscriptOutcome) -> Void = { [weak self] outcome in
             self?.transcribed(path: path, outcome: outcome, token: mine)
         }
         transcribeTask = Task {
-            await RadioController.transcribe(url, file: file, hints: hints, http: http, token: token,
-                                             transcriber: transcriber, timeout: timeout, report: report)
+            await RadioController.transcribe(
+                url, file: file, hints: hints, http: http, token: token,
+                transcriber: transcriber, timeout: timeout, report: report)
         }
     }
 
@@ -645,10 +657,12 @@ final class RadioController {
     /// to finish at once, on the main actor, before the loser has wound down (a transcriber slow to
     /// stop can't hold up the skip). Off the main actor.
     @concurrent
-    nonisolated static func transcribe(_ url: URL, file: URL, hints: [String], http: any HTTPClient,
-                                       token: @escaping @Sendable () async -> String?,
-                                       transcriber: any RadioTranscribing, timeout: Duration,
-                                       report: @escaping @Sendable @MainActor (TranscriptOutcome) -> Void) async {
+    nonisolated static func transcribe(
+        _ url: URL, file: URL, hints: [String], http: any HTTPClient,
+        token: @escaping @Sendable () async -> String?,
+        transcriber: any RadioTranscribing, timeout: Duration,
+        report: @escaping @Sendable @MainActor (TranscriptOutcome) -> Void
+    ) async {
         await withTaskGroup(of: TranscriptOutcome.self) { group in
             group.addTask {
                 if await RadioController.load(url, to: file, http: http, token: token) != nil { return .failed }
@@ -705,7 +719,9 @@ final class RadioController {
             flashes = [:]
             loadTranscripts(for: session, id: id)
             let list = session.drivers.values
-                .map { RadioDriver(number: $0.number, tla: $0.tla.isEmpty ? $0.number : $0.tla, teamColour: $0.teamColour) }
+                .map {
+                    RadioDriver(number: $0.number, tla: $0.tla.isEmpty ? $0.number : $0.tla, teamColour: $0.teamColour)
+                }
                 .sorted { ($0.tla, $0.number) < ($1.tla, $1.number) }
             if drivers != list { drivers = list }
         }
@@ -723,8 +739,9 @@ final class RadioController {
         let whole = timing.showWholeRace
         if let t = pictureTime {
             let cars = Set(session.drivers.keys).union(session.radio.all.map(\.racingNumber))
-            let events = detector.step(to: t, motion: motion, session: session, radio: session.radio,
-                                       favourite: nil, listening: cars)
+            let events = detector.step(
+                to: t, motion: motion, session: session, radio: session.radio,
+                favourite: nil, listening: cars)
             for event in events {
                 guard case .radio(let car, let path) = event.kind else { continue }
                 flashes[path] = now + Self.flashDuration
@@ -739,7 +756,8 @@ final class RadioController {
         if favourite != mine { favourite = mine }
 
         if let path = playing, let clip = session.radio.all.first(where: { $0.path == path }),
-           RadioModels.shouldStop(playing: clip, pictureTime: pictureTime, wholeRace: whole) {
+            RadioModels.shouldStop(playing: clip, pictureTime: pictureTime, wholeRace: whole)
+        {
             finish()
         }
         // The audio stopped by itself (an interruption, with no end reported): the clip is over.
@@ -761,9 +779,11 @@ final class RadioController {
         let texts = settings.transcripts ? queue : TranscriptionQueue()
         let every = RadioModels.rows(clips: visible, session: session, queue: texts, at: cut, new: new)
         if allRows != every { allRows = every }
-        let kept = RadioModels.filtered(visible, filter: filter, favourite: favourite,
-                                        drivers: drivers.map(\.number))
-        let shown = kept.count == visible.count
+        let kept = RadioModels.filtered(
+            visible, filter: filter, favourite: favourite,
+            drivers: drivers.map(\.number))
+        let shown =
+            kept.count == visible.count
             ? every
             : RadioModels.rows(clips: kept, session: session, queue: texts, at: cut, new: new)
         if rows != shown { rows = shown }

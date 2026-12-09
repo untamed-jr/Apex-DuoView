@@ -11,8 +11,10 @@ enum RaceHistoryLoad {
     /// then stays hidden). Never a crash or an alert. Reads and decodes the whole file: call it off
     /// the main actor.
     static func bundled() -> RaceHistory? {
-        RaceHistory.load(contentsOf: Bundle.main.url(forResource: RaceHistory.resourceName,
-                                                     withExtension: RaceHistory.resourceExtension))
+        RaceHistory.load(
+            contentsOf: Bundle.main.url(
+                forResource: RaceHistory.resourceName,
+                withExtension: RaceHistory.resourceExtension))
     }
 }
 
@@ -179,8 +181,10 @@ final class ThenAndNowController {
     /// F1 TV's circuit key for the session, for the catalogue match.
     @ObservationIgnored private var circuitKey: Int?
 
-    init(history: RaceHistory?, catalogue: Catalogue, coordinator: PlayCoordinator, settings: ShowpieceSettings,
-         timing: TimingController, seasons: SeasonLists) {
+    init(
+        history: RaceHistory?, catalogue: Catalogue, coordinator: PlayCoordinator, settings: ShowpieceSettings,
+        timing: TimingController, seasons: SeasonLists
+    ) {
         self.history = history
         self.seasons = seasons
         self.catalogue = catalogue
@@ -252,7 +256,8 @@ final class ThenAndNowController {
     func circuit(for item: CatalogItem) -> HistoryCircuit? {
         guard let history else { return nil }
         let info = timing.loadedSession?.info
-        let name = info.map { $0.circuitShortName.isEmpty ? $0.meetingName : $0.circuitShortName }
+        let name =
+            info.map { $0.circuitShortName.isEmpty ? $0.meetingName : $0.circuitShortName }
             ?? item.timingRef?.meetingName ?? item.meeting
         guard let id = history.circuitId(sessionDate: sessionDate(item), circuitName: name) else { return nil }
         return history.circuit(id)
@@ -371,9 +376,10 @@ final class ThenAndNowController {
         guard let circuit else { return }
         var videos: [String: CatalogItem] = [:]
         for row in rows { if let video = row.video { videos[row.race.id] = video } }
-        defaultRaceId = ClassicMatch.defaultPick(
-            races: rows.map(\.race), videos: videos, lastPicked: settings.classicPick(circuitId: circuit.id),
-            mostWatched: mostWatched ?? [])?.id
+        defaultRaceId =
+            ClassicMatch.defaultPick(
+                races: rows.map(\.race), videos: videos, lastPicked: settings.classicPick(circuitId: circuit.id),
+                mostWatched: mostWatched ?? [])?.id
     }
 
     // MARK: Picking
@@ -569,8 +575,9 @@ final class ThenAndNowController {
     /// Now to lights out, Then to its mark; both play at normal speed from there.
     func lineUpStarts() {
         guard phase == .playing, let player, let video = pickedVideo,
-              let mark = settings.lightsOutMark(contentId: video.contentId),
-              let started = timing.loadedSession?.sessionStatus.started else { return }
+            let mark = settings.lightsOutMark(contentId: video.contentId),
+            let started = timing.loadedSession?.sessionStatus.started
+        else { return }
         _ = host?.jump(toPictureTime: started)
         host?.playAtNormalSpeed()
         player.seek(toSeconds: mark)

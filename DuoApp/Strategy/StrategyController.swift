@@ -27,14 +27,17 @@ struct StrategyState: Sendable, Equatable {
 
     /// The Lab at `t`, reading nothing after it. `chosen`: the car tapped (if it is this
     /// session's); `favourite`: your driver's racing number.
-    static func make(at t: UTCms, session: LoadedSession, chosen: String?, favourite: String?,
-                     storedPitLossMs: Int?) -> StrategyState {
+    static func make(
+        at t: UTCms, session: LoadedSession, chosen: String?, favourite: String?,
+        storedPitLossMs: Int?
+    ) -> StrategyState {
         let rows = Strategy.stints(at: t, session: session)
         let header = session.header.at(t)
         let isRace = session.info.isRace
         let pitLoss = Strategy.pitLoss(at: t, session: session, storedMs: storedPitLossMs)
         let known = Set(rows.map(\.number))
-        let car = [chosen, favourite].compactMap { $0 }.first { known.contains($0) }
+        let car =
+            [chosen, favourite].compactMap { $0 }.first { known.contains($0) }
             ?? rows.first { $0.position == 1 }?.number
         var pace: PaceTrend?
         var pitNow: PitNow?
@@ -43,12 +46,14 @@ struct StrategyState: Sendable, Equatable {
             pitNow = Strategy.pitNow(car: car, at: t, session: session, pitLossMs: pitLoss.ms)
         }
         let status = session.flags.at(t).status
-        let neutralised = isRace
+        let neutralised =
+            isRace
             && (status == .safetyCar || status == .safetyCarInThisLap || status == .vsc || status == .vscEnding)
         let scLossMeasured = neutralised && Strategy.safetyCarLossMs(until: t, session: session) != nil
-        return StrategyState(rows: rows, totalLaps: isRace ? header.totalLaps : nil, lap: isRace ? header.lap : nil,
-                             pace: pace, pitNow: pitNow, pitLoss: pitLoss, isRace: isRace, car: car,
-                             neutralised: neutralised, scLossMeasured: scLossMeasured)
+        return StrategyState(
+            rows: rows, totalLaps: isRace ? header.totalLaps : nil, lap: isRace ? header.lap : nil,
+            pace: pace, pitNow: pitNow, pitLoss: pitLoss, isRace: isRace, car: car,
+            neutralised: neutralised, scLossMeasured: scLossMeasured)
     }
 }
 
@@ -238,7 +243,11 @@ final class StrategyController {
                 return
             }
             let none: Bool
-            if case .unavailable(let reason) = timing.status { none = reason != TimingController.retrying } else { none = false }
+            if case .unavailable(let reason) = timing.status {
+                none = reason != TimingController.retrying
+            } else {
+                none = false
+            }
             if unavailable != none { unavailable = none }
             drop()
             return
@@ -274,8 +283,9 @@ final class StrategyController {
         lastBuildAt = started
         let favourite = timing.favouriteDriverName.flatMap { Tower.carNumber(forDriver: $0, in: session) }
         let stored = timing.storedPitLossForStrategy
-        let key = StrategyKey(session: timing.sessionRevision, t: t, chosen: chosen, favourite: favourite,
-                              storedPitLossMs: stored, generation: generation)
+        let key = StrategyKey(
+            session: timing.sessionRevision, t: t, chosen: chosen, favourite: favourite,
+            storedPitLossMs: stored, generation: generation)
         // Nothing moved (paused): the kept build serves.
         if let built = build, built.key == key {
             if state != built.state { state = built.state }
@@ -284,8 +294,9 @@ final class StrategyController {
         let chosenNow = chosen
         buildTask = Task { [weak self] in
             let made = await Task.detached(priority: .userInitiated) {
-                StrategyState.make(at: t, session: session, chosen: chosenNow, favourite: favourite,
-                                   storedPitLossMs: stored)
+                StrategyState.make(
+                    at: t, session: session, chosen: chosenNow, favourite: favourite,
+                    storedPitLossMs: stored)
             }.value
             guard let self, !Task.isCancelled else { return }
             self.buildTask = nil
@@ -298,7 +309,8 @@ final class StrategyController {
     /// picture). A tap made while it was built builds again now.
     private func adopt(_ made: StrategyState, key: StrategyKey) {
         guard active, timing.sessionRevision == key.session, key.generation == host?.seekGeneration,
-              let now = timing.pictureTime, key.t <= now else { return }
+            let now = timing.pictureTime, key.t <= now
+        else { return }
         build = (key, made)
         if state != made { state = made }
         if key.chosen != chosen {

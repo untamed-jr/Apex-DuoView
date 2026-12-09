@@ -1,7 +1,8 @@
 import Foundation
-import Testing
 import Library
 import LiveTiming
+import Testing
+
 @testable import Multiview
 
 /// The recap's "once per session", which is the app's `eligible` rule (the setting is on and the
@@ -25,8 +26,9 @@ import LiveTiming
         func step(closed: Bool, flag: Bool, foreground: Bool = true) -> Bool {
             clock += 1
             let eligible = settings.recapAfterFlag && !settings.recapShown(sessionKey: key)
-            let play = gate.step(closed: closed, foreground: foreground, flagPassed: flag, eligible: eligible,
-                                 now: RecapGateSessionTests.t0.addingTimeInterval(clock))
+            let play = gate.step(
+                closed: closed, foreground: foreground, flagPassed: flag, eligible: eligible,
+                now: RecapGateSessionTests.t0.addingTimeInterval(clock))
             if play { settings.setRecapShown(sessionKey: key) }
             return play
         }

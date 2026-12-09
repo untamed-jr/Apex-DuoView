@@ -40,8 +40,10 @@ final class ExperimentGate {
     /// returns nil to allow it or the line to show (the switch stays off). `more`: the row's "More"
     /// page. `note`: a line computed each time the row is drawn (why it does nothing now), shown
     /// beside any stored note. Registering twice replaces the closures.
-    func register(_ e: Experiment, turnOn: (@MainActor () async -> String?)? = nil,
-                  more: (@MainActor () -> AnyView)? = nil, note: (@MainActor () -> String?)? = nil) {
+    func register(
+        _ e: Experiment, turnOn: (@MainActor () async -> String?)? = nil,
+        more: (@MainActor () -> AnyView)? = nil, note: (@MainActor () -> String?)? = nil
+    ) {
         turnOns[e] = turnOn
         mores[e] = more
         liveNotes[e] = note

@@ -71,7 +71,9 @@ struct SeasonContent: View {
             if let result = await LoadState.run(keeping: weekends, { try await catalogue.calendar(season: season) }) {
                 weekends = result
             }
-        } else if let result = await LoadState.run(keeping: videos, { try await catalogue.seasonVideos(season: season) }) {
+        } else if let result = await LoadState.run(
+            keeping: videos, { try await catalogue.seasonVideos(season: season) })
+        {
             videos = result
         }
     }

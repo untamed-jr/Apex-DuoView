@@ -54,8 +54,9 @@ struct ClassicLayoutDrawing: View {
         let width = self.lineWidth
         Canvas { context, size in
             guard let path = ClassicDrawing.path(shape, in: size, inset: width) else { return }
-            context.stroke(path, with: .color(Theme.textPrimary),
-                           style: StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round))
+            context.stroke(
+                path, with: .color(Theme.textPrimary),
+                style: StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round))
         }
         .accessibilityHidden(true)
     }
@@ -67,10 +68,13 @@ enum ClassicDrawing {
     /// nil with fewer than two points or no room.
     static func path(_ points: [TrackPoint], in size: CGSize, inset: CGFloat) -> Path? {
         guard points.count >= 2 else { return nil }
-        let xs = points.map(\.x), ys = points.map(\.y)
+        let xs = points.map(\.x)
+        let ys = points.map(\.y)
         guard let minX = xs.min(), let maxX = xs.max(), let minY = ys.min(), let maxY = ys.max() else { return nil }
-        let spanX = max(maxX - minX, 0.000_001), spanY = max(maxY - minY, 0.000_001)
-        let width = Double(size.width - 2 * inset), height = Double(size.height - 2 * inset)
+        let spanX = max(maxX - minX, 0.000_001)
+        let spanY = max(maxY - minY, 0.000_001)
+        let width = Double(size.width - 2 * inset)
+        let height = Double(size.height - 2 * inset)
         guard width > 0, height > 0 else { return nil }
         let scale = min(width / spanX, height / spanY)
         let offsetX = Double(inset) + (width - spanX * scale) / 2

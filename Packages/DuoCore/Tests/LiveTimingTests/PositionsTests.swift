@@ -1,6 +1,7 @@
-import Testing
-import Foundation
 import F1TV
+import Foundation
+import Testing
+
 @testable import LiveTiming
 
 @Suite struct PositionsTests {
@@ -12,7 +13,7 @@ import F1TV
 
     @Test func positionsInterpolateBetweenSamples() throws {
         let series = PositionSeries.parse(lines: try Fixture.lines("sp26-race/Position.z.jsonStream"))
-        #expect(series.cars.count == 22)  // check:raceWindowCars
+        #expect(series.cars.count == 22) // check:raceWindowCars
         let car = try #require(series.cars["44"])
         #expect(car.number == "44")
         // check:car44FirstLast
@@ -32,14 +33,17 @@ import F1TV
     @Test func positionsNilAcrossFiveSecondGap() throws {
         let t0 = Self.t0
         let stream = [0, 1000, 7000, 8000, 13_000].enumerated().map { i, dt in
-            zLine(Int64(i) * 1000, #"{"Position":[\#(Self.sample(t0 + Int64(dt), #""44":{"Status":"OnTrack","X":\#(dt),"Y":0,"Z":0}"#))]}"#)
+            zLine(
+                Int64(i) * 1000,
+                #"{"Position":[\#(Self.sample(t0 + Int64(dt), #""44":{"Status":"OnTrack","X":\#(dt),"Y":0,"Z":0}"#))]}"#
+            )
         }
         let car = try #require(PositionSeries.parse(lines: stream).cars["44"])
         #expect(car.at(t0 + 500) == TrackPoint(x: 500, y: 0))
-        #expect(car.at(t0 + 4000) == nil)          // 6 s between samples
+        #expect(car.at(t0 + 4000) == nil) // 6 s between samples
         #expect(car.at(t0 + 7000) == TrackPoint(x: 7000, y: 0))
         #expect(car.at(t0 + 7500) == TrackPoint(x: 7500, y: 0))
-        #expect(car.at(t0 + 10_500) == TrackPoint(x: 10_500, y: 0))  // exactly 5 s still joins
+        #expect(car.at(t0 + 10_500) == TrackPoint(x: 10_500, y: 0)) // exactly 5 s still joins
     }
 
     /// The map skips (0,0) samples: before the first real one the car isn't placed, and a
@@ -48,19 +52,22 @@ import F1TV
         let t0 = Self.t0
         let xs = [0, 0, 1000, 2000, 0, 4000, 5000]
         let stream = xs.enumerated().map { i, x in
-            zLine(Int64(i) * 1000, #"{"Position":[\#(Self.sample(t0 + Int64(i) * 1000, #""44":{"Status":"OnTrack","X":\#(x),"Y":\#(x == 0 ? 0 : 7),"Z":0}"#))]}"#)
+            zLine(
+                Int64(i) * 1000,
+                #"{"Position":[\#(Self.sample(t0 + Int64(i) * 1000, #""44":{"Status":"OnTrack","X":\#(x),"Y":\#(x == 0 ? 0 : 7),"Z":0}"#))]}"#
+            )
         }
         let car = try #require(PositionSeries.parse(lines: stream).cars["44"])
-        #expect(car.at(t0) == TrackPoint(x: 0, y: 0))        // `at` keeps them, as Android
+        #expect(car.at(t0) == TrackPoint(x: 0, y: 0)) // `at` keeps them, as Android
         #expect(car.mapPoint(at: t0) == nil)
-        #expect(car.mapPoint(at: t0 + 1500) == nil)          // only (0,0) at or before
+        #expect(car.mapPoint(at: t0 + 1500) == nil) // only (0,0) at or before
         #expect(car.mapPoint(at: t0 + 2000) == TrackPoint(x: 1000, y: 7))
         #expect(car.mapPoint(at: t0 + 2500) == TrackPoint(x: 1500, y: 7))
         // Across the (0,0) at 4 s: from 2000 at 3 s to 4000 at 5 s.
         #expect(car.mapPoint(at: t0 + 4000) == TrackPoint(x: 3000, y: 7))
         #expect(car.mapPoint(at: t0 + 3500) == TrackPoint(x: 2500, y: 7))
         #expect(car.mapPoint(at: t0 + 6000) == TrackPoint(x: 5000, y: 7))
-        #expect(car.mapPoint(at: t0 + 6001) == nil)          // after the last
+        #expect(car.mapPoint(at: t0 + 6001) == nil) // after the last
         #expect(car.mapPoint(at: t0 - 1) == nil)
     }
 
@@ -68,7 +75,10 @@ import F1TV
         let t0 = Self.t0
         let samples: [(Int64, Int)] = [(0, 100), (1000, 0), (5500, 0), (6000, 600)]
         let stream = samples.enumerated().map { i, sample in
-            zLine(Int64(i) * 1000, #"{"Position":[\#(Self.sample(t0 + sample.0, #""44":{"Status":"OnTrack","X":\#(sample.1),"Y":0,"Z":0}"#))]}"#)
+            zLine(
+                Int64(i) * 1000,
+                #"{"Position":[\#(Self.sample(t0 + sample.0, #""44":{"Status":"OnTrack","X":\#(sample.1),"Y":0,"Z":0}"#))]}"#
+            )
         }
         let car = try #require(PositionSeries.parse(lines: stream).cars["44"])
         // The real samples either side are 6 s apart once the (0,0)s are passed over.
@@ -95,7 +105,8 @@ import F1TV
     @Test func offTrackEntriesSkipped() throws {
         // The São Paulo windows have none (check:raceWindowOffTrackEntries = 0), so this is synthetic.
         let t0 = Self.t0
-        let payload = #"{"Position":[\#(Self.sample(t0, #""1":{"Status":"OnTrack","X":10,"Y":20,"Z":0},"99":{"Status":"OffTrack","X":5,"Y":5,"Z":0}"#)),\#(Self.sample(t0 + 220, #""1":{"Status":"OffTrack","X":0,"Y":0,"Z":0},"99":{"Status":"OffTrack","X":5,"Y":5,"Z":0}"#)),\#(Self.sample(t0 + 440, #""1":{"Status":"OnTrack","X":30,"Y":40,"Z":0}"#))]}"#
+        let payload =
+            #"{"Position":[\#(Self.sample(t0, #""1":{"Status":"OnTrack","X":10,"Y":20,"Z":0},"99":{"Status":"OffTrack","X":5,"Y":5,"Z":0}"#)),\#(Self.sample(t0 + 220, #""1":{"Status":"OffTrack","X":0,"Y":0,"Z":0},"99":{"Status":"OffTrack","X":5,"Y":5,"Z":0}"#)),\#(Self.sample(t0 + 440, #""1":{"Status":"OnTrack","X":30,"Y":40,"Z":0}"#))]}"#
         let series = PositionSeries.parse(lines: [zLine(0, payload)])
         #expect(series.cars.keys.sorted() == ["1"])
         let car = try #require(series.cars["1"])
@@ -107,7 +118,10 @@ import F1TV
         let t0 = Self.t0
         // Both lines at offset 0, one sample repeated and one out of order: kept increasing.
         let a = zLine(0, #"{"Position":[\#(Self.sample(t0 + 200, #""5":{"Status":"OnTrack","X":2,"Y":2,"Z":0}"#))]}"#)
-        let b = zLine(0, #"{"Position":[\#(Self.sample(t0 + 100, #""5":{"Status":"OnTrack","X":1,"Y":1,"Z":0}"#)),\#(Self.sample(t0 + 200, #""5":{"Status":"OnTrack","X":9,"Y":9,"Z":0}"#)),\#(Self.sample(t0 + 300, #""5":{"Status":"OnTrack","X":3,"Y":3,"Z":0}"#))]}"#)
+        let b = zLine(
+            0,
+            #"{"Position":[\#(Self.sample(t0 + 100, #""5":{"Status":"OnTrack","X":1,"Y":1,"Z":0}"#)),\#(Self.sample(t0 + 200, #""5":{"Status":"OnTrack","X":9,"Y":9,"Z":0}"#)),\#(Self.sample(t0 + 300, #""5":{"Status":"OnTrack","X":3,"Y":3,"Z":0}"#))]}"#
+        )
         let bad = StreamLine(offsetMs: 0, json: .string("not base64 deflate"))
         let car = try #require(PositionSeries.parse(lines: [a, bad, b]).cars["5"])
         #expect(car.times == [t0 + 200, t0 + 300])

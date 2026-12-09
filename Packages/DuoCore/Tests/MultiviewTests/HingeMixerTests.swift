@@ -1,4 +1,5 @@
 import Testing
+
 @testable import Multiview
 
 @Suite struct HingeMixerTests {

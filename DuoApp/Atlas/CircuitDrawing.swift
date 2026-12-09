@@ -15,8 +15,9 @@ struct CircuitDrawing: View {
         let width = self.lineWidth
         Canvas { context, size in
             guard let path = ClassicDrawing.path(shape, in: size, inset: width) else { return }
-            context.stroke(path, with: .color(colour),
-                           style: StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round))
+            context.stroke(
+                path, with: .color(colour),
+                style: StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round))
         }
         .accessibilityHidden(true)
     }

@@ -3,8 +3,8 @@ import AVKit
 import F1TV
 import Foundation
 import Library
-import MediaPlayer
 import LiveTiming
+import MediaPlayer
 import Multiview
 import Observation
 import UIKit
@@ -142,8 +142,10 @@ final class PlayerController {
     static let beginningPoll: Duration = .milliseconds(250)
     static let beginningAttempts = 40
 
-    init(coordinator: PlayCoordinator, recents: RecentsStore, history: WatchHistory, catalogue: Catalogue,
-         timing: TimingController, radio: RadioController, f1: F1TVSession) {
+    init(
+        coordinator: PlayCoordinator, recents: RecentsStore, history: WatchHistory, catalogue: Catalogue,
+        timing: TimingController, radio: RadioController, f1: F1TVSession
+    ) {
         self.coordinator = coordinator
         self.f1 = f1
         self.recents = recents
@@ -170,13 +172,17 @@ final class PlayerController {
         var start: Start = item.isLive ? .liveEdge : .position(0)
         if fromStart {
             start = .beginning
-        } else if let bookmark = recents.all().first(where: { $0.contentId == item.contentId && $0.channelId == channel.id }) {
-            start = ResumePlan.make(
-                bookmark: bookmark,
-                availableChannelIds: [channel.id],
-                defaultChannelId: channel.id,
-                isLiveNow: item.isLive,
-                durationMs: item.durationSeconds.map { Int64($0) * 1_000 }).start
+        } else if let bookmark = recents.all().first(where: {
+            $0.contentId == item.contentId && $0.channelId == channel.id
+        }) {
+            start =
+                ResumePlan.make(
+                    bookmark: bookmark,
+                    availableChannelIds: [channel.id],
+                    defaultChannelId: channel.id,
+                    isLiveNow: item.isLive,
+                    durationMs: item.durationSeconds.map { Int64($0) * 1_000 }
+                ).start
         }
         await self.start(item: item, channel: channel, startAt: start, refresh: refresh)
     }
@@ -221,8 +227,9 @@ final class PlayerController {
         let info: PlayInfo
         do {
             // F1 TV's own link decides the channelId: none for the main INTERNATIONAL feed (else 404).
-            info = try await coordinator.play(contentId: item.contentId, channelId: channel.playChannelId,
-                                              refresh: refresh)
+            info = try await coordinator.play(
+                contentId: item.contentId, channelId: channel.playChannelId,
+                refresh: refresh)
         } catch is CancellationError {
             // Superseded (silent), or cancelled from outside with nothing newer: leave the player.
             if generation == mine { dismiss() }
@@ -234,10 +241,12 @@ final class PlayerController {
             return
         }
         guard generation == mine else { return }
-        timing.attach(item: item, owner: self, clock: { [weak self] in
-            guard let self else { return (programDate: nil, playerSeconds: .nan) }
-            return self.timingClock()
-        })
+        timing.attach(
+            item: item, owner: self,
+            clock: { [weak self] in
+                guard let self else { return (programDate: nil, playerSeconds: .nan) }
+                return self.timingClock()
+            })
         // An onboard gets its driver card (unless hidden).
         timing.setCardFeeds(card.map { [$0.channelId: $0.number] } ?? [:], owner: self)
         radio.attach(host: self)
@@ -255,19 +264,22 @@ final class PlayerController {
     @discardableResult
     func showOnboard(racingNumber: Int) async -> String? {
         guard let item = currentItem, let current = currentChannel, let player, errorText == nil, !isLoading,
-              !(current.isOnboard && current.racingNumber == racingNumber) else { return nil }
+            !(current.isOnboard && current.racingNumber == racingNumber)
+        else { return nil }
         // Read before the fetch, so the moment is the tap's.
         let date = player.currentItem?.currentDate()
         let now = player.currentTime()
         let live = player.currentItem?.duration.isIndefinite ?? item.isLive
-        let start: Start = live || !now.isNumeric ? .liveEdge : .position(max(Int64((now.seconds * 1_000).rounded()), 0))
+        let start: Start =
+            live || !now.isNumeric ? .liveEdge : .position(max(Int64((now.seconds * 1_000).rounded()), 0))
         let channels = await channels(for: item.contentId)
         guard currentItem?.contentId == item.contentId else { return nil }
         guard let channels else {
             showNotice(Self.noFeedsNotice)
             return Self.noFeedsNotice
         }
-        guard let onboard = channels.first(where: { $0.isOnboard && $0.racingNumber == racingNumber && $0.id != nil }) else {
+        guard let onboard = channels.first(where: { $0.isOnboard && $0.racingNumber == racingNumber && $0.id != nil })
+        else {
             let message = Placement.noOnboard(racingNumber).message
             if let message { showNotice(message) }
             return message
@@ -436,7 +448,8 @@ final class PlayerController {
         view.playerLayer.player = player
         surface = view
         if AVPictureInPictureController.isPictureInPictureSupported(),
-           let pip = AVPictureInPictureController(playerLayer: view.playerLayer) {
+            let pip = AVPictureInPictureController(playerLayer: view.playerLayer)
+        {
             pip.delegate = pictureInPictureDelegate
             pip.canStartPictureInPictureAutomaticallyFromInline = true
             pictureInPictureController = pip
@@ -447,7 +460,8 @@ final class PlayerController {
     /// The controls' picture-in-picture button.
     func startPictureInPicture() {
         guard let pip = pictureInPictureController, pip.isPictureInPicturePossible,
-              !pip.isPictureInPictureActive else { return }
+            !pip.isPictureInPictureActive
+        else { return }
         pip.startPictureInPicture()
     }
 
@@ -553,46 +567,51 @@ final class PlayerController {
         }
 
         let center = NotificationCenter.default
-        notificationTokens.append(center.addObserver(
-            forName: AVPlayerItem.failedToPlayToEndTimeNotification, object: item, queue: .main
-        ) { @Sendable [weak self] note in
-            let error = note.userInfo?[AVPlayerItemFailedToPlayToEndTimeErrorKey] as? Error
-            let reason = error?.localizedDescription ?? ""
-            Task { @MainActor [weak self] in
-                guard self?.currentItemID == itemID else { return }
-                self?.feedStopped(reason: reason)
-            }
-        })
-        notificationTokens.append(center.addObserver(
-            forName: AVPlayerItem.didPlayToEndTimeNotification, object: item, queue: .main
-        ) { @Sendable [weak self] _ in
-            Task { @MainActor [weak self] in
-                guard self?.currentItemID == itemID else { return }
-                self?.save()
-            }
-        })
+        notificationTokens.append(
+            center.addObserver(
+                forName: AVPlayerItem.failedToPlayToEndTimeNotification, object: item, queue: .main
+            ) { @Sendable [weak self] note in
+                let error = note.userInfo?[AVPlayerItemFailedToPlayToEndTimeErrorKey] as? Error
+                let reason = error?.localizedDescription ?? ""
+                Task { @MainActor [weak self] in
+                    guard self?.currentItemID == itemID else { return }
+                    self?.feedStopped(reason: reason)
+                }
+            })
+        notificationTokens.append(
+            center.addObserver(
+                forName: AVPlayerItem.didPlayToEndTimeNotification, object: item, queue: .main
+            ) { @Sendable [weak self] _ in
+                Task { @MainActor [weak self] in
+                    guard self?.currentItemID == itemID else { return }
+                    self?.save()
+                }
+            })
         // The time jumped (the controls, the lock screen, a resume seek): not normal play, for
         // the radio.
-        notificationTokens.append(center.addObserver(
-            forName: AVPlayerItem.timeJumpedNotification, object: item, queue: .main
-        ) { @Sendable [weak self] _ in
-            Task { @MainActor [weak self] in
-                guard let self, self.currentItemID == itemID else { return }
-                self.timeJumped()
-            }
-        })
+        notificationTokens.append(
+            center.addObserver(
+                forName: AVPlayerItem.timeJumpedNotification, object: item, queue: .main
+            ) { @Sendable [weak self] _ in
+                Task { @MainActor [weak self] in
+                    guard let self, self.currentItemID == itemID else { return }
+                    self.timeJumped()
+                }
+            })
         // The one background save: no scenePhase involved, so nothing saves twice. Delivered on
         // the main queue, so it runs now, before the app can be suspended.
-        notificationTokens.append(center.addObserver(
-            forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main
-        ) { @Sendable [weak self] _ in
-            MainActor.assumeIsolated { self?.save() }
-        })
+        notificationTokens.append(
+            center.addObserver(
+                forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main
+            ) { @Sendable [weak self] _ in
+                MainActor.assumeIsolated { self?.save() }
+            })
     }
 
     private func statusChanged(itemID: ObjectIdentifier) {
         guard itemID == currentItemID, let player, let item = player.currentItem,
-              ObjectIdentifier(item) == itemID else { return }
+            ObjectIdentifier(item) == itemID
+        else { return }
         switch item.status {
         case .readyToPlay:
             guard !canSave else {
@@ -602,7 +621,8 @@ final class PlayerController {
             // "From the start" is under way: the spinner stays until its seek lands.
             guard beginningTask == nil else { return }
             let duration = item.duration
-            let timeline: Timeline = duration.isIndefinite
+            let timeline: Timeline =
+                duration.isIndefinite
                 ? .live
                 : .replay(durationMs: duration.isNumeric ? Int64((duration.seconds * 1_000).rounded()) : 0)
             let start = pendingStart.resolved(for: timeline)
@@ -619,7 +639,8 @@ final class PlayerController {
                         // Dropped if the item was replaced or closed while seeking, or if the
                         // date seek was refused (the position seek below is the one that counts).
                         guard let self, self.currentItemID == itemID, self.dateSeekItemID == itemID,
-                              let current = self.player else { return }
+                            let current = self.player
+                        else { return }
                         self.dateSeekItemID = nil
                         self.canSave = true
                         current.play()
@@ -668,8 +689,10 @@ final class PlayerController {
         beginningTask = Task { [weak self] in
             var attempt = 0
             while true {
-                guard let done = self?.tryStartFromBeginning(
-                    itemID: itemID, giveUp: attempt >= PlayerController.beginningAttempts), !done else { return }
+                guard
+                    let done = self?.tryStartFromBeginning(
+                        itemID: itemID, giveUp: attempt >= PlayerController.beginningAttempts), !done
+                else { return }
                 attempt += 1
                 do {
                     try await Task.sleep(for: PlayerController.beginningPoll)
@@ -683,7 +706,8 @@ final class PlayerController {
     /// One try: true when finished (sought, gave up and played live, or the item is gone).
     private func tryStartFromBeginning(itemID: ObjectIdentifier, giveUp: Bool) -> Bool {
         guard itemID == currentItemID, let player, let item = player.currentItem,
-              ObjectIdentifier(item) == itemID else { return true }
+            ObjectIdentifier(item) == itemID
+        else { return true }
         if let seconds = Self.beginningSeconds(of: item, sessionStart: currentItem?.start) {
             let target = CMTime(seconds: seconds, preferredTimescale: 600)
             player.seek(to: target, toleranceBefore: .zero, toleranceAfter: .zero) { @Sendable [weak self] _ in
@@ -714,7 +738,8 @@ final class PlayerController {
         let start = first.start
         let end = last.end
         guard start.isNumeric, end.isNumeric, start.seconds.isFinite, end.seconds.isFinite,
-              end.seconds > start.seconds else { return nil }
+            end.seconds > start.seconds
+        else { return nil }
         let now = item.currentTime()
         return LiveStart.beginning(
             seekable: start.seconds...end.seconds,
@@ -745,21 +770,23 @@ final class PlayerController {
     /// Bookmark and watch history, together. Skipped until the item is ready.
     private func save(recordHistory: Bool = true) {
         guard canSave, let item = currentItem, let channel = currentChannel,
-              let player, let playerItem = player.currentItem else { return }
+            let player, let playerItem = player.currentItem
+        else { return }
         let duration = playerItem.duration
         let live = duration.isIndefinite
         let now = player.currentTime()
         let positionMs = live || !now.isNumeric ? 0 : max(Int64((now.seconds * 1_000).rounded()), 0)
         let durationMs = live || !duration.isNumeric ? 0 : max(Int64((duration.seconds * 1_000).rounded()), 0)
-        recents.save(WatchBookmark(
-            contentId: item.contentId,
-            title: item.title,
-            picturePath: item.picturePath,
-            channelId: channel.id,
-            positionMs: positionMs,
-            durationMs: durationMs,
-            live: live,
-            savedAt: Date()))
+        recents.save(
+            WatchBookmark(
+                contentId: item.contentId,
+                title: item.title,
+                picturePath: item.picturePath,
+                channelId: channel.id,
+                positionMs: positionMs,
+                durationMs: durationMs,
+                live: live,
+                savedAt: Date()))
         if recordHistory {
             history.record(contentId: item.contentId, positionMs: positionMs, durationMs: durationMs)
         }
@@ -834,9 +861,11 @@ final class PlayerController {
         seekGeneration &+= 1
         let seek = seekCount
         let itemID = currentItemID
-        player.seek(to: CMTime(seconds: target, preferredTimescale: 600),
-                    toleranceBefore: CMTime(value: 1, timescale: 2),
-                    toleranceAfter: CMTime(value: 1, timescale: 2)) { @Sendable [weak self] _ in
+        player.seek(
+            to: CMTime(seconds: target, preferredTimescale: 600),
+            toleranceBefore: CMTime(value: 1, timescale: 2),
+            toleranceAfter: CMTime(value: 1, timescale: 2)
+        ) { @Sendable [weak self] _ in
             Task { @MainActor [weak self] in
                 guard let self, self.currentItemID == itemID else { return }
                 // Landed: picture time jumps now, so the radio counts it as a seek too.
@@ -903,8 +932,9 @@ final class PlayerController {
             item.select(nil, in: group)
             wantedSubtitle = ""
         }
-        transport.setSubtitles(options: transport.subtitleOptions, selected: id,
-                               canBeOff: group.allowsEmptySelection)
+        transport.setSubtitles(
+            options: transport.subtitleOptions, selected: id,
+            canBeOff: group.allowsEmptySelection)
     }
 
     /// Sound off or on, for this video and the feeds tap-a-car switches to.
@@ -998,8 +1028,9 @@ final class PlayerController {
         }
         var selected: Int?
         if let current = item.currentMediaSelection.selectedMediaOption(in: group),
-           let index = group.options.firstIndex(of: current),
-           options.contains(where: { $0.id == index }) {
+            let index = group.options.firstIndex(of: current),
+            options.contains(where: { $0.id == index })
+        {
             selected = index
         }
         transport.setSubtitles(options: options, selected: selected, canBeOff: group.allowsEmptySelection)
@@ -1008,12 +1039,14 @@ final class PlayerController {
     private func refreshTransport(itemID: ObjectIdentifier? = nil) {
         if let itemID, itemID != currentItemID { return }
         guard let player else { return }
-        transport.update(player: player, heldPosition: seekTarget,
-                         pictureInPicturePossible: pictureInPictureController?.isPictureInPicturePossible ?? false)
+        transport.update(
+            player: player, heldPosition: seekTarget,
+            pictureInPicturePossible: pictureInPictureController?.isPictureInPicturePossible ?? false)
         let now = player.currentTime()
         if now.isNumeric {
-            jumpSample = PlaybackSample(seconds: now.seconds, uptime: ProcessInfo.processInfo.systemUptime,
-                                        rate: Double(player.rate))
+            jumpSample = PlaybackSample(
+                seconds: now.seconds, uptime: ProcessInfo.processInfo.systemUptime,
+                rate: Double(player.rate))
         }
         // At the live point the speed menu hides, so any other speed goes back to 1× there (as
         // in multiview).
@@ -1209,8 +1242,8 @@ extension PlayerController: ThenAndNowHost {
     /// scrubber's span). False when nothing moved (no player, no picture time).
     func jump(toPictureTime t: UTCms) -> Bool {
         guard player != nil, let reading = timing.clockReading,
-              let seconds = CompanionModels.seekSeconds(
-                  to: t, pictureTime: reading.t, playerSeconds: reading.playerSeconds, timeline: transport.timeline)
+            let seconds = CompanionModels.seekSeconds(
+                to: t, pictureTime: reading.t, playerSeconds: reading.playerSeconds, timeline: transport.timeline)
         else { return false }
         seek(toSeconds: seconds)
         return true

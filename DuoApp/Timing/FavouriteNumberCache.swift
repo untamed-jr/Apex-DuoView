@@ -13,7 +13,8 @@ struct FavouriteNumberCache {
     mutating func number(in session: LoadedSession, name: String?, revision: Int) -> String? {
         let path = session.info.path
         if let cached, cached.path == path, cached.name == name,
-           cached.number != nil || cached.revision == revision {
+            cached.number != nil || cached.revision == revision
+        {
             return cached.number
         }
         let number = name.flatMap { Tower.carNumber(forDriver: $0, in: session) }

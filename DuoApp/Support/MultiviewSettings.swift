@@ -15,9 +15,11 @@ struct MultiviewSettingsSection: View {
 
     var body: some View {
         Section {
-            Picker("When a feed is missing", selection: Binding(
-                get: { model.multiview.fewerFeeds },
-                set: { model.multiview.setFewerFeeds($0) })
+            Picker(
+                "When a feed is missing",
+                selection: Binding(
+                    get: { model.multiview.fewerFeeds },
+                    set: { model.multiview.setFewerFeeds($0) })
             ) {
                 Text("Ask").tag(FewerFeeds.ask)
                 Text("Keep four spots").tag(FewerFeeds.keepSpots)
@@ -38,8 +40,9 @@ struct MultiviewSettingsSection: View {
             Text("Multiview").sectionLabel()
         } footer: {
             if hasMultiview {
-                Text("F1's tracker feed runs a little ahead of the race pictures. The tracker delay "
-                    + "holds the TRACKER and DATA tiles that far behind the main feed.")
+                Text(
+                    "F1's tracker feed runs a little ahead of the race pictures. The tracker delay "
+                        + "holds the TRACKER and DATA tiles that far behind the main feed.")
             }
         }
     }

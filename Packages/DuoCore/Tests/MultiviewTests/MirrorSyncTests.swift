@@ -1,6 +1,7 @@
-import Testing
 import Foundation
 import LiveTiming
+import Testing
+
 @testable import Multiview
 
 @Suite struct MirrorSyncTests {
@@ -40,10 +41,14 @@ import LiveTiming
     @Test func nudgeHasHysteresis() {
         #expect(MirrorSync.action(error: 0.04, lagRate: 0, baseRate: 1, aligned: true) == SyncAction.none)
         #expect(Self.isNudge(MirrorSync.action(error: 0.06, lagRate: 0, baseRate: 1, aligned: true), 0.97))
-        #expect(Self.isNudge(MirrorSync.action(error: 0.04, lagRate: 0, baseRate: 1, aligned: true, nudging: true), 0.98))
-        #expect(Self.isNudge(MirrorSync.action(error: -0.04, lagRate: 0, baseRate: 1, aligned: true, nudging: true), 1.02))
-        #expect(MirrorSync.action(error: 0.03, lagRate: 0, baseRate: 1, aligned: true, nudging: true) == SyncAction.none)
-        #expect(MirrorSync.action(error: -0.02, lagRate: 0, baseRate: 1, aligned: true, nudging: true) == SyncAction.none)
+        #expect(
+            Self.isNudge(MirrorSync.action(error: 0.04, lagRate: 0, baseRate: 1, aligned: true, nudging: true), 0.98))
+        #expect(
+            Self.isNudge(MirrorSync.action(error: -0.04, lagRate: 0, baseRate: 1, aligned: true, nudging: true), 1.02))
+        #expect(
+            MirrorSync.action(error: 0.03, lagRate: 0, baseRate: 1, aligned: true, nudging: true) == SyncAction.none)
+        #expect(
+            MirrorSync.action(error: -0.02, lagRate: 0, baseRate: 1, aligned: true, nudging: true) == SyncAction.none)
     }
 
     @Test func followsLagDrift() {

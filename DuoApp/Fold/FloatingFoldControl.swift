@@ -40,7 +40,7 @@ final class FloatingFoldControl {
 
     private func refresh() {
         guard simulating, let fold, let appWindow, let scene = appWindow.windowScene,
-              scene.session.role == .windowApplication
+            scene.session.role == .windowApplication
         else {
             takeDown()
             return
@@ -99,7 +99,8 @@ final class FoldControlHost: UIHostingController<FoldControlView> {
         var top = appWindow?.rootViewController
         var next = top?.presentedViewController
         while let presented = next {
-            if presented.modalPresentationStyle == .fullScreen || presented.modalPresentationCapturesStatusBarAppearance {
+            if presented.modalPresentationStyle == .fullScreen || presented.modalPresentationCapturesStatusBarAppearance
+            {
                 top = presented
             }
             next = presented.presentedViewController

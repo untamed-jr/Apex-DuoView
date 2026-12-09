@@ -31,8 +31,10 @@ struct UpNextRow: View {
             VStack(alignment: .leading, spacing: 8) {
                 Text(UpNextText.title)
                     .sectionLabel()
-                    .accessibilityLabel(picks.contains { hidden($0) != nil }
-                        ? "\(UpNextText.title), \(UpNextText.picturesHiddenSpoken)" : UpNextText.title)
+                    .accessibilityLabel(
+                        picks.contains { hidden($0) != nil }
+                            ? "\(UpNextText.title), \(UpNextText.picturesHiddenSpoken)" : UpNextText.title
+                    )
                     .accessibilityAddTraits(.isHeader)
                     .padding(.horizontal)
                 ScrollView(.horizontal, showsIndicators: false) {
@@ -52,20 +54,25 @@ struct UpNextRow: View {
         switch pick {
         case .item(let reason, let item):
             if item.isLive {
-                TileView(title: item.title, subtitle: reason, picturePath: item.picturePath,
-                         route: .forItem(item), live: true)
+                TileView(
+                    title: item.title, subtitle: reason, picturePath: item.picturePath,
+                    route: .forItem(item), live: true)
             } else {
-                TileView(title: UpNextText.plainTitle(item, now: now, calendar: CalendarService.gregorian),
-                         subtitle: reason, picturePath: nil, route: .forItem(item), hidden: hidden(pick))
+                TileView(
+                    title: UpNextText.plainTitle(item, now: now, calendar: CalendarService.gregorian),
+                    subtitle: reason, picturePath: nil, route: .forItem(item), hidden: hidden(pick))
             }
         case .weekend(let reason, let meeting):
             // The weekend's picture only before it starts: once under way, F1 TV may swap it.
-            TileView(title: meeting.name, subtitle: reason,
-                     picturePath: meeting.start > now ? meeting.picturePath : nil, route: .weekend(meeting),
-                     hidden: hidden(pick))
+            TileView(
+                title: meeting.name, subtitle: reason,
+                picturePath: meeting.start > now ? meeting.picturePath : nil, route: .weekend(meeting),
+                hidden: hidden(pick))
         case .resume(let reason, let bookmark):
-            TileView(title: bookmark.title, subtitle: reason, picturePath: bookmark.picturePath,
-                     progress: RaceWeekendRoom.progress(bookmark)) {
+            TileView(
+                title: bookmark.title, subtitle: reason, picturePath: bookmark.picturePath,
+                progress: RaceWeekendRoom.progress(bookmark)
+            ) {
                 Task { await model.resume(bookmark) }
             }
         }

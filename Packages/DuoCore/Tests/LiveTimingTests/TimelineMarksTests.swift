@@ -1,6 +1,7 @@
+import F1TV
 import Foundation
 import Testing
-import F1TV
+
 @testable import LiveTiming
 
 /// The timeline's marks: lights out and the chequered flag always; flag periods only up to
@@ -24,7 +25,10 @@ import F1TV
         let http = try await TimingArchiveTests.raceHTTP()
         let path = TimingArchiveTests.racePath
         var track = try Fixture.data("sp26-race/TrackStatus.jsonStream")
-        track.append(Data("00:58:44.576{\"Status\":\"4\",\"Message\":\"SCDeployed\"}\n01:02:00.000{\"Status\":\"1\",\"Message\":\"AllClear\"}\n".utf8))
+        track.append(
+            Data(
+                "00:58:44.576{\"Status\":\"4\",\"Message\":\"SCDeployed\"}\n01:02:00.000{\"Status\":\"1\",\"Message\":\"AllClear\"}\n"
+                    .utf8))
         await http.serve(path + "TrackStatus.jsonStream", body: track)
         var status = try Fixture.data("sp26-race/SessionStatus.jsonStream")
         status.append(Data("01:04:00.000{\"Status\":\"Finished\",\"Started\":\"Finished\"}\n".utf8))
@@ -33,7 +37,10 @@ import F1TV
     }
 
     static func bands(_ marks: [TimelineMark]) -> [(kind: FlagSpan.Kind, from: Double, to: Double)] {
-        marks.compactMap { if case .band(let k, let f, let t) = $0 { return (k, f, t) }; return nil }
+        marks.compactMap {
+            if case .band(let k, let f, let t) = $0 { return (k, f, t) }
+            return nil
+        }
     }
 
     static func second(_ u: UTCms, at picture: UTCms) -> Double {
@@ -44,12 +51,15 @@ import F1TV
         let session = try await Self.quali()
         let red = try #require(session.flags.spans.first { $0.kind == .red })
         // Before it: no band at all, but the session's start is there.
-        let before = TimelineMark.marks(for: session, pictureTime: red.start - 1, playerSeconds: Self.playerSeconds, wholeRace: false)
+        let before = TimelineMark.marks(
+            for: session, pictureTime: red.start - 1, playerSeconds: Self.playerSeconds, wholeRace: false)
         #expect(Self.bands(before).isEmpty)
-        #expect(before.contains(.lightsOut(at: Self.second(Fixture.qualiQ1, at: red.start - 1), label: "Session start")))
+        #expect(
+            before.contains(.lightsOut(at: Self.second(Fixture.qualiQ1, at: red.start - 1), label: "Session start")))
         // A minute in, still out: the band runs from its start to picture time, no further.
         let picture = red.start + 60_000
-        let marks = TimelineMark.marks(for: session, pictureTime: picture, playerSeconds: Self.playerSeconds, wholeRace: false)
+        let marks = TimelineMark.marks(
+            for: session, pictureTime: picture, playerSeconds: Self.playerSeconds, wholeRace: false)
         let bands = Self.bands(marks)
         #expect(bands.count == 1)
         #expect(bands.first?.kind == .red)
@@ -63,7 +73,8 @@ import F1TV
     @Test func wholeRaceShowsEveryPeriodInFull() async throws {
         let session = try await Self.quali()
         let red = try #require(session.flags.spans.first { $0.kind == .red })
-        let marks = TimelineMark.marks(for: session, pictureTime: Fixture.qualiQ1, playerSeconds: Self.playerSeconds, wholeRace: true)
+        let marks = TimelineMark.marks(
+            for: session, pictureTime: Fixture.qualiQ1, playerSeconds: Self.playerSeconds, wholeRace: true)
         let full = try #require(Self.bands(marks).first { $0.kind == .red })
         #expect(full.from == Self.second(red.start, at: Fixture.qualiQ1))
         #expect(full.to == (red.end.map { Self.second($0, at: Fixture.qualiQ1) } ?? .infinity))
@@ -77,14 +88,16 @@ import F1TV
         #expect(sc.end == Self.scEnd)
 
         // At lights out: no band yet; lights out and the chequered flag both show.
-        let early = TimelineMark.marks(for: session, pictureTime: Fixture.raceLightsOut, playerSeconds: Self.playerSeconds, wholeRace: false)
+        let early = TimelineMark.marks(
+            for: session, pictureTime: Fixture.raceLightsOut, playerSeconds: Self.playerSeconds, wholeRace: false)
         #expect(Self.bands(early).isEmpty)
         #expect(early.contains(.lightsOut(at: Self.playerSeconds, label: "Lights out")))
         #expect(early.contains(.chequered(at: Self.second(Self.finished, at: Fixture.raceLightsOut))))
 
         // During it: cut at picture time.
         let during = Self.scStart + 30_000
-        let mid = Self.bands(TimelineMark.marks(for: session, pictureTime: during, playerSeconds: Self.playerSeconds, wholeRace: false))
+        let mid = Self.bands(
+            TimelineMark.marks(for: session, pictureTime: during, playerSeconds: Self.playerSeconds, wholeRace: false))
         #expect(mid.count == 1)
         #expect(mid.first?.kind == .safetyCar)
         #expect(mid.first?.from == Self.playerSeconds - 30)
@@ -92,13 +105,16 @@ import F1TV
 
         // After it: the whole period, which ends before picture time.
         let after = Self.scEnd + 10_000
-        let done = Self.bands(TimelineMark.marks(for: session, pictureTime: after, playerSeconds: Self.playerSeconds, wholeRace: false))
+        let done = Self.bands(
+            TimelineMark.marks(for: session, pictureTime: after, playerSeconds: Self.playerSeconds, wholeRace: false))
         #expect(done.count == 1)
         #expect(done.first?.from == Self.second(Self.scStart, at: after))
         #expect(done.first?.to == Self.playerSeconds - 10)
 
         // The whole race: the period in full, even from lights out.
-        let whole = Self.bands(TimelineMark.marks(for: session, pictureTime: Fixture.raceLightsOut, playerSeconds: Self.playerSeconds, wholeRace: true))
+        let whole = Self.bands(
+            TimelineMark.marks(
+                for: session, pictureTime: Fixture.raceLightsOut, playerSeconds: Self.playerSeconds, wholeRace: true))
         #expect(whole.count == 1)
         #expect(whole.first?.to == Self.second(Self.scEnd, at: Fixture.raceLightsOut))
     }
@@ -113,6 +129,8 @@ import F1TV
 
     @Test func noPlayerTimeNoMarks() async throws {
         let session = try await Self.quali()
-        #expect(TimelineMark.marks(for: session, pictureTime: Fixture.qualiQ1, playerSeconds: .nan, wholeRace: true).isEmpty)
+        #expect(
+            TimelineMark.marks(for: session, pictureTime: Fixture.qualiQ1, playerSeconds: .nan, wholeRace: true).isEmpty
+        )
     }
 }

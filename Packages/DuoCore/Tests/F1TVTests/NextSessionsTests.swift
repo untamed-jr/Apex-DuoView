@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import F1TV
 
 private func nsDate(_ iso: String) -> Date { ISO8601DateFormatter().date(from: iso)! }
@@ -57,34 +58,53 @@ private var nsUTC: Calendar {
 
     @Test func seasonsToAskAtYearTurn() {
         let now = nsDate("2026-12-31T23:00:00Z")
-        #expect(NextWeekends.seasonsToAsk(now: now, calendar: nsUTC, thisYearHasUpcoming: nil, thisYearIsEmpty: false) == [2026])
-        #expect(NextWeekends.seasonsToAsk(now: now, calendar: nsUTC, thisYearHasUpcoming: false, thisYearIsEmpty: false) == [2026, 2027])
-        #expect(NextWeekends.seasonsToAsk(now: now, calendar: nsUTC, thisYearHasUpcoming: true, thisYearIsEmpty: false) == [2026])
+        #expect(
+            NextWeekends.seasonsToAsk(now: now, calendar: nsUTC, thisYearHasUpcoming: nil, thisYearIsEmpty: false) == [
+                2026
+            ])
+        #expect(
+            NextWeekends.seasonsToAsk(now: now, calendar: nsUTC, thisYearHasUpcoming: false, thisYearIsEmpty: false)
+                == [2026, 2027])
+        #expect(
+            NextWeekends.seasonsToAsk(now: now, calendar: nsUTC, thisYearHasUpcoming: true, thisYearIsEmpty: false) == [
+                2026
+            ])
     }
 
     @Test func seasonsToAskInJanuaryWhenEmpty() {
         let january = nsDate("2027-01-05T10:00:00Z")
         // This year's calendar is empty: last year's carries the latest weekend.
-        #expect(NextWeekends.seasonsToAsk(now: january, calendar: nsUTC, thisYearHasUpcoming: nil, thisYearIsEmpty: true) == [2026, 2027])
+        #expect(
+            NextWeekends.seasonsToAsk(now: january, calendar: nsUTC, thisYearHasUpcoming: nil, thisYearIsEmpty: true)
+                == [2026, 2027])
         // Empty and with nothing upcoming: last, this and next year's.
-        #expect(NextWeekends.seasonsToAsk(now: january, calendar: nsUTC, thisYearHasUpcoming: false, thisYearIsEmpty: true) == [2026, 2027, 2028])
+        #expect(
+            NextWeekends.seasonsToAsk(now: january, calendar: nsUTC, thisYearHasUpcoming: false, thisYearIsEmpty: true)
+                == [2026, 2027, 2028])
         // Not empty: last year's is not asked for.
-        #expect(NextWeekends.seasonsToAsk(now: january, calendar: nsUTC, thisYearHasUpcoming: true, thisYearIsEmpty: false) == [2027])
+        #expect(
+            NextWeekends.seasonsToAsk(now: january, calendar: nsUTC, thisYearHasUpcoming: true, thisYearIsEmpty: false)
+                == [2027])
     }
 
     @Test func seasonYearFollowsTheCalendarsZone() {
         // 2026-12-31T23:00Z is already 2027 in Tokyo.
         var tokyo = Calendar(identifier: .gregorian)
         tokyo.timeZone = TimeZone(identifier: "Asia/Tokyo")!
-        #expect(NextWeekends.seasonsToAsk(now: nsDate("2026-12-31T23:00:00Z"), calendar: tokyo, thisYearHasUpcoming: nil, thisYearIsEmpty: false) == [2027])
+        #expect(
+            NextWeekends.seasonsToAsk(
+                now: nsDate("2026-12-31T23:00:00Z"), calendar: tokyo, thisYearHasUpcoming: nil, thisYearIsEmpty: false)
+                == [2027])
     }
 
     @Test func snapshotRoundTrip() throws {
-        let weekend = nsWeekend("a", [
-            (1, "Practice 1", "2026-11-20T17:30:00Z"),
-            (2, "Sprint", "2026-11-21T14:00:00Z"),
-            (3, "Race", "2026-11-22T17:00:00Z"),
-        ])
+        let weekend = nsWeekend(
+            "a",
+            [
+                (1, "Practice 1", "2026-11-20T17:30:00Z"),
+                (2, "Sprint", "2026-11-21T14:00:00Z"),
+                (3, "Race", "2026-11-22T17:00:00Z"),
+            ])
         let now = nsDate("2026-11-19T12:00:00Z")
         let snapshot = NextSessionsSnapshot.make(weekends: [weekend], now: now)
         #expect(snapshot.savedAt == now)
@@ -100,7 +120,8 @@ private var nsUTC: Calendar {
     }
 
     @Test func raceStartIsNilWithoutARace() {
-        let weekend = nsWeekend("a", [(1, "Practice 1", "2026-11-20T17:30:00Z"), (2, "Sprint", "2026-11-21T14:00:00Z")])
+        let weekend = nsWeekend(
+            "a", [(1, "Practice 1", "2026-11-20T17:30:00Z"), (2, "Sprint", "2026-11-21T14:00:00Z")])
         let snapshot = NextSessionsSnapshot.make(weekends: [weekend], now: nsDate("2026-11-19T12:00:00Z"))
         #expect(snapshot.sessions.allSatisfy { $0.raceStart == nil })
         // "Race" exactly: a "Post-Race Show" is not the Race.
@@ -151,15 +172,16 @@ private var nsUTC: Calendar {
         let now = nsDate("2026-11-20T08:00:00Z")
         let entries = timelineSnapshot().entryDates(now: now)
         // Now, each start less 24 h, each start, and the end of each "Live now" window.
-        #expect(entries == [
-            now,
-            nsDate("2026-11-20T14:00:00Z"),  // Qualifying start - 24 h
-            nsDate("2026-11-21T14:00:00Z"),  // Qualifying
-            nsDate("2026-11-21T16:00:00Z"),  // Qualifying + 2 h
-            nsDate("2026-11-21T17:00:00Z"),  // Race start - 24 h
-            nsDate("2026-11-22T17:00:00Z"),  // Race
-            nsDate("2026-11-22T19:00:00Z"),  // Race + 2 h
-        ])
+        #expect(
+            entries == [
+                now,
+                nsDate("2026-11-20T14:00:00Z"), // Qualifying start - 24 h
+                nsDate("2026-11-21T14:00:00Z"), // Qualifying
+                nsDate("2026-11-21T16:00:00Z"), // Qualifying + 2 h
+                nsDate("2026-11-21T17:00:00Z"), // Race start - 24 h
+                nsDate("2026-11-22T17:00:00Z"), // Race
+                nsDate("2026-11-22T19:00:00Z"), // Race + 2 h
+            ])
     }
 
     @Test func noEntriesBeforeNow() {
@@ -179,7 +201,9 @@ private var nsUTC: Calendar {
         // The timeline asks for a new one only once everything it lists has passed.
         #expect(snapshot.policyDate(now: nsDate("2026-11-20T08:00:00Z")) == nsDate("2026-11-22T19:00:00Z"))
         #expect(snapshot.policyDate(now: nsDate("2026-11-22T19:00:00Z")) == nil)
-        #expect(NextSessionsSnapshot(savedAt: .distantPast, sessions: []).policyDate(now: nsDate("2026-11-20T08:00:00Z")) == nil)
+        #expect(
+            NextSessionsSnapshot(savedAt: .distantPast, sessions: []).policyDate(now: nsDate("2026-11-20T08:00:00Z"))
+                == nil)
         #expect(NextSessionsSnapshot.liveWindow == 7_200)
     }
 }

@@ -74,7 +74,8 @@ private struct PitCircleBoard: View {
                             try? await Task.sleep(for: .milliseconds(150))
                             holding = false
                         }
-                    })
+                    }
+            )
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Pit circle")
             .accessibilityValue(state.pitWindow ?? state.lossText ?? "")
@@ -130,11 +131,15 @@ private struct PitCircleBoard: View {
 enum PitCircleDrawing {
     static let dotRadius: CGFloat = 6
 
-    static func draw(in graphics: inout GraphicsContext, size: CGSize, state: PitCircleViewState, circle: PitCircleState,
-                     textScale: CGFloat = 1) {
-        let width = Double(size.width), height = Double(size.height)
+    static func draw(
+        in graphics: inout GraphicsContext, size: CGSize, state: PitCircleViewState, circle: PitCircleState,
+        textScale: CGFloat = 1
+    ) {
+        let width = Double(size.width)
+        let height = Double(size.height)
         let r = PitCircleGeometry.radius(width: width, height: height)
-        let cx = width / 2, cy = height / 2
+        let cx = width / 2
+        let cy = height / 2
         func point(_ angle: Double, _ radius: Double) -> CGPoint {
             let p = PitCircleGeometry.point(angle: angle, radius: radius, cx: cx, cy: cy)
             return CGPoint(x: p.x, y: p.y)
@@ -167,8 +172,9 @@ enum PitCircleDrawing {
                 let p = point(angle, lane)
                 if i == 0 { arc.move(to: p) } else { arc.addLine(to: p) }
             }
-            graphics.stroke(arc, with: .color(Theme.flagYellow.opacity(0.7)),
-                            style: StrokeStyle(lineWidth: 4, lineCap: .round, lineJoin: .round))
+            graphics.stroke(
+                arc, with: .color(Theme.flagYellow.opacity(0.7)),
+                style: StrokeStyle(lineWidth: 4, lineCap: .round, lineJoin: .round))
             let out = point(reference.angle - span, lane)
             let tick = Path(ellipseIn: CGRect(x: out.x - 3, y: out.y - 3, width: 6, height: 6))
             graphics.fill(tick, with: .color(Theme.flagYellow))
@@ -178,14 +184,17 @@ enum PitCircleDrawing {
         for car in circle.cars.reversed() {
             let at = point(car.angle, car.inPit ? lane : r)
             let selected = car.number == state.selected
-            let dot = Path(ellipseIn: CGRect(x: at.x - dotRadius, y: at.y - dotRadius, width: 2 * dotRadius, height: 2 * dotRadius))
+            let dot = Path(
+                ellipseIn: CGRect(x: at.x - dotRadius, y: at.y - dotRadius, width: 2 * dotRadius, height: 2 * dotRadius)
+            )
             let colour = Theme.teamColour(car.teamColour)
             graphics.fill(dot, with: .color(car.inPit ? colour.opacity(0.5) : colour))
             graphics.stroke(dot, with: .color(Theme.mapCasing), lineWidth: 1.5)
             if selected {
                 let ring = dotRadius + 3
-                graphics.stroke(Path(ellipseIn: CGRect(x: at.x - ring, y: at.y - ring, width: 2 * ring, height: 2 * ring)),
-                                with: .color(.white), lineWidth: 2)
+                graphics.stroke(
+                    Path(ellipseIn: CGRect(x: at.x - ring, y: at.y - ring, width: 2 * ring, height: 2 * ring)),
+                    with: .color(.white), lineWidth: 2)
             }
             let labelAt = point(car.angle, (car.inPit ? lane : r) + (car.inPit ? -18 : 20))
             let gap = state.label(car)
@@ -197,8 +206,9 @@ enum PitCircleDrawing {
 
         // The leader's lap in the middle.
         if let lap = circle.lap {
-            graphics.draw(Text("Lap \(lap)").font(.caption).bold().foregroundStyle(Theme.textSecondary),
-                          at: CGPoint(x: cx, y: cy), anchor: .center)
+            graphics.draw(
+                Text("Lap \(lap)").font(.caption).bold().foregroundStyle(Theme.textSecondary),
+                at: CGPoint(x: cx, y: cy), anchor: .center)
         }
     }
 }

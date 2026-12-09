@@ -112,7 +112,9 @@ enum RadioModels {
     /// "m:ss", or "h:mm:ss" from an hour; whole seconds, rounded down; never negative.
     static func clock(_ ms: Int64) -> String {
         let seconds = max(ms, 0) / 1000
-        let h = seconds / 3600, m = (seconds % 3600) / 60, s = seconds % 60
+        let h = seconds / 3600
+        let m = (seconds % 3600) / 60
+        let s = seconds % 60
         func two(_ n: Int64) -> String { n < 10 ? "0\(n)" : "\(n)" }
         return h > 0 ? "\(h):\(two(m)):\(two(s))" : "\(m):\(two(s))"
     }
@@ -146,8 +148,10 @@ enum RadioModels {
 
     /// The clips a filter keeps. `favourite` is your driver's racing number; `drivers` as in
     /// `effective`.
-    static func filtered(_ clips: [RadioClip], filter: RadioFilter, favourite: String?,
-                         drivers: [String]? = nil) -> [RadioClip] {
+    static func filtered(
+        _ clips: [RadioClip], filter: RadioFilter, favourite: String?,
+        drivers: [String]? = nil
+    ) -> [RadioClip] {
         switch effective(filter, favourite: favourite, drivers: drivers) {
         case .all: return clips
         case .myDriver: return clips.filter { $0.racingNumber == favourite }
@@ -171,8 +175,10 @@ enum RadioModels {
     /// is left out, and transcripts and the clip being transcribed come only from
     /// `queue.transcript(for:at:)` and `queue.transcribing(visibleAt:in:)`, so nothing later than
     /// picture time reaches a row. `new` holds the paths to flash.
-    static func rows(clips: [RadioClip], session: LoadedSession, queue: TranscriptionQueue, at t: UTCms?,
-                     new: Set<String> = []) -> [RadioRowModel] {
+    static func rows(
+        clips: [RadioClip], session: LoadedSession, queue: TranscriptionQueue, at t: UTCms?,
+        new: Set<String> = []
+    ) -> [RadioRowModel] {
         let running = queue.transcribing(visibleAt: t, in: session.radio)
         var out: [RadioRowModel] = []
         var above: String?
@@ -189,10 +195,11 @@ enum RadioModels {
                 transcript = .none
             }
             let driver = session.drivers[clip.racingNumber]
-            out.append(RadioRowModel(
-                path: clip.path, number: clip.racingNumber, tla: driver?.tla ?? clip.racingNumber,
-                teamColour: driver?.teamColour ?? "", label: words, header: header, transcript: transcript,
-                isNew: new.contains(clip.path)))
+            out.append(
+                RadioRowModel(
+                    path: clip.path, number: clip.racingNumber, tla: driver?.tla ?? clip.racingNumber,
+                    teamColour: driver?.teamColour ?? "", label: words, header: header, transcript: transcript,
+                    isNew: new.contains(clip.path)))
         }
         return out
     }
@@ -212,12 +219,15 @@ enum RadioModels {
     /// The deck's radio ticks: one per clip at or before picture time (every clip with the whole
     /// race on, none without picture time), placed by `fraction` (a moment to 0–1 across the deck;
     /// nil leaves the clip out). Your driver's are `mine`.
-    static func tickFractions(clips: RadioClips, pictureTime: UTCms?, wholeRace: Bool, favourite: String?,
-                              fraction: (UTCms) -> Double?) -> [RadioTick] {
+    static func tickFractions(
+        clips: RadioClips, pictureTime: UTCms?, wholeRace: Bool, favourite: String?,
+        fraction: (UTCms) -> Double?
+    ) -> [RadioTick] {
         visible(clips, pictureTime: pictureTime, wholeRace: wholeRace).compactMap { clip in
             guard let f = fraction(clip.utc), f.isFinite else { return nil }
-            return RadioTick(path: clip.path, utc: clip.utc, f: min(max(f, 0), 1),
-                             mine: favourite != nil && clip.racingNumber == favourite)
+            return RadioTick(
+                path: clip.path, utc: clip.utc, f: min(max(f, 0), 1),
+                mine: favourite != nil && clip.racingNumber == favourite)
         }
     }
 
@@ -254,10 +264,13 @@ struct PlaybackSample: Equatable, Sendable {
 enum TimeJump {
     static let toleranceSeconds = 1.0
 
-    static func isJump(from last: PlaybackSample?, channelId: Int? = nil, to seconds: Double,
-                       uptime: TimeInterval) -> Bool {
+    static func isJump(
+        from last: PlaybackSample?, channelId: Int? = nil, to seconds: Double,
+        uptime: TimeInterval
+    ) -> Bool {
         guard let last, last.channelId == channelId, seconds.isFinite, last.seconds.isFinite,
-              uptime.isFinite, last.uptime.isFinite, last.rate.isFinite else { return true }
+            uptime.isFinite, last.uptime.isFinite, last.rate.isFinite
+        else { return true }
         let expected = last.seconds + max(uptime - last.uptime, 0) * last.rate
         return abs(seconds - expected) > toleranceSeconds
     }

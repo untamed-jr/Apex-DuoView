@@ -29,11 +29,13 @@ struct ExperimentsSettingsSection: View {
     @ViewBuilder
     private func row(_ e: Experiment) -> some View {
         let _ = gate.revision
-        Toggle(isOn: Binding(
-            get: { gate.isOn(e) },
-            set: { wantsOn in
-                Task { await gate.setOn(e, wantsOn) }
-            })) {
+        Toggle(
+            isOn: Binding(
+                get: { gate.isOn(e) },
+                set: { wantsOn in
+                    Task { await gate.setOn(e, wantsOn) }
+                })
+        ) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(ExperimentText.title(e))
                 Text(ExperimentText.footer(e))

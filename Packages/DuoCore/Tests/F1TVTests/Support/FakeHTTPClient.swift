@@ -1,4 +1,5 @@
 import Foundation
+
 @testable import F1TV
 
 /// Test double for `HTTPClient`. Answers by matching the request URL path suffix

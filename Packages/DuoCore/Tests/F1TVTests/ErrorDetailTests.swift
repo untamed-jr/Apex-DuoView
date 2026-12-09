@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import F1TV
 
 /// What the app shows after "Couldn't load F1 TV": F1 TV's own reason when it sent one.
@@ -31,15 +32,21 @@ import Testing
     }
 
     @Test func f1ReasonUsesMessageThenDescription() throws {
-        #expect(Parsers.f1Reason(try json(#"{"resultCode":"ERR","message":"","errorDescription":"Not entitled"}"#)) == "Not entitled")
-        #expect(Parsers.f1Reason(try json(#"{"resultCode":"ERR","message":"500","errorDescription":"500-1"}"#)) == "500 (500-1)")
+        #expect(
+            Parsers.f1Reason(try json(#"{"resultCode":"ERR","message":"","errorDescription":"Not entitled"}"#))
+                == "Not entitled")
+        #expect(
+            Parsers.f1Reason(try json(#"{"resultCode":"ERR","message":"500","errorDescription":"500-1"}"#))
+                == "500 (500-1)")
         let long = String(repeating: "x", count: 300)
         #expect(Parsers.f1Reason(try json(#"{"resultCode":"ERR","message":"\#(long)"}"#))?.count == 120)
     }
 
     /// A 200 reply that is really an error (no stream, `resultCode` not OK) says what F1 TV said.
     @Test func playErrorReplyCarriesF1Reason() throws {
-        let reply = try json(#"{"resultCode":"ERR","message":"Content not available on this platform","errorDescription":"400-10010","resultObj":{}}"#)
+        let reply = try json(
+            #"{"resultCode":"ERR","message":"Content not available on this platform","errorDescription":"400-10010","resultObj":{}}"#
+        )
         #expect(throws: F1TVError.badResponse("F1 TV said: Content not available on this platform (400-10010)")) {
             try Parsers.play(reply)
         }

@@ -1,6 +1,7 @@
-import Testing
-import Foundation
 import F1TV
+import Foundation
+import Testing
+
 @testable import LiveTiming
 
 private func json(_ s: String) -> JSONValue { try! JSONValue.parse(Data(s.utf8)) }
@@ -17,9 +18,15 @@ private func json(_ s: String) -> JSONValue { try! JSONValue.parse(Data(s.utf8))
     }
 
     @Test func messageTypesDecode() {
-        let feed = json(#"{"type":1,"target":"feed","arguments":["TrackStatus",{"Status":"1"},"2026-11-08T17:00:01.1234567Z"]}"#)
-        #expect(SignalR.message(feed) == .feed(topic: "TrackStatus", data: json(#"{"Status":"1"}"#), utc: SignalR.utc("2026-11-08T17:00:01.123Z")!))
-        #expect(SignalR.message(json(#"{"type":3,"invocationId":"1","result":{"A":{"b":1}}}"#))
+        let feed = json(
+            #"{"type":1,"target":"feed","arguments":["TrackStatus",{"Status":"1"},"2026-11-08T17:00:01.1234567Z"]}"#)
+        #expect(
+            SignalR.message(feed)
+                == .feed(
+                    topic: "TrackStatus", data: json(#"{"Status":"1"}"#), utc: SignalR.utc("2026-11-08T17:00:01.123Z")!)
+        )
+        #expect(
+            SignalR.message(json(#"{"type":3,"invocationId":"1","result":{"A":{"b":1}}}"#))
                 == .snapshot(invocationId: "1", state: json(#"{"A":{"b":1}}"#)))
         #expect(SignalR.message(json(#"{"type":6}"#)) == .ping)
         #expect(SignalR.message(json(#"{"type":7,"error":"bye"}"#)) == .close("bye"))

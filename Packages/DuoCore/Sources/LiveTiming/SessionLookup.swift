@@ -1,5 +1,5 @@
-import Foundation
 import F1TV
+import Foundation
 
 /// A session in F1's timing archive: its key, names, folder and scheduled start.
 public struct ArchiveSession: Sendable, Equatable {
@@ -25,8 +25,9 @@ public struct ArchiveSession: Sendable, Equatable {
     /// From an index entry or a SessionInfo.json; nil without a key, a folder or a start.
     init?(_ info: TimingSessionInfo) {
         guard let key = info.key, !info.path.isEmpty, let start = info.start else { return nil }
-        self.init(key: key, name: info.name, type: info.type, path: info.path.hasSuffix("/") ? info.path : info.path + "/",
-                  start: start, gmtOffsetSeconds: info.gmtOffsetSeconds)
+        self.init(
+            key: key, name: info.name, type: info.type, path: info.path.hasSuffix("/") ? info.path : info.path + "/",
+            start: start, gmtOffsetSeconds: info.gmtOffsetSeconds)
     }
 }
 
@@ -38,8 +39,10 @@ public enum SessionLookup {
     /// Android's slack: the live channel's build-up starts before the session does.
     static let slackMs: Int64 = 30 * 60_000
     /// How F1 names session folders, for finding a session the index doesn't list yet.
-    static let folders = ["Race", "Sprint", "Qualifying", "Sprint_Qualifying", "Sprint_Shootout",
-                          "Practice_1", "Practice_2", "Practice_3"]
+    static let folders = [
+        "Race", "Sprint", "Qualifying", "Sprint_Qualifying", "Sprint_Shootout",
+        "Practice_1", "Practice_2", "Practice_3",
+    ]
 
     /// The session in the season's `Index.json`, in order:
     /// 1. the session key;
@@ -56,8 +59,10 @@ public enum SessionLookup {
     /// track's day of `watched`, else of the video's start. Without the track's offset the start
     /// may fall either side of midnight there, so each day it could be is tried; with neither
     /// time, the three days the meeting's folder name ends on.
-    public static func probePaths(ref: TimingRef, meetingFolder: String, gmtOffsetSeconds: Int? = nil,
-                                  watched: UTCms? = nil) -> [String] {
+    public static func probePaths(
+        ref: TimingRef, meetingFolder: String, gmtOffsetSeconds: Int? = nil,
+        watched: UTCms? = nil
+    ) -> [String] {
         let folder = meetingFolder.hasSuffix("/") ? meetingFolder : meetingFolder + "/"
         let names = namedFolders(ref.title) ?? folders
         return probeDays(ref: ref, meetingFolder: folder, gmtOffsetSeconds: gmtOffsetSeconds, watched: watched)
@@ -65,8 +70,12 @@ public enum SessionLookup {
     }
 
     /// The track's days `probePaths` tries ("2026-11-08"), in order.
-    static func probeDays(ref: TimingRef, meetingFolder folder: String, gmtOffsetSeconds: Int?, watched: UTCms?) -> [String] {
-        let moment = (watched ?? ref.start.flatMap(utcMs)).flatMap { (-maxMomentMs...maxMomentMs).contains($0) ? $0 : nil }
+    static func probeDays(ref: TimingRef, meetingFolder folder: String, gmtOffsetSeconds: Int?, watched: UTCms?)
+        -> [String]
+    {
+        let moment = (watched ?? ref.start.flatMap(utcMs)).flatMap {
+            (-maxMomentMs...maxMomentMs).contains($0) ? $0 : nil
+        }
         let offset = gmtOffsetSeconds.flatMap { abs($0) <= F1Values.maxOffsetSeconds ? $0 : nil }
         var days: [String] = []
         if let moment {
@@ -84,7 +93,9 @@ public enum SessionLookup {
     /// The session folders the title names, the longest only ("Sprint_Qualifying", not
     /// "Qualifying"); nil when it names none.
     static func namedFolders(_ title: String) -> [String]? {
-        let named = folders.filter { title.range(of: $0.replacingOccurrences(of: "_", with: " "), options: .caseInsensitive) != nil }
+        let named = folders.filter {
+            title.range(of: $0.replacingOccurrences(of: "_", with: " "), options: .caseInsensitive) != nil
+        }
         guard let longest = named.map(\.count).max() else { return nil }
         return named.filter { $0.count == longest }
     }
@@ -119,19 +130,26 @@ public enum SessionLookup {
 
     static func pick(_ candidates: [Candidate], ref: TimingRef, watched: UTCms?) -> ArchiveSession? {
         if let key = ref.sessionKey.flatMap({ Int($0.trimmingCharacters(in: .whitespaces)) }),
-           let byKey = candidates.first(where: { $0.session.key == key }) {
+            let byKey = candidates.first(where: { $0.session.key == key })
+        {
             return byKey.session
         }
         let weekend = candidates.filter(\.sameMeeting).map(\.session)
-        let named = weekend.filter { !$0.name.isEmpty && ref.title.range(of: $0.name, options: .caseInsensitive) != nil }
+        let named = weekend.filter {
+            !$0.name.isEmpty && ref.title.range(of: $0.name, options: .caseInsensitive) != nil
+        }
         // The first of the longest, as Android keeps the first it finds.
-        if let byName = named.reduce(nil, { (best: ArchiveSession?, s) in
-            best.map { $0.name.count >= s.name.count ? $0 : s } ?? s
-        }) {
+        if let byName = named.reduce(
+            nil,
+            { (best: ArchiveSession?, s) in
+                best.map { $0.name.count >= s.name.count ? $0 : s } ?? s
+            })
+        {
             return byName
         }
         guard let watched else { return nil }
-        return weekend
+        return
+            weekend
             .filter { $0.start <= F1Values.add(watched, slackMs) && F1Values.sub(watched, $0.start) < spanMs }
             .max { $0.start < $1.start }
     }

@@ -86,9 +86,10 @@ final class ClassicPlayer {
         hasPlayed = false
         seeked = true
         stallStart = nil
-        player.seek(to: CMTime(seconds: target, preferredTimescale: 600),
-                    toleranceBefore: CMTime(value: 1, timescale: 2),
-                    toleranceAfter: CMTime(value: 1, timescale: 2))
+        player.seek(
+            to: CMTime(seconds: target, preferredTimescale: 600),
+            toleranceBefore: CMTime(value: 1, timescale: 2),
+            toleranceAfter: CMTime(value: 1, timescale: 2))
     }
 
     func setMuted(_ muted: Bool) {
@@ -140,16 +141,18 @@ final class ClassicPlayer {
             Task { @MainActor [weak self] in self?.timeControlChanged() }
         }
         let center = NotificationCenter.default
-        tokens.append(center.addObserver(
-            forName: AVPlayerItem.failedToPlayToEndTimeNotification, object: item, queue: .main
-        ) { @Sendable [weak self] _ in
-            Task { @MainActor [weak self] in self?.report(ended: false) }
-        })
-        tokens.append(center.addObserver(
-            forName: AVPlayerItem.didPlayToEndTimeNotification, object: item, queue: .main
-        ) { @Sendable [weak self] _ in
-            Task { @MainActor [weak self] in self?.report(ended: true) }
-        })
+        tokens.append(
+            center.addObserver(
+                forName: AVPlayerItem.failedToPlayToEndTimeNotification, object: item, queue: .main
+            ) { @Sendable [weak self] _ in
+                Task { @MainActor [weak self] in self?.report(ended: false) }
+            })
+        tokens.append(
+            center.addObserver(
+                forName: AVPlayerItem.didPlayToEndTimeNotification, object: item, queue: .main
+            ) { @Sendable [weak self] _ in
+                Task { @MainActor [weak self] in self?.report(ended: true) }
+            })
     }
 
     private func removeObservers() {

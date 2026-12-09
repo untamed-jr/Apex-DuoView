@@ -1,6 +1,7 @@
-import Testing
-import Foundation
 import F1TV
+import Foundation
+import Testing
+
 @testable import LiveTiming
 
 /// Malformed feed text and extreme query times must give nil or a clamped value, never trap.
@@ -28,7 +29,8 @@ import F1TV
     }
 
     @Test func sessionInfoWithAHugeOffsetDoesNotTrap() throws {
-        let json = try JSONValue.parse(Data(#"{"Path":"2026/x/","StartDate":"2026-11-08T14:00:00","GmtOffset":"99999999999999999:00:00"}"#.utf8))
+        let json = try JSONValue.parse(
+            Data(#"{"Path":"2026/x/","StartDate":"2026-11-08T14:00:00","GmtOffset":"99999999999999999:00:00"}"#.utf8))
         let info = try #require(TimingSessionInfo.parse(json))
         #expect(info.gmtOffsetSeconds == 0)
         #expect(info.start == SignalR.utc("2026-11-08T14:00:00Z"))
@@ -53,10 +55,11 @@ import F1TV
     }
 
     @Test func sessionPartOutsideOneToNineIsIgnored() throws {
-        let timing = TimingTimeline.build(lines: lines(
-            #"00:00:01.000{"SessionPart":"-9223372036854775808","Lines":{"3":{"Stats":[{"TimeDiffToFastest":"+0.1"}]}}}"#,
-            #"00:00:02.000{"SessionPart":10}"#
-        ), streamStart: 0)
+        let timing = TimingTimeline.build(
+            lines: lines(
+                #"00:00:01.000{"SessionPart":"-9223372036854775808","Lines":{"3":{"Stats":[{"TimeDiffToFastest":"+0.1"}]}}}"#,
+                #"00:00:02.000{"SessionPart":10}"#
+            ), streamStart: 0)
         #expect(timing.sessionPart(at: 5000) == nil)
         #expect(timing.state(of: "3", at: 5000)?.gapToLeader == "+0.1")
     }
@@ -64,15 +67,20 @@ import F1TV
     @Test func extremeTimesDoNotTrap() throws {
         let extremes: [UTCms] = [.min, .min + 1, -1, 0, .max - 1, .max]
         for start in extremes {
-            let timing = TimingTimeline.build(lines: lines(
-                #"00:00:01.000{"Lines":{"4":{"Position":"1"}}}"#, #"00:00:02.000{"Lines":{"4":{"NumberOfLaps":1}}}"#,
-                #"00:00:03.000{"Lines":{"4":{"Sectors":{"2":{"Value":"30.1"}}}}}"#
-            ), streamStart: start)
+            let timing = TimingTimeline.build(
+                lines: lines(
+                    #"00:00:01.000{"Lines":{"4":{"Position":"1"}}}"#,
+                    #"00:00:02.000{"Lines":{"4":{"NumberOfLaps":1}}}"#,
+                    #"00:00:03.000{"Lines":{"4":{"Sectors":{"2":{"Value":"30.1"}}}}}"#
+                ), streamStart: start)
             #expect(timing.updateTimes.count >= 1)
-            _ = StintTimeline.build(lines: lines(#"00:00:01.000{"Lines":{"4":{"Stints":[{"Compound":"SOFT"}]}}}"#), streamStart: start)
+            _ = StintTimeline.build(
+                lines: lines(#"00:00:01.000{"Lines":{"4":{"Stints":[{"Compound":"SOFT"}]}}}"#), streamStart: start)
             let header = HeaderTimeline.build(
                 lapCount: lines(#"00:00:01.000{"CurrentLap":1}"#),
-                clock: lines(#"00:00:01.000{"Remaining":"999999:00:00","Extrapolating":true}"#, #"00:00:02.000{"Extrapolating":false}"#),
+                clock: lines(
+                    #"00:00:01.000{"Remaining":"999999:00:00","Extrapolating":true}"#,
+                    #"00:00:02.000{"Extrapolating":false}"#),
                 weather: lines(#"00:00:01.000{"AirTemp":"20"}"#), streamStart: start)
             let flags = TrackFlags.build(
                 trackStatus: lines(#"00:00:01.000{"Status":"5"}"#),

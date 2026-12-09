@@ -32,7 +32,8 @@ public enum FairPlay {
                 trimmed = String(trimmed.dropFirst(5).dropLast(6)).trimmingCharacters(in: .whitespacesAndNewlines)
             }
             if trimmed.range(of: #"^[A-Za-z0-9+/]+={0,2}$"#, options: .regularExpression) != nil,
-               let decoded = Data(base64Encoded: trimmed), !decoded.isEmpty {
+                let decoded = Data(base64Encoded: trimmed), !decoded.isEmpty
+            {
                 return decoded
             }
         }

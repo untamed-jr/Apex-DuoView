@@ -1,10 +1,13 @@
 import Foundation
 import Testing
+
 @testable import F1TV
 
 private let remNow = Date(timeIntervalSince1970: 1_794_000_000)
 
-private func remSession(_ id: Int, _ title: String, minutesAhead: Double, weekend: String = "Test Grand Prix") -> ReminderSession {
+private func remSession(_ id: Int, _ title: String, minutesAhead: Double, weekend: String = "Test Grand Prix")
+    -> ReminderSession
+{
     ReminderSession(
         contentId: id, title: title, weekend: weekend, weekendKey: "k1",
         start: remNow.addingTimeInterval(minutesAhead * 60))
@@ -21,13 +24,17 @@ private func remWeekend() throws -> WeekendContent {
 
 @Suite struct ReminderPlanTests {
     @Test func mainOnlyRule() {
-        for title in ["Race", "Sprint Qualifying", "Qualifying", "Sprint", "race", " Sprint Shootout ", "Sprint Race",
-                      "2026 São Paulo GP - Qualifying"] {
+        for title in [
+            "Race", "Sprint Qualifying", "Qualifying", "Sprint", "race", " Sprint Shootout ", "Sprint Race",
+            "2026 São Paulo GP - Qualifying",
+        ] {
             #expect(ReminderPlan.isMain(title), "\(title)")
         }
         // An exact match, not "contains": a show or a video about a session is not one.
-        for title in ["Practice 1", "Pre-Race Show", "Post-Qualifying Show", "Race Highlights", "Sprint in 30",
-                      "Race Day", "", "2026 São Paulo GP - Pre-Race Show", "2026 São Paulo GP - Practice 1"] {
+        for title in [
+            "Practice 1", "Pre-Race Show", "Post-Qualifying Show", "Race Highlights", "Sprint in 30",
+            "Race Day", "", "2026 São Paulo GP - Pre-Race Show", "2026 São Paulo GP - Practice 1",
+        ] {
             #expect(!ReminderPlan.isMain(title), "\(title)")
         }
     }
@@ -54,8 +61,10 @@ private func remWeekend() throws -> WeekendContent {
         #expect(content.videos.map(\.contentId) == [1])
         let meeting = Meeting(key: "k1", name: "Test Grand Prix", place: "", start: remNow, end: remNow)
         let start = remNow.addingTimeInterval(3_600)
-        let mixed = WeekendContent(sessions: [CatalogItem(contentId: 1, title: "Pre-Race Show", start: start),
-                                              CatalogItem(contentId: 2, title: "Race", start: start)])
+        let mixed = WeekendContent(sessions: [
+            CatalogItem(contentId: 1, title: "Pre-Race Show", start: start),
+            CatalogItem(contentId: 2, title: "Race", start: start),
+        ])
         #expect(ReminderPlan.sessions(underWay: (meeting, mixed), next: nil).map(\.contentId) == [2])
     }
 
@@ -90,7 +99,9 @@ private func remWeekend() throws -> WeekendContent {
         let atNow = remSession(1, "Race", minutesAhead: 15)
         #expect(ReminderPlan.plan([atNow], on: true, mainOnly: false, leadMinutes: 15, now: remNow).isEmpty)
         // One second later it is kept.
-        #expect(ReminderPlan.plan([atNow], on: true, mainOnly: false, leadMinutes: 15, now: remNow.addingTimeInterval(-1)).count == 1)
+        #expect(
+            ReminderPlan.plan([atNow], on: true, mainOnly: false, leadMinutes: 15, now: remNow.addingTimeInterval(-1))
+                .count == 1)
         // A start already in the past.
         let past = remSession(2, "Race", minutesAhead: -30)
         #expect(ReminderPlan.plan([past], on: true, mainOnly: false, leadMinutes: 15, now: remNow).isEmpty)
@@ -98,7 +109,8 @@ private func remWeekend() throws -> WeekendContent {
 
     @Test func mainOnlyFiltersThePlan() {
         let all = [remSession(1, "Practice 1", minutesAhead: 60), remSession(2, "Race", minutesAhead: 90)]
-        #expect(ReminderPlan.plan(all, on: true, mainOnly: true, leadMinutes: 15, now: remNow).map(\.id) == ["reminder.2"])
+        #expect(
+            ReminderPlan.plan(all, on: true, mainOnly: true, leadMinutes: 15, now: remNow).map(\.id) == ["reminder.2"])
         #expect(ReminderPlan.plan(all, on: true, mainOnly: false, leadMinutes: 15, now: remNow).count == 2)
     }
 
@@ -142,19 +154,27 @@ private func remWeekend() throws -> WeekendContent {
     }
 
     @Test func movedSessionKeepsIdentifier() {
-        let before = ReminderPlan.plan([remSession(7, "Race", minutesAhead: 100)], on: true, mainOnly: false, leadMinutes: 15, now: remNow)
-        let after = ReminderPlan.plan([remSession(7, "Race", minutesAhead: 160)], on: true, mainOnly: false, leadMinutes: 15, now: remNow)
+        let before = ReminderPlan.plan(
+            [remSession(7, "Race", minutesAhead: 100)], on: true, mainOnly: false, leadMinutes: 15, now: remNow)
+        let after = ReminderPlan.plan(
+            [remSession(7, "Race", minutesAhead: 160)], on: true, mainOnly: false, leadMinutes: 15, now: remNow)
         #expect(before[0].id == after[0].id)
         #expect(before[0].fireAt != after[0].fireAt)
         #expect(after[0].fireAt == remNow.addingTimeInterval(145 * 60))
     }
 
     @Test func vanishedSessionRemoved() {
-        #expect(ReminderPlan.toRemove(pending: ["reminder.1", "reminder.2", "other"], planned: [remPlanned(1)]) == ["reminder.2"])
+        #expect(
+            ReminderPlan.toRemove(pending: ["reminder.1", "reminder.2", "other"], planned: [remPlanned(1)]) == [
+                "reminder.2"
+            ])
     }
 
     @Test func offRemovesAll() {
-        #expect(ReminderPlan.toRemove(pending: ["reminder.1", "reminder.2", "other"], planned: []) == ["reminder.1", "reminder.2"])
+        #expect(
+            ReminderPlan.toRemove(pending: ["reminder.1", "reminder.2", "other"], planned: []) == [
+                "reminder.1", "reminder.2",
+            ])
     }
 
     @Test func testReminderSurvivesRefresh() {

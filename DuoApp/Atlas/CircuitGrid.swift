@@ -79,7 +79,8 @@ private struct CircuitTile: View {
             .background(RoundedRectangle(cornerRadius: Theme.cornerRadius, style: .continuous).fill(Theme.surface))
             .overlay(
                 RoundedRectangle(cornerRadius: Theme.cornerRadius, style: .continuous)
-                    .strokeBorder(picked ? Theme.accent : Theme.hairline, lineWidth: picked ? 2 : 1))
+                    .strokeBorder(picked ? Theme.accent : Theme.hairline, lineWidth: picked ? 2 : 1)
+            )
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

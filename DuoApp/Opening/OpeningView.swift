@@ -120,8 +120,9 @@ struct OpeningView: View {
         line
             .trim(from: 0, to: trailsDrawn ? 1 : 0)
             .stroke(colour, style: StrokeStyle(lineWidth: width, lineCap: .round))
-            .animation(reduceMotion ? nil : .timingCurve(0.3, 0.6, 0.2, 1, duration: 0.55).delay(delay),
-                       value: trailsDrawn)
+            .animation(
+                reduceMotion ? nil : .timingCurve(0.3, 0.6, 0.2, 1, duration: 0.55).delay(delay),
+                value: trailsDrawn)
     }
 
     /// The neon APEX, with a red glow that grows as it lights.
@@ -164,10 +165,12 @@ struct OpeningView: View {
             Text("Created by **untamed-jr** · github.com/untamed-jr")
                 .font(.caption)
                 .foregroundStyle(Theme.textPrimary)
-            Text("Unofficial app. Not associated with Formula 1 companies. F1, FORMULA ONE and related marks are trade marks of Formula One Licensing B.V.")
-                .font(.caption2)
-                .foregroundStyle(Theme.textSecondary)
-                .fixedSize(horizontal: false, vertical: true)
+            Text(
+                "Unofficial app. Not associated with Formula 1 companies. F1, FORMULA ONE and related marks are trade marks of Formula One Licensing B.V."
+            )
+            .font(.caption2)
+            .foregroundStyle(Theme.textSecondary)
+            .fixedSize(horizontal: false, vertical: true)
             Text("Requires an F1 TV subscription")
                 .font(.caption2).bold()
                 .foregroundStyle(Theme.textSecondary)
@@ -288,8 +291,9 @@ struct OpeningView: View {
     static func artworkRect(in size: CGSize) -> CGRect {
         let scale = max(size.width / artworkSize.width, size.height / artworkSize.height)
         let shown = CGSize(width: artworkSize.width * scale, height: artworkSize.height * scale)
-        return CGRect(x: (size.width - shown.width) / 2, y: size.height - shown.height,
-                      width: shown.width, height: shown.height)
+        return CGRect(
+            x: (size.width - shown.width) / 2, y: size.height - shown.height,
+            width: shown.width, height: shown.height)
     }
 
     /// "v1.0-beta.3", from the bundle like Settings › About.
@@ -314,8 +318,9 @@ private struct RacingLine: Shape {
 
     func path(in rect: CGRect) -> Path {
         func point(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
-            CGPoint(x: imageRect.minX + x * imageRect.width,
-                    y: imageRect.minY + (y + shift) * imageRect.height)
+            CGPoint(
+                x: imageRect.minX + x * imageRect.width,
+                y: imageRect.minY + (y + shift) * imageRect.height)
         }
         var path = Path()
         path.move(to: point(0.10, 1.03))

@@ -1,5 +1,5 @@
-import Foundation
 import F1TV
+import Foundation
 import Library
 
 /// Everything "Up next" reads, already fetched: no calls here.
@@ -19,10 +19,12 @@ public struct UpNextInput: Sendable {
     public var watched: Set<Int>
     public var timeZone: TimeZone
 
-    public init(now: Date, liveNow: [CatalogItem], featured: [CatalogItem], latest: Meeting?,
-                latestContent: WeekendContent?, next: Meeting?, nextContent: WeekendContent?,
-                nextIsUnderWay: Bool, lastYearRaces: [CatalogItem], bookmarks: [WatchBookmark],
-                archive: [CatalogItem], finished: Set<Int>, watched: Set<Int>, timeZone: TimeZone) {
+    public init(
+        now: Date, liveNow: [CatalogItem], featured: [CatalogItem], latest: Meeting?,
+        latestContent: WeekendContent?, next: Meeting?, nextContent: WeekendContent?,
+        nextIsUnderWay: Bool, lastYearRaces: [CatalogItem], bookmarks: [WatchBookmark],
+        archive: [CatalogItem], finished: Set<Int>, watched: Set<Int>, timeZone: TimeZone
+    ) {
         self.now = now
         self.liveNow = liveNow
         self.featured = featured
@@ -148,7 +150,9 @@ public enum UpNext {
         }
 
         // 6. Pick up where you left off.
-        if let b = input.bookmarks.first(where: { !$0.live && now.timeIntervalSince($0.savedAt) < resumeWindow && !used.contains($0.contentId) }) {
+        if let b = input.bookmarks.first(where: {
+            !$0.live && now.timeIntervalSince($0.savedAt) < resumeWindow && !used.contains($0.contentId)
+        }) {
             picks.append(.resume(reason: UpNextText.resume, b))
             used.insert(b.contentId)
         }

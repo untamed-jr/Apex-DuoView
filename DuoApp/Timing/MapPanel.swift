@@ -63,8 +63,10 @@ struct MapPanelControls: View {
             }
             if timing.isRace {
                 // Map / Pit circle: names the other view.
-                PanelTextButton(title: circle ? "Map" : "Pit circle",
-                                accessibility: circle ? "Show the map" : "Show the pit circle") {
+                PanelTextButton(
+                    title: circle ? "Map" : "Pit circle",
+                    accessibility: circle ? "Show the map" : "Show the pit circle"
+                ) {
                     timing.setMapMode(circle ? .map : .pitCircle)
                 }
             }
@@ -221,8 +223,9 @@ private struct MapCanvas: View {
                 let state: MapState = timing.pictureTime.map { timing.mapState(at: $0) } ?? .empty
                 let phase = context.date.timeIntervalSinceReferenceDate
                 Canvas { graphics, _ in
-                    MapDrawing.draw(in: &graphics, projected: projected, state: state, transform: transform, phase: phase,
-                                    highlight: highlight)
+                    MapDrawing.draw(
+                        in: &graphics, projected: projected, state: state, transform: transform, phase: phase,
+                        highlight: highlight)
                 }
                 .overlay(alignment: .bottom) {
                     VStack(spacing: 4) {
@@ -249,7 +252,8 @@ private struct MapCanvas: View {
                     }
                     .onEnded { _ in
                         releaseHold()
-                    })
+                    }
+            )
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(map.traced ? "Track map, traced from the cars" : "Track map")
         }
@@ -283,7 +287,8 @@ private struct MapCanvas: View {
     private func hold(at location: CGPoint, transform: MapTransform) {
         // The gesture reports every move of the finger: one reading per car held.
         guard let number = car(at: location, transform: transform), held?.number != number,
-              let text = timing.pitWindowText(car: number) else { return }
+            let text = timing.pitWindowText(car: number)
+        else { return }
         held = HeldWindow(number: number, text: text)
     }
 }
@@ -295,8 +300,10 @@ enum MapDrawing {
     static let dotRadius: CGFloat = 6
     static let dimmedDotRadius: CGFloat = 4.5
 
-    static func draw(in graphics: inout GraphicsContext, projected: ProjectedMap, state: MapState,
-                     transform: MapTransform, phase: Double, highlight: String? = nil) {
+    static func draw(
+        in graphics: inout GraphicsContext, projected: ProjectedMap, state: MapState,
+        transform: MapTransform, phase: Double, highlight: String? = nil
+    ) {
         guard projected.outline.count >= 2 else { return }
         let round = StrokeStyle(lineWidth: 9, lineCap: .round, lineJoin: .round)
         var track = Path()
@@ -305,8 +312,9 @@ enum MapDrawing {
         // A dark wide stroke under a light thin one; yellow under a safety car or VSC (pulsing as
         // it ends), red under a red flag.
         graphics.stroke(track, with: .color(Theme.mapCasing), style: round)
-        graphics.stroke(track, with: .color(outlineColour(state.flags.status, phase: phase)),
-                        style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
+        graphics.stroke(
+            track, with: .color(outlineColour(state.flags.status, phase: phase)),
+            style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
 
         // Yellow marshal sectors; double yellow drawn thicker.
         for (sector, level) in state.flags.yellowSectors {
@@ -314,8 +322,9 @@ enum MapDrawing {
             guard projected.sectors.indices.contains(index), projected.sectors[index].count >= 2 else { continue }
             var path = Path()
             path.addLines(projected.sectors[index])
-            graphics.stroke(path, with: .color(Theme.flagYellow),
-                            style: StrokeStyle(lineWidth: level >= 2 ? 6 : 3.5, lineCap: .round, lineJoin: .round))
+            graphics.stroke(
+                path, with: .color(Theme.flagYellow),
+                style: StrokeStyle(lineWidth: level >= 2 ? 6 : 3.5, lineCap: .round, lineJoin: .round))
         }
 
         // The chequered start/finish line, START ahead of it and FINISH behind.
@@ -334,8 +343,9 @@ enum MapDrawing {
         }
 
         for corner in projected.corners {
-            graphics.draw(Text(corner.text).font(.caption2).fontWidth(.condensed).foregroundStyle(Theme.textTertiary),
-                          at: corner.at)
+            graphics.draw(
+                Text(corner.text).font(.caption2).fontWidth(.condensed).foregroundStyle(Theme.textTertiary),
+                at: corner.at)
         }
 
         if let highlight {
@@ -362,8 +372,10 @@ enum MapDrawing {
         }
     }
 
-    private static func drawCar(_ car: MapCar, in graphics: inout GraphicsContext, transform: MapTransform,
-                                ringed: Bool = false) {
+    private static func drawCar(
+        _ car: MapCar, in graphics: inout GraphicsContext, transform: MapTransform,
+        ringed: Bool = false
+    ) {
         let p = transform.point(car.point)
         let r = car.dimmed ? dimmedDotRadius : dotRadius
         let dot = Path(ellipseIn: CGRect(x: p.x - r, y: p.y - r, width: 2 * r, height: 2 * r))
@@ -372,13 +384,15 @@ enum MapDrawing {
         graphics.stroke(dot, with: .color(Theme.mapCasing), lineWidth: 1.5)
         if ringed {
             let ring = r + 3
-            graphics.stroke(Path(ellipseIn: CGRect(x: p.x - ring, y: p.y - ring, width: 2 * ring, height: 2 * ring)),
-                            with: .color(Color.white), lineWidth: 2)
+            graphics.stroke(
+                Path(ellipseIn: CGRect(x: p.x - ring, y: p.y - ring, width: 2 * ring, height: 2 * ring)),
+                with: .color(Color.white), lineWidth: 2)
         }
         if car.flyingRing {
             let ring = r + 2.5
-            graphics.stroke(Path(ellipseIn: CGRect(x: p.x - ring, y: p.y - ring, width: 2 * ring, height: 2 * ring)),
-                            with: .color(Theme.flagYellow), lineWidth: 1.5)
+            graphics.stroke(
+                Path(ellipseIn: CGRect(x: p.x - ring, y: p.y - ring, width: 2 * ring, height: 2 * ring)),
+                with: .color(Theme.flagYellow), lineWidth: 1.5)
         }
         let code = Text(car.tla)
             .font(.caption2)
@@ -392,8 +406,9 @@ enum MapDrawing {
     private static func drawBackgroundCar(_ car: MapCar, in graphics: inout GraphicsContext, transform: MapTransform) {
         let p = transform.point(car.point)
         let r: CGFloat = 3
-        graphics.fill(Path(ellipseIn: CGRect(x: p.x - r, y: p.y - r, width: 2 * r, height: 2 * r)),
-                      with: .color(Theme.textTertiary.opacity(car.dimmed ? 0.4 : 0.8)))
+        graphics.fill(
+            Path(ellipseIn: CGRect(x: p.x - r, y: p.y - r, width: 2 * r, height: 2 * r)),
+            with: .color(Theme.textTertiary.opacity(car.dimmed ? 0.4 : 0.8)))
     }
 
     private static func label(_ text: String) -> Text {

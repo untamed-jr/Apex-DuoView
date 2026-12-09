@@ -44,8 +44,9 @@ enum TranscribeProbe {
     @concurrent
     static func run() async -> TranscribeProbeReport {
         guard let file = firstCachedClip() else {
-            return TranscribeProbeReport(clip: "", available: SpeechTranscriber.isAvailable, engine: "", locale: "",
-                                         model: "", seconds: nil, text: noClip)
+            return TranscribeProbeReport(
+                clip: "", available: SpeechTranscriber.isAvailable, engine: "", locale: "",
+                model: "", seconds: nil, text: noClip)
         }
         return await probe(fileURL: file)
     }
@@ -54,8 +55,9 @@ enum TranscribeProbe {
     /// with the radio words as hints.
     @concurrent
     static func probe(fileURL: URL) async -> TranscribeProbeReport {
-        var report = TranscribeProbeReport(clip: fileURL.lastPathComponent, available: SpeechTranscriber.isAvailable,
-                                           engine: "", locale: "", model: "", seconds: nil, text: "")
+        var report = TranscribeProbeReport(
+            clip: fileURL.lastPathComponent, available: SpeechTranscriber.isAvailable,
+            engine: "", locale: "", model: "", seconds: nil, text: "")
         let transcriber = Transcriber()
         var readiness = await transcriber.prepare()
         report.model = describe(readiness)

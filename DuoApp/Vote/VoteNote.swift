@@ -23,8 +23,10 @@ extension View {
     /// Lap's and Gap's pickers), so a note offered now would not be seen. The recap is told the
     /// same, with the Kitchen Board over this player and the vote's own sheet (it counts its covers
     /// as the vote does).
-    func driverOfTheDay(_ vote: VoteController, host: some VoteNoteHost, standing: StandingController,
-                        recap: RecapController, covered: Bool) -> some View {
+    func driverOfTheDay(
+        _ vote: VoteController, host: some VoteNoteHost, standing: StandingController,
+        recap: RecapController, covered: Bool
+    ) -> some View {
         modifier(DriverOfTheDayTicks(vote: vote, host: host, standing: standing, recap: recap, covered: covered))
     }
 }

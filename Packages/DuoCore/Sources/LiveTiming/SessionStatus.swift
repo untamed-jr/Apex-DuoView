@@ -1,5 +1,5 @@
-import Foundation
 import F1TV
+import Foundation
 
 /// The session's status through time, from SessionStatus: "Inactive", "Started", "Aborted",
 /// "Finished", "Finalised", "Ends" (F1's words, kept as they are).
@@ -29,14 +29,18 @@ public struct SessionStatusTimeline: Sendable, Equatable {
 
     /// Lines are timed at `streamStart + offset`; a line without a Status is skipped. The lines
     /// at the indices in `snapshotLines` are states on joining (`Change.isSnapshot`).
-    public static func build(lines: [StreamLine], streamStart: UTCms, snapshotLines: Set<Int> = []) -> SessionStatusTimeline {
+    public static func build(lines: [StreamLine], streamStart: UTCms, snapshotLines: Set<Int> = [])
+        -> SessionStatusTimeline
+    {
         let changes = lines.enumerated().compactMap { i, line -> Change? in
             let status = line.json["Status"].string
             guard !status.isEmpty else { return nil }
-            return Change(at: F1Values.add(streamStart, line.offsetMs), status: status, isSnapshot: snapshotLines.contains(i))
+            return Change(
+                at: F1Values.add(streamStart, line.offsetMs), status: status, isSnapshot: snapshotLines.contains(i))
         }
-        return SessionStatusTimeline(changes: changes.enumerated()
-            .sorted { ($0.element.at, $0.offset) < ($1.element.at, $1.offset) }.map(\.element))
+        return SessionStatusTimeline(
+            changes: changes.enumerated()
+                .sorted { ($0.element.at, $0.offset) < ($1.element.at, $1.offset) }.map(\.element))
     }
 
     /// The status at `t`: the latest change at or before it; nil before the first.

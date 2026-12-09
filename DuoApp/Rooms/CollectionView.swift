@@ -35,7 +35,9 @@ struct CollectionView: View {
     }
 
     private func load() async {
-        if let result = await LoadState.run(keeping: state, { try await context.model.catalogue.collection(pageId: pageId) }) {
+        if let result = await LoadState.run(
+            keeping: state, { try await context.model.catalogue.collection(pageId: pageId) })
+        {
             state = result
         }
     }

@@ -1,6 +1,7 @@
-import Testing
-import Foundation
 import F1TV
+import Foundation
+import Testing
+
 @testable import LiveTiming
 
 @Suite struct DriverCardTests {
@@ -13,7 +14,7 @@ import F1TV
         #expect(at.flash?.pace == .personalBest)
         #expect(at.lapClock == nil)
         #expect(at.number == "44")
-        #expect(at.surname == "HAMILTON")      // check:driver44
+        #expect(at.surname == "HAMILTON") // check:driver44
         #expect(at.teamColour == "ED1131")
         #expect(!at.inPit)
         #expect(DriverCardModel.at(crossing + 5_999, number: "44", session: race)?.flash?.text == "1:29.518")
@@ -39,7 +40,7 @@ import F1TV
         for offset: Int64 in [3_729_693, 3_733_677] {
             let card = try #require(DriverCardModel.at(Fixture.raceStart + offset, number: "12", session: race))
             #expect(card.sectors == [.set, .overallBest, .empty])
-            #expect(card.surname == "ANTONELLI")   // check:driver12
+            #expect(card.surname == "ANTONELLI") // check:driver12
             #expect(card.position == 1)
         }
         // Blank from the line: every bar grey just after car 44's lap-2 crossing.
@@ -49,24 +50,30 @@ import F1TV
 
     @Test func cardInThePitsShowsPIT() throws {
         // check:raceCar77At3200000 = ('17', True, False, '')
-        let card = try #require(DriverCardModel.at(Fixture.raceStart + 3_200_000, number: "77", session: try FixtureSession.race()))
+        let card = try #require(
+            DriverCardModel.at(Fixture.raceStart + 3_200_000, number: "77", session: try FixtureSession.race()))
         #expect(card.inPit)
         #expect(card.lapClock == nil)
         #expect(card.flash == nil)
         #expect(card.position == 17)
-        #expect(DriverCardModel.at(Fixture.raceStart + 3_200_000, number: "99", session: try FixtureSession.race()) == nil)
+        #expect(
+            DriverCardModel.at(Fixture.raceStart + 3_200_000, number: "99", session: try FixtureSession.race()) == nil)
     }
 
     @Test func cardShowsNoStaleLapLeavingThePits() {
         // In qualifying F1 raises the lap count with PitOut (raw São Paulo qualifying, car 12 at
         // 7348411, holding its last run's 1:32.229): no flash then, the clock runs from the exit.
-        let session = FixtureSession.synthetic(type: "Qualifying", timing: [
-            timingLine("00:00:01.000", [("12", #""InPit":false,"PitOut":false,"NumberOfLaps":9"#)]),
-            timingLine("00:01:00.000", [("12", #""NumberOfLaps":10,"LastLapTime":{"Value":"1:32.229","PersonalFastest":true}"#)]),
-            timingLine("00:02:00.000", [("12", #""InPit":true"#)]),
-            timingLine("00:10:00.000", [("12", #""NumberOfLaps":11,"InPit":false,"PitOut":true"#)]),
-            timingLine("00:10:30.000", [("12", #""PitOut":false"#)]),
-        ])
+        let session = FixtureSession.synthetic(
+            type: "Qualifying",
+            timing: [
+                timingLine("00:00:01.000", [("12", #""InPit":false,"PitOut":false,"NumberOfLaps":9"#)]),
+                timingLine(
+                    "00:01:00.000",
+                    [("12", #""NumberOfLaps":10,"LastLapTime":{"Value":"1:32.229","PersonalFastest":true}"#)]),
+                timingLine("00:02:00.000", [("12", #""InPit":true"#)]),
+                timingLine("00:10:00.000", [("12", #""NumberOfLaps":11,"InPit":false,"PitOut":true"#)]),
+                timingLine("00:10:30.000", [("12", #""PitOut":false"#)]),
+            ])
         #expect(DriverCardModel.at(1_060_000, number: "12", session: session)?.flash?.text == "1:32.229")
         let exit = DriverCardModel.at(1_600_000, number: "12", session: session)
         #expect(exit?.flash == nil)
@@ -75,13 +82,29 @@ import F1TV
     }
 
     @Test func cardGapIsIntervalInRacesAndToFastestInQualifying() {
-        let lines = [timingLine("00:00:01.000", [("4", #""Position":"2","GapToLeader":"+3.000","IntervalToPositionAhead":{"Value":"+0.800"},"TimeDiffToFastest":"+0.300","TimeDiffToPositionAhead":"+0.100""#)])]
+        let lines = [
+            timingLine(
+                "00:00:01.000",
+                [
+                    (
+                        "4",
+                        #""Position":"2","GapToLeader":"+3.000","IntervalToPositionAhead":{"Value":"+0.800"},"TimeDiffToFastest":"+0.300","TimeDiffToPositionAhead":"+0.100""#
+                    )
+                ])
+        ]
         let race = FixtureSession.synthetic(type: "Race", timing: lines)
         #expect(DriverCardModel.at(1_001_000, number: "4", session: race)?.gap == "+0.800")
         let quali = FixtureSession.synthetic(type: "Qualifying", timing: lines)
         // GapToLeader is read before TimeDiffToFastest; a qualifying line has only the latter.
-        let qLines = [timingLine("00:00:01.000", [("4", #""Position":"2","TimeDiffToFastest":"+0.300","TimeDiffToPositionAhead":"+0.100""#)])]
-        #expect(DriverCardModel.at(1_001_000, number: "4", session: FixtureSession.synthetic(type: "Qualifying", timing: qLines))?.gap == "+0.300")
+        let qLines = [
+            timingLine(
+                "00:00:01.000",
+                [("4", #""Position":"2","TimeDiffToFastest":"+0.300","TimeDiffToPositionAhead":"+0.100""#)])
+        ]
+        #expect(
+            DriverCardModel.at(
+                1_001_000, number: "4", session: FixtureSession.synthetic(type: "Qualifying", timing: qLines))?.gap
+                == "+0.300")
         #expect(DriverCardModel.at(1_001_000, number: "4", session: quali)?.surname == "4")
     }
 

@@ -1,5 +1,5 @@
-import Foundation
 import F1TV
+import Foundation
 
 /// One file from the archive.
 public enum ArchiveFile: Sendable, Equatable {
@@ -64,10 +64,12 @@ public struct LoadedSession: Sendable {
     /// Race control's messages of the whole session, oldest first; empty without any.
     public var raceControl: [RaceControlEntry]
 
-    public init(info: TimingSessionInfo, drivers: [String: DriverInfo], streamStart: UTCms, positions: PositionSeries,
-                timing: TimingTimeline, stints: StintTimeline, header: HeaderTimeline, flags: TrackFlags,
-                sessionStatus: SessionStatusTimeline = SessionStatusTimeline(), missing: [String], failed: [String] = [],
-                radio: RadioClips = RadioClips(), raceControl: [RaceControlEntry] = []) {
+    public init(
+        info: TimingSessionInfo, drivers: [String: DriverInfo], streamStart: UTCms, positions: PositionSeries,
+        timing: TimingTimeline, stints: StintTimeline, header: HeaderTimeline, flags: TrackFlags,
+        sessionStatus: SessionStatusTimeline = SessionStatusTimeline(), missing: [String], failed: [String] = [],
+        radio: RadioClips = RadioClips(), raceControl: [RaceControlEntry] = []
+    ) {
         self.info = info
         self.drivers = drivers
         self.streamStart = streamStart
@@ -93,8 +95,10 @@ public actor TimingArchive {
     private let token: @Sendable () async -> String?
     private let base: URL
 
-    public init(http: any HTTPClient, token: @escaping @Sendable () async -> String?,
-                base: URL = URL(string: "https://livetiming.formula1.com/static/")!) {
+    public init(
+        http: any HTTPClient, token: @escaping @Sendable () async -> String?,
+        base: URL = URL(string: "https://livetiming.formula1.com/static/")!
+    ) {
         self.http = http
         self.token = token
         self.base = base
@@ -167,22 +171,28 @@ public actor TimingArchive {
         guard watched != nil || ref.sessionKey != nil || named else { return .unavailable }
         // A key alone would mean every folder on each of three days: ask only once the start
         // pins the day.
-        guard watched != nil || named
-            || SessionLookup.probeDays(ref: ref, meetingFolder: meeting.folder, gmtOffsetSeconds: meeting.gmtOffsetSeconds,
-                                       watched: nil).count == 1
+        guard
+            watched != nil || named
+                || SessionLookup.probeDays(
+                    ref: ref, meetingFolder: meeting.folder, gmtOffsetSeconds: meeting.gmtOffsetSeconds,
+                    watched: nil
+                ).count == 1
         else { return .unavailable }
         let listed = Set(SessionLookup.candidates(index: index, ref: ref).map(\.session.path))
-        let paths = SessionLookup.probePaths(ref: ref, meetingFolder: meeting.folder,
-                                             gmtOffsetSeconds: meeting.gmtOffsetSeconds, watched: watched)
-            .filter { !listed.contains($0) }
+        let paths = SessionLookup.probePaths(
+            ref: ref, meetingFolder: meeting.folder,
+            gmtOffsetSeconds: meeting.gmtOffsetSeconds, watched: watched
+        )
+        .filter { !listed.contains($0) }
         let (probed, probeFailed) = await withTaskGroup(of: (session: ArchiveSession?, failed: Bool).self) { group in
             for path in paths {
                 group.addTask {
                     let file = await self.file(sessionPath: path, name: "SessionInfo.json")
                     if case .failed = file { return (nil, true) }
                     guard case .data(let body) = file,
-                          let json = try? JSONValue.parse(Self.withoutBOM(body)),
-                          var info = TimingSessionInfo.parse(json) else { return (nil, false) }
+                        let json = try? JSONValue.parse(Self.withoutBOM(body)),
+                        var info = TimingSessionInfo.parse(json)
+                    else { return (nil, false) }
                     if info.path.isEmpty { info.path = path }
                     return (ArchiveSession(info), false)
                 }
@@ -196,9 +206,12 @@ public actor TimingArchive {
             return (found, anyFailed)
         }
         // In the order the paths were asked for, so a tie goes the same way every time.
-        let ordered = paths.compactMap { path in probed.first { $0.path == path } }
+        let ordered =
+            paths.compactMap { path in probed.first { $0.path == path } }
             + probed.filter { found in !paths.contains(found.path) }
-        guard let picked = SessionLookup.pick(ordered.map { .init(sameMeeting: true, session: $0) }, ref: ref, watched: watched)
+        guard
+            let picked = SessionLookup.pick(
+                ordered.map { .init(sameMeeting: true, session: $0) }, ref: ref, watched: watched)
         else { return probeFailed ? .failed : .unavailable }
         return .found(picked)
     }
@@ -245,7 +258,9 @@ public actor TimingArchive {
     /// everything again and can't cure it. Other optional topics that fail go in
     /// `LoadedSession.failed`, those not published in `missing`.
     @concurrent
-    public static func loadOutcome(_ session: ArchiveSession, using archive: TimingArchive) async -> ArchiveOutcome<LoadedSession> {
+    public static func loadOutcome(_ session: ArchiveSession, using archive: TimingArchive) async -> ArchiveOutcome<
+        LoadedSession
+    > {
         let topics = topics(for: session)
         let files: [String: Fetched] = await withTaskGroup(of: (String, Fetched).self) { group in
             for name in ["DriverList", "SessionInfo"] {
@@ -289,8 +304,8 @@ public actor TimingArchive {
         if required.contains(where: isMissing) { return .unavailable }
         if required.contains(where: isFailed) || core.contains(where: isFailed) { return .failed }
         guard case .json(let driverJSON)? = files["DriverList"], case .object = driverJSON,
-              case .json(let infoJSON)? = files["SessionInfo"], let info = TimingSessionInfo.parse(infoJSON),
-              let positionLines = lines("Position.z")
+            case .json(let infoJSON)? = files["SessionInfo"], let info = TimingSessionInfo.parse(infoJSON),
+            let positionLines = lines("Position.z")
         else { return .unavailable }
 
         guard let streamStart = ArchiveClock.streamStart(heartbeat: lines("Heartbeat") ?? [], positions: positionLines)
@@ -298,27 +313,31 @@ public actor TimingArchive {
         async let positions = PositionSeries.parse(lines: positionLines)
         async let timing = TimingTimeline.build(lines: lines("TimingData") ?? [], streamStart: streamStart)
         async let stints = StintTimeline.build(lines: lines("TimingAppData") ?? [], streamStart: streamStart)
-        async let header = HeaderTimeline.build(lapCount: lines("LapCount") ?? [], clock: lines("ExtrapolatedClock") ?? [],
-                                                weather: lines("WeatherData") ?? [], streamStart: streamStart)
-        async let flags = TrackFlags.build(trackStatus: lines("TrackStatus") ?? [], raceControl: lines("RaceControlMessages") ?? [],
-                                           streamStart: streamStart, gmtOffsetSeconds: info.gmtOffsetSeconds)
+        async let header = HeaderTimeline.build(
+            lapCount: lines("LapCount") ?? [], clock: lines("ExtrapolatedClock") ?? [],
+            weather: lines("WeatherData") ?? [], streamStart: streamStart)
+        async let flags = TrackFlags.build(
+            trackStatus: lines("TrackStatus") ?? [], raceControl: lines("RaceControlMessages") ?? [],
+            streamStart: streamStart, gmtOffsetSeconds: info.gmtOffsetSeconds)
         let cars = await positions
         guard !cars.cars.isEmpty else { return .unavailable }
-        return .found(LoadedSession(
-            info: info,
-            drivers: Drivers.parse(driverJSON),
-            streamStart: streamStart,
-            positions: cars,
-            timing: await timing,
-            stints: await stints,
-            header: await header,
-            flags: await flags,
-            sessionStatus: SessionStatusTimeline.build(lines: lines("SessionStatus") ?? [], streamStart: streamStart),
-            missing: topics.filter(isMissing),
-            failed: topics.filter(isFailed),
-            radio: RadioClips(lines: lines("TeamRadio") ?? []),
-            raceControl: RaceControlLog.parse(lines: lines("RaceControlMessages") ?? [], streamStart: streamStart)
-        ))
+        return .found(
+            LoadedSession(
+                info: info,
+                drivers: Drivers.parse(driverJSON),
+                streamStart: streamStart,
+                positions: cars,
+                timing: await timing,
+                stints: await stints,
+                header: await header,
+                flags: await flags,
+                sessionStatus: SessionStatusTimeline.build(
+                    lines: lines("SessionStatus") ?? [], streamStart: streamStart),
+                missing: topics.filter(isMissing),
+                failed: topics.filter(isFailed),
+                radio: RadioClips(lines: lines("TeamRadio") ?? []),
+                raceControl: RaceControlLog.parse(lines: lines("RaceControlMessages") ?? [], streamStart: streamStart)
+            ))
     }
 
     // MARK: Requests
@@ -366,17 +385,18 @@ public actor TimingArchive {
     private func url(_ path: String) -> URL? {
         let segments = path.split(separator: "/", omittingEmptySubsequences: false)
         guard !path.hasPrefix("/"), !segments.contains(where: { $0 == ".." || $0 == "." }),
-              let encoded = path.addingPercentEncoding(withAllowedCharacters: Self.pathAllowed),
-              let url = URL(string: base.absoluteString + encoded),
-              url.scheme == base.scheme, url.host == base.host, url.port == base.port,
-              url.path.hasPrefix(base.path)
+            let encoded = path.addingPercentEncoding(withAllowedCharacters: Self.pathAllowed),
+            let url = URL(string: base.absoluteString + encoded),
+            url.scheme == base.scheme, url.host == base.host, url.port == base.port,
+            url.path.hasPrefix(base.path)
         else { return nil }
         return url
     }
 
     /// Path characters left as they are: letters, digits, "/" and the unreserved marks.
-    private static let pathAllowed = CharacterSet(charactersIn:
-        "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789/-._~")
+    private static let pathAllowed = CharacterSet(
+        charactersIn:
+            "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789/-._~")
 
     static func withoutBOM(_ data: Data) -> Data {
         data.starts(with: [0xEF, 0xBB, 0xBF]) ? data.dropFirst(3) : data

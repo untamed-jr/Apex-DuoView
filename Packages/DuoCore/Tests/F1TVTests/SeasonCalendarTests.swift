@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import F1TV
 
 private func calDate(_ iso: String) -> Date {
@@ -21,7 +22,8 @@ private func calZone(_ id: String) -> TimeZone { TimeZone(identifier: id)! }
 @Suite struct SeasonCalendarTests {
     @Test func monthsFromFixture() throws {
         let meetings = try calMeetings()
-        let cal = SeasonCalendar.build(meetings, now: calDate("2026-03-20T12:00:00Z"), timeZone: calZone("UTC"), current: true)
+        let cal = SeasonCalendar.build(
+            meetings, now: calDate("2026-03-20T12:00:00Z"), timeZone: calZone("UTC"), current: true)
         #expect(cal.months.map(\.title) == ["February", "March", "May"])
         #expect(cal.months.map { $0.meetings.count } == [2, 3, 1])
         // Every meeting is in exactly one month, in calendar order.
@@ -29,7 +31,8 @@ private func calZone(_ id: String) -> TimeZone { TimeZone(identifier: id)! }
     }
 
     @Test func upcomingFromMidSeason() throws {
-        let cal = SeasonCalendar.build(try calMeetings(), now: calDate("2026-03-20T12:00:00Z"), timeZone: calZone("UTC"), current: true)
+        let cal = SeasonCalendar.build(
+            try calMeetings(), now: calDate("2026-03-20T12:00:00Z"), timeZone: calZone("UTC"), current: true)
         #expect(cal.upcoming.map(\.key) == ["1281", "1284"])
         #expect(cal.focusKey == "1281")
     }
@@ -44,23 +47,27 @@ private func calZone(_ id: String) -> TimeZone { TimeZone(identifier: id)! }
         #expect(focus(china.end.addingTimeInterval(23 * 3_600)) == "1280")
         #expect(focus(china.end.addingTimeInterval(25 * 3_600)) == "1281")
         // Still listed under Upcoming while under way, gone after.
-        let during = SeasonCalendar.build(meetings, now: china.end.addingTimeInterval(23 * 3_600), timeZone: calZone("UTC"), current: true)
+        let during = SeasonCalendar.build(
+            meetings, now: china.end.addingTimeInterval(23 * 3_600), timeZone: calZone("UTC"), current: true)
         #expect(during.upcoming.first?.key == "1280")
-        let after = SeasonCalendar.build(meetings, now: china.end.addingTimeInterval(25 * 3_600), timeZone: calZone("UTC"), current: true)
+        let after = SeasonCalendar.build(
+            meetings, now: china.end.addingTimeInterval(25 * 3_600), timeZone: calZone("UTC"), current: true)
         #expect(after.upcoming.first?.key == "1281")
     }
 
     @Test func nothingUpcomingAfterLastWeekend() throws {
         let meetings = try calMeetings()
         let last = try #require(meetings.map(\.end).max())
-        let cal = SeasonCalendar.build(meetings, now: last.addingTimeInterval(2 * 86_400), timeZone: calZone("UTC"), current: true)
+        let cal = SeasonCalendar.build(
+            meetings, now: last.addingTimeInterval(2 * 86_400), timeZone: calZone("UTC"), current: true)
         #expect(cal.upcoming.isEmpty)
         #expect(cal.focusKey == nil)
         #expect(!cal.months.isEmpty)
     }
 
     @Test func pastSeasonHasNoUpcoming() throws {
-        let cal = SeasonCalendar.build(try calMeetings(), now: calDate("2026-01-01T00:00:00Z"), timeZone: calZone("UTC"), current: false)
+        let cal = SeasonCalendar.build(
+            try calMeetings(), now: calDate("2026-01-01T00:00:00Z"), timeZone: calZone("UTC"), current: false)
         #expect(cal.upcoming.isEmpty)
         #expect(cal.focusKey == nil)
         #expect(cal.months.count == 3)
@@ -78,7 +85,8 @@ private func calZone(_ id: String) -> TimeZone { TimeZone(identifier: id)! }
             key: "m", round: 6, name: "Miami Grand Prix", place: "Miami",
             start: calDate("2026-05-01T00:00:00Z"), end: calDate("2026-05-03T23:59:59Z"))
         for zone in ["America/Los_Angeles", "Asia/Tokyo", "Europe/London"] {
-            let cal = SeasonCalendar.build([miami], now: calDate("2026-01-01T00:00:00Z"), timeZone: calZone(zone), current: true)
+            let cal = SeasonCalendar.build(
+                [miami], now: calDate("2026-01-01T00:00:00Z"), timeZone: calZone(zone), current: true)
             #expect(cal.months.map(\.title) == ["May"], "zone \(zone)")
         }
     }
@@ -105,8 +113,9 @@ private func calZone(_ id: String) -> TimeZone { TimeZone(identifier: id)! }
         let start = calDate("2026-11-20T00:00:00Z")
         #expect(CalendarText.day(start) == "Nov 20")
         #expect(CalendarText.day(calDate("2026-05-01T00:00:00Z")) == "May 1")
-        let saoPaulo = Meeting(key: "sp", round: 21, name: "São Paulo Grand Prix", place: "São Paulo",
-                               start: start, end: calDate("2026-11-22T00:00:00Z"))
+        let saoPaulo = Meeting(
+            key: "sp", round: 21, name: "São Paulo Grand Prix", place: "São Paulo",
+            start: start, end: calDate("2026-11-22T00:00:00Z"))
         #expect(CalendarText.meetingLine(saoPaulo) == "Round 21 · São Paulo · Nov 20")
         // No round (testing) and no place: only what is known.
         let testing = Meeting(key: "t", name: "Pre-Season Testing", place: "", start: start, end: start)

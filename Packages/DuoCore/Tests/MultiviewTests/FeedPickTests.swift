@@ -1,5 +1,6 @@
-import Testing
 import F1TV
+import Testing
+
 @testable import Multiview
 
 @Suite struct FeedPickTests {

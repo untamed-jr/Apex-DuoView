@@ -77,9 +77,11 @@ final class ReminderService: NSObject, UNUserNotificationCenterDelegate {
         guard !on || calendar.loadedOnce else { return }
         // The plan is sorted by firing time: the soonest 60 stay under iOS's 64 pending requests,
         // with room for the test reminder. Later ones come in with later refreshes.
-        let planned = Array(ReminderPlan.plan(
-            ReminderPlan.sessions(underWay: calendar.underWay, next: calendar.next),
-            on: on, mainOnly: settings.remindersMainOnly, leadMinutes: settings.reminderLead, now: now)
+        let planned = Array(
+            ReminderPlan.plan(
+                ReminderPlan.sessions(underWay: calendar.underWay, next: calendar.next),
+                on: on, mainOnly: settings.remindersMainOnly, leadMinutes: settings.reminderLead, now: now
+            )
             .prefix(Self.mostPending))
         let pending = await UNUserNotificationCenter.current().pendingNotificationRequests().map(\.identifier)
         let gone = ReminderPlan.toRemove(pending: pending, planned: planned)

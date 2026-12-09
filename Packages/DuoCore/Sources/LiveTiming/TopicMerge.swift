@@ -1,5 +1,5 @@
-import Foundation
 import F1TV
+import Foundation
 
 /// F1's delta format. Objects deep-merge; an object whose keys are all decimal strings is an
 /// array update by index; scalars and arrays replace. `_kf` (keyframe marker) is dropped and
@@ -45,9 +45,10 @@ public enum TopicMerge {
 
     /// Non-empty, and every key is ASCII digits.
     private static func isIndexed(_ members: [String: JSONValue]) -> Bool {
-        !members.isEmpty && members.keys.allSatisfy { key in
-            !key.isEmpty && key.utf8.allSatisfy { $0 >= 48 && $0 <= 57 }
-        }
+        !members.isEmpty
+            && members.keys.allSatisfy { key in
+                !key.isEmpty && key.utf8.allSatisfy { $0 >= 48 && $0 <= 57 }
+            }
     }
 }
 

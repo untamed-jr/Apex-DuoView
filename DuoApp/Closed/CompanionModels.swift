@@ -69,7 +69,8 @@ enum CompanionModels {
 
     /// What the Thermometer shows: the gap in large digits ("1.4", F1's "1L"), a line for a pair
     /// with no gap to read, and ▼ (closing) or ▲ (growing). `.sameCar` shows nothing special.
-    static func gapText(_ r: GapReading, drivers: [String: DriverInfo]) -> (big: String, note: String?, arrow: String?) {
+    static func gapText(_ r: GapReading, drivers: [String: DriverInfo]) -> (big: String, note: String?, arrow: String?)
+    {
         switch r {
         case .gap(let ms, _, _, let trend, _):
             let arrow: String?
@@ -97,7 +98,8 @@ enum CompanionModels {
     /// A gap to the nearest tenth: "0.4", "12.0"; from a minute "1:02.3".
     static func seconds(_ ms: Int) -> String {
         let tenths = (max(ms, 0) + 50) / 100
-        let whole = tenths / 10, tenth = tenths % 10
+        let whole = tenths / 10
+        let tenth = tenths % 10
         guard whole >= 60 else { return "\(whole).\(tenth)" }
         let s = whole % 60
         return "\(whole / 60):\(s < 10 ? "0" : "")\(s).\(tenth)"
@@ -111,8 +113,10 @@ enum CompanionModels {
         // Theme.flagRed.
         let red = (red: 0xFF / 255.0, green: 0x3B / 255.0, blue: 0x30 / 255.0)
         let h = heat.isFinite ? min(max(heat, 0), 1) : 0
-        func mix(_ a: (red: Double, green: Double, blue: Double), _ b: (red: Double, green: Double, blue: Double),
-                 _ f: Double) -> (red: Double, green: Double, blue: Double) {
+        func mix(
+            _ a: (red: Double, green: Double, blue: Double), _ b: (red: Double, green: Double, blue: Double),
+            _ f: Double
+        ) -> (red: Double, green: Double, blue: Double) {
             (a.red + (b.red - a.red) * f, a.green + (b.green - a.green) * f, a.blue + (b.blue - a.blue) * f)
         }
         return h <= 0.5 ? mix(blue, amber, h / 0.5) : mix(amber, red, (h - 0.5) / 0.5)
@@ -120,8 +124,10 @@ enum CompanionModels {
 
     /// Which code goes at the top of the bar (the car ahead) and which at the bottom. A reading
     /// with no gap orders the pair by position at `t`, else keeps it as given.
-    static func pairEnds(_ pair: (String, String), reading: GapReading, at t: UTCms,
-                         session: LoadedSession) -> (top: String, bottom: String) {
+    static func pairEnds(
+        _ pair: (String, String), reading: GapReading, at t: UTCms,
+        session: LoadedSession
+    ) -> (top: String, bottom: String) {
         switch reading {
         case .gap(_, let ahead, let behind, _, _), .lapped(_, let ahead, let behind):
             return (ahead, behind)
@@ -151,7 +157,8 @@ enum CompanionModels {
         guard let t else { return header }
         var out = header
         out.position = session.timing.at(t)[number]?.position.map { "P\($0)" }
-        out.lap = RadioModels.label(RadioClips.lapLabel(for: RadioClip(utc: t, racingNumber: number, path: ""), in: session))
+        out.lap = RadioModels.label(
+            RadioClips.lapLabel(for: RadioClip(utc: t, racingNumber: number, path: ""), in: session))
         return out
     }
 
@@ -169,8 +176,10 @@ enum CompanionModels {
     /// default when the page first found one, so the pair doesn't flip between the cars ahead and
     /// behind as the gaps move), else your driver and the nearer car ahead or behind
     /// (`GapPair.defaultPair`).
-    static func gapPair(stored: [String]?, favourite: String?, held: [String]? = nil, at t: UTCms,
-                        session: LoadedSession) -> (String, String)? {
+    static func gapPair(
+        stored: [String]?, favourite: String?, held: [String]? = nil, at t: UTCms,
+        session: LoadedSession
+    ) -> (String, String)? {
         let cars = Set(ClosedPager.raceOrder(at: t, session: session))
         for pair in [stored, held] {
             if let pair, pair.count == 2, pair[0] != pair[1], cars.contains(pair[0]), cars.contains(pair[1]) {
@@ -204,8 +213,10 @@ enum CompanionModels {
     /// and the seconds read with it, so the timing offset is in), kept inside the scrubber's span
     /// (`timeline`; at least 0 without one), as the Scrub Deck's marker seek. nil without a usable
     /// reading.
-    static func seekSeconds(to u: UTCms, pictureTime: UTCms, playerSeconds: Double,
-                            timeline: ClosedRange<Double>?) -> Double? {
+    static func seekSeconds(
+        to u: UTCms, pictureTime: UTCms, playerSeconds: Double,
+        timeline: ClosedRange<Double>?
+    ) -> Double? {
         guard playerSeconds.isFinite else { return nil }
         let target = playerSeconds + Double(u &- pictureTime) / 1000
         guard target.isFinite else { return nil }
@@ -214,10 +225,13 @@ enum CompanionModels {
     }
 
     /// The jump for a card: `t − rewind`, in the main feed's seconds, kept in the timeline.
-    static func jumpTarget(_ e: CompanionEvent, rewindSeconds: Int, pictureTime: UTCms, playerSeconds: Double,
-                           timeline: ClosedRange<Double>?) -> Double? {
-        seekSeconds(to: jumpMoment(e, rewindSeconds: rewindSeconds), pictureTime: pictureTime,
-                    playerSeconds: playerSeconds, timeline: timeline)
+    static func jumpTarget(
+        _ e: CompanionEvent, rewindSeconds: Int, pictureTime: UTCms, playerSeconds: Double,
+        timeline: ClosedRange<Double>?
+    ) -> Double? {
+        seekSeconds(
+            to: jumpMoment(e, rewindSeconds: rewindSeconds), pictureTime: pictureTime,
+            playerSeconds: playerSeconds, timeline: timeline)
     }
 
     // MARK: The pager's swipes
@@ -228,7 +242,8 @@ enum CompanionModels {
 
     /// A finger's whole movement as a swipe: the longer axis, once it is past `distance`.
     static func swipe(_ translation: CGSize, distance: CGFloat) -> Swipe? {
-        let dx = translation.width, dy = translation.height
+        let dx = translation.width
+        let dy = translation.height
         if abs(dy) > abs(dx), abs(dy) > distance { return dy < 0 ? .up : .down }
         if abs(dx) > abs(dy), abs(dx) > distance { return dx < 0 ? .left : .right }
         return nil

@@ -42,13 +42,14 @@ public final class WatchHistory: @unchecked Sendable {
             entry.lastRecordedAt = current
             entries[index] = entry
         } else {
-            entries.append(Entry(
-                contentId: contentId,
-                watchedMs: 0,
-                durationMs: durationMs,
-                lastPositionMs: positionMs,
-                lastRecordedAt: current
-            ))
+            entries.append(
+                Entry(
+                    contentId: contentId,
+                    watchedMs: 0,
+                    durationMs: durationMs,
+                    lastPositionMs: positionMs,
+                    lastRecordedAt: current
+                ))
         }
         if entries.count > Self.capacity {
             entries.sort { $0.lastRecordedAt > $1.lastRecordedAt }
@@ -62,7 +63,8 @@ public final class WatchHistory: @unchecked Sendable {
         lock.lock()
         defer { lock.unlock() }
         guard let entry = load().first(where: { $0.contentId == contentId }),
-              entry.durationMs > 0 else { return false }
+            entry.durationMs > 0
+        else { return false }
         return entry.watchedMs * 10 >= entry.durationMs * 9
     }
 

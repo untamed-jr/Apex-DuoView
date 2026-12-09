@@ -36,13 +36,15 @@ struct ClosedPagerView: View {
                 Color.clear.allowsHitTesting(false)
             case .radio:
                 cover {
-                    RadioScannerView(radio: radio, timing: timing, settings: settings, size: bounds.size,
-                                     onPageSwipe: onPageSwipe, onBackground: onBackground)
+                    RadioScannerView(
+                        radio: radio, timing: timing, settings: settings, size: bounds.size,
+                        onPageSwipe: onPageSwipe, onBackground: onBackground)
                 }
             case .gap:
                 cover {
-                    GapThermometerView(timing: timing, companion: companion, settings: settings, size: bounds.size,
-                                       onPageSwipe: onPageSwipe, onBackground: onBackground, onPicker: onPicker)
+                    GapThermometerView(
+                        timing: timing, companion: companion, settings: settings, size: bounds.size,
+                        onPageSwipe: onPageSwipe, onBackground: onBackground, onPicker: onPicker)
                 }
             }
             // Just above the middle: on two stacked feeds that is the top tile's lower right

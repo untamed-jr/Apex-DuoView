@@ -1,5 +1,5 @@
-import Foundation
 import F1TV
+import Foundation
 
 /// A numbered corner (`letter` is "" unless MultiViewer gives one, as for 6A / 6B).
 public struct Corner: Sendable, Equatable {
@@ -38,7 +38,8 @@ public struct Circuit: Sendable, Equatable {
     /// Nil unless `x` and `y` are equal-length arrays of numbers with at least 2 points. A corner
     /// or sector without a numeric `trackPosition` is skipped; a missing `rotation` is 0.
     public static func parse(_ json: JSONValue) -> Circuit? {
-        let xs = json["x"].array, ys = json["y"].array
+        let xs = json["x"].array
+        let ys = json["y"].array
         guard xs.count == ys.count, xs.count >= 2 else { return nil }
         var outline: [TrackPoint] = []
         outline.reserveCapacity(xs.count)
@@ -51,8 +52,9 @@ public struct Circuit: Sendable, Equatable {
             return Corner(number: number, letter: c["letter"].string, at: at)
         }
         let sectors = json["marshalSectors"].array.compactMap { position($0["trackPosition"]) }
-        return Circuit(outline: outline, corners: corners, marshalSectors: sectors,
-                       rotationDegrees: finite(json["rotation"]) ?? 0)
+        return Circuit(
+            outline: outline, corners: corners, marshalSectors: sectors,
+            rotationDegrees: finite(json["rotation"]) ?? 0)
     }
 
     private static func finite(_ v: JSONValue) -> Double? {

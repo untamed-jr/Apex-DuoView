@@ -71,8 +71,10 @@ public enum MirrorSync {
     ///   - nudging: whether the last action was a nudge: it then carries on until the error is
     ///     within `releaseTolerance`.
     /// `.none` means play at `baseRate`. A nil or non-finite error also returns `.none`.
-    public static func action(error: Double?, lagRate: Double, baseRate: Double, aligned: Bool,
-                              nudging: Bool = false) -> SyncAction {
+    public static func action(
+        error: Double?, lagRate: Double, baseRate: Double, aligned: Bool,
+        nudging: Bool = false
+    ) -> SyncAction {
         guard let error, error.isFinite else { return .none }
         if !aligned || abs(error) > seekThreshold { return .seek(by: -error) }
         if abs(error) <= (nudging ? releaseTolerance : tolerance) && abs(lagRate) < 0.005 { return .none }

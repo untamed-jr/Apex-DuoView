@@ -1,6 +1,7 @@
+import F1TV
 import Foundation
 import Testing
-import F1TV
+
 @testable import LiveTiming
 
 @Suite struct AtlasTests {
@@ -17,7 +18,8 @@ import F1TV
     }
 
     static func video(_ id: Int, _ title: String, year: Int, meeting: String = "") -> CatalogItem {
-        CatalogItem(contentId: id, title: title, subtype: "REPLAY", durationSeconds: 5_400, year: year, meeting: meeting)
+        CatalogItem(
+            contentId: id, title: title, subtype: "REPLAY", durationSeconds: 5_400, year: year, meeting: meeting)
     }
 
     static func interlagosRows(_ videos: [Int: [CatalogItem]], history: RaceHistory) -> [AtlasRow] {
@@ -63,17 +65,25 @@ import F1TV
             var extraRaces: [[String: Any]] = []
             for (k, name) in names.enumerated() {
                 var c = monaco
-                c["id"] = "extra-\(k)"; c["name"] = "Circuit \(k)"; c["country"] = name
+                c["id"] = "extra-\(k)"
+                c["name"] = "Circuit \(k)"
+                c["country"] = name
                 extra.append(c)
-                for var r in races where r["circuit"] as? String == "monaco" { r["circuit"] = "extra-\(k)"; extraRaces.append(r) }
+                for var r in races where r["circuit"] as? String == "monaco" {
+                    r["circuit"] = "extra-\(k)"
+                    extraRaces.append(r)
+                }
             }
             json["circuits"] = extra + circuits
             json["races"] = races + extraRaces
         }
         let countries = Atlas.countries(history, query: "", today: Self.today)
         // Accents are ignored: "Åland" sorts as "aland", before "Austria".
-        #expect(countries.map(\.name) == ["Åland", "Austria", "Brazil", "Chad", "Ecuador", "Monaco", "Peru",
-                                          "United Kingdom", "Wales", "Yemen", "Zambia"])
+        #expect(
+            countries.map(\.name) == [
+                "Åland", "Austria", "Brazil", "Chad", "Ecuador", "Monaco", "Peru",
+                "United Kingdom", "Wales", "Yemen", "Zambia",
+            ])
     }
 
     @Test func drawingIsTheNewestRacesLayout() throws {
@@ -92,13 +102,19 @@ import F1TV
         let history = try Self.sample { json in
             var races = json["races"] as! [[String: Any]]
             var old = races.first { $0["circuit"] as? String == "monaco" }!
-            old["season"] = 1980; old["round"] = 5; old["date"] = "1980-05-18"
+            old["season"] = 1980
+            old["round"] = 5
+            old["date"] = "1980-05-18"
             var onlyOld = old
-            onlyOld["circuit"] = "ghost"; onlyOld["date"] = "1979-05-27"; onlyOld["season"] = 1979
+            onlyOld["circuit"] = "ghost"
+            onlyOld["date"] = "1979-05-27"
+            onlyOld["season"] = 1979
             races += [old, onlyOld]
             var circuits = json["circuits"] as! [[String: Any]]
             var ghost = circuits.first { $0["id"] as? String == "monaco" }!
-            ghost["id"] = "ghost"; ghost["name"] = "Ghost"; ghost["country"] = "Ghostland"
+            ghost["id"] = "ghost"
+            ghost["name"] = "Ghost"
+            ghost["country"] = "Ghostland"
             circuits.append(ghost)
             json["circuits"] = circuits
             json["races"] = races
@@ -119,10 +135,10 @@ import F1TV
         #expect(ids("sao") == ["interlagos"])
         #expect(ids("SÃO") == ["interlagos"])
         #expect(ids("BRAZIL") == ["interlagos"])
-        #expect(ids("jose carlos") == ["interlagos"])      // full name's accents
-        #expect(ids("circuit de") == ["monaco"])           // full name
-        #expect(ids("kingdom") == ["silverstone"])         // country
-        #expect(ids("INTERLAGOS") == ["interlagos"])       // an earlier name
+        #expect(ids("jose carlos") == ["interlagos"]) // full name's accents
+        #expect(ids("circuit de") == ["monaco"]) // full name
+        #expect(ids("kingdom") == ["silverstone"]) // country
+        #expect(ids("INTERLAGOS") == ["interlagos"]) // an earlier name
         #expect(ids("   ") == ["interlagos", "monaco", "silverstone"])
         #expect(ids("nowhere").isEmpty)
     }
@@ -139,7 +155,9 @@ import F1TV
     @Test func circuitWithoutDrawingIsListed() throws {
         let history = try Self.sample { json in
             var circuits = json["circuits"] as! [[String: Any]]
-            for i in circuits.indices where circuits[i]["id"] as? String == "monaco" { circuits[i]["layouts"] = [[String: Any]]() }
+            for i in circuits.indices where circuits[i]["id"] as? String == "monaco" {
+                circuits[i]["layouts"] = [[String: Any]]()
+            }
             json["circuits"] = circuits
         }
         let circuits = Atlas.countries(history, query: "", today: Self.today).flatMap(\.circuits)
@@ -148,7 +166,8 @@ import F1TV
         #expect(monaco.raceCount == 45)
         #expect(try #require(circuits.first { $0.id == "interlagos" }).drawing != nil)
         // The race rows carry no outline either.
-        let rows = Atlas.rows(Atlas.races(at: "monaco", history: history, today: Self.today), history: history, videos: [:])
+        let rows = Atlas.rows(
+            Atlas.races(at: "monaco", history: history, today: Self.today), history: history, videos: [:])
         #expect(rows.count == 45 && rows.allSatisfy { $0.layout == nil })
     }
 
@@ -187,7 +206,8 @@ import F1TV
     @Test func rowsMatchVideosBySeason() throws {
         let history = try Self.sample()
         let brazil91 = Self.video(9_101, "1991 Brazilian Grand Prix", year: 1991)
-        let rows = Self.interlagosRows([1991: [brazil91, Self.video(9_102, "1991 Monaco Grand Prix", year: 1991)]], history: history)
+        let rows = Self.interlagosRows(
+            [1991: [brazil91, Self.video(9_102, "1991 Monaco Grand Prix", year: 1991)]], history: history)
         #expect(rows.count == 36)
         let row = try #require(rows.first { $0.race.id == "1991-02" })
         #expect(row.video == brazil91)
@@ -217,21 +237,26 @@ import F1TV
         #expect(try row("2021-19").thenAndNowWith == nil)
 
         // The order the races are passed in does not change the answer.
-        let oldestFirst = Atlas.rows(Atlas.races(at: "interlagos", history: history, today: Self.today).reversed(),
-                                     history: history, videos: videos)
+        let oldestFirst = Atlas.rows(
+            Atlas.races(at: "interlagos", history: history, today: Self.today).reversed(),
+            history: history, videos: videos)
         #expect(oldestFirst.first { $0.race.id == "1991-02" }?.thenAndNowWith == v95)
     }
 
     @Test func noThenAndNowWithoutNewerVideo() throws {
         let history = try Self.sample()
         // Only one race has a video: nothing newer to compare with.
-        let alone = Self.interlagosRows([1991: [Self.video(9_101, "1991 Brazilian Grand Prix", year: 1991)]], history: history)
+        let alone = Self.interlagosRows(
+            [1991: [Self.video(9_101, "1991 Brazilian Grand Prix", year: 1991)]], history: history)
         #expect(alone.contains { $0.video != nil })
         #expect(alone.allSatisfy { $0.thenAndNowWith == nil })
 
         // Only older races have videos: the newest of them still has none newer.
-        let older = Self.interlagosRows([1991: [Self.video(9_101, "1991 Brazilian Grand Prix", year: 1991)],
-                                         1990: [Self.video(9_001, "1990 Brazilian Grand Prix", year: 1990)]], history: history)
+        let older = Self.interlagosRows(
+            [
+                1991: [Self.video(9_101, "1991 Brazilian Grand Prix", year: 1991)],
+                1990: [Self.video(9_001, "1990 Brazilian Grand Prix", year: 1990)],
+            ], history: history)
         #expect(older.first { $0.race.id == "1991-02" }?.thenAndNowWith == nil)
         #expect(older.first { $0.race.season == 1990 }?.thenAndNowWith?.contentId == 9_101)
 
@@ -272,7 +297,8 @@ import F1TV
             let race = try Self.race(id)
             for revealed in [false, true] {
                 for season in [nil, 2026] as [Int?] {
-                    #expect(Atlas.result(race, showResults: false, tapToShowSeason: season, revealed: revealed) == .hidden)
+                    #expect(
+                        Atlas.result(race, showResults: false, tapToShowSeason: season, revealed: revealed) == .hidden)
                 }
             }
         }
@@ -339,7 +365,10 @@ import F1TV
             Self.video(6, "Grand Prix of nothing", year: 2001),
         ]
         let groups = Atlas.byGrandPrix(items)
-        #expect(groups.map(\.grandPrix) == ["Austrian Grand Prix", "Brazilian Grand Prix", "Grand Prix of nothing", "Monaco Grand Prix"])
+        #expect(
+            groups.map(\.grandPrix) == [
+                "Austrian Grand Prix", "Brazilian Grand Prix", "Grand Prix of nothing", "Monaco Grand Prix",
+            ])
         #expect(groups.first { $0.grandPrix == "Brazilian Grand Prix" }?.items.map(\.contentId) == [3, 2])
         #expect(groups.first { $0.grandPrix == "Monaco Grand Prix" }?.items.map(\.contentId) == [5, 1])
         #expect(Atlas.byGrandPrix([]).isEmpty)

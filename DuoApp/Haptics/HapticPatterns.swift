@@ -13,9 +13,11 @@ struct HapticPattern: Equatable, Sendable {
 
     // Tuples aren't Equatable, so field by field.
     static func == (a: HapticPattern, b: HapticPattern) -> Bool {
-        a.events.count == b.events.count && zip(a.events, b.events).allSatisfy {
-            $0.time == $1.time && $0.duration == $1.duration && $0.intensity == $1.intensity && $0.sharpness == $1.sharpness
-        }
+        a.events.count == b.events.count
+            && zip(a.events, b.events).allSatisfy {
+                $0.time == $1.time && $0.duration == $1.duration && $0.intensity == $1.intensity
+                    && $0.sharpness == $1.sharpness
+            }
     }
 }
 
@@ -94,20 +96,23 @@ enum HapticPatterns {
         case .red:
             // One long strong buzz, 0.8 s.
             return HapticPattern(events: [
-                (time: 0, duration: 0.8, intensity: 1, sharpness: 0.5),
+                (time: 0, duration: 0.8, intensity: 1, sharpness: 0.5)
             ])
         case .pits:
             // A rising ramp: back-to-back steps, each stronger and a little sharper.
             let steps = 6
             let step = 0.1
-            return HapticPattern(events: (0..<steps).map { i in
-                let rise = Float(i) / Float(steps - 1)
-                return (time: Double(i) * step, duration: step, intensity: 0.2 + 0.8 * rise, sharpness: 0.2 + 0.5 * rise)
-            })
+            return HapticPattern(
+                events: (0..<steps).map { i in
+                    let rise = Float(i) / Float(steps - 1)
+                    return (
+                        time: Double(i) * step, duration: step, intensity: 0.2 + 0.8 * rise, sharpness: 0.2 + 0.5 * rise
+                    )
+                })
         case .purpleSector:
             // One crisp tick.
             return HapticPattern(events: [
-                (time: 0, duration: nil, intensity: 0.7, sharpness: 1),
+                (time: 0, duration: nil, intensity: 0.7, sharpness: 1)
             ])
         case .chequered:
             // A slow triple.

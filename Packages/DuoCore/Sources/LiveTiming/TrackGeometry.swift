@@ -1,7 +1,8 @@
 import Foundation
+
 #if canImport(CoreGraphics)
-// On Apple platforms CGPoint and CGSize live in CoreGraphics; on Linux Foundation defines them.
-import CoreGraphics
+    // On Apple platforms CGPoint and CGSize live in CoreGraphics; on Linux Foundation defines them.
+    import CoreGraphics
 #endif
 
 /// Archive coordinates onto a box: turned, scaled to fit, centred, with y flipped (the archive's
@@ -53,7 +54,8 @@ public struct TrackGeometry: Sendable {
         length = n > 1 ? along[n - 1] + Self.dist(outline[n - 1], outline[0]) : 0
         var area = 0.0
         for i in 0..<n {
-            let a = outline[i], b = outline[(i + 1) % n]
+            let a = outline[i]
+            let b = outline[(i + 1) % n]
             area += a.x * b.y - b.x * a.y
         }
         counterClockwise = area > 0
@@ -67,7 +69,10 @@ public struct TrackGeometry: Sendable {
         var bestD = Double.infinity
         for (i, q) in outline.enumerated() {
             let d = (q.x - p.x) * (q.x - p.x) + (q.y - p.y) * (q.y - p.y)
-            if d < bestD { bestD = d; best = i }
+            if d < bestD {
+                bestD = d
+                best = i
+            }
         }
         return best
     }
@@ -85,11 +90,14 @@ public struct TrackGeometry: Sendable {
         for side in 0..<2 {
             let j = side == 0 ? (i - 1 + n) % n : i
             let k = (j + 1) % n
-            let a = outline[j], b = outline[k]
-            let vx = b.x - a.x, vy = b.y - a.y
+            let a = outline[j]
+            let b = outline[k]
+            let vx = b.x - a.x
+            let vy = b.y - a.y
             let len2 = vx * vx + vy * vy
             let t = len2 == 0 ? 0 : min(max(((p.x - a.x) * vx + (p.y - a.y) * vy) / len2, 0), 1)
-            let px = a.x + vx * t, py = a.y + vy * t
+            let px = a.x + vx * t
+            let py = a.y + vy * t
             let d = (px - p.x) * (px - p.x) + (py - p.y) * (py - p.y)
             if d < bestD {
                 bestD = d
@@ -110,12 +118,14 @@ public struct TrackGeometry: Sendable {
         if f < 0 { f += 1 }
         let target = f * length
         // The last outline point at or before the target distance (binary search on `along`).
-        var low = 0, high = n - 1
+        var low = 0
+        var high = n - 1
         while low < high {
             let mid = (low + high + 1) / 2
             if along[mid] <= target { low = mid } else { high = mid - 1 }
         }
-        let a = outline[low], b = outline[(low + 1) % n]
+        let a = outline[low]
+        let b = outline[(low + 1) % n]
         let segment = (low == n - 1 ? length : along[low + 1]) - along[low]
         let t = segment > 0 ? min(max((target - along[low]) / segment, 0), 1) : 0
         return TrackPoint(x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t)
@@ -131,22 +141,40 @@ public struct TrackGeometry: Sendable {
         var bestDegrees = 0.0
         for d in 1..<180 {
             let candidate = fitted(degrees: Double(d), w: w, h: h, inset: Double(inset))
-            if candidate.scale > best.scale { best = candidate; bestDegrees = Double(d) }
+            if candidate.scale > best.scale {
+                best = candidate
+                bestDegrees = Double(d)
+            }
         }
-        return userTurnDegrees == 0 ? best.transform
+        return userTurnDegrees == 0
+            ? best.transform
             : fitted(degrees: bestDegrees + userTurnDegrees, w: w, h: h, inset: Double(inset)).transform
     }
 
-    private func fitted(degrees: Double, w: Double, h: Double, inset: Double) -> (transform: MapTransform, scale: Double) {
+    private func fitted(degrees: Double, w: Double, h: Double, inset: Double) -> (
+        transform: MapTransform, scale: Double
+    ) {
         let a = degrees * .pi / 180
-        let c = cos(a), s = sin(a)
-        var minX = Double.infinity, maxX = -Double.infinity, minY = Double.infinity, maxY = -Double.infinity
+        let c = cos(a)
+        let s = sin(a)
+        var minX = Double.infinity
+        var maxX = -Double.infinity
+        var minY = Double.infinity
+        var maxY = -Double.infinity
         for p in outline {
-            let rx = p.x * c - p.y * s, ry = p.x * s + p.y * c
-            minX = min(minX, rx); maxX = max(maxX, rx)
-            minY = min(minY, ry); maxY = max(maxY, ry)
+            let rx = p.x * c - p.y * s
+            let ry = p.x * s + p.y * c
+            minX = min(minX, rx)
+            maxX = max(maxX, rx)
+            minY = min(minY, ry)
+            maxY = max(maxY, ry)
         }
-        if outline.isEmpty { minX = 0; maxX = 0; minY = 0; maxY = 0 }
+        if outline.isEmpty {
+            minX = 0
+            maxX = 0
+            minY = 0
+            maxY = 0
+        }
         var scale = min(w / (maxX - minX), h / (maxY - minY))
         if !scale.isFinite { scale = 1 }
         let t = MapTransform(
@@ -222,8 +250,10 @@ public enum OutlineTracer {
     /// Where cars were when their lap count ticked over, pinned to the outline: the index of the
     /// outline point at the busiest stretch of 7 points (then its busiest point). Nil with fewer
     /// than 5 crossings that have a position, or an outline under 4 points.
-    public static func startFinish(outline: [TrackPoint], crossings: [(car: String, at: UTCms)],
-                                   tracks: [String: CarTrack]) -> Int? {
+    public static func startFinish(
+        outline: [TrackPoint], crossings: [(car: String, at: UTCms)],
+        tracks: [String: CarTrack]
+    ) -> Int? {
         guard outline.count >= 4 else { return nil }
         let geometry = TrackGeometry(outline: outline)
         let n = outline.count
@@ -241,7 +271,10 @@ public enum OutlineTracer {
             var c = 0
             for k in -3...3 { c += counts[(i + k + n) % n] }
             let score = c * 100_000 + counts[i]
-            if score > bestScore { bestScore = score; best = i }
+            if score > bestScore {
+                bestScore = score
+                best = i
+            }
         }
         return best
     }

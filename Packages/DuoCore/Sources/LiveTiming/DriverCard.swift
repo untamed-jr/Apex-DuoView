@@ -25,8 +25,10 @@ public struct DriverCardModel: Sendable, Equatable {
     /// The interval to the car ahead in a race; the gap to the fastest lap otherwise.
     public var gap: String
 
-    public init(position: Int?, number: String, surname: String, teamColour: String, lapClock: String?, inPit: Bool,
-                flash: (text: String, pace: SectorPace)?, sectors: [SectorPace], gap: String) {
+    public init(
+        position: Int?, number: String, surname: String, teamColour: String, lapClock: String?, inPit: Bool,
+        flash: (text: String, pace: SectorPace)?, sectors: [SectorPace], gap: String
+    ) {
         self.position = position
         self.number = number
         self.surname = surname

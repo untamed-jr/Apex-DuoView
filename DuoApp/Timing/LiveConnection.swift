@@ -1,11 +1,12 @@
 import F1TV
 import Foundation
 import LiveTiming
+
 #if canImport(FoundationNetworking)
-import FoundationNetworking
+    import FoundationNetworking
 #endif
 #if canImport(Network)
-import Network
+    import Network
 #endif
 
 /// How negotiating with F1's live timing hub went.
@@ -85,7 +86,7 @@ actor LiveConnection {
     /// Set when the try must end at once and start again (the car data choice changed).
     private var restartAttempt: Int?
     #if canImport(Network)
-    private var monitor: NWPathMonitor?
+        private var monitor: NWPathMonitor?
     #endif
     /// How long the connection stays up after the last listener leaves.
     private let linger: Duration
@@ -97,9 +98,11 @@ actor LiveConnection {
     /// After the last listener leaves, the connection is kept this long for the next.
     static let lingerAfterLastListener: Duration = .seconds(15)
 
-    init(transport: any LiveTransport, recorder: LiveRecorder?, token: @escaping @Sendable () async -> String?,
-         now: @escaping @Sendable () -> UTCms = { UTCms((Date().timeIntervalSince1970 * 1000).rounded()) },
-         linger: Duration = LiveConnection.lingerAfterLastListener) {
+    init(
+        transport: any LiveTransport, recorder: LiveRecorder?, token: @escaping @Sendable () async -> String?,
+        now: @escaping @Sendable () -> UTCms = { UTCms((Date().timeIntervalSince1970 * 1000).rounded()) },
+        linger: Duration = LiveConnection.lingerAfterLastListener
+    ) {
         self.transport = transport
         self.recorder = recorder
         self.token = token
@@ -125,8 +128,10 @@ actor LiveConnection {
         lingerTask = nil
         if runTask == nil { start() }
         // Just started, the run's first try hasn't begun yet: it is connecting all the same.
-        continuation.yield(.link(link.reported == .idle ? .connecting : link.reported, everSubscribed: link.everSubscribed,
-                                 refused: link.slowed))
+        continuation.yield(
+            .link(
+                link.reported == .idle ? .connecting : link.reported, everSubscribed: link.everSubscribed,
+                refused: link.slowed))
         return stream
     }
 
@@ -160,7 +165,7 @@ actor LiveConnection {
             do {
                 try await Task.sleep(for: linger)
             } catch {
-                return  // a listener came back
+                return // a listener came back
             }
             await self?.stopIfNobodyListens(ticket)
         }
@@ -244,7 +249,7 @@ actor LiveConnection {
             return .failed
         }
         guard link.attempt == attempt, !Task.isCancelled,
-              let socket = await transport.open(connectionToken: connectionToken, cookie: cookie, token: token)
+            let socket = await transport.open(connectionToken: connectionToken, cookie: cookie, token: token)
         else { return .failed }
         guard link.attempt == attempt, !Task.isCancelled else {
             socket.close()
@@ -326,7 +331,9 @@ actor LiveConnection {
                 if !path.isEmpty, path != current {
                     // Another session as a change: listeners' feeds empty themselves on it; the
                     // next subscribe result starts the new session.
-                    for record in RecordedMessage.messages(from: message, receivedAt: now()) { broadcast(.message(record)) }
+                    for record in RecordedMessage.messages(from: message, receivedAt: now()) {
+                        broadcast(.message(record))
+                    }
                     return .restart
                 }
             }
@@ -364,7 +371,8 @@ actor LiveConnection {
 
     private func carDataChoiceChanged() {
         guard link.phase == .subscribed || link.phase == .connecting, wantsCarData != subscribedCarData,
-              let socket else { return }
+            let socket
+        else { return }
         restartAttempt = link.attempt
         socket.close()
     }
@@ -386,24 +394,24 @@ actor LiveConnection {
 
     private func startMonitor() {
         #if canImport(Network)
-        guard monitor == nil else { return }
-        let monitor = NWPathMonitor()
-        monitor.pathUpdateHandler = { @Sendable [weak self] path in
-            let expensive = path.isExpensive
-            Task { await self?.pathChanged(expensive: expensive) }
-        }
-        monitor.start(queue: DispatchQueue(label: "live.path", qos: .utility))
-        self.monitor = monitor
+            guard monitor == nil else { return }
+            let monitor = NWPathMonitor()
+            monitor.pathUpdateHandler = { @Sendable [weak self] path in
+                let expensive = path.isExpensive
+                Task { await self?.pathChanged(expensive: expensive) }
+            }
+            monitor.start(queue: DispatchQueue(label: "live.path", qos: .utility))
+            self.monitor = monitor
         #else
-        expensive = false
+            expensive = false
         #endif
     }
 
     private func stopMonitor() {
         #if canImport(Network)
-        monitor?.cancel()
-        monitor = nil
-        expensive = nil
+            monitor?.cancel()
+            monitor = nil
+            expensive = nil
         #endif
     }
 }
@@ -444,7 +452,9 @@ final class URLSessionLiveTransport: LiveTransport {
             guard let http = response as? HTTPURLResponse else { return .failed }
             switch http.statusCode {
             case 200..<300:
-                guard let json = try? JSONValue.parse(data), let id = SignalR.negotiateToken(json) else { return .failed }
+                guard let json = try? JSONValue.parse(data), let id = SignalR.negotiateToken(json) else {
+                    return .failed
+                }
                 return .connected(connectionToken: id, cookie: Self.cookie(from: http))
             case 401, 403:
                 return .refused(status: http.statusCode)

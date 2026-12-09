@@ -1,6 +1,7 @@
+import F1TV
 import Foundation
 import Testing
-import F1TV
+
 @testable import LiveTiming
 
 /// Sessions for the board's tests. The São Paulo race-long slice has only TrackStatus codes 1 and
@@ -10,20 +11,24 @@ import F1TV
 private enum KitchenFixture {
     static let start: UTCms = 1_000_000
 
-    static func session(type: String = "Race", timing: [StreamLine] = [], track: [StreamLine] = [],
-                        raceControl: [StreamLine] = [], status: [StreamLine] = [], snapshots: Set<Int> = [],
-                        lapCount: [StreamLine] = [], clock: [StreamLine] = [],
-                        drivers: [String: DriverInfo] = [:], stints: [StreamLine] = []) -> LoadedSession {
+    static func session(
+        type: String = "Race", timing: [StreamLine] = [], track: [StreamLine] = [],
+        raceControl: [StreamLine] = [], status: [StreamLine] = [], snapshots: Set<Int> = [],
+        lapCount: [StreamLine] = [], clock: [StreamLine] = [],
+        drivers: [String: DriverInfo] = [:], stints: [StreamLine] = []
+    ) -> LoadedSession {
         LoadedSession(
-            info: TimingSessionInfo(key: 1, name: type, type: type, path: "x/", start: start, gmtOffsetSeconds: 0,
-                                    circuitKey: 14, meetingName: "Test", year: 2026),
+            info: TimingSessionInfo(
+                key: 1, name: type, type: type, path: "x/", start: start, gmtOffsetSeconds: 0,
+                circuitKey: 14, meetingName: "Test", year: 2026),
             drivers: drivers,
             streamStart: start,
             positions: PositionSeries(cars: [:]),
             timing: TimingTimeline.build(lines: timing, streamStart: start),
             stints: StintTimeline.build(lines: stints, streamStart: start),
             header: HeaderTimeline.build(lapCount: lapCount, clock: clock, weather: [], streamStart: start),
-            flags: TrackFlags.build(trackStatus: track, raceControl: raceControl, streamStart: start, gmtOffsetSeconds: 0),
+            flags: TrackFlags.build(
+                trackStatus: track, raceControl: raceControl, streamStart: start, gmtOffsetSeconds: 0),
             sessionStatus: SessionStatusTimeline.build(lines: status, streamStart: start, snapshotLines: snapshots),
             missing: []
         )
@@ -31,7 +36,8 @@ private enum KitchenFixture {
 
     /// `sp26-quali-long` as `CompanionEventsTests` builds it: no TimingData.
     static func qualiLong() throws -> LoadedSession {
-        let folder = "sp26-quali-long", start = Fixture.qualiStart
+        let folder = "sp26-quali-long"
+        let start = Fixture.qualiStart
         func stream(_ name: String) throws -> [StreamLine] { try Fixture.lines("\(folder)/\(name).jsonStream") }
         let info = try #require(TimingSessionInfo.parse(try Fixture.json("\(folder)/SessionInfo.json")))
         return LoadedSession(
@@ -39,8 +45,9 @@ private enum KitchenFixture {
             positions: PositionSeries(cars: [:]), timing: TimingTimeline.build(lines: [], streamStart: start),
             stints: StintTimeline.build(lines: [], streamStart: start),
             header: HeaderTimeline.build(lapCount: [], clock: [], weather: [], streamStart: start),
-            flags: TrackFlags.build(trackStatus: try stream("TrackStatus"), raceControl: try stream("RaceControlMessages"),
-                                    streamStart: start, gmtOffsetSeconds: info.gmtOffsetSeconds),
+            flags: TrackFlags.build(
+                trackStatus: try stream("TrackStatus"), raceControl: try stream("RaceControlMessages"),
+                streamStart: start, gmtOffsetSeconds: info.gmtOffsetSeconds),
             sessionStatus: SessionStatusTimeline.build(lines: try stream("SessionStatus"), streamStart: start),
             missing: [])
     }
@@ -60,8 +67,12 @@ private enum KitchenFixture {
         var out: [(UTCms, UTCms)] = []
         var since: UTCms?
         for m in messages {
-            if m.flag == "RED" { if since == nil { since = m.utc } }
-            else if (m.flag == "GREEN" || m.flag == "CHEQUERED"), let s = since { out.append((s, m.utc)); since = nil }
+            if m.flag == "RED" {
+                if since == nil { since = m.utc }
+            } else if m.flag == "GREEN" || m.flag == "CHEQUERED", let s = since {
+                out.append((s, m.utc))
+                since = nil
+            }
         }
         return out
     }
@@ -73,7 +84,8 @@ private enum KitchenFixture {
         }.joined(separator: ",")
         var drivers: [String: DriverInfo] = [:]
         for n in numbers {
-            drivers[n] = DriverInfo(number: n, tla: "D\(n)", firstName: "A", lastName: "N\(n)", teamName: "T", teamColour: "112233")
+            drivers[n] = DriverInfo(
+                number: n, tla: "D\(n)", firstName: "A", lastName: "N\(n)", teamName: "T", teamColour: "112233")
         }
         return ([line(#"00:00:01.000{"Lines":{"# + body + "}}")], drivers)
     }
@@ -154,17 +166,21 @@ private enum KitchenFixture {
     }
 
     @Test func trackStatusCodesMapToBoardFlags() {
-        let track = trackLines([("00:01:00.000", 2), ("00:02:00.000", 1), ("00:03:00.000", 4), ("00:04:00.000", 1),
-                                ("00:05:00.000", 6), ("00:06:00.000", 7), ("00:07:00.000", 1), ("00:08:00.000", 5)])
+        let track = trackLines([
+            ("00:01:00.000", 2), ("00:02:00.000", 1), ("00:03:00.000", 4), ("00:04:00.000", 1),
+            ("00:05:00.000", 6), ("00:06:00.000", 7), ("00:07:00.000", 1), ("00:08:00.000", 5),
+        ])
         let session = KitchenFixture.session(track: track)
-        func flag(_ minute: Int64) -> BoardFlag { KitchenBoard.flag(at: Self.s + minute * 60_000 + 1, session: session) }
+        func flag(_ minute: Int64) -> BoardFlag {
+            KitchenBoard.flag(at: Self.s + minute * 60_000 + 1, session: session)
+        }
         #expect(flag(0) == .green)
         #expect(flag(1) == .yellow)
         #expect(flag(2) == .green)
         #expect(flag(3) == .safetyCar)
         #expect(flag(4) == .green)
         #expect(flag(5) == .vsc)
-        #expect(flag(6) == .vsc)   // 7: VSC ending
+        #expect(flag(6) == .vsc) // 7: VSC ending
         #expect(flag(7) == .green)
         #expect(flag(8) == .red)
         #expect(flag(1).colour == .yellow)
@@ -185,8 +201,14 @@ private enum KitchenFixture {
     }
 
     @Test func raceControlRedFlagIsRedWithoutTrackStatus() {
-        let rc = [line(#"00:02:00.000{"Messages":{"1":{"Category":"Flag","Flag":"RED","Scope":"Track","Message":"RED FLAG"}}}"#),
-                  line(#"00:09:00.000{"Messages":{"2":{"Category":"Flag","Flag":"GREEN","Scope":"Track","Message":"GREEN LIGHT"}}}"#)]
+        let rc = [
+            line(
+                #"00:02:00.000{"Messages":{"1":{"Category":"Flag","Flag":"RED","Scope":"Track","Message":"RED FLAG"}}}"#
+            ),
+            line(
+                #"00:09:00.000{"Messages":{"2":{"Category":"Flag","Flag":"GREEN","Scope":"Track","Message":"GREEN LIGHT"}}}"#
+            ),
+        ]
         let session = KitchenFixture.session(raceControl: rc)
         #expect(KitchenBoard.flag(at: Self.s + 119_999, session: session) == .green)
         #expect(KitchenBoard.flag(at: Self.s + 120_001, session: session) == .red)
@@ -194,8 +216,10 @@ private enum KitchenFixture {
     }
 
     @Test func chequeredAfterFinished() {
-        let status = [line(#"00:00:10.000{"Status":"Started"}"#), line(#"00:30:00.000{"Status":"Finished"}"#),
-                      line(#"00:35:00.000{"Status":"Finalised"}"#), line(#"00:40:00.000{"Status":"Ends"}"#)]
+        let status = [
+            line(#"00:00:10.000{"Status":"Started"}"#), line(#"00:30:00.000{"Status":"Finished"}"#),
+            line(#"00:35:00.000{"Status":"Finalised"}"#), line(#"00:40:00.000{"Status":"Ends"}"#),
+        ]
         let session = KitchenFixture.session(status: status)
         #expect(KitchenBoard.flag(at: Self.s + 1_799_999, session: session) == .green)
         for ms: Int64 in [1_800_000, 2_100_000, 2_400_000] {
@@ -214,7 +238,7 @@ private enum KitchenFixture {
     // MARK: Rows and lines
 
     @Test func rowsTopTenThenYou() {
-        let numbers = (0..<12).map { String($0 * 3 + 1) }   // 1, 4, ..., 34: not equal to the positions
+        let numbers = (0..<12).map { String($0 * 3 + 1) } // 1, 4, ..., 34: not equal to the positions
         let (timing, drivers) = KitchenFixture.cars(numbers)
         let stints = [line(#"00:00:01.000{"Lines":{"1":{"Stints":[{"Compound":"MEDIUM","TotalLaps":3}]}}}"#)]
         let session = KitchenFixture.session(timing: timing, drivers: drivers, stints: stints)
@@ -263,7 +287,9 @@ private enum KitchenFixture {
         #expect(q.lapLine == nil)
         #expect(q.clockLine == "12:34")
         // A race before its first lap has no lap line.
-        #expect(KitchenBoard.state(at: Self.s, session: KitchenFixture.session(type: "Race", lapCount: lap), favourite: nil).lapLine == nil)
+        #expect(
+            KitchenBoard.state(at: Self.s, session: KitchenFixture.session(type: "Race", lapCount: lap), favourite: nil)
+                .lapLine == nil)
     }
 
     @Test func lapLineOnTheRealRace() throws {
@@ -298,36 +324,53 @@ private enum KitchenFixture {
 
     @Test func sessionFlagRaceQualiPractice() {
         // Race: the first Finished after lights out; a Finished before it (and a later one) don't count.
-        let race = KitchenFixture.session(type: "Race", status: statuses([
-            ("00:00:05.000", "Finished"), ("00:00:10.000", "Started"), ("00:10:00.000", "Aborted"),
-            ("00:12:00.000", "Started"), ("00:30:00.000", "Finished"), ("00:40:00.000", "Finished")]))
+        let race = KitchenFixture.session(
+            type: "Race",
+            status: statuses([
+                ("00:00:05.000", "Finished"), ("00:00:10.000", "Started"), ("00:10:00.000", "Aborted"),
+                ("00:12:00.000", "Started"), ("00:30:00.000", "Finished"), ("00:40:00.000", "Finished"),
+            ]))
         #expect(SessionFlag.time(race) == Self.s + 1_800_000)
         // A race that never finished has no flag.
-        #expect(SessionFlag.time(KitchenFixture.session(type: "Race", status: statuses([("00:00:10.000", "Started")]))) == nil)
+        #expect(
+            SessionFlag.time(KitchenFixture.session(type: "Race", status: statuses([("00:00:10.000", "Started")])))
+                == nil)
 
         // Qualifying: the Finished of part 3. The first two parts' Finished lines don't count.
-        let parts = [line(#"00:00:01.000{"SessionPart":1}"#), line(#"00:18:20.000{"SessionPart":2}"#),
-                     line(#"00:35:00.000{"SessionPart":3}"#)]
-        let qStatus = statuses([("00:00:10.000", "Started"), ("00:18:00.000", "Finished"), ("00:34:00.000", "Finished"),
-                                ("00:50:00.000", "Finished"), ("00:55:00.000", "Finalised")])
+        let parts = [
+            line(#"00:00:01.000{"SessionPart":1}"#), line(#"00:18:20.000{"SessionPart":2}"#),
+            line(#"00:35:00.000{"SessionPart":3}"#),
+        ]
+        let qStatus = statuses([
+            ("00:00:10.000", "Started"), ("00:18:00.000", "Finished"), ("00:34:00.000", "Finished"),
+            ("00:50:00.000", "Finished"), ("00:55:00.000", "Finalised"),
+        ])
         let quali = KitchenFixture.session(type: "Qualifying", timing: parts, status: qStatus)
         #expect(SessionFlag.time(quali) == Self.s + 3_000_000)
-        #expect(SessionFlag.time(KitchenFixture.session(type: "Sprint Qualifying", timing: parts, status: qStatus)) == Self.s + 3_000_000)
+        #expect(
+            SessionFlag.time(KitchenFixture.session(type: "Sprint Qualifying", timing: parts, status: qStatus)) == Self
+                .s + 3_000_000)
         // Without part data, or before part 3 has begun, there is no flag.
         #expect(SessionFlag.time(KitchenFixture.session(type: "Qualifying", status: qStatus)) == nil)
-        #expect(SessionFlag.time(KitchenFixture.session(type: "Qualifying", timing: Array(parts.prefix(2)), status: qStatus)) == nil)
+        #expect(
+            SessionFlag.time(
+                KitchenFixture.session(type: "Qualifying", timing: Array(parts.prefix(2)), status: qStatus)) == nil)
 
         // Practice: the first Finished.
-        let practice = KitchenFixture.session(type: "Practice 1", status: statuses([
-            ("00:00:10.000", "Started"), ("01:00:10.000", "Finished"), ("01:30:00.000", "Finished")]))
+        let practice = KitchenFixture.session(
+            type: "Practice 1",
+            status: statuses([
+                ("00:00:10.000", "Started"), ("01:00:10.000", "Finished"), ("01:30:00.000", "Finished"),
+            ]))
         #expect(SessionFlag.time(practice) == Self.s + 3_610_000)
         #expect(SessionFlag.time(KitchenFixture.session(type: "Practice 1")) == nil)
     }
 
     @Test func sessionFlagWhenStartedIsNil() {
         // Joined with the race under way: the opening state is "Started", so there is no `started`.
-        let joined = KitchenFixture.session(type: "Race", status: statuses([("00:00:00.000", "Started"), ("00:30:00.000", "Finished")]),
-                                            snapshots: [0])
+        let joined = KitchenFixture.session(
+            type: "Race", status: statuses([("00:00:00.000", "Started"), ("00:30:00.000", "Finished")]),
+            snapshots: [0])
         #expect(joined.sessionStatus.started == nil)
         #expect(SessionFlag.time(joined) == Self.s + 1_800_000)
         // No Started at all: still the first Finished.
@@ -427,8 +470,10 @@ private enum KitchenFixture {
     @Test func measuredDelayIgnoresEstimate() {
         let now = Date(timeIntervalSince1970: 1_794_160_000)
         let nowMs: UTCms = 1_794_160_000_000
-        #expect(BoardClock.measuredDelay(now: now, pictureTime: nowMs - 25_000, estimated: true, fromPlayer: true) == nil)
-        #expect(BoardClock.measuredDelay(now: now, pictureTime: nowMs - 25_000, estimated: false, fromPlayer: true) == 25)
+        #expect(
+            BoardClock.measuredDelay(now: now, pictureTime: nowMs - 25_000, estimated: true, fromPlayer: true) == nil)
+        #expect(
+            BoardClock.measuredDelay(now: now, pictureTime: nowMs - 25_000, estimated: false, fromPlayer: true) == 25)
     }
 
     // MARK: Words
@@ -450,8 +495,10 @@ private enum KitchenFixture {
         #expect(BoardText.keepScreenOn == "Keep the screen on")
         #expect(BoardText.reset == "Reset")
         #expect(KitchenBoard.topRows == 10)
-        let words: [BoardFlag: String] = [.green: "GREEN", .yellow: "YELLOW", .safetyCar: "SAFETY CAR", .vsc: "VSC",
-                                          .red: "RED FLAG", .chequered: "CHEQUERED"]
+        let words: [BoardFlag: String] = [
+            .green: "GREEN", .yellow: "YELLOW", .safetyCar: "SAFETY CAR", .vsc: "VSC",
+            .red: "RED FLAG", .chequered: "CHEQUERED",
+        ]
         #expect(words.count == 6)
         for (flag, word) in words { #expect(flag.word == word) }
         #expect(BoardColour.black.hex == nil)

@@ -53,17 +53,20 @@ struct StrategyLabView: View {
         let codes = Dictionary(state.rows.map { ($0.number, $0.tla) }, uniquingKeysWith: { first, _ in first })
         return VStack(alignment: .leading, spacing: 8) {
             Text(StrategyText.stints).sectionLabel()
-            StintRowsView(rows: state.rows, lap: state.lap, totalLaps: state.totalLaps, selected: strategy.car,
-                          onTap: { number in strategy.car = number })
+            StintRowsView(
+                rows: state.rows, lap: state.lap, totalLaps: state.totalLaps, selected: strategy.car,
+                onTap: { number in strategy.car = number })
             if state.isRace {
                 paceSection(state, codes: codes)
                 pitNowSection(state, codes: codes)
                 // Under a safety car or VSC, never the green pit loss: with a stop under one
                 // measured the lines above use that loss, and with none no number shows at all.
                 if !state.neutralised {
-                    Text(StrategyText.pitLoss(state.pitLoss, circuit: timing.loadedSession?.info.circuitShortName ?? ""))
-                        .font(.caption2)
-                        .foregroundStyle(Theme.textTertiary)
+                    Text(
+                        StrategyText.pitLoss(state.pitLoss, circuit: timing.loadedSession?.info.circuitShortName ?? "")
+                    )
+                    .font(.caption2)
+                    .foregroundStyle(Theme.textTertiary)
                 }
             } else {
                 Text(StrategyText.racesOnly)
@@ -259,7 +262,8 @@ extension PanelLayout {
     /// controls' top bar. Saved as "strategy" per posture, as the others are.
     static func defaultStrategyFrame(in bounds: CGRect) -> CGRect {
         let size = CGSize(width: 340, height: 420)
-        return clamped(CGRect(x: bounds.midX - size.width / 2, y: bounds.minY + 60, width: size.width, height: size.height),
-                       in: bounds)
+        return clamped(
+            CGRect(x: bounds.midX - size.width / 2, y: bounds.minY + 60, width: size.width, height: size.height),
+            in: bounds)
     }
 }

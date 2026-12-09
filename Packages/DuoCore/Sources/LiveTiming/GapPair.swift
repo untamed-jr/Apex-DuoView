@@ -76,7 +76,8 @@ public enum GapPair {
                 guard s.position != 1, !text.isEmpty, PitCircle.gapMs(text) == nil else { return nil }
                 return text
             }
-            let wf = words(sf), wk = words(sk)
+            let wf = words(sf)
+            let wk = words(sk)
             if (wf == nil) != (wk == nil) {
                 return .lapped(text: wk ?? wf ?? "", ahead: front, behind: back)
             } else if let d = byLeader {
@@ -88,14 +89,18 @@ public enum GapPair {
             }
         }
         let gap = max(ms, 0)
-        return .gap(ms: gap, ahead: front, behind: back,
-                    trend: trend(front: front, back: back, now: byLeader, at: t, session: session), heat: heat(gapMs: gap))
+        return .gap(
+            ms: gap, ahead: front, behind: back,
+            trend: trend(front: front, back: back, now: byLeader, at: t, session: session), heat: heat(gapMs: gap))
     }
 
-    private static func trend(front: String, back: String, now: Int?, at t: UTCms, session: LoadedSession) -> GapTrend? {
+    private static func trend(front: String, back: String, now: Int?, at t: UTCms, session: LoadedSession) -> GapTrend?
+    {
         guard let now, let then = RaceLines.trendTime(car: back, at: t, session: session) else { return nil }
         let before = session.timing.at(then)
-        guard let earlier = RaceLines.difference(PitCircle.gapsToLeader(before, at: then, timing: session.timing), front, back)
+        guard
+            let earlier = RaceLines.difference(
+                PitCircle.gapsToLeader(before, at: then, timing: session.timing), front, back)
         else { return nil }
         if abs(now - earlier) <= steadyMs { return .steady }
         return now < earlier ? .closing : .growing
@@ -136,7 +141,9 @@ public enum GapPair {
     /// its front car's place; retired cars are stepped over. A car with no place (no timing for it,
     /// "{CODE} is out — swipe for another pair") leaves the other car's place to read from. Nil
     /// past either end, with neither car placed, and outside races.
-    public static func shifted(_ pair: (String, String), by step: Int, at t: UTCms, session: LoadedSession) -> (String, String)? {
+    public static func shifted(_ pair: (String, String), by step: Int, at t: UTCms, session: LoadedSession) -> (
+        String, String
+    )? {
         guard session.info.isRace else { return nil }
         let states = session.timing.at(t)
         let cars = order(states)

@@ -90,13 +90,15 @@ struct DriverCardView: View {
                 }
                 Spacer(minLength: 6)
                 if let kmh = state.speedKmh {
-                    Text(TimingText.speed(kmh: kmh, metric: TimingText.usesKilometres(Locale.current.measurementSystem)))
-                        .font(.caption2)
-                        .bold()
-                        .monospacedDigit()
-                        .foregroundStyle(Theme.textPrimary)
-                        .lineLimit(1)
-                        .fixedSize()
+                    Text(
+                        TimingText.speed(kmh: kmh, metric: TimingText.usesKilometres(Locale.current.measurementSystem))
+                    )
+                    .font(.caption2)
+                    .bold()
+                    .monospacedDigit()
+                    .foregroundStyle(Theme.textPrimary)
+                    .lineLimit(1)
+                    .fixedSize()
                 }
             }
         }

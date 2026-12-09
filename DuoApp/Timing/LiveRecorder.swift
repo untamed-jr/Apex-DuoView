@@ -45,7 +45,8 @@ actor LiveRecorder {
         guard let directory else { return [] }
         let manager = FileManager.default
         try? manager.createDirectory(at: directory, withIntermediateDirectories: true)
-        let url = directory.appendingPathComponent(LiveRecordingFiles.fileName(sessionKey: sessionKey, path: sessionPath))
+        let url = directory.appendingPathComponent(
+            LiveRecordingFiles.fileName(sessionKey: sessionKey, path: sessionPath))
         switch LiveRecording.start(existingHead: Self.head(of: url), sessionPath: sessionPath) {
         case .append(let prefix):
             file = url
@@ -73,7 +74,7 @@ actor LiveRecorder {
             do {
                 try await Task.sleep(for: LiveRecordingFiles.flushInterval)
             } catch {
-                return  // cancelled: `flush` has written the lines already
+                return // cancelled: `flush` has written the lines already
             }
             await self?.flushDue(ticket)
         }
@@ -121,7 +122,9 @@ actor LiveRecorder {
     nonisolated static func deleteOld(in directory: URL?, now: Date) {
         guard let directory else { return }
         let manager = FileManager.default
-        guard let urls = try? manager.contentsOfDirectory(at: directory, includingPropertiesForKeys: [.contentModificationDateKey])
+        guard
+            let urls = try? manager.contentsOfDirectory(
+                at: directory, includingPropertiesForKeys: [.contentModificationDateKey])
         else { return }
         for url in urls {
             let written = (try? url.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate

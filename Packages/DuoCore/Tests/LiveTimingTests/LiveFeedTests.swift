@@ -1,12 +1,15 @@
+import F1TV
 import Foundation
 import Testing
-import F1TV
+
 @testable import LiveTiming
 
 /// The São Paulo race's archive, replayed as live timing would send it.
 struct ArchiveReplay {
-    static let topics = ["Position.z", "TimingData", "TimingAppData", "SessionStatus", "RaceControlMessages", "TrackStatus",
-                         "LapCount", "ExtrapolatedClock", "WeatherData", "TeamRadio", "Heartbeat"]
+    static let topics = [
+        "Position.z", "TimingData", "TimingAppData", "SessionStatus", "RaceControlMessages", "TrackStatus",
+        "LapCount", "ExtrapolatedClock", "WeatherData", "TeamRadio", "Heartbeat",
+    ]
     let streams: [String: [StreamLine]]
     let driverList: JSONValue
     let sessionInfo: JSONValue
@@ -26,8 +29,10 @@ struct ArchiveReplay {
     /// and each topic's first line (its full state), at that line's time.
     var opening: [RecordedMessage] {
         let first = streams[Self.topics[0]]![0]
-        return [RecordedMessage(topic: "DriverList", utc: utc(first), opening: true, json: driverList),
-                RecordedMessage(topic: "SessionInfo", utc: utc(first), opening: true, json: sessionInfo)]
+        return [
+            RecordedMessage(topic: "DriverList", utc: utc(first), opening: true, json: driverList),
+            RecordedMessage(topic: "SessionInfo", utc: utc(first), opening: true, json: sessionInfo),
+        ]
             + Self.topics.compactMap { topic in
                 streams[topic]?.first.map { RecordedMessage(topic: topic, utc: utc($0), opening: true, json: $0.json) }
             }
@@ -38,7 +43,8 @@ struct ArchiveReplay {
         var all: [(utc: UTCms, topic: Int, index: Int, message: RecordedMessage)] = []
         for (t, topic) in Self.topics.enumerated() {
             for (i, line) in (streams[topic] ?? []).enumerated().dropFirst() {
-                all.append((utc(line), t, i, RecordedMessage(topic: topic, utc: utc(line), opening: false, json: line.json)))
+                all.append(
+                    (utc(line), t, i, RecordedMessage(topic: topic, utc: utc(line), opening: false, json: line.json)))
             }
         }
         return all.sorted { ($0.utc, $0.topic, $0.index) < ($1.utc, $1.topic, $1.index) }.map(\.message)
@@ -46,8 +52,10 @@ struct ArchiveReplay {
 
     /// The subscribe result at `utc`: every topic's lines up to `through` merged, F1 style.
     func snapshot(at utc: UTCms, through: UTCms) -> [RecordedMessage] {
-        [RecordedMessage(topic: "DriverList", utc: utc, opening: true, json: driverList),
-         RecordedMessage(topic: "SessionInfo", utc: utc, opening: true, json: sessionInfo)]
+        [
+            RecordedMessage(topic: "DriverList", utc: utc, opening: true, json: driverList),
+            RecordedMessage(topic: "SessionInfo", utc: utc, opening: true, json: sessionInfo),
+        ]
             + Self.topics.map { topic in
                 let state = (streams[topic] ?? []).filter { self.utc($0) <= through }
                     .reduce(JSONValue.null) { TopicMerge.merge($0, $1.json) }
@@ -72,7 +80,8 @@ extension LiveFeed {
 struct LiveFeedTests {
     static let lightsOut = Fixture.raceLightsOut
     /// The fixture's window, 00:51:44.576 to 01:05:44.576, every 20 s.
-    static let times: [UTCms] = stride(from: Fixture.raceStart + 3_104_576, through: Fixture.raceStart + 3_944_576, by: 20_000)
+    static let times: [UTCms] =
+        stride(from: Fixture.raceStart + 3_104_576, through: Fixture.raceStart + 3_944_576, by: 20_000)
         .map { $0 } + [lightsOut, lightsOut + 1, lightsOut + 61_234]
     static let windowEnd = Fixture.raceStart + 3_944_576
 
@@ -81,16 +90,21 @@ struct LiveFeedTests {
     }
 
     /// The archive's timelines and the feed's agree at every tested time.
-    func expectSame(_ live: LoadedSession, _ archive: LoadedSession, at times: [UTCms] = LiveFeedTests.times,
-                    sourceLocation: SourceLocation = #_sourceLocation) {
+    func expectSame(
+        _ live: LoadedSession, _ archive: LoadedSession, at times: [UTCms] = LiveFeedTests.times,
+        sourceLocation: SourceLocation = #_sourceLocation
+    ) {
         for t in times {
             #expect(live.timing.at(t) == archive.timing.at(t), "timing at \(t)", sourceLocation: sourceLocation)
             #expect(live.stints.at(t) == archive.stints.at(t), "stints at \(t)", sourceLocation: sourceLocation)
             #expect(live.header.at(t) == archive.header.at(t), "header at \(t)", sourceLocation: sourceLocation)
             #expect(live.flags.at(t) == archive.flags.at(t), "flags at \(t)", sourceLocation: sourceLocation)
-            #expect(live.sessionStatus.status(at: t) == archive.sessionStatus.status(at: t), sourceLocation: sourceLocation)
+            #expect(
+                live.sessionStatus.status(at: t) == archive.sessionStatus.status(at: t), sourceLocation: sourceLocation)
             for (number, car) in archive.positions.cars {
-                #expect(live.positions.cars[number]?.at(t) == car.at(t), "car \(number) at \(t)", sourceLocation: sourceLocation)
+                #expect(
+                    live.positions.cars[number]?.at(t) == car.at(t), "car \(number) at \(t)",
+                    sourceLocation: sourceLocation)
             }
         }
     }
@@ -211,7 +225,9 @@ struct LiveFeedTests {
         #expect(crossings(live.timing) == crossings(archive.timing))
         #expect(live.flags.sectorFlags.count == archive.flags.sectorFlags.count)
         #expect(live.flags.spans == archive.flags.spans)
-        #expect(live.timing.at(Self.windowEnd).mapValues(\.numberOfLaps) == archive.timing.at(Self.windowEnd).mapValues(\.numberOfLaps))
+        #expect(
+            live.timing.at(Self.windowEnd).mapValues(\.numberOfLaps)
+                == archive.timing.at(Self.windowEnd).mapValues(\.numberOfLaps))
 
         // The same snapshot taken as changes (Android after a drop) doubles race control.
         var android = LiveFeed()
@@ -249,7 +265,8 @@ struct LiveFeedTests {
         // Race control's messages carry their own times: none lost, none doubled.
         #expect(live.flags.sectorFlags.count == archive.flags.sectorFlags.count)
         for t in Self.times where t > back {
-            let a = archive.timing.at(t), l = live.timing.at(t)
+            let a = archive.timing.at(t)
+            let l = live.timing.at(t)
             #expect(l.mapValues(\.numberOfLaps) == a.mapValues(\.numberOfLaps), "laps at \(t)")
             #expect(l.mapValues(\.position) == a.mapValues(\.position), "positions at \(t)")
             #expect(l.mapValues(\.bestLapMs) == a.mapValues(\.bestLapMs), "best laps at \(t)")
@@ -263,18 +280,25 @@ struct LiveFeedTests {
             RecordedMessage(topic: topic, utc: utc, opening: opening, json: try JSONValue.parse(Data(json.utf8)))
         }
         let info = #"{"Key":11412,"Type":"Race","Name":"Race","Path":"2026/x/","GmtOffset":"-03:00:00"}"#
-        let t0: UTCms = 1_794_157_000_000  // 16:56:40 UTC
+        let t0: UTCms = 1_794_157_000_000 // 16:56:40 UTC
         var feed = LiveFeed()
         for msg in try [
             m("DriverList", t0, #"{"1":{"RacingNumber":"1","Tla":"VER"},"4":{"RacingNumber":"4","Tla":"NOR"}}"#),
             m("SessionInfo", t0, info),
             m("WeatherData", t0, #"{"AirTemp":"20.0","TrackTemp":"35.0","Rainfall":"0"}"#),
-            m("RaceControlMessages", t0, #"{"Messages":[{"Utc":"2026-11-08T16:56:40","Flag":"YELLOW","Scope":"Sector","Sector":3}]}"#),
+            m(
+                "RaceControlMessages", t0,
+                #"{"Messages":[{"Utc":"2026-11-08T16:56:40","Flag":"YELLOW","Scope":"Sector","Sector":3}]}"#),
             // Straight into the next snapshot, with no change between: a topic named again.
-            m("DriverList", t0 + 1_000, #"{"1":{"RacingNumber":"1","Tla":"VER"},"4":{"RacingNumber":"4","Tla":"NOR"},"81":{"RacingNumber":"81","Tla":"PIA"}}"#),
+            m(
+                "DriverList", t0 + 1_000,
+                #"{"1":{"RacingNumber":"1","Tla":"VER"},"4":{"RacingNumber":"4","Tla":"NOR"},"81":{"RacingNumber":"81","Tla":"PIA"}}"#
+            ),
             m("SessionInfo", t0 + 1_000, info),
             m("WeatherData", t0 + 1_000, #"{"AirTemp":"20.0","TrackTemp":"35.0","Rainfall":"0"}"#),
-            m("RaceControlMessages", t0 + 1_000, #"{"Messages":[{"Utc":"2026-11-08T16:56:40","Flag":"YELLOW","Scope":"Sector","Sector":3}]}"#),
+            m(
+                "RaceControlMessages", t0 + 1_000,
+                #"{"Messages":[{"Utc":"2026-11-08T16:56:40","Flag":"YELLOW","Scope":"Sector","Sector":3}]}"#),
             m("WeatherData", t0 + 30_000, #"{"AirTemp":"21.0"}"#, opening: false),
         ] { feed.apply(msg) }
         #expect(Set(try #require(feed.built()).drivers.keys) == ["1", "4", "81"])
@@ -282,8 +306,12 @@ struct LiveFeedTests {
         #expect(feed.lines("WeatherData").count == 2)
 
         // A reconnect: DriverList without car 1, no WeatherData or race control.
-        for msg in try [m("DriverList", t0 + 60_000, #"{"4":{"RacingNumber":"4","Tla":"NOR"},"81":{"RacingNumber":"81","Tla":"PIA"}}"#),
-                        m("SessionInfo", t0 + 60_000, info)] { feed.apply(msg) }
+        for msg in try [
+            m(
+                "DriverList", t0 + 60_000,
+                #"{"4":{"RacingNumber":"4","Tla":"NOR"},"81":{"RacingNumber":"81","Tla":"PIA"}}"#),
+            m("SessionInfo", t0 + 60_000, info),
+        ] { feed.apply(msg) }
         #expect(feed.state.topics["WeatherData"] == nil)
         #expect(feed.state.topics["RaceControlMessages"] == nil)
         #expect(Set(feed.state.topics.keys) == ["DriverList", "SessionInfo"])
@@ -292,7 +320,10 @@ struct LiveFeedTests {
         // What happened before stays history.
         #expect(live.header.at(t0 + 40_000).airTemp == 21.0)
         #expect(live.flags.at(t0 + 40_000).yellowSectors == [3: 1])
-        #expect(live.missing == ["TimingData", "TimingAppData", "TrackStatus", "SessionStatus", "LapCount", "ExtrapolatedClock"])
+        #expect(
+            live.missing == [
+                "TimingData", "TimingAppData", "TrackStatus", "SessionStatus", "LapCount", "ExtrapolatedClock",
+            ])
         // The DriverList's lines (unused by the parsers) hold the change, once.
         #expect(feed.lines("DriverList").count == 3)
         #expect(feed.lines("DriverList").last?.json == .object(["_deleted": .array([.string("1")])]))
@@ -300,19 +331,29 @@ struct LiveFeedTests {
 
     @Test func changesBeforeTheFirstSnapshotAreDropped() throws {
         var feed = LiveFeed()
-        feed.apply(RecordedMessage(topic: "LapCount", utc: 1_000, opening: false, json: .object(["CurrentLap": .number(3)])))
+        feed.apply(
+            RecordedMessage(topic: "LapCount", utc: 1_000, opening: false, json: .object(["CurrentLap": .number(3)])))
         #expect(feed.streamStart == nil)
         #expect(feed.built() == nil)
         #expect(feed.lines("LapCount").isEmpty)
-        feed.apply(RecordedMessage(topic: "LapCount", utc: 2_000, opening: true, json: .object(["CurrentLap": .number(3), "TotalLaps": .number(71)])))
-        feed.apply(RecordedMessage(topic: "LapCount", utc: 3_000, opening: false, json: .object(["CurrentLap": .number(4)])))
+        feed.apply(
+            RecordedMessage(
+                topic: "LapCount", utc: 2_000, opening: true,
+                json: .object(["CurrentLap": .number(3), "TotalLaps": .number(71)])))
+        feed.apply(
+            RecordedMessage(topic: "LapCount", utc: 3_000, opening: false, json: .object(["CurrentLap": .number(4)])))
         #expect(feed.streamStart == 2_000 - LiveFeed.headStartMs)
         #expect(feed.lines("LapCount").map(\.offsetMs) == [0, LiveFeed.headStartMs + 1_000])
         // No SessionInfo yet: no session, unless the caller gives it.
         #expect(feed.built() == nil)
-        let info = TimingSessionInfo(key: 1, name: "Race", type: "Race", path: "x/", start: nil, gmtOffsetSeconds: 0,
-                                     circuitKey: nil, meetingName: "", year: nil)
-        let session = try #require(feed.built(drivers: ["4": DriverInfo(number: "4", tla: "NOR", firstName: "", lastName: "", teamName: "", teamColour: "")], info: info))
+        let info = TimingSessionInfo(
+            key: 1, name: "Race", type: "Race", path: "x/", start: nil, gmtOffsetSeconds: 0,
+            circuitKey: nil, meetingName: "", year: nil)
+        let session = try #require(
+            feed.built(
+                drivers: [
+                    "4": DriverInfo(number: "4", tla: "NOR", firstName: "", lastName: "", teamName: "", teamColour: "")
+                ], info: info))
         #expect(session.header.at(2_500).lap == 3)
         #expect(session.header.at(3_000).lap == 4)
         #expect(session.drivers.keys.sorted() == ["4"])
@@ -322,7 +363,8 @@ struct LiveFeedTests {
     @Test func offsetsNeverGoBack() throws {
         var feed = LiveFeed()
         let lap = { (n: Int, utc: UTCms, opening: Bool) in
-            RecordedMessage(topic: "LapCount", utc: utc, opening: opening, json: .object(["CurrentLap": .number(Double(n))]))
+            RecordedMessage(
+                topic: "LapCount", utc: utc, opening: opening, json: .object(["CurrentLap": .number(Double(n))]))
         }
         feed.apply(lap(1, 10_000, true))
         feed.apply(lap(2, 20_000, false))
@@ -330,7 +372,8 @@ struct LiveFeedTests {
         feed.apply(lap(3, 15_000, true))
         feed.apply(lap(4, 21_000, false))
         let offsets = feed.lines("LapCount").map(\.offsetMs)
-        #expect(offsets == [0, LiveFeed.headStartMs + 10_000, LiveFeed.headStartMs + 10_000, LiveFeed.headStartMs + 11_000])
+        #expect(
+            offsets == [0, LiveFeed.headStartMs + 10_000, LiveFeed.headStartMs + 10_000, LiveFeed.headStartMs + 11_000])
     }
 
     @Test func excludedTopicsIgnoredAndRecordingRebuildsTheFeed() throws {
@@ -338,7 +381,8 @@ struct LiveFeedTests {
         let messages = replay.opening + replay.changes.prefix(4_000)
         var live = LiveFeed()
         for m in messages { live.apply(m) }
-        live.apply(RecordedMessage(topic: "CarData.z", utc: replay.start + 3_200_000, opening: false, json: .string("x")))
+        live.apply(
+            RecordedMessage(topic: "CarData.z", utc: replay.start + 3_200_000, opening: false, json: .string("x")))
         #expect(live.lines("Heartbeat").isEmpty)
         #expect(live.lines("CarData.z").isEmpty)
         #expect(live.state.topics["Heartbeat"] == nil)
@@ -357,12 +401,18 @@ struct LiveFeedTests {
         let archive = try await ArchiveReplay.archiveSession()
         let joined = Self.lightsOut + 240_000
         var feed = LiveFeed()
-        for m in replay.snapshot(at: joined, through: joined) + replay.changes.filter({ $0.utc > joined }) { feed.apply(m) }
+        for m in replay.snapshot(at: joined, through: joined) + replay.changes.filter({ $0.utc > joined }) {
+            feed.apply(m)
+        }
         #expect(feed.joinedAt == joined)
         let before = try #require(feed.built())
         // Before the join, the opening state stands in for everything.
-        #expect(before.timing.at(Self.lightsOut + 60_000).mapValues(\.numberOfLaps) == archive.timing.at(joined).mapValues(\.numberOfLaps))
-        #expect(before.timing.at(Self.lightsOut + 60_000).mapValues(\.numberOfLaps) != archive.timing.at(Self.lightsOut + 60_000).mapValues(\.numberOfLaps))
+        #expect(
+            before.timing.at(Self.lightsOut + 60_000).mapValues(\.numberOfLaps)
+                == archive.timing.at(joined).mapValues(\.numberOfLaps))
+        #expect(
+            before.timing.at(Self.lightsOut + 60_000).mapValues(\.numberOfLaps)
+                != archive.timing.at(Self.lightsOut + 60_000).mapValues(\.numberOfLaps))
 
         // An archive that lags: up to 5 minutes before the join.
         let lagging = replay.streams.mapValues { $0.filter { replay.utc($0) <= joined - 300_000 } }
@@ -372,8 +422,12 @@ struct LiveFeedTests {
         // Up to the archive's end, less the last seconds, where a car's next sample is missing.
         expectSame(early, archive, at: Self.times.filter { $0 < joined - 310_000 })
         for t in Self.times where t >= joined {
-            #expect(early.timing.at(t).mapValues(\.numberOfLaps) == archive.timing.at(t).mapValues(\.numberOfLaps), "laps at \(t)")
-            #expect(early.timing.at(t).mapValues(\.position) == archive.timing.at(t).mapValues(\.position), "positions at \(t)")
+            #expect(
+                early.timing.at(t).mapValues(\.numberOfLaps) == archive.timing.at(t).mapValues(\.numberOfLaps),
+                "laps at \(t)")
+            #expect(
+                early.timing.at(t).mapValues(\.position) == archive.timing.at(t).mapValues(\.position),
+                "positions at \(t)")
             #expect(early.stints.at(t) == archive.stints.at(t), "stints at \(t)")
         }
         #expect(early.flags.sectorFlags.count == archive.flags.sectorFlags.count)
@@ -395,11 +449,14 @@ struct LiveFeedTests {
         let archive = try await ArchiveReplay.archiveSession()
         // A car crosses the line a second before the snapshot arrives, but the snapshot's state
         // is from 3 s before that: the crossing comes as a change after it.
-        let crossing = try #require(archive.timing.lineCrossings(upTo: .max).map(\.at).filter { $0 > Self.lightsOut + 240_000 }.min())
+        let crossing = try #require(
+            archive.timing.lineCrossings(upTo: .max).map(\.at).filter { $0 > Self.lightsOut + 240_000 }.min())
         let joined = crossing + 1_000
         let state = joined - 3_000
         var feed = LiveFeed()
-        for m in replay.snapshot(at: joined, through: state) + replay.changes.filter({ $0.utc > state }) { feed.apply(m) }
+        for m in replay.snapshot(at: joined, through: state) + replay.changes.filter({ $0.utc > state }) {
+            feed.apply(m)
+        }
         feed.topUp(archive: replay.streams, archiveStart: replay.start)
         let live = try #require(feed.built())
         #expect(crossings(live.timing) == crossings(archive.timing))
@@ -412,19 +469,25 @@ struct LiveFeedTests {
         let archive = try await ArchiveReplay.archiveSession()
         // The phone's clock runs 2 s behind the archive's: the snapshot is stamped 2 s before
         // the state it holds, and a lap and a race control CLEAR fall between the two.
-        let crossing = try #require(archive.timing.lineCrossings(upTo: .max).map(\.at).filter { $0 > Self.lightsOut + 240_000 }.min())
+        let crossing = try #require(
+            archive.timing.lineCrossings(upTo: .max).map(\.at).filter { $0 > Self.lightsOut + 240_000 }.min())
         // The fixture's only CLEARs are at 00:28:19, clearing the sectors' yellows.
         let control = try #require(replay.streams["RaceControlMessages"])
-        let clear = try #require(control.first { F1Values.ordered($0.json["Messages"]).contains { $0["Flag"].string == "CLEAR" } }.map(replay.utc))
+        let clear = try #require(
+            control.first { F1Values.ordered($0.json["Messages"]).contains { $0["Flag"].string == "CLEAR" } }.map(
+                replay.utc))
         for joined in [crossing - 1_000, clear - 1_000] {
             let state = joined + 2_000
             var feed = LiveFeed()
-            for m in replay.snapshot(at: joined, through: state) + replay.changes.filter({ $0.utc > state }) { feed.apply(m) }
+            for m in replay.snapshot(at: joined, through: state) + replay.changes.filter({ $0.utc > state }) {
+                feed.apply(m)
+            }
             feed.topUp(archive: replay.streams, archiveStart: replay.start)
             let live = try #require(feed.built())
             #expect(crossings(live.timing) == crossings(archive.timing), "joined \(joined)")
             #expect(live.flags.sectorFlags.count == archive.flags.sectorFlags.count, "joined \(joined)")
-            #expect(TrackFlags.controlMessages(feed.lines("RaceControlMessages"), streamStart: live.streamStart).count
+            #expect(
+                TrackFlags.controlMessages(feed.lines("RaceControlMessages"), streamStart: live.streamStart).count
                     == TrackFlags.controlMessages(control, streamStart: replay.start).count, "joined \(joined)")
             expectSame(live, archive)
         }
@@ -432,19 +495,30 @@ struct LiveFeedTests {
 
     @Test func topUpListsEachRaceControlMessageOnce() throws {
         func j(_ s: String) throws -> JSONValue { try JSONValue.parse(Data(s.utf8)) }
-        let t0: UTCms = 1_794_157_000_000  // 16:56:40 UTC
-        let yellow = #"{"Utc":"2026-11-08T16:55:40","Category":"Flag","Flag":"YELLOW","Scope":"Sector","Sector":3,"Message":"YELLOW IN TRACK SECTOR 3"}"#
-        let clear = #"{"Utc":"2026-11-08T16:56:37","Category":"Flag","Flag":"CLEAR","Scope":"Sector","Sector":3,"Message":"CLEAR IN TRACK SECTOR 3"}"#
+        let t0: UTCms = 1_794_157_000_000 // 16:56:40 UTC
+        let yellow =
+            #"{"Utc":"2026-11-08T16:55:40","Category":"Flag","Flag":"YELLOW","Scope":"Sector","Sector":3,"Message":"YELLOW IN TRACK SECTOR 3"}"#
+        let clear =
+            #"{"Utc":"2026-11-08T16:56:37","Category":"Flag","Flag":"CLEAR","Scope":"Sector","Sector":3,"Message":"CLEAR IN TRACK SECTOR 3"}"#
         var feed = LiveFeed()
-        feed.apply(RecordedMessage(topic: "SessionInfo", utc: t0, opening: true,
-                                   json: try j(#"{"Key":11412,"Type":"Race","Name":"Race","Path":"2026/x/"}"#)))
-        feed.apply(RecordedMessage(topic: "RaceControlMessages", utc: t0, opening: true, json: try j(#"{"Messages":[\#(yellow)]}"#)))
+        feed.apply(
+            RecordedMessage(
+                topic: "SessionInfo", utc: t0, opening: true,
+                json: try j(#"{"Key":11412,"Type":"Race","Name":"Race","Path":"2026/x/"}"#)))
+        feed.apply(
+            RecordedMessage(
+                topic: "RaceControlMessages", utc: t0, opening: true, json: try j(#"{"Messages":[\#(yellow)]}"#)))
         // The CLEAR comes live by F1's clock, before the snapshot's stamp, under another index.
-        feed.apply(RecordedMessage(topic: "RaceControlMessages", utc: t0 - 2_000, opening: false, json: try j(#"{"Messages":{"5":\#(clear)}}"#)))
+        feed.apply(
+            RecordedMessage(
+                topic: "RaceControlMessages", utc: t0 - 2_000, opening: false,
+                json: try j(#"{"Messages":{"5":\#(clear)}}"#)))
         let start = try #require(feed.streamStart)
         // The archive has both, and by its clock the CLEAR is earlier still.
-        let archive = [StreamLine(offsetMs: 0, json: try j(#"{"Messages":[\#(yellow)]}"#)),
-                       StreamLine(offsetMs: 57_500, json: try j(#"{"Messages":{"1":\#(clear)}}"#))]
+        let archive = [
+            StreamLine(offsetMs: 0, json: try j(#"{"Messages":[\#(yellow)]}"#)),
+            StreamLine(offsetMs: 57_500, json: try j(#"{"Messages":{"1":\#(clear)}}"#)),
+        ]
         let archiveStart = t0 - 60_000
         feed.topUp(archive: ["RaceControlMessages": archive], archiveStart: archiveStart)
         let messages = TrackFlags.controlMessages(feed.lines("RaceControlMessages"), streamStart: start)
@@ -462,13 +536,18 @@ struct LiveFeedTests {
         func j(_ s: String) throws -> JSONValue { try JSONValue.parse(Data(s.utf8)) }
         let join = Self.seamJoin
         var feed = LiveFeed()
-        feed.apply(RecordedMessage(topic: "SessionInfo", utc: join, opening: true,
-                                   json: try j(#"{"Key":11412,"Type":"Race","Name":"Race","Path":"2026/x/"}"#)))
+        feed.apply(
+            RecordedMessage(
+                topic: "SessionInfo", utc: join, opening: true,
+                json: try j(#"{"Key":11412,"Type":"Race","Name":"Race","Path":"2026/x/"}"#)))
         feed.apply(RecordedMessage(topic: "TimingData", utc: join, opening: true, json: try j(snapshot)))
-        for (t, json) in changes { feed.apply(RecordedMessage(topic: "TimingData", utc: t, opening: false, json: try j(json))) }
+        for (t, json) in changes {
+            feed.apply(RecordedMessage(topic: "TimingData", utc: t, opening: false, json: try j(json)))
+        }
         let archiveStart = join - 100_000
-        feed.topUp(archive: ["TimingData": try archive.map { StreamLine(offsetMs: $0.0 - archiveStart, json: try j($0.1)) }],
-                   archiveStart: archiveStart)
+        feed.topUp(
+            archive: ["TimingData": try archive.map { StreamLine(offsetMs: $0.0 - archiveStart, json: try j($0.1)) }],
+            archiveStart: archiveStart)
         return feed
     }
 
@@ -492,7 +571,9 @@ struct LiveFeedTests {
         let complete = try seamFeed(
             snapshot: #"{"Lines":{"3":{"NumberOfLaps":11,"Position":"3","Status":80}}}"#,
             changes: [(join + 5_000, status64)],
-            archive: [(join - 100_000, first), (join - 20_000, status64), (join - 15_000, crossed), (join - 10_000, status80)])
+            archive: [
+                (join - 100_000, first), (join - 20_000, status64), (join - 15_000, crossed), (join - 10_000, status80),
+            ])
         #expect(try carCrossings(complete) == [join - 15_000])
         #expect(try laps(complete, at: join - 16_000) == 10)
         #expect(try laps(complete, at: join + 6_000) == 11)
@@ -503,7 +584,9 @@ struct LiveFeedTests {
         let short = try seamFeed(
             snapshot: #"{"Lines":{"3":{"NumberOfLaps":12,"Position":"3","Status":80}}}"#,
             changes: [(join + 5_000, status64)],
-            archive: [(join - 100_000, first), (join - 20_000, status64), (join - 15_000, crossed), (join - 10_000, status80)])
+            archive: [
+                (join - 100_000, first), (join - 20_000, status64), (join - 15_000, crossed), (join - 10_000, status80),
+            ])
         #expect(try carCrossings(short) == [join - 15_000, join])
         #expect(try laps(short, at: join + 6_000) == 12)
 
@@ -513,10 +596,25 @@ struct LiveFeedTests {
         // lap is crossed once, when it was, and never shows before.
         let snapshot = #"{"Lines":{"3":{"NumberOfLaps":11,"Position":"3","Status":80}}}"#
         let cases: [(change: UTCms, archive: [(UTCms, String)])] = [
-            (join + 5_000, [(join - 100_000, first), (join - 20_000, status64), (join - 15_000, crossed), (join - 10_000, status80),
-                            (join + 10_000, #"{"Lines":{"3":{"Position":"2"}}}"#)]),
-            (join + 500, [(join - 100_000, first), (join - 20_000, status64), (join - 15_000, crossed), (join - 1_500, status80)]),
-            (join + 200, [(join - 100_000, first), (join - 20_000, status64), (join - 15_000, crossed), (join - 100, status80)]),
+            (
+                join + 5_000,
+                [
+                    (join - 100_000, first), (join - 20_000, status64), (join - 15_000, crossed),
+                    (join - 10_000, status80),
+                    (join + 10_000, #"{"Lines":{"3":{"Position":"2"}}}"#),
+                ]
+            ),
+            (
+                join + 500,
+                [
+                    (join - 100_000, first), (join - 20_000, status64), (join - 15_000, crossed),
+                    (join - 1_500, status80),
+                ]
+            ),
+            (
+                join + 200,
+                [(join - 100_000, first), (join - 20_000, status64), (join - 15_000, crossed), (join - 100, status80)]
+            ),
         ]
         for (change, archive) in cases {
             let wrong = try seamFeed(snapshot: snapshot, changes: [(change, status64)], archive: archive)
@@ -527,16 +625,20 @@ struct LiveFeedTests {
             // Every archive line before the join is there (Status 64 at −20 s and 80 at the
             // end, which cancel out, included), and nothing else is.
             let start = try #require(wrong.streamStart)
-            #expect(wrong.lines("TimingData").filter { $0.offsetMs < LiveFeed.headStartMs }
-                .map { $0.offsetMs + start } == archive.map(\.0).filter { $0 < join }, "change at \(change - join)")
+            #expect(
+                wrong.lines("TimingData").filter { $0.offsetMs < LiveFeed.headStartMs }
+                    .map { $0.offsetMs + start } == archive.map(\.0).filter { $0 < join }, "change at \(change - join)")
             // From the join on, live timing is the authority: without a match to make one
             // stream of the two, the archive's lines at or after the join are left out (taking
             // them as well would count twice whatever live timing also sent). So the first
             // case's archive line at +10 s, which live timing never sent, doesn't show: the
             // only line from the join on is the live change, and the car stays third.
-            #expect(wrong.lines("TimingData").filter { $0.offsetMs >= LiveFeed.headStartMs }
-                .map { $0.offsetMs + start } == [change], "change at \(change - join)")
-            #expect(try #require(wrong.built()).timing.state(of: "3", at: join + 11_000)?.position == 3, "change at \(change - join)")
+            #expect(
+                wrong.lines("TimingData").filter { $0.offsetMs >= LiveFeed.headStartMs }
+                    .map { $0.offsetMs + start } == [change], "change at \(change - join)")
+            #expect(
+                try #require(wrong.built()).timing.state(of: "3", at: join + 11_000)?.position == 3,
+                "change at \(change - join)")
         }
     }
 
@@ -554,16 +656,20 @@ struct LiveFeedTests {
         // line after it undoes it, so the archive up to the copy merges to the very state the
         // snapshot holds. The copy is still too far back to be the change: every archive line
         // keeps its time (the Status 64 → 80 blip shows), then the live change.
-        let reaching = try seamFeed(snapshot: snapshot, changes: [(join + 200, status64)],
-                                    archive: [(join - 100_000, first), (join - 20_000, status64), (join - 100, status80)])
+        let reaching = try seamFeed(
+            snapshot: snapshot, changes: [(join + 200, status64)],
+            archive: [(join - 100_000, first), (join - 20_000, status64), (join - 100, status80)])
         #expect(try times(reaching) == [join - 100_000, join - 20_000, join - 100, join + 200])
         #expect(reaching.lines("TimingData")[1].json["Lines"]["3"]["Status"].int == 64)
 
         // The same when the archive goes on past the change: its lines after the copy lie
         // before the change, so the copy isn't it.
-        let past = try seamFeed(snapshot: snapshot, changes: [(join + 5_000, status64)],
-                                archive: [(join - 100_000, first), (join - 20_000, status64), (join - 10_000, status80),
-                                          (join + 10_000, #"{"Lines":{"3":{"Position":"2"}}}"#)])
+        let past = try seamFeed(
+            snapshot: snapshot, changes: [(join + 5_000, status64)],
+            archive: [
+                (join - 100_000, first), (join - 20_000, status64), (join - 10_000, status80),
+                (join + 10_000, #"{"Lines":{"3":{"Position":"2"}}}"#),
+            ])
         #expect(try times(past) == [join - 100_000, join - 20_000, join - 10_000, join + 5_000])
 
         // A topic first seen as a change (not in the snapshot) has no live state to compare
@@ -572,21 +678,31 @@ struct LiveFeedTests {
         let clear = #"{"Status":"1","Message":"AllClear"}"#
         let yellow = #"{"Status":"2","Message":"Yellow"}"#
         var feed = LiveFeed()
-        feed.apply(RecordedMessage(topic: "SessionInfo", utc: join, opening: true,
-                                   json: try j(#"{"Key":11412,"Type":"Race","Name":"Race","Path":"2026/x/"}"#)))
+        feed.apply(
+            RecordedMessage(
+                topic: "SessionInfo", utc: join, opening: true,
+                json: try j(#"{"Key":11412,"Type":"Race","Name":"Race","Path":"2026/x/"}"#)))
         feed.apply(RecordedMessage(topic: "TrackStatus", utc: join + 200, opening: false, json: try j(yellow)))
         let archiveStart = join - 100_000
-        feed.topUp(archive: ["TrackStatus": [StreamLine(offsetMs: 0, json: try j(clear)),
-                                             StreamLine(offsetMs: 80_000, json: try j(yellow)),
-                                             StreamLine(offsetMs: 99_900, json: try j(clear))]], archiveStart: archiveStart)
+        feed.topUp(
+            archive: [
+                "TrackStatus": [
+                    StreamLine(offsetMs: 0, json: try j(clear)),
+                    StreamLine(offsetMs: 80_000, json: try j(yellow)),
+                    StreamLine(offsetMs: 99_900, json: try j(clear)),
+                ]
+            ], archiveStart: archiveStart)
         #expect(try times(feed, "TrackStatus") == [join - 100_000, join - 20_000, join - 100, join + 200])
 
         // The change's own copy, timed 0.8 s before it (the archive's clock behind), is still
         // the change: one stream, the lap crossed once, at its live time.
         let crossed = #"{"Lines":{"3":{"NumberOfLaps":11}}}"#
-        let behind = try seamFeed(snapshot: snapshot, changes: [(join + 5_000, crossed)],
-                                  archive: [(join - 100_000, first), (join + 4_200, crossed),
-                                            (join + 20_000, #"{"Lines":{"3":{"Position":"2"}}}"#)])
+        let behind = try seamFeed(
+            snapshot: snapshot, changes: [(join + 5_000, crossed)],
+            archive: [
+                (join - 100_000, first), (join + 4_200, crossed),
+                (join + 20_000, #"{"Lines":{"3":{"Position":"2"}}}"#),
+            ])
         #expect(try times(behind) == [join - 100_000, join + 5_000])
         #expect(try carCrossings(behind) == [join + 5_000])
 
@@ -594,8 +710,9 @@ struct LiveFeedTests {
         // its stamp (the lap comes live 2 s before it): an archive 0.8 s behind still reaches
         // the change. Taken as short of it, the archive's copy and the live one would both
         // show, and the lap twice.
-        let last = try seamFeed(snapshot: snapshot, changes: [(join - 2_000, crossed)],
-                                archive: [(join - 100_000, first), (join - 2_800, crossed)])
+        let last = try seamFeed(
+            snapshot: snapshot, changes: [(join - 2_000, crossed)],
+            archive: [(join - 100_000, first), (join - 2_800, crossed)])
         #expect(try times(last) == [join - 100_000, join - 2_000])
         #expect(try carCrossings(last) == [join - 2_000])
         #expect(try laps(last, at: join - 2_400) == 10)
@@ -604,10 +721,13 @@ struct LiveFeedTests {
         // it too) passes on times; what the archive holds before it tells. Here the snapshot
         // has a lap the archive's lines before the copy don't: not the change, so the lap
         // comes with the snapshot's state at the join.
-        let near = try seamFeed(snapshot: #"{"Lines":{"3":{"NumberOfLaps":11,"Position":"3","Status":80}}}"#,
-                                changes: [(join + 5_000, status64)],
-                                archive: [(join - 100_000, first), (join + 4_200, status64), (join + 4_600, crossed),
-                                          (join + 4_800, status80)])
+        let near = try seamFeed(
+            snapshot: #"{"Lines":{"3":{"NumberOfLaps":11,"Position":"3","Status":80}}}"#,
+            changes: [(join + 5_000, status64)],
+            archive: [
+                (join - 100_000, first), (join + 4_200, status64), (join + 4_600, crossed),
+                (join + 4_800, status80),
+            ])
         #expect(try times(near) == [join - 100_000, join, join + 5_000])
         #expect(try laps(near, at: join + 6_000) == 11)
     }
@@ -620,10 +740,12 @@ struct LiveFeedTests {
         let feed = try seamFeed(
             snapshot: #"{"Lines":{"3":{"NumberOfLaps":11,"Position":"3","Status":80}}}"#,
             changes: [(join + 5_000, status64)],
-            archive: [(join - 20_000, status64),
-                      (join - 15_000, #"{"Lines":{"3":{"NumberOfLaps":11}}}"#),
-                      (join - 10_000, #"{"Lines":{"3":{"Status":80}}}"#),
-                      (join + 10_000, #"{"Lines":{"3":{"Position":"2"}}}"#)])
+            archive: [
+                (join - 20_000, status64),
+                (join - 15_000, #"{"Lines":{"3":{"NumberOfLaps":11}}}"#),
+                (join - 10_000, #"{"Lines":{"3":{"Status":80}}}"#),
+                (join + 10_000, #"{"Lines":{"3":{"Position":"2"}}}"#),
+            ])
         #expect(try carCrossings(feed) == [join - 15_000])
         #expect(try laps(feed, at: join - 18_000) == nil)
         #expect(try laps(feed, at: join - 15_000) == 11)
@@ -632,7 +754,8 @@ struct LiveFeedTests {
         // Then the difference to the snapshot's state at the join (the position, which this
         // archive never gave) and the live change. The archive's line after the join is left
         // out: live timing is the authority there.
-        #expect(feed.lines("TimingData").map { $0.offsetMs + start }
+        #expect(
+            feed.lines("TimingData").map { $0.offsetMs + start }
                 == [join - 20_000, join - 15_000, join - 10_000, join, join + 5_000])
         #expect(try #require(feed.built()).timing.state(of: "3", at: join + 11_000)?.position == 3)
     }
@@ -688,8 +811,13 @@ struct LiveFeedTests {
         func w(_ t: UTCms, _ json: String) throws -> StreamLine {
             StreamLine(offsetMs: t - t0, json: try JSONValue.parse(Data(json.utf8)))
         }
-        live.topUp(archive: ["WeatherData": [try w(t0 - 30_000, #"{"AirTemp":"18.0","TrackTemp":"30.0","Rainfall":"0"}"#),
-                                             try w(t0 + 1_200_000, #"{"AirTemp":"19.0"}"#)]], archiveStart: t0)
+        live.topUp(
+            archive: [
+                "WeatherData": [
+                    try w(t0 - 30_000, #"{"AirTemp":"18.0","TrackTemp":"30.0","Rainfall":"0"}"#),
+                    try w(t0 + 1_200_000, #"{"AirTemp":"19.0"}"#),
+                ]
+            ], archiveStart: t0)
         let lagging = try #require(live.built())
         #expect(lagging.header.at(t0 + 100_000).airTemp == 18.0)
         #expect(lagging.header.at(t0 + 1_300_000).airTemp == 19.0)
@@ -699,10 +827,18 @@ struct LiveFeedTests {
 
         // A fuller archive, holding the live change: one stream, the snapshot's line left out.
         var full = try feed()
-        full.topUp(archive: ["WeatherData": [try w(t0 - 30_000, #"{"AirTemp":"18.0","TrackTemp":"30.0","Rainfall":"0"}"#),
-                                             try w(reconnect - 30_000, #"{"AirTemp":"20.0","TrackTemp":"35.0"}"#),
-                                             try w(reconnect + 60_000, #"{"AirTemp":"21.0"}"#)]], archiveStart: t0)
-        #expect(full.lines("WeatherData").map(\.offsetMs) == [t0 - 30_000 - start, reconnect - 30_000 - start, reconnect + 60_000 - start])
+        full.topUp(
+            archive: [
+                "WeatherData": [
+                    try w(t0 - 30_000, #"{"AirTemp":"18.0","TrackTemp":"30.0","Rainfall":"0"}"#),
+                    try w(reconnect - 30_000, #"{"AirTemp":"20.0","TrackTemp":"35.0"}"#),
+                    try w(reconnect + 60_000, #"{"AirTemp":"21.0"}"#),
+                ]
+            ], archiveStart: t0)
+        #expect(
+            full.lines("WeatherData").map(\.offsetMs) == [
+                t0 - 30_000 - start, reconnect - 30_000 - start, reconnect + 60_000 - start,
+            ])
         #expect(try #require(full.built()).header.at(reconnect - 10_000).airTemp == 20.0)
     }
 
@@ -749,7 +885,8 @@ struct LiveFeedTests {
         #expect(feed.built() == nil)
         feed.apply(try m("LapCount", t1 + 110_000, #"{"CurrentLap":3}"#, opening: false))
         #expect(feed.lines("LapCount").isEmpty)
-        feed.apply(try m("SessionInfo", t1 + 120_000, #"{"Key":1,"Type":"Practice","Name":"Post","Path":"2026/post/"}"#))
+        feed.apply(
+            try m("SessionInfo", t1 + 120_000, #"{"Key":1,"Type":"Practice","Name":"Post","Path":"2026/post/"}"#))
         #expect(feed.joinedAt == t1 + 120_000)
         #expect(feed.built()?.info.path == "2026/post/")
     }
@@ -773,7 +910,8 @@ struct LiveFeedTests {
             (#"{"x":1}"#, #"[1,2]"#),
         ]
         for (old, new) in cases {
-            let o = try j(old), n = try j(new)
+            let o = try j(old)
+            let n = try j(new)
             let patch = try #require(TopicPatch.delta(from: o, to: n), "\(old) -> \(new)")
             #expect(TopicMerge.merge(o, patch) == n, "\(old) -> \(new)")
         }
@@ -782,15 +920,19 @@ struct LiveFeedTests {
         let indexed = try j(#"{"Messages":{"0":{"m":1}}}"#)
         let whole = try j(#"{"Messages":[{"m":1},{"m":2}]}"#)
         #expect(try TopicPatch.delta(from: indexed, to: whole) == j(#"{"Messages":{"1":{"m":2}}}"#))
-        #expect(try TopicMerge.merge(indexed, #require(TopicPatch.delta(from: indexed, to: whole))) == j(#"{"Messages":{"0":{"m":1},"1":{"m":2}}}"#))
+        #expect(
+            try TopicMerge.merge(indexed, #require(TopicPatch.delta(from: indexed, to: whole)))
+                == j(#"{"Messages":{"0":{"m":1},"1":{"m":2}}}"#))
         #expect(TopicPatch.delta(from: indexed, to: try j(#"{"Messages":[{"m":1}]}"#)) == nil)
-        let shrunk = try #require(TopicPatch.delta(from: try j(#"{"L":{"0":1,"1":2,"2":3}}"#), to: try j(#"{"L":[1]}"#)))
+        let shrunk = try #require(
+            TopicPatch.delta(from: try j(#"{"L":{"0":1,"1":2,"2":3}}"#), to: try j(#"{"L":[1]}"#)))
         #expect(try TopicMerge.merge(j(#"{"L":{"0":1,"1":2,"2":3}}"#), shrunk) == j(#"{"L":{"0":1}}"#))
         // At the top, an array becoming an object has no parent to replace it in: the whole new
         // state is the best there is (F1's topics are objects, or Position's string).
         #expect(try TopicPatch.delta(from: j("[1,2]"), to: j(#"{"x":1}"#)) == j(#"{"x":1}"#))
         #expect(TopicPatch.delta(from: try j(#"{"a":[1,{"b":2}]}"#), to: try j(#"{"a":[1,{"b":2}]}"#)) == nil)
-        #expect(try TopicPatch.delta(from: j(#"{"Messages":[{"m":1}]}"#), to: j(#"{"Messages":[{"m":1},{"m":2}]}"#))
+        #expect(
+            try TopicPatch.delta(from: j(#"{"Messages":[{"m":1}]}"#), to: j(#"{"Messages":[{"m":1},{"m":2}]}"#))
                 == j(#"{"Messages":{"1":{"m":2}}}"#))
 
         // The race's TimingData and TimingAppData states, minutes apart.
@@ -805,7 +947,8 @@ struct LiveFeedTests {
             for (a, b) in zip(states, states.dropFirst()) {
                 let patch = TopicPatch.delta(from: a, to: b)
                 #expect(patch.map { TopicMerge.merge(a, $0) } ?? a == b, "\(topic)")
-                #expect(TopicPatch.delta(from: b, to: a).map { TopicMerge.merge(b, $0) } ?? b == a, "\(topic) backwards")
+                #expect(
+                    TopicPatch.delta(from: b, to: a).map { TopicMerge.merge(b, $0) } ?? b == a, "\(topic) backwards")
             }
         }
     }

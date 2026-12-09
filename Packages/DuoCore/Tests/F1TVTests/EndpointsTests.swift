@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import F1TV
 
 @Suite struct EndpointsTests {
@@ -28,14 +29,16 @@ import Testing
     }
 
     @Test func encodesReservedCharactersInValues() {
-        let url = Endpoints.url(version: "2.0", signedIn: true, platform: .webHLS, path: "X",
-                                query: [("a", "b&c=d+e")])
+        let url = Endpoints.url(
+            version: "2.0", signedIn: true, platform: .webHLS, path: "X",
+            query: [("a", "b&c=d+e")])
         #expect(url.absoluteString.hasSuffix("?a=b%26c%3Dd%2Be"))
     }
 
     @Test func encodesNonASCIIAudioNames() {
-        let url = Endpoints.url(version: "2.0", signedIn: true, platform: .webHLS, path: "X",
-                                query: [("lang", "日本語")])
+        let url = Endpoints.url(
+            version: "2.0", signedIn: true, platform: .webHLS, path: "X",
+            query: [("lang", "日本語")])
         #expect(url.absoluteString.hasSuffix("?lang=%E6%97%A5%E6%9C%AC%E8%AA%9E"))
     }
 
@@ -46,24 +49,33 @@ import Testing
 
     @Test func imageURL() {
         let url = Endpoints.image(path: "1000010431/abc.jpg", width: 640, height: 360)
-        #expect(url.absoluteString == "https://f1tv.formula1.com/image-resizer/image/1000010431/abc.jpg?w=640&h=360&q=HI&o=L")
+        #expect(
+            url.absoluteString
+                == "https://f1tv.formula1.com/image-resizer/image/1000010431/abc.jpg?w=640&h=360&q=HI&o=L")
     }
 
     @Test func deviceInfoString() {
-        #expect(Endpoints.deviceInfo(multiview: true) ==
-            "device=web;screen=browser;os=mac os;browser=safari;browserVersion=26.1;osVersion=10.15.7;appVersion=54.2.1;playerVersion=8.212.0;p=true;tms=1")
+        #expect(
+            Endpoints.deviceInfo(multiview: true)
+                == "device=web;screen=browser;os=mac os;browser=safari;browserVersion=26.1;osVersion=10.15.7;appVersion=54.2.1;playerVersion=8.212.0;p=true;tms=1"
+        )
         #expect(Endpoints.deviceInfo(multiview: false).contains(";p=false;"))
     }
 
     @Test func userAgentAndBase() {
         #expect(Endpoints.base.absoluteString == "https://f1tv.formula1.com")
-        #expect(Endpoints.userAgent == "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.1 Safari/605.1.15")
+        #expect(
+            Endpoints.userAgent
+                == "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.1 Safari/605.1.15"
+        )
     }
 
     @Test func fakeClientMatchesSuffixAndRecords() async throws {
         let fake = FakeHTTPClient()
         await fake.respond(pathSuffix: "/PAGE/1", json: "{}")
-        let req = HTTPRequest(method: "GET", url: Endpoints.url(version: "2.0", signedIn: true, platform: .webHLS, path: "PAGE/1"), headers: [:])
+        let req = HTTPRequest(
+            method: "GET", url: Endpoints.url(version: "2.0", signedIn: true, platform: .webHLS, path: "PAGE/1"),
+            headers: [:])
         let ok = try await fake.send(req)
         #expect(ok.status == 200)
         let miss = try await fake.send(HTTPRequest(method: "GET", url: Endpoints.base, headers: [:]))

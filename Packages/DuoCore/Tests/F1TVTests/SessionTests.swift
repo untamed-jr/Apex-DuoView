@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import F1TV
 
 @Suite struct SessionTests {
@@ -116,8 +117,9 @@ import Testing
         await f.respond(pathSuffix: "/3.5/R/ENG/WEB_DASH/ALL/CONTENT/PLAY", json: #"{"resultObj":{"url":"u"}}"#)
         let s = F1TVSession(http: f)
         _ = try await s.signIn(token: "TOK")
-        let json = try await s.getJSON(path: "CONTENT/PLAY", version: .play, platform: .webDASH,
-                                       query: [("contentId", "7")], authorized: true)
+        let json = try await s.getJSON(
+            path: "CONTENT/PLAY", version: .play, platform: .webDASH,
+            query: [("contentId", "7")], authorized: true)
         _ = try await s.getJSON(path: "CONTENT/PLAY", version: .play, platform: .webDASH, authorized: true)
         #expect(json["resultObj"]["url"].string == "u")
         let reqs = await f.requests
@@ -164,19 +166,28 @@ import Testing
 
     @Test func statusMapping() async throws {
         let f = await Self.fake()
-        await f.respond(pathSuffix: "/1.0/A/ENG/WEB_HLS/ALL/E500", status: 500, body: Data(String(repeating: "z", count: 300).utf8))
+        await f.respond(
+            pathSuffix: "/1.0/A/ENG/WEB_HLS/ALL/E500", status: 500, body: Data(String(repeating: "z", count: 300).utf8))
         await f.respond(pathSuffix: "/1.0/A/ENG/WEB_HLS/ALL/BAD", json: "not json")
         struct Boom: Error {}
         await f.fail(pathSuffix: "/1.0/A/ENG/WEB_HLS/ALL/NET", with: Boom())
         let s = F1TVSession(http: f)
-        do { _ = try await s.getJSON(path: "E500", version: .fixed("1.0"), platform: .webHLS); Issue.record("no throw") }
-        catch let e as F1TVError { #expect(e == .server(status: 500, message: String(repeating: "z", count: 200))) }
-        do { _ = try await s.getJSON(path: "BAD", version: .fixed("1.0"), platform: .webHLS); Issue.record("no throw") }
-        catch let e as F1TVError { if case .badResponse = e {} else { Issue.record("expected badResponse") } }
-        do { _ = try await s.getJSON(path: "NET", version: .fixed("1.0"), platform: .webHLS); Issue.record("no throw") }
-        catch let e as F1TVError { if case .network = e {} else { Issue.record("expected network") } }
-        do { _ = try await s.getJSON(path: "NOPE", version: .fixed("1.0"), platform: .webHLS); Issue.record("no throw") }
-        catch let e as F1TVError { #expect(e == .server(status: 404, message: "")) }
+        do {
+            _ = try await s.getJSON(path: "E500", version: .fixed("1.0"), platform: .webHLS)
+            Issue.record("no throw")
+        } catch let e as F1TVError { #expect(e == .server(status: 500, message: String(repeating: "z", count: 200))) }
+        do {
+            _ = try await s.getJSON(path: "BAD", version: .fixed("1.0"), platform: .webHLS)
+            Issue.record("no throw")
+        } catch let e as F1TVError { if case .badResponse = e {} else { Issue.record("expected badResponse") } }
+        do {
+            _ = try await s.getJSON(path: "NET", version: .fixed("1.0"), platform: .webHLS)
+            Issue.record("no throw")
+        } catch let e as F1TVError { if case .network = e {} else { Issue.record("expected network") } }
+        do {
+            _ = try await s.getJSON(path: "NOPE", version: .fixed("1.0"), platform: .webHLS)
+            Issue.record("no throw")
+        } catch let e as F1TVError { #expect(e == .server(status: 404, message: "")) }
     }
 
     @Test func authorizedGet401And403MapToRefused() async throws {
@@ -236,7 +247,10 @@ import Testing
         await s.signOut()
         await gate.release()
         let result = await get.result
-        #expect({ if case .failure(let e) = result, e as? F1TVError == .notSignedIn { return true } else { return false } }())
+        #expect(
+            {
+                if case .failure(let e) = result, e as? F1TVError == .notSignedIn { return true } else { return false }
+            }())
         let sent = await f.requests.contains { $0.url.path.hasSuffix("/WEB_DASH/ALL/P") }
         #expect(!sent)
     }

@@ -22,7 +22,8 @@ public enum Battle {
             var touching: [Int] = []
             var i = updates.count - 1
             while i >= 0, touching.count < 2 {
-                if i == 0 || updates[i][number] != updates[i - 1][number] || updates[i][rival] != updates[i - 1][rival] {
+                if i == 0 || updates[i][number] != updates[i - 1][number] || updates[i][rival] != updates[i - 1][rival]
+                {
                     touching.append(i)
                 }
                 i -= 1
@@ -53,20 +54,23 @@ public enum Battle {
     /// The cars directly ahead of and behind `number`, when it is racing.
     static func neighbours(of number: String, in states: [String: DriverTimingState]) -> [String] {
         guard let me = states[number], racing(me), let p = me.position else { return [] }
-        return states.filter { $0.key != number && ($0.value.position == p - 1 || $0.value.position == p + 1) }.map(\.key)
+        return states.filter { $0.key != number && ($0.value.position == p - 1 || $0.value.position == p + 1) }.map(
+            \.key)
     }
 
     /// Both racing, next to each other, and the one behind within the window of the one ahead.
     static func close(_ a: String, _ b: String, in states: [String: DriverTimingState]) -> Bool {
         guard let sa = states[a], let sb = states[b], racing(sa), racing(sb),
-              let pa = sa.position, let pb = sb.position else { return false }
+            let pa = sa.position, let pb = sb.position
+        else { return false }
         if pb == pa - 1 { return within(sa.interval) }
         if pb == pa + 1 { return within(sb.interval) }
         return false
     }
 
     /// The two latest distinct change times of either car at or before `t`, oldest first.
-    static func lastTwoTimes(_ a: TimingTimeline.History?, _ b: TimingTimeline.History?, atOrBefore t: UTCms) -> [UTCms] {
+    static func lastTwoTimes(_ a: TimingTimeline.History?, _ b: TimingTimeline.History?, atOrBefore t: UTCms) -> [UTCms]
+    {
         var tail: [UTCms] = []
         for history in [a, b] {
             guard let history, let i = F1Values.lastIndex(in: history.times, atOrBefore: t) else { continue }
@@ -92,7 +96,8 @@ public enum Battle {
         var body = Substring(text.trimmingCharacters(in: .whitespaces))
         if body.hasPrefix("+") { body = body.dropFirst() }
         guard !body.isEmpty, body.allSatisfy({ $0.isASCII && ($0.isNumber || $0 == ".") }),
-              let seconds = Double(body), seconds.isFinite else { return nil }
+            let seconds = Double(body), seconds.isFinite
+        else { return nil }
         return seconds
     }
 }

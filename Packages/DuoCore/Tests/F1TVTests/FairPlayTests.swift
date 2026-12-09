@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import F1TV
 
 /// FairPlay for live sessions, in the shape F1 TV's own web player sends (its Bitmovin config,
@@ -43,7 +44,10 @@ import Testing
 
     @Test func fairPlayLiveIsPlayableWidevineIsProtected() throws {
         func reply(_ drm: String) throws -> JSONValue {
-            try JSONValue.parse(Data(#"{"resultCode":"OK","resultObj":{"url":"https://example.com/live.m3u8","streamType":"SDR_HD_CMAFFP_SINGLE","drmType":"\#(drm)","laURL":"https://f1tv.formula1.com/3.0/R/ENG/WEB_HLS/ALL/CONTENT/LA/\#(drm)?x=1"}}"#.utf8))
+            try JSONValue.parse(
+                Data(
+                    #"{"resultCode":"OK","resultObj":{"url":"https://example.com/live.m3u8","streamType":"SDR_HD_CMAFFP_SINGLE","drmType":"\#(drm)","laURL":"https://f1tv.formula1.com/3.0/R/ENG/WEB_HLS/ALL/CONTENT/LA/\#(drm)?x=1"}}"#
+                        .utf8))
         }
         let fair = try Parsers.play(try reply("fairplay"))
         #expect(fair.drmType == "fairplay")
@@ -64,13 +68,21 @@ import Testing
             let http = FakeHTTPClient()
             await http.respond(pathSuffix: "/config", json: "{}")
             await http.respond(pathSuffix: "/USER/ENTITLEMENT", json: #"{"resultObj":{"entitlementToken":"ENT"}}"#)
-            await http.respond(pathSuffix: "/USER/LOCATION", json: #"{"resultObj":{"userLocation":[{"entitlement":"PREMIUM","groupId":5}]}}"#)
-            await http.respond(pathSuffix: "/CONTENT/PLAY", json: #"{"resultCode":"OK","resultObj":{"url":"https://example.com/live.m3u8","streamType":"X","drmType":"\#(drm)","laURL":"https://f1tv.formula1.com/LA/\#(drm)"}}"#)
+            await http.respond(
+                pathSuffix: "/USER/LOCATION",
+                json: #"{"resultObj":{"userLocation":[{"entitlement":"PREMIUM","groupId":5}]}}"#)
+            await http.respond(
+                pathSuffix: "/CONTENT/PLAY",
+                json:
+                    #"{"resultCode":"OK","resultObj":{"url":"https://example.com/live.m3u8","streamType":"X","drmType":"\#(drm)","laURL":"https://f1tv.formula1.com/LA/\#(drm)"}}"#
+            )
             let session = F1TVSession(http: http)
             _ = try await session.signIn(token: "SUB")
             let coordinator = PlayCoordinator(session: session)
             if protected {
-                await #expect(throws: F1TVError.protectedContent) { try await coordinator.play(contentId: 1, channelId: nil) }
+                await #expect(throws: F1TVError.protectedContent) {
+                    try await coordinator.play(contentId: 1, channelId: nil)
+                }
             } else {
                 let info = try await coordinator.play(contentId: 1, channelId: nil)
                 #expect(info.isFairPlay)
@@ -83,7 +95,9 @@ import Testing
     private func signedIn(_ http: FakeHTTPClient, config: String = "{}") async throws -> F1TVSession {
         await http.respond(pathSuffix: "/config", json: config)
         await http.respond(pathSuffix: "/USER/ENTITLEMENT", json: #"{"resultObj":{"entitlementToken":"ENT"}}"#)
-        await http.respond(pathSuffix: "/USER/LOCATION", json: #"{"resultObj":{"userLocation":[{"entitlement":"PREMIUM","groupId":5}]}}"#)
+        await http.respond(
+            pathSuffix: "/USER/LOCATION",
+            json: #"{"resultObj":{"userLocation":[{"entitlement":"PREMIUM","groupId":5}]}}"#)
         let session = F1TVSession(http: http)
         _ = try await session.signIn(token: "SUB")
         return session
@@ -109,8 +123,9 @@ import Testing
     @Test func refusedLicenseIsAFairPlayErrorAndKeepsTheSignIn() async throws {
         let http = FakeHTTPClient()
         let session = try await signedIn(http)
-        await http.respond(pathSuffix: "/CONTENT/LA/fairplay", status: 403,
-                           json: #"{"resultCode":"ERR","message":"Not entitled","errorDescription":"403-1"}"#)
+        await http.respond(
+            pathSuffix: "/CONTENT/LA/fairplay", status: 403,
+            json: #"{"resultCode":"ERR","message":"Not entitled","errorDescription":"403-1"}"#)
         let license = URL(string: "https://f1tv.formula1.com/x/CONTENT/LA/fairplay?sig=secret")!
         await #expect(throws: FairPlayError.license(status: 403, reason: "Not entitled (403-1)")) {
             try await session.fairPlayLicense(spc: Data([1]), keyURI: "skd://\(keyID)", licenseURL: license)
@@ -122,7 +137,8 @@ import Testing
         let http = FakeHTTPClient()
         let session = try await signedIn(http)
         await #expect(throws: FairPlayError.keyID(length: 5)) {
-            try await session.fairPlayLicense(spc: Data([1]), keyURI: "skd://12345", licenseURL: URL(string: "https://f1tv.formula1.com/LA")!)
+            try await session.fairPlayLicense(
+                spc: Data([1]), keyURI: "skd://12345", licenseURL: URL(string: "https://f1tv.formula1.com/LA")!)
         }
     }
 
@@ -131,13 +147,15 @@ import Testing
         let session = try await signedIn(http)
         await http.respond(pathSuffix: "/LA", body: Data())
         await #expect(throws: FairPlayError.emptyLicense) {
-            try await session.fairPlayLicense(spc: Data([1]), keyURI: "skd://\(keyID)", licenseURL: URL(string: "https://f1tv.formula1.com/LA")!)
+            try await session.fairPlayLicense(
+                spc: Data([1]), keyURI: "skd://\(keyID)", licenseURL: URL(string: "https://f1tv.formula1.com/LA")!)
         }
     }
 
     @Test func certificateComesFromConfigAndIsCached() async throws {
         let http = FakeHTTPClient()
-        let session = try await signedIn(http, config: #"{"bitmovin":{"drm":{"certUrl":"https://f1tv.formula1.com/fairplay02.der"}}}"#)
+        let session = try await signedIn(
+            http, config: #"{"bitmovin":{"drm":{"certUrl":"https://f1tv.formula1.com/fairplay02.der"}}}"#)
         await http.respond(pathSuffix: "/fairplay02.der", body: Data([0x30, 0x82]))
         #expect(try await session.fairPlayCertificate() == Data([0x30, 0x82]))
         #expect(try await session.fairPlayCertificate() == Data([0x30, 0x82]))
@@ -160,8 +178,10 @@ import Testing
     }
 
     @Test func messagesNeverCarryTheLink() {
-        let all: [FairPlayError] = [.certificate(status: 404), .certificate(status: 0), .keyID(length: 5), .keyID(length: nil),
-                                    .license(status: 403, reason: "Not entitled"), .license(status: 500, reason: ""), .emptyLicense]
+        let all: [FairPlayError] = [
+            .certificate(status: 404), .certificate(status: 0), .keyID(length: 5), .keyID(length: nil),
+            .license(status: 403, reason: "Not entitled"), .license(status: 500, reason: ""), .emptyLicense,
+        ]
         for error in all {
             #expect(!error.message.isEmpty)
             #expect(!error.message.contains("http"))

@@ -106,7 +106,8 @@ struct DetailView: View {
 
     /// "From the start" or "Watch live", attached to the button that asked: on iOS 26 the choice
     /// is a bubble pointing at the view it hangs on (on the whole page it pointed at the picture).
-    private func asksStart<Content: View>(_ content: Content, when matches: @escaping (LiveChoice) -> Bool) -> some View {
+    private func asksStart<Content: View>(_ content: Content, when matches: @escaping (LiveChoice) -> Bool) -> some View
+    {
         content.confirmationDialog(
             Text(shownTitle(plain: plain)),
             isPresented: Binding(
@@ -127,13 +128,16 @@ struct DetailView: View {
 
     private func load() async {
         let contentId = item.contentId
-        guard let result = await LoadState.run(
-            keeping: state, { try await context.model.catalogue.video(contentId: contentId) })
+        guard
+            let result = await LoadState.run(
+                keeping: state, { try await context.model.catalogue.video(contentId: contentId) })
         else { return }
         state = result
         // A single feed plays straight away (once, and only when signed in); live and well under
         // way, the choice of where to start comes up instead.
-        if case .loaded(let detail) = result, !Task.isCancelled, detail.channels.count == 1, context.isSignedIn, !autoPlayed {
+        if case .loaded(let detail) = result, !Task.isCancelled, detail.channels.count == 1, context.isSignedIn,
+            !autoPlayed
+        {
             autoPlayed = true
             play(detail, detail.channels[0])
         }
@@ -286,8 +290,9 @@ private struct ChannelRow: View {
             .card()
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(channel.isOnboard && !channel.teamName.isEmpty
-            ? "\(channel.displayTitle), \(channel.teamName)" : channel.displayTitle)
+        .accessibilityLabel(
+            channel.isOnboard && !channel.teamName.isEmpty
+                ? "\(channel.displayTitle), \(channel.teamName)" : channel.displayTitle)
     }
 }
 

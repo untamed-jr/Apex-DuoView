@@ -54,8 +54,10 @@ struct ConsoleState: Equatable, Sendable {
     /// The console for `number` at `t` (picture time): the readouts from `samples` (its car data
     /// around `t`, oldest first) with channel 45 read as `channel45`, and the race lines from
     /// timing at or before `t`. `storedPitLossMs` is this circuit's stored pit loss.
-    static func make(number: String, at t: UTCms, session: LoadedSession, samples: [CarSample],
-                     channel45: Channel45Meaning, storedPitLossMs: Int?) -> ConsoleState {
+    static func make(
+        number: String, at t: UTCms, session: LoadedSession, samples: [CarSample],
+        channel45: Channel45Meaning, storedPitLossMs: Int?
+    ) -> ConsoleState {
         let driver = session.drivers[number]
         let race = session.info.isRace
         let lines = RaceLines.at(t, car: number, session: session, storedPitLossMs: storedPitLossMs)
@@ -72,8 +74,12 @@ struct ConsoleState: Equatable, Sendable {
             light: channel45.label,
             race: race,
             position: lines?.position,
-            ahead: lines?.ahead.map { ConsoleRival(number: lines?.aheadNumber, tla: $0.tla, gap: $0.gap, closing: $0.closing) },
-            behind: lines?.behind.map { ConsoleRival(number: lines?.behindNumber, tla: $0.tla, gap: $0.gap, closing: $0.closing) },
+            ahead: lines?.ahead.map {
+                ConsoleRival(number: lines?.aheadNumber, tla: $0.tla, gap: $0.gap, closing: $0.closing)
+            },
+            behind: lines?.behind.map {
+                ConsoleRival(number: lines?.behindNumber, tla: $0.tla, gap: $0.gap, closing: $0.closing)
+            },
             tyre: lines?.tyre.map { ConsoleText.tyre(compound: $0.compound, laps: $0.laps) },
             pitLine: pitLine,
             laps: (lines?.lastLaps ?? []).map { ConsoleLap(lap: $0.lap, time: $0.time, sectors: $0.sectors) })
@@ -179,14 +185,18 @@ struct DeckState: Equatable, Sendable {
 
     /// The deck at `t` (picture time). The lap chart, the events and the crossings are cut at
     /// `t`, or not at all with `wholeRace`.
-    static func make(session: LoadedSession, at t: UTCms, playerSeconds: Double, wholeRace: Bool,
-                     favourite: String?) -> DeckState {
+    static func make(
+        session: LoadedSession, at t: UTCms, playerSeconds: Double, wholeRace: Bool,
+        favourite: String?
+    ) -> DeckState {
         let cut: UTCms? = wholeRace ? nil : t
         let race = session.info.isRace
         let rows = LapChart.rows(until: cut, session: session)
         var drivers: [String: DeckDriver] = [:]
         for (number, info) in session.drivers { drivers[number] = DeckDriver(tla: info.tla, colour: info.teamColour) }
-        let crossings = race ? Self.crossings(session: session, cars: Set(rows.map(\.number)).union(session.drivers.keys), cut: cut) : []
+        let crossings =
+            race
+            ? Self.crossings(session: session, cars: Set(rows.map(\.number)).union(session.drivers.keys), cut: cut) : []
         let lastLap = crossings.last?.lap ?? 0
         let total = session.header.at(cut ?? .max).totalLaps ?? (lastLap + 1)
         return DeckState(
@@ -316,7 +326,8 @@ struct DeckAxis: Equatable, Sendable {
         guard anchors.count >= 2 else { return first.s }
         let x = min(max(f, first.f), last.f)
         for i in 1..<anchors.count where x <= anchors[i].f {
-            let a = anchors[i - 1], b = anchors[i]
+            let a = anchors[i - 1]
+            let b = anchors[i]
             return a.s + (b.s - a.s) * (x - a.f) / (b.f - a.f)
         }
         return last.s
@@ -328,7 +339,8 @@ struct DeckAxis: Equatable, Sendable {
         guard anchors.count >= 2 else { return first.f }
         let y = min(max(s, first.s), last.s)
         for i in 1..<anchors.count where y <= anchors[i].s {
-            let a = anchors[i - 1], b = anchors[i]
+            let a = anchors[i - 1]
+            let b = anchors[i]
             return a.f + (b.f - a.f) * (y - a.s) / (b.s - a.s)
         }
         return last.f
@@ -413,12 +425,16 @@ enum DeckHitTest {
 
     /// The lap chart line nearest `point` (in a chart of `size` points), within `lineRadius`
     /// vertically, where the line is drawn at that x.
-    static func line(at point: (x: Double, y: Double), rows: [LapChartRow], axis: DeckAxis,
-                     size: (width: Double, height: Double)) -> String? {
+    static func line(
+        at point: (x: Double, y: Double), rows: [LapChartRow], axis: DeckAxis,
+        size: (width: Double, height: Double)
+    ) -> String? {
         let places = max(rows.count, 2)
         var best: (number: String, distance: Double)?
         for row in rows {
-            guard let y = LapChartGeometry.y(row: row, atX: point.x, axis: axis, size: size, places: places) else { continue }
+            guard let y = LapChartGeometry.y(row: row, atX: point.x, axis: axis, size: size, places: places) else {
+                continue
+            }
             let d = abs(y - point.y)
             if d <= lineRadius, d < (best?.distance ?? .infinity) { best = (row.number, d) }
         }
@@ -437,8 +453,10 @@ enum LapChartGeometry {
     }
 
     /// Each lap the row has a position for, as (x, y) in a chart of `size`.
-    static func points(_ row: LapChartRow, axis: DeckAxis, size: (width: Double, height: Double),
-                       places: Int) -> [(x: Double, y: Double)] {
+    static func points(
+        _ row: LapChartRow, axis: DeckAxis, size: (width: Double, height: Double),
+        places: Int
+    ) -> [(x: Double, y: Double)] {
         row.positions.enumerated().compactMap { index, position in
             guard let position, let f = axis.fraction(ofLap: index + 1) else { return nil }
             return (f * size.width, y(position: position, places: places, height: size.height))
@@ -446,13 +464,16 @@ enum LapChartGeometry {
     }
 
     /// The row's line's y at `x`, between its two points either side; nil where it isn't drawn.
-    static func y(row: LapChartRow, atX x: Double, axis: DeckAxis, size: (width: Double, height: Double),
-                  places: Int) -> Double? {
+    static func y(
+        row: LapChartRow, atX x: Double, axis: DeckAxis, size: (width: Double, height: Double),
+        places: Int
+    ) -> Double? {
         let pts = points(row, axis: axis, size: size, places: places)
         guard let first = pts.first else { return nil }
         if pts.count == 1 { return abs(first.x - x) <= DeckHitTest.radius ? first.y : nil }
         for i in 1..<pts.count where x <= pts[i].x {
-            let a = pts[i - 1], b = pts[i]
+            let a = pts[i - 1]
+            let b = pts[i]
             guard x >= a.x - DeckHitTest.radius else { return nil }
             if x <= a.x { return a.y }
             return a.y + (b.y - a.y) * (x - a.x) / max(b.x - a.x, 0.0001)

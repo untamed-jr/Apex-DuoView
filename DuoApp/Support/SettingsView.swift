@@ -38,8 +38,10 @@ struct SettingsView: View {
     /// "Show haptics on screen": `CompanionSettings` isn't observed, so the switch keeps a copy.
     @State private var showHaptics: Bool
 
-    init(model: AppModel, fold: FoldState, onDone: @escaping () -> Void, onSignIn: @escaping () -> Void,
-         onSignOut: @escaping () -> Void) {
+    init(
+        model: AppModel, fold: FoldState, onDone: @escaping () -> Void, onSignIn: @escaping () -> Void,
+        onSignOut: @escaping () -> Void
+    ) {
         self.model = model
         self.fold = fold
         self.onDone = onDone
@@ -103,10 +105,13 @@ struct SettingsView: View {
     /// ask again" turns it off).
     private var voteSection: some View {
         Section {
-            Toggle(VoteText.setting, isOn: Binding(
-                get: { model.vote.reminderOn },
-                set: { model.vote.setReminderOn($0) }))
-                .tint(Theme.accent)
+            Toggle(
+                VoteText.setting,
+                isOn: Binding(
+                    get: { model.vote.reminderOn },
+                    set: { model.vote.setReminderOn($0) })
+            )
+            .tint(Theme.accent)
         } header: {
             Text(VoteText.title).sectionLabel()
         }
@@ -118,10 +123,13 @@ struct SettingsView: View {
     /// strip down the fold. Through the Mirror Lap controller, which keeps it.
     private var mirrorSection: some View {
         Section {
-            Toggle(MirrorText.gapOnHinge, isOn: Binding(
-                get: { model.mirrorLap.gapOnHinge },
-                set: { model.mirrorLap.gapOnHinge = $0 }))
-                .tint(Theme.accent)
+            Toggle(
+                MirrorText.gapOnHinge,
+                isOn: Binding(
+                    get: { model.mirrorLap.gapOnHinge },
+                    set: { model.mirrorLap.gapOnHinge = $0 })
+            )
+            .tint(Theme.accent)
         } header: {
             Text(MirrorText.title).sectionLabel()
         }
@@ -150,20 +158,25 @@ struct SettingsView: View {
     /// every card goes (through the controller, so this session's starts again empty).
     private var predictionsSection: some View {
         Section {
-            Toggle(PredictionText.title, isOn: Binding(
-                get: { predictionsOn },
-                set: { on in
-                    predictionsOn = on
-                    model.showpieces.predictions = on
-                }))
-                .tint(Theme.accent)
+            Toggle(
+                PredictionText.title,
+                isOn: Binding(
+                    get: { predictionsOn },
+                    set: { on in
+                        predictionsOn = on
+                        model.showpieces.predictions = on
+                    })
+            )
+            .tint(Theme.accent)
             NavigationLink(PredictionText.yourCalls) {
                 YourCallsView(predictions: model.predictions)
             }
             Button(PredictionText.clear, role: .destructive) { confirmClearCalls = true }
                 .disabled(callsCleared)
-                .confirmationDialog("\(PredictionText.clear)?", isPresented: $confirmClearCalls,
-                                    titleVisibility: .visible) {
+                .confirmationDialog(
+                    "\(PredictionText.clear)?", isPresented: $confirmClearCalls,
+                    titleVisibility: .visible
+                ) {
                     Button("Clear", role: .destructive) {
                         model.predictions.clearCalls()
                         callsCleared = true
@@ -185,7 +198,9 @@ struct SettingsView: View {
         Section {
             Button("Clear watch history", role: .destructive) { confirmClearHistory = true }
                 .disabled(historyCleared)
-                .confirmationDialog("Clear watch history?", isPresented: $confirmClearHistory, titleVisibility: .visible) {
+                .confirmationDialog(
+                    "Clear watch history?", isPresented: $confirmClearHistory, titleVisibility: .visible
+                ) {
                     Button("Clear", role: .destructive) {
                         model.recents.removeAll()
                         model.history.removeAll()
@@ -267,9 +282,10 @@ struct SettingsView: View {
         } header: {
             Text("Fold").sectionLabel()
         } footer: {
-            Text("Hinge is what the device reports, even while simulating. Fold is the fold's "
-                + "frame in screen points from the top-left corner. With a vertical fold in "
-                + "portrait it should read y 0 and the screen's full height.")
+            Text(
+                "Hinge is what the device reports, even while simulating. Fold is the fold's "
+                    + "frame in screen points from the top-left corner. With a vertical fold in "
+                    + "portrait it should read y 0 and the screen's full height.")
         }
     }
 
@@ -341,8 +357,9 @@ struct SettingsView: View {
         Credit(
             name: "MultiViewer", detail: "Public circuit data",
             url: URL(string: "https://multiviewer.app")!),
-        Credit(name: "F1DB", detail: "CC BY 4.0 · race history and circuit drawings",
-               url: SettingsView.f1dbURL),
+        Credit(
+            name: "F1DB", detail: "CC BY 4.0 · race history and circuit drawings",
+            url: SettingsView.f1dbURL),
     ]
 
     /// CC BY 4.0 asks for the licence and what was changed, with F1DB's credit (as the README).
@@ -377,15 +394,20 @@ struct SettingsView: View {
     // Shown in every build during the betas so testers can simulate a fold; hidden at launch.
     private var debugSection: some View {
         Section {
-            Toggle("Simulate fold", isOn: Binding(
-                get: { fold.source == .fake },
-                set: { on in
-                    if on { fake.start() } else { fake.stop() }
-                }))
+            Toggle(
+                "Simulate fold",
+                isOn: Binding(
+                    get: { fold.source == .fake },
+                    set: { on in
+                        if on { fake.start() } else { fake.stop() }
+                    })
+            )
             .tint(Theme.accent)
-            Picker("Posture", selection: Binding(
-                get: { fold.posture },
-                set: { fake.setPosture($0) })
+            Picker(
+                "Posture",
+                selection: Binding(
+                    get: { fold.posture },
+                    set: { fake.setPosture($0) })
             ) {
                 ForEach(Posture.allCases, id: \.self) { posture in
                     Text(posture.label).tag(posture)
@@ -415,12 +437,15 @@ struct SettingsView: View {
             // For measuring the outer screen (owner check T-B19): the screen's size in points.
             LabeledContent("Screen", value: Self.pointsText(fold.rootSize))
             // Draws "Haptic: Yellow flag" in the players when one plays, also without haptics.
-            Toggle(HapticPatterns.showOnScreen, isOn: Binding(
-                get: { showHaptics },
-                set: { on in
-                    showHaptics = on
-                    model.companion.showHapticsOnScreen = on
-                }))
+            Toggle(
+                HapticPatterns.showOnScreen,
+                isOn: Binding(
+                    get: { showHaptics },
+                    set: { on in
+                        showHaptics = on
+                        model.companion.showHapticsOnScreen = on
+                    })
+            )
             .tint(Theme.accent)
             // Build 17's probe (owner check O4); removed before release.
             TranscribeProbeRows()
@@ -450,8 +475,9 @@ struct SettingsView: View {
         } header: {
             Text("Debug").sectionLabel()
         } footer: {
-            Text("Simulating replaces the device's fold readings until you turn it off. Transcribe a test "
-                + "clip turns the first team radio clip you played into text on this iPhone.")
+            Text(
+                "Simulating replaces the device's fold readings until you turn it off. Transcribe a test "
+                    + "clip turns the first team radio clip you played into text on this iPhone.")
         }
     }
 

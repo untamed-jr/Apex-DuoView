@@ -25,9 +25,11 @@ public struct TowerRow: Sendable, Equatable {
     /// The favourite driver or a rival within 1.0 s of them (`Battle`).
     public var battle: Bool
 
-    public init(number: String, tla: String, teamColour: String, position: Int?, lastLap: String, lastLapPace: SectorPace,
-                gap: String, interval: String, tyre: (compound: Character, laps: Int)?, dimmed: Bool,
-                inKnockoutZone: Bool, battle: Bool) {
+    public init(
+        number: String, tla: String, teamColour: String, position: Int?, lastLap: String, lastLapPace: SectorPace,
+        gap: String, interval: String, tyre: (compound: Character, laps: Int)?, dimmed: Bool,
+        inKnockoutZone: Bool, battle: Bool
+    ) {
         self.number = number
         self.tla = tla
         self.teamColour = teamColour
@@ -141,7 +143,8 @@ public enum Tower {
         let ms = max(ms, 0)
         let seconds = ms / 1000 % 60
         let millis = ms % 1000
-        return "\(ms / 60_000):\(seconds < 10 ? "0" : "")\(seconds).\(String(repeating: "0", count: millis < 10 ? 2 : millis < 100 ? 1 : 0))\(millis)"
+        return
+            "\(ms / 60_000):\(seconds < 10 ? "0" : "")\(seconds).\(String(repeating: "0", count: millis < 10 ? 2 : millis < 100 ? 1 : 0))\(millis)"
     }
 
     /// Numbers in numeric order ("3" before "10"), anything else after, by text.

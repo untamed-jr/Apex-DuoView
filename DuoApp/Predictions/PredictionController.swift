@@ -255,7 +255,8 @@ final class PredictionController {
     /// time). Saved at once; nothing happens when it can't be made.
     func make(_ kind: CallKind, pick: CallPick) {
         guard var card, let session = timing.loadedSession, session.info.path == card.sessionKey,
-              !timing.timingHidden, let t = timing.pictureTime else { return }
+            !timing.timingHidden, let t = timing.pictureTime
+        else { return }
         let who = kind == .myDriverFinish ? driver : nil
         guard Predictions.make(kind, pick: pick, driver: who, card: &card, at: t, session: session) else { return }
         self.card = card
@@ -276,8 +277,9 @@ final class PredictionController {
     func clearCalls() {
         store.clear()
         if let card {
-            self.card = PredictionCard(sessionKey: card.sessionKey, season: card.season, title: card.title,
-                                       isReplay: card.isReplay)
+            self.card = PredictionCard(
+                sessionKey: card.sessionKey, season: card.season, title: card.title,
+                isReplay: card.isReplay)
         }
         drop()
         updateTicking()
@@ -396,9 +398,11 @@ final class PredictionController {
             // A card with no calls is made afresh, so it carries this item's live flag (a replay's
             // empty card is never kept for a live viewing, nor the other way round).
             let stored = store.card(sessionKey: info.path).flatMap { $0.calls.isEmpty ? nil : $0 }
-            let found = stored ?? (card.flatMap { $0.sessionKey == info.path && !$0.calls.isEmpty ? $0 : nil })
-                ?? PredictionCard(sessionKey: info.path, season: info.year, title: Self.title(info),
-                                  isReplay: !timing.isLiveContent)
+            let found =
+                stored ?? (card.flatMap { $0.sessionKey == info.path && !$0.calls.isEmpty ? $0 : nil })
+                ?? PredictionCard(
+                    sessionKey: info.path, season: info.year, title: Self.title(info),
+                    isReplay: !timing.isLiveContent)
             if card != found {
                 card = found
                 drop()
@@ -471,7 +475,8 @@ final class PredictionController {
     /// and saved: the picture has reached every answer it settled.
     private func adopt(_ made: PadState, key: PadKey) {
         guard active, timing.sessionRevision == key.session, key.generation == host?.seekGeneration,
-              let now = timing.pictureTime, key.t <= now, card == key.card else { return }
+            let now = timing.pictureTime, key.t <= now, card == key.card
+        else { return }
         build = (key, made)
         if made.card != card {
             card = made.card
@@ -505,7 +510,8 @@ final class PredictionController {
     /// nothing.
     private func adoptSettled(_ settled: PredictionCard, key: PadKey) {
         guard host != nil, timing.sessionRevision == key.session, key.generation == host?.seekGeneration,
-              let now = timing.pictureTime, key.t <= now, card == key.card, settled != card else { return }
+            let now = timing.pictureTime, key.t <= now, card == key.card, settled != card
+        else { return }
         card = settled
         store.save(settled)
     }

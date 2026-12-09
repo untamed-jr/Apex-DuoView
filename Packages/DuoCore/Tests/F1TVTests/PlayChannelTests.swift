@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import F1TV
 
 private func fixture(_ name: String) throws -> JSONValue {
@@ -41,7 +42,8 @@ private func fixture(_ name: String) throws -> JSONValue {
     }
 
     @Test func linkWithChannelOrNoLinkUsesTheId() throws {
-        let text = #"{"resultObj":{"containers":[{"metadata":{"contentId":5,"title":"T","additionalStreams":[{"channelId":1003,"type":"additional","playbackUrl":"CONTENT/PLAY?channelId=1003&contentId=5"},{"channelId":1009,"type":"obc","racingNumber":33}]}}]}}"#
+        let text =
+            #"{"resultObj":{"containers":[{"metadata":{"contentId":5,"title":"T","additionalStreams":[{"channelId":1003,"type":"additional","playbackUrl":"CONTENT/PLAY?channelId=1003&contentId=5"},{"channelId":1009,"type":"obc","racingNumber":33}]}}]}}"#
         let detail = try Parsers.video(try JSONValue.parse(Data(text.utf8)))
         #expect(detail.channels.map(\.playChannelId) == [1003, 1009])
     }

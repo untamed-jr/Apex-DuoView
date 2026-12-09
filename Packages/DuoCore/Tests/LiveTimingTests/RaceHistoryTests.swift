@@ -1,6 +1,7 @@
+import F1TV
 import Foundation
 import Testing
-import F1TV
+
 @testable import LiveTiming
 
 @Suite struct RaceHistoryTests {
@@ -18,7 +19,8 @@ import F1TV
 
     /// The sample with `edit` applied to its JSON.
     static func edited(_ edit: (inout [String: Any]) -> Void) throws -> Data {
-        var json = try #require(try JSONSerialization.jsonObject(with: try Fixture.data("race-history-sample.json")) as? [String: Any])
+        var json = try #require(
+            try JSONSerialization.jsonObject(with: try Fixture.data("race-history-sample.json")) as? [String: Any])
         edit(&json)
         return try JSONSerialization.data(withJSONObject: json)
     }
@@ -64,7 +66,8 @@ import F1TV
         for circuit in history.circuits {
             for layout in circuit.layouts {
                 #expect(!layout.points.isEmpty, "\(layout.id)")
-                let xs = layout.points.map(\.x), ys = layout.points.map(\.y)
+                let xs = layout.points.map(\.x)
+                let ys = layout.points.map(\.y)
                 #expect((xs + ys).allSatisfy { (0...1).contains($0) }, "\(layout.id)")
                 let side = max(xs.max()! - xs.min()!, ys.max()! - ys.min()!)
                 #expect(abs(side - 1) <= 0.001, "\(layout.id)")
@@ -100,7 +103,8 @@ import F1TV
     }
 
     @Test func corruptFileGivesNil() throws {
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("RaceHistory-corrupt-\(UUID().uuidString).json")
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(
+            "RaceHistory-corrupt-\(UUID().uuidString).json")
         try Data("{\"format\":1,".utf8).write(to: url)
         defer { try? FileManager.default.removeItem(at: url) }
         #expect(RaceHistory.load(contentsOf: url) == nil)
@@ -198,42 +202,63 @@ import F1TV
 
     // MARK: Catalogue match
 
-    static func item(_ id: Int, _ title: String, year: Int? = 1991, minutes: Int? = 100, circuitKey: Int? = nil) -> CatalogItem {
-        CatalogItem(contentId: id, title: title, subtype: "REPLAY", genre: "Race",
-                    durationSeconds: minutes.map { $0 * 60 }, year: year,
-                    timingRef: circuitKey.map { TimingRef(year: year ?? 0, meetingKey: "1", circuitKey: $0, meetingName: "", title: title) })
+    static func item(_ id: Int, _ title: String, year: Int? = 1991, minutes: Int? = 100, circuitKey: Int? = nil)
+        -> CatalogItem
+    {
+        CatalogItem(
+            contentId: id, title: title, subtype: "REPLAY", genre: "Race",
+            durationSeconds: minutes.map { $0 * 60 }, year: year,
+            timingRef: circuitKey.map {
+                TimingRef(year: year ?? 0, meetingKey: "1", circuitKey: $0, meetingName: "", title: title)
+            })
     }
 
     @Test func matchByName() throws {
         let race = try Self.race("1991-02")
-        let items = [Self.item(1, "1991 Monaco Grand Prix"), Self.item(2, "1991 Brazilian Grand Prix"),
-                     Self.item(3, "1990 Brazilian Grand Prix", year: 1990)]
+        let items = [
+            Self.item(1, "1991 Monaco Grand Prix"), Self.item(2, "1991 Brazilian Grand Prix"),
+            Self.item(3, "1990 Brazilian Grand Prix", year: 1990),
+        ]
         #expect(ClassicMatch.video(for: race, in: items, circuitKey: nil)?.contentId == 2)
-        #expect(ClassicMatch.video(for: race, in: [Self.item(4, "1991 BRAZILIAN GRAND PRIX")], circuitKey: nil)?.contentId == 4)
+        #expect(
+            ClassicMatch.video(for: race, in: [Self.item(4, "1991 BRAZILIAN GRAND PRIX")], circuitKey: nil)?.contentId
+                == 4)
     }
 
     @Test func matchByShortGP() throws {
         let race = try Self.race("1991-02")
-        #expect(ClassicMatch.video(for: race, in: [Self.item(5, "1991 Brazilian GP"), Self.item(6, "1991 Monaco GP")], circuitKey: nil)?.contentId == 5)
+        #expect(
+            ClassicMatch.video(
+                for: race, in: [Self.item(5, "1991 Brazilian GP"), Self.item(6, "1991 Monaco GP")], circuitKey: nil)?
+                .contentId == 5)
         // A title with no year field starts with it.
-        #expect(ClassicMatch.video(for: race, in: [Self.item(7, "1991 Brazilian GP", year: nil)], circuitKey: nil)?.contentId == 7)
+        #expect(
+            ClassicMatch.video(for: race, in: [Self.item(7, "1991 Brazilian GP", year: nil)], circuitKey: nil)?
+                .contentId == 7)
     }
 
     @Test func skipsHighlightsAndReviews() throws {
         let race = try Self.race("1991-02")
-        let items = [Self.item(1, "1991 Brazilian Grand Prix Highlights"),
-                     Self.item(2, "1991 Brazilian Grand Prix HIGHLIGHTS"),
-                     Self.item(3, "1991 Brazilian Grand Prix: Race Review"),
-                     Self.item(4, "1991 Brazilian Grand Prix", minutes: 59),
-                     Self.item(5, "1991 Brazilian Grand Prix", minutes: 60)]
+        let items = [
+            Self.item(1, "1991 Brazilian Grand Prix Highlights"),
+            Self.item(2, "1991 Brazilian Grand Prix HIGHLIGHTS"),
+            Self.item(3, "1991 Brazilian Grand Prix: Race Review"),
+            Self.item(4, "1991 Brazilian Grand Prix", minutes: 59),
+            Self.item(5, "1991 Brazilian Grand Prix", minutes: 60),
+        ]
         #expect(ClassicMatch.video(for: race, in: items, circuitKey: nil)?.contentId == 5)
         #expect(ClassicMatch.video(for: race, in: Array(items.prefix(4)), circuitKey: nil) == nil)
-        #expect(ClassicMatch.video(for: race, in: [Self.item(8, "1991 Brazilian Grand Prix", minutes: nil)], circuitKey: nil)?.contentId == 8)
+        #expect(
+            ClassicMatch.video(
+                for: race, in: [Self.item(8, "1991 Brazilian Grand Prix", minutes: nil)], circuitKey: nil)?.contentId
+                == 8)
     }
 
     @Test func matchByCircuitKey() throws {
         let race = try Self.race("1991-02")
-        let items = [Self.item(1, "Senna's Home Win", circuitKey: 14), Self.item(2, "Monte Carlo 1991", circuitKey: 22)]
+        let items = [
+            Self.item(1, "Senna's Home Win", circuitKey: 14), Self.item(2, "Monte Carlo 1991", circuitKey: 22),
+        ]
         #expect(ClassicMatch.video(for: race, in: items, circuitKey: 14)?.contentId == 1)
         #expect(ClassicMatch.video(for: race, in: items, circuitKey: nil) == nil)
         // A name match comes before the circuit key.
@@ -244,14 +269,21 @@ import F1TV
     @Test func noVideoMatchGivesNil() throws {
         let race = try Self.race("1991-02")
         #expect(ClassicMatch.video(for: race, in: [], circuitKey: 14) == nil)
-        #expect(ClassicMatch.video(for: race, in: [Self.item(1, "1991 Monaco Grand Prix", circuitKey: 22)], circuitKey: 14) == nil)
-        #expect(ClassicMatch.video(for: race, in: [Self.item(2, "1992 Brazilian Grand Prix", year: 1992)], circuitKey: nil) == nil)
+        #expect(
+            ClassicMatch.video(for: race, in: [Self.item(1, "1991 Monaco Grand Prix", circuitKey: 22)], circuitKey: 14)
+                == nil)
+        #expect(
+            ClassicMatch.video(for: race, in: [Self.item(2, "1992 Brazilian Grand Prix", year: 1992)], circuitKey: nil)
+                == nil)
     }
 
     @Test func prefersLongest() throws {
         let race = try Self.race("1991-02")
-        let items = [Self.item(30, "1991 Brazilian Grand Prix", minutes: 100), Self.item(20, "1991 Brazilian Grand Prix - Full Race", minutes: 150),
-                     Self.item(10, "1991 Brazilian Grand Prix - Full", minutes: 150)]
+        let items = [
+            Self.item(30, "1991 Brazilian Grand Prix", minutes: 100),
+            Self.item(20, "1991 Brazilian Grand Prix - Full Race", minutes: 150),
+            Self.item(10, "1991 Brazilian Grand Prix - Full", minutes: 150),
+        ]
         #expect(ClassicMatch.video(for: race, in: items, circuitKey: nil)?.contentId == 10)
     }
 
@@ -277,22 +309,35 @@ import F1TV
 
     @Test func defaultPickOrder() throws {
         func race(_ season: Int, _ round: Int = 1) -> HistoryRace {
-            HistoryRace(id: String(format: "%d-%02d", season, round), season: season, round: round, date: "\(season)-03-01",
-                        grandPrix: "GP", circuitId: "interlagos", layoutId: "interlagos-2", laps: 70)
+            HistoryRace(
+                id: String(format: "%d-%02d", season, round), season: season, round: round, date: "\(season)-03-01",
+                grandPrix: "GP", circuitId: "interlagos", layoutId: "interlagos-2", laps: 70)
         }
         let races = [race(2024), race(1991), race(2005), race(1988)]
-        let v91 = Self.item(91, "1991"), v05 = Self.item(5, "2005"), v24 = Self.item(24, "2024")
+        let v91 = Self.item(91, "1991")
+        let v05 = Self.item(5, "2005")
+        let v24 = Self.item(24, "2024")
         let videos = ["1991-01": v91, "2005-01": v05, "2024-01": v24]
         // The last pick, when it has a video.
-        #expect(ClassicMatch.defaultPick(races: races, videos: videos, lastPicked: "2005-01", mostWatched: [v24])?.id == "2005-01")
+        #expect(
+            ClassicMatch.defaultPick(races: races, videos: videos, lastPicked: "2005-01", mostWatched: [v24])?.id
+                == "2005-01")
         // Not when it has none, nor when it is no longer there.
-        #expect(ClassicMatch.defaultPick(races: races, videos: videos, lastPicked: "1988-01", mostWatched: [v24, v05])?.id == "2024-01")
-        #expect(ClassicMatch.defaultPick(races: races, videos: videos, lastPicked: "1970-01", mostWatched: [v05])?.id == "2005-01")
+        #expect(
+            ClassicMatch.defaultPick(races: races, videos: videos, lastPicked: "1988-01", mostWatched: [v24, v05])?.id
+                == "2024-01")
+        #expect(
+            ClassicMatch.defaultPick(races: races, videos: videos, lastPicked: "1970-01", mostWatched: [v05])?.id
+                == "2005-01")
         // The first most-watched video that is one of the races' videos.
         let other = Self.item(999, "other")
-        #expect(ClassicMatch.defaultPick(races: races, videos: videos, lastPicked: nil, mostWatched: [other, v05, v24])?.id == "2005-01")
+        #expect(
+            ClassicMatch.defaultPick(races: races, videos: videos, lastPicked: nil, mostWatched: [other, v05, v24])?.id
+                == "2005-01")
         // Else the oldest with a video.
-        #expect(ClassicMatch.defaultPick(races: races, videos: videos, lastPicked: nil, mostWatched: [other])?.id == "1991-01")
+        #expect(
+            ClassicMatch.defaultPick(races: races, videos: videos, lastPicked: nil, mostWatched: [other])?.id
+                == "1991-01")
         #expect(ClassicMatch.defaultPick(races: races, videos: [:], lastPicked: nil, mostWatched: [v05]) == nil)
         #expect(ClassicMatch.defaultPick(races: [], videos: videos, lastPicked: nil, mostWatched: []) == nil)
     }
@@ -315,8 +360,10 @@ import F1TV
         #expect(ClassicText.nowLine(year: 2026, lap: nil, total: 71) == "2026")
         #expect(ClassicText.thenLine(race) == "1991 · Brazilian Grand Prix")
         #expect(ClassicText.aboutLap(12) == "About lap 12 (estimate)")
-        #expect(ClassicText.resultLines(try #require(race.result)) == [
-            "Winner Ayrton Senna · McLaren", "Pole Ayrton Senna", "Fastest lap Nigel Mansell 1:20.436"])
+        #expect(
+            ClassicText.resultLines(try #require(race.result)) == [
+                "Winner Ayrton Senna · McLaren", "Pole Ayrton Senna", "Fastest lap Nigel Mansell 1:20.436",
+            ])
         #expect(ClassicText.resultLines(HistoryResult(podium: [])) == [])
         #expect(ClassicText.title == "Then and Now")
         #expect(ClassicText.watch == "Watch")

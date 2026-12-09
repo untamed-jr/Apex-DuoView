@@ -193,9 +193,11 @@ enum LiveNote {
     /// The note over the live map, most important first: the link, then (`hasSession` false: no
     /// session built yet, even after the subscribe result) connecting, then no car positions,
     /// then catching up. Nil when all is well.
-    static func note(phase: LiveLinkPhase, everSubscribed: Bool, refused: Bool = false, hasSession: Bool = true,
-                     hasPositions: Bool, pictureTime: UTCms?, joinedAt: UTCms?, archiveReach: UTCms?,
-                     gaps: [LiveGap] = []) -> String? {
+    static func note(
+        phase: LiveLinkPhase, everSubscribed: Bool, refused: Bool = false, hasSession: Bool = true,
+        hasPositions: Bool, pictureTime: UTCms?, joinedAt: UTCms?, archiveReach: UTCms?,
+        gaps: [LiveGap] = []
+    ) -> String? {
         if let line = link(phase, everSubscribed: everSubscribed, refused: refused) { return line }
         if !hasSession { return connecting }
         if phase == .subscribed, !hasPositions { return noPositions }
@@ -367,7 +369,8 @@ struct LiveCarData: Sendable {
     }
 
     static func firstIndex(in list: [CarSample], atOrAfter t: UTCms) -> Int {
-        var lo = 0, hi = list.count
+        var lo = 0
+        var hi = list.count
         while lo < hi {
             let mid = (lo + hi) / 2
             if list[mid].t < t { lo = mid + 1 } else { hi = mid }
@@ -552,7 +555,8 @@ enum LiveRecordingFiles {
     /// digits made "-".
     static func fileName(sessionKey: Int?, path: String) -> String {
         if let sessionKey { return "\(sessionKey).txt" }
-        let name = String(path.unicodeScalars.map { CharacterSet.alphanumerics.contains($0) && $0.isASCII ? Character($0) : "-" })
+        let name = String(
+            path.unicodeScalars.map { CharacterSet.alphanumerics.contains($0) && $0.isASCII ? Character($0) : "-" })
         return (name.isEmpty ? "session" : name) + ".txt"
     }
 
@@ -637,8 +641,9 @@ struct NextLiveState: Equatable, Sendable {
             return
         }
         let ended = seenWatched && !ids.contains(watching)
-        let next = NextLive.pick(live: live, onScreen: watching, liveAtStart: start, declined: declined,
-                                 watchedEnded: ended)
+        let next = NextLive.pick(
+            live: live, onScreen: watching, liveAtStart: start, declined: declined,
+            watchedEnded: ended)
         if offer != next { offer = next }
     }
 
@@ -702,26 +707,32 @@ struct PitCircleViewState: Equatable, Sendable {
 
     /// The circle at `t`. `storedPitLossMs`: this circuit's stored value. `selected`: the car
     /// tapped or held (ignored when the circle doesn't place it).
-    static func make(at t: UTCms, session: LoadedSession, storedPitLossMs: Int?, selected: String?,
-                     toLeader: Bool) -> PitCircleViewState {
+    static func make(
+        at t: UTCms, session: LoadedSession, storedPitLossMs: Int?, selected: String?,
+        toLeader: Bool
+    ) -> PitCircleViewState {
         guard session.info.isRace else {
-            return PitCircleViewState(circle: nil, message: racesOnly, selected: nil, pitWindow: nil, lossText: nil,
-                                      toLeader: toLeader)
+            return PitCircleViewState(
+                circle: nil, message: racesOnly, selected: nil, pitWindow: nil, lossText: nil,
+                toLeader: toLeader)
         }
         guard let circle = PitCircle.layout(at: t, session: session, storedPitLossMs: storedPitLossMs) else {
             let finished = session.timing.at(t).values.contains { ($0.numberOfLaps ?? 0) >= 1 }
-            return PitCircleViewState(circle: nil, message: finished ? ConsoleText.circleNextLine : ConsoleText.circleStarts,
-                                      selected: nil, pitWindow: nil, lossText: nil, toLeader: toLeader)
+            return PitCircleViewState(
+                circle: nil, message: finished ? ConsoleText.circleNextLine : ConsoleText.circleStarts,
+                selected: nil, pitWindow: nil, lossText: nil, toLeader: toLeader)
         }
         let chosen = selected.flatMap { number in circle.cars.contains { $0.number == number } ? number : nil }
         var window: String?
         if let chosen {
-            window = PitCircle.rejoin(car: chosen, at: t, session: session, pitLossMs: circle.pitLossMs)?
+            window =
+                PitCircle.rejoin(car: chosen, at: t, session: session, pitLossMs: circle.pitLossMs)?
                 .text(car: chosen, session: session)
                 ?? PitCircleText.noWindow(tla: session.drivers[chosen]?.tla ?? chosen)
         }
-        return PitCircleViewState(circle: circle, message: nil, selected: chosen, pitWindow: window,
-                                  lossText: PitCircleText.loss(circle, stored: storedPitLossMs != nil), toLeader: toLeader)
+        return PitCircleViewState(
+            circle: circle, message: nil, selected: chosen, pitWindow: window,
+            lossText: PitCircleText.loss(circle, stored: storedPitLossMs != nil), toLeader: toLeader)
     }
 
     /// A car's label: with a car selected, its gap to that car ("+1.2", "-0.8"; the selected car
@@ -777,7 +788,9 @@ enum PitCircleGeometry {
     }
 
     /// Each car's dot on the ring (the lane's arc for a car in the pits), in the box's space.
-    static func dots(_ circle: PitCircleState, width: Double, height: Double) -> [(number: String, x: Double, y: Double)] {
+    static func dots(_ circle: PitCircleState, width: Double, height: Double) -> [(
+        number: String, x: Double, y: Double
+    )] {
         let r = radius(width: width, height: height)
         return circle.cars.map { car in
             let p = point(angle: car.angle, radius: car.inPit ? r * laneShare : r, cx: width / 2, cy: height / 2)
@@ -793,8 +806,10 @@ enum PitCircleGeometry {
     }
 
     /// The car whose dot is nearest (`x`, `y`) within `reach` points; nil when none is.
-    static func car(at x: Double, _ y: Double, among dots: [(number: String, x: Double, y: Double)],
-                    reach: Double = 22) -> String? {
+    static func car(
+        at x: Double, _ y: Double, among dots: [(number: String, x: Double, y: Double)],
+        reach: Double = 22
+    ) -> String? {
         var best: (number: String, d: Double)?
         for dot in dots {
             let d = ((dot.x - x) * (dot.x - x) + (dot.y - y) * (dot.y - y)).squareRoot()

@@ -58,7 +58,9 @@ public enum RaceEvents {
         }
 
         var out: [RaceEvent] = []
-        if let started, started <= cut { out.append(RaceEvent(t: started, lap: lap(started), kind: .lightsOut, end: nil)) }
+        if let started, started <= cut {
+            out.append(RaceEvent(t: started, lap: lap(started), kind: .lightsOut, end: nil))
+        }
 
         for span in session.flags.spans where span.start < cut {
             let kind: RaceEventKind
@@ -74,11 +76,13 @@ public enum RaceEvents {
         var baseline = Int.max
         for number in session.timing.cars.keys.sorted(by: Tower.numberOrder) {
             guard let history = session.timing.cars[number],
-                  let last = F1Values.lastIndex(in: history.times, atOrBefore: cut) else { continue }
+                let last = F1Values.lastIndex(in: history.times, atOrBefore: cut)
+            else { continue }
             var previous: DriverTimingState?
             var pitIn: UTCms?
             for i in 0...last {
-                let s = history.states[i], u = history.times[i]
+                let s = history.states[i]
+                let u = history.times[i]
                 defer { previous = s }
                 guard let before = previous else {
                     // A car's first state (the archive's opening snapshot, or a live join) is no
@@ -92,10 +96,13 @@ public enum RaceEvents {
                     pitIn = nil
                 }
                 if s.lastLapPace == .overallBest, let ms = s.lastLapMs,
-                   before.lastLapPace != .overallBest || before.lastLapMs != ms {
+                    before.lastLapPace != .overallBest || before.lastLapMs != ms
+                {
                     fastest.append((u, number, ms))
                 }
-                if s.retired, !before.retired { out.append(RaceEvent(t: u, lap: lap(u), kind: .retirement(car: number), end: nil)) }
+                if s.retired, !before.retired {
+                    out.append(RaceEvent(t: u, lap: lap(u), kind: .retirement(car: number), end: nil))
+                }
             }
             if let start = pitIn { out.append(RaceEvent(t: start, lap: lap(start), kind: .pit(car: number), end: nil)) }
         }

@@ -1,7 +1,8 @@
-import Testing
-import Foundation
 import F1TV
+import Foundation
 import Library
+import Testing
+
 @testable import LiveTiming
 
 /// Helpers for the prediction tests, under their own names (the other test files keep theirs).
@@ -23,18 +24,26 @@ enum PredictionFixture {
     }
 
     /// Five cars in order 1, 44, 16, 63, 81 from the start of the stream.
-    static let grid = timing(0, [("1", #""Position":"1","InPit":false"#), ("44", #""Position":"2","InPit":false"#),
-                                 ("16", #""Position":"3","InPit":false"#), ("63", #""Position":"4","InPit":false"#),
-                                 ("81", #""Position":"5","InPit":false"#)])
+    static let grid = timing(
+        0,
+        [
+            ("1", #""Position":"1","InPit":false"#), ("44", #""Position":"2","InPit":false"#),
+            ("16", #""Position":"3","InPit":false"#), ("63", #""Position":"4","InPit":false"#),
+            ("81", #""Position":"5","InPit":false"#),
+        ])
 
-    static let statusLines = lines(#"00:00:00.500{"Status":"Inactive"}"#, #"00:01:00.000{"Status":"Started"}"#,
-                                   #"00:10:00.000{"Status":"Finished"}"#)
+    static let statusLines = lines(
+        #"00:00:00.500{"Status":"Inactive"}"#, #"00:01:00.000{"Status":"Started"}"#,
+        #"00:10:00.000{"Status":"Finished"}"#)
 
-    static func session(type: String = "Race", timing: [StreamLine] = [grid], trackStatus: [StreamLine] = [],
-                        status: [StreamLine] = statusLines) -> LoadedSession {
+    static func session(
+        type: String = "Race", timing: [StreamLine] = [grid], trackStatus: [StreamLine] = [],
+        status: [StreamLine] = statusLines
+    ) -> LoadedSession {
         LoadedSession(
-            info: TimingSessionInfo(key: 1, name: type, type: type, path: "2026/test/\(type)/", start: start,
-                                    gmtOffsetSeconds: 0, circuitKey: 14, meetingName: "Test", year: 2026),
+            info: TimingSessionInfo(
+                key: 1, name: type, type: type, path: "2026/test/\(type)/", start: start,
+                gmtOffsetSeconds: 0, circuitKey: 14, meetingName: "Test", year: 2026),
             drivers: [:],
             streamStart: start,
             positions: PositionSeries(cars: [:]),
@@ -53,7 +62,8 @@ enum PredictionFixture {
 
     /// The whole 2026 São Paulo race: laps, positions, pits and retirements only.
     static func long() throws -> LoadedSession {
-        let folder = "sp26-race-long", start = Fixture.raceStart
+        let folder = "sp26-race-long"
+        let start = Fixture.raceStart
         func stream(_ name: String) throws -> [StreamLine] { try Fixture.lines("\(folder)/\(name).jsonStream") }
         let info = try #require(TimingSessionInfo.parse(try Fixture.json("\(folder)/SessionInfo.json")))
         return LoadedSession(
@@ -64,8 +74,9 @@ enum PredictionFixture {
             timing: TimingTimeline.build(lines: try stream("TimingData"), streamStart: start),
             stints: StintTimeline.build(lines: [], streamStart: start),
             header: HeaderTimeline.build(lapCount: try stream("LapCount"), clock: [], weather: [], streamStart: start),
-            flags: TrackFlags.build(trackStatus: try stream("TrackStatus"), raceControl: try stream("RaceControlMessages"),
-                                    streamStart: start, gmtOffsetSeconds: info.gmtOffsetSeconds),
+            flags: TrackFlags.build(
+                trackStatus: try stream("TrackStatus"), raceControl: try stream("RaceControlMessages"),
+                streamStart: start, gmtOffsetSeconds: info.gmtOffsetSeconds),
             sessionStatus: SessionStatusTimeline.build(lines: try stream("SessionStatus"), streamStart: start),
             missing: []
         )
@@ -76,7 +87,8 @@ enum PredictionFixture {
     typealias F = PredictionFixture
 
     /// A locked card with one pre-start call.
-    func locked(_ kind: CallKind, _ pick: CallPick, driver: String? = nil, in session: LoadedSession) -> PredictionCard {
+    func locked(_ kind: CallKind, _ pick: CallPick, driver: String? = nil, in session: LoadedSession) -> PredictionCard
+    {
         var card = F.card()
         let start = Predictions.lightsOut(session) ?? F.lightsOut
         #expect(Predictions.make(kind, pick: pick, driver: driver, card: &card, at: start - 10_000, session: session))
@@ -136,7 +148,8 @@ enum PredictionFixture {
             return nil
         }
         #expect(entries.count >= 2)
-        let first = try #require(entries.first), second = entries[1]
+        let first = try #require(entries.first)
+        let second = entries[1]
         let other = try #require(race.timing.at(first.t).keys.sorted().first { $0 != first.car })
 
         var card = F.card()
@@ -153,7 +166,8 @@ enum PredictionFixture {
 
         // A call made after the first entry waits for the next one.
         var later = F.card()
-        #expect(Predictions.make(.nextToPit, pick: .car(first.car), driver: nil, card: &later, at: first.t, session: race))
+        #expect(
+            Predictions.make(.nextToPit, pick: .car(first.car), driver: nil, card: &later, at: first.t, session: race))
         #expect(outcome(later, at: first.t, race) == .locked)
         let next = try #require(entries.first { $0.t > first.t })
         #expect(outcome(later, at: next.t, race) == (next.car == first.car ? .right(points: 2) : .wrong))
@@ -176,7 +190,9 @@ enum PredictionFixture {
     @Test func locksAtLightsOut() {
         let session = F.session()
         var card = F.card()
-        #expect(Predictions.make(.winner, pick: .car("44"), driver: nil, card: &card, at: F.lightsOut - 10_000, session: session))
+        #expect(
+            Predictions.make(
+                .winner, pick: .car("44"), driver: nil, card: &card, at: F.lightsOut - 10_000, session: session))
         #expect(card.calls[0].lockedAt == nil)
         #expect(outcome(card, at: F.lightsOut - 1, session) == .open)
         Predictions.lock(&card, at: F.lightsOut - 1, session: session)
@@ -190,17 +206,28 @@ enum PredictionFixture {
         let session = F.session()
         var card = F.card()
         // Until it locks, making it again replaces it.
-        #expect(Predictions.make(.winner, pick: .car("1"), driver: nil, card: &card, at: F.lightsOut - 20_000, session: session))
-        #expect(Predictions.make(.winner, pick: .car("44"), driver: nil, card: &card, at: F.lightsOut - 10_000, session: session))
-        #expect(card.calls.count == 1 && card.calls[0].pick == .car("44") && card.calls[0].madeAt == F.lightsOut - 10_000)
+        #expect(
+            Predictions.make(
+                .winner, pick: .car("1"), driver: nil, card: &card, at: F.lightsOut - 20_000, session: session))
+        #expect(
+            Predictions.make(
+                .winner, pick: .car("44"), driver: nil, card: &card, at: F.lightsOut - 10_000, session: session))
+        #expect(
+            card.calls.count == 1 && card.calls[0].pick == .car("44") && card.calls[0].madeAt == F.lightsOut - 10_000)
         Predictions.lock(&card, at: F.lightsOut + 1, session: session)
         let locked = card
-        #expect(!Predictions.make(.winner, pick: .car("1"), driver: nil, card: &card, at: F.lightsOut - 5_000, session: session))
-        #expect(!Predictions.make(.winner, pick: .car("1"), driver: nil, card: &card, at: F.lightsOut + 5_000, session: session))
+        #expect(
+            !Predictions.make(
+                .winner, pick: .car("1"), driver: nil, card: &card, at: F.lightsOut - 5_000, session: session))
+        #expect(
+            !Predictions.make(
+                .winner, pick: .car("1"), driver: nil, card: &card, at: F.lightsOut + 5_000, session: session))
         Predictions.lock(&card, at: F.lightsOut + 90_000, session: session)
         #expect(card == locked)
         // Another kind is still open before lights out.
-        #expect(Predictions.make(.fastestLap, pick: .car("1"), driver: nil, card: &card, at: F.lightsOut - 5_000, session: session))
+        #expect(
+            Predictions.make(
+                .fastestLap, pick: .car("1"), driver: nil, card: &card, at: F.lightsOut - 5_000, session: session))
     }
 
     @Test func rewindBeforeLightsOutKeepsLocks() {
@@ -213,7 +240,8 @@ enum PredictionFixture {
         Predictions.lock(&card, at: rewound, session: session)
         #expect(card == after && card.calls[0].lockedAt == F.lightsOut)
         // A new kind made while rewound is open again until the picture passes lights out.
-        #expect(Predictions.make(.safetyCar, pick: .yesNo(true), driver: nil, card: &card, at: rewound, session: session))
+        #expect(
+            Predictions.make(.safetyCar, pick: .yesNo(true), driver: nil, card: &card, at: rewound, session: session))
         #expect(card.calls[1].lockedAt == nil)
     }
 
@@ -239,9 +267,13 @@ enum PredictionFixture {
         #expect(Predictions.lightsOut(session) == nil)
         var card = F.card()
         for kind in CallKind.allCases {
-            let pick: CallPick = kind == .podium ? .podium(["1", "44", "16"]) : kind == .safetyCar || kind == .safetyCarInTen
-                ? .yesNo(true) : kind == .myDriverFinish ? .finish(3) : .car("1")
-            #expect(!Predictions.make(kind, pick: pick, driver: "44", card: &card, at: F.start + 1_000, session: session))
+            let pick: CallPick =
+                kind == .podium
+                ? .podium(["1", "44", "16"])
+                : kind == .safetyCar || kind == .safetyCarInTen
+                    ? .yesNo(true) : kind == .myDriverFinish ? .finish(3) : .car("1")
+            #expect(
+                !Predictions.make(kind, pick: pick, driver: "44", card: &card, at: F.start + 1_000, session: session))
         }
         #expect(card.calls.isEmpty)
     }
@@ -272,13 +304,19 @@ enum PredictionFixture {
         #expect(Predictions.beforeStart(session, at: F.start + 30_000))
         #expect(!Predictions.beforeStart(session, at: F.start - 1))
         var card = F.card()
-        #expect(Predictions.make(.winner, pick: .car("44"), driver: nil, card: &card, at: F.start + 30_000, session: session))
-        #expect(Predictions.make(.myDriverFinish, pick: .finish(2), driver: "44", card: &card, at: F.start + 31_000,
-                                 session: session))
+        #expect(
+            Predictions.make(
+                .winner, pick: .car("44"), driver: nil, card: &card, at: F.start + 30_000, session: session))
+        #expect(
+            Predictions.make(
+                .myDriverFinish, pick: .finish(2), driver: "44", card: &card, at: F.start + 31_000,
+                session: session))
         #expect(card.calls.count == 2 && card.calls.allSatisfy { $0.lockedAt == nil })
         // In-race calls wait for a known lights out.
-        #expect(!Predictions.make(.nextToPit, pick: .car("1"), driver: nil, card: &card, at: F.start + 32_000,
-                                  session: session))
+        #expect(
+            !Predictions.make(
+                .nextToPit, pick: .car("1"), driver: nil, card: &card, at: F.start + 32_000,
+                session: session))
         // Nothing locks without a lights out.
         Predictions.lock(&card, at: F.start + 40_000, session: session)
         #expect(card.calls.allSatisfy { $0.lockedAt == nil })
@@ -289,9 +327,13 @@ enum PredictionFixture {
         // The same feed once "Started" has come in: lights out is known and the calls lock at it.
         let waiting = Self.withStatus([.init(at: F.start, status: "Inactive", isSnapshot: true)])
         var card = F.card()
-        #expect(Predictions.make(.winner, pick: .car("44"), driver: nil, card: &card, at: F.start + 30_000, session: waiting))
-        let started = Self.withStatus([.init(at: F.start, status: "Inactive", isSnapshot: true),
-                                       .init(at: F.lightsOut, status: "Started")])
+        #expect(
+            Predictions.make(
+                .winner, pick: .car("44"), driver: nil, card: &card, at: F.start + 30_000, session: waiting))
+        let started = Self.withStatus([
+            .init(at: F.start, status: "Inactive", isSnapshot: true),
+            .init(at: F.lightsOut, status: "Started"),
+        ])
         #expect(Predictions.lightsOut(started) == F.lightsOut)
         #expect(Predictions.beforeStart(started, at: F.lightsOut - 1))
         #expect(!Predictions.beforeStart(started, at: F.lightsOut))
@@ -299,21 +341,28 @@ enum PredictionFixture {
         #expect(card.calls[0].lockedAt == nil)
         Predictions.lock(&card, at: F.lightsOut + 1_000, session: started)
         #expect(card.calls[0].lockedAt == F.lightsOut)
-        #expect(!Predictions.make(.winner, pick: .car("1"), driver: nil, card: &card, at: F.lightsOut + 2_000, session: started))
-        #expect(Predictions.make(.nextToPit, pick: .car("1"), driver: nil, card: &card, at: F.lightsOut + 2_000, session: started))
+        #expect(
+            !Predictions.make(
+                .winner, pick: .car("1"), driver: nil, card: &card, at: F.lightsOut + 2_000, session: started))
+        #expect(
+            Predictions.make(
+                .nextToPit, pick: .car("1"), driver: nil, card: &card, at: F.lightsOut + 2_000, session: started))
     }
 
     @Test func joinUnderWayRefusesEveryKind() {
         // Joined with the session already under way (the snapshot isn't "Inactive"): no lights out,
         // and no call of any kind, before or after a later change.
-        let session = Self.withStatus([.init(at: F.start, status: "Started", isSnapshot: true),
-                                       .init(at: F.start + 120_000, status: "Inactive")])
+        let session = Self.withStatus([
+            .init(at: F.start, status: "Started", isSnapshot: true),
+            .init(at: F.start + 120_000, status: "Inactive"),
+        ])
         #expect(Predictions.lightsOut(session) == nil)
         for t in [F.start + 1_000, F.start + 200_000] {
             #expect(!Predictions.beforeStart(session, at: t))
             var card = F.card()
             for kind in CallKind.allCases {
-                #expect(!Predictions.make(kind, pick: Self.pick(kind), driver: "44", card: &card, at: t, session: session))
+                #expect(
+                    !Predictions.make(kind, pick: Self.pick(kind), driver: "44", card: &card, at: t, session: session))
             }
             #expect(card.calls.isEmpty)
         }
@@ -322,9 +371,11 @@ enum PredictionFixture {
     @Test func abortedThenInactiveIsNotBeforeTheStart() {
         // "Started" → "Aborted" → "Inactive": lights out is known and passed; the later "Inactive"
         // never reopens the pre-start calls.
-        let session = Self.withStatus([.init(at: F.start, status: "Inactive"), .init(at: F.lightsOut, status: "Started"),
-                                       .init(at: F.lightsOut + 60_000, status: "Aborted"),
-                                       .init(at: F.lightsOut + 120_000, status: "Inactive")])
+        let session = Self.withStatus([
+            .init(at: F.start, status: "Inactive"), .init(at: F.lightsOut, status: "Started"),
+            .init(at: F.lightsOut + 60_000, status: "Aborted"),
+            .init(at: F.lightsOut + 120_000, status: "Inactive"),
+        ])
         let t = F.lightsOut + 180_000
         #expect(!Predictions.beforeStart(session, at: t))
         var card = F.card()
@@ -337,18 +388,24 @@ enum PredictionFixture {
     @Test func redFlagInactiveJoinIsNotBeforeTheStart() {
         // A live feed joined during a red flag: its snapshot is "Inactive", and the restart's
         // "Started" reads as lights out. The cars have laps done: the race is under way.
-        let laps = F.timing(0, [("1", #""Position":"1","NumberOfLaps":12"#), ("44", #""Position":"2","NumberOfLaps":12"#)])
+        let laps = F.timing(
+            0, [("1", #""Position":"1","NumberOfLaps":12"#), ("44", #""Position":"2","NumberOfLaps":12"#)])
         var waiting = F.session(timing: [laps])
-        waiting.sessionStatus = SessionStatusTimeline(changes: [.init(at: F.start, status: "Inactive", isSnapshot: true)])
+        waiting.sessionStatus = SessionStatusTimeline(changes: [
+            .init(at: F.start, status: "Inactive", isSnapshot: true)
+        ])
         var restarted = waiting
-        restarted.sessionStatus = SessionStatusTimeline(changes: [.init(at: F.start, status: "Inactive", isSnapshot: true),
-                                                                  .init(at: F.lightsOut, status: "Started")])
+        restarted.sessionStatus = SessionStatusTimeline(changes: [
+            .init(at: F.start, status: "Inactive", isSnapshot: true),
+            .init(at: F.lightsOut, status: "Started"),
+        ])
         for session in [waiting, restarted] {
             let t = F.start + 30_000
             #expect(!Predictions.beforeStart(session, at: t))
             var card = F.card()
             for kind in CallKind.allCases where kind.isPreStart {
-                #expect(!Predictions.make(kind, pick: Self.pick(kind), driver: "44", card: &card, at: t, session: session))
+                #expect(
+                    !Predictions.make(kind, pick: Self.pick(kind), driver: "44", card: &card, at: t, session: session))
             }
             #expect(card.calls.isEmpty)
         }
@@ -359,8 +416,10 @@ enum PredictionFixture {
         #expect(!Predictions.beforeStart(session, at: F.start + 1_000))
         var card = F.card()
         for kind in CallKind.allCases {
-            #expect(!Predictions.make(kind, pick: Self.pick(kind), driver: "44", card: &card, at: F.start + 1_000,
-                                      session: session))
+            #expect(
+                !Predictions.make(
+                    kind, pick: Self.pick(kind), driver: "44", card: &card, at: F.start + 1_000,
+                    session: session))
         }
         #expect(card.calls.isEmpty)
     }
@@ -370,28 +429,50 @@ enum PredictionFixture {
             let session = F.session(type: type)
             var card = F.card()
             for kind in CallKind.allCases {
-                let pick: CallPick = kind == .podium ? .podium(["1", "44", "16"]) : kind == .safetyCar || kind == .safetyCarInTen
-                    ? .yesNo(true) : kind == .myDriverFinish ? .finish(3) : .car("1")
-                #expect(!Predictions.make(kind, pick: pick, driver: "44", card: &card, at: F.lightsOut + 1_000, session: session))
-                #expect(!Predictions.make(kind, pick: pick, driver: "44", card: &card, at: F.lightsOut - 1_000, session: session))
+                let pick: CallPick =
+                    kind == .podium
+                    ? .podium(["1", "44", "16"])
+                    : kind == .safetyCar || kind == .safetyCarInTen
+                        ? .yesNo(true) : kind == .myDriverFinish ? .finish(3) : .car("1")
+                #expect(
+                    !Predictions.make(
+                        kind, pick: pick, driver: "44", card: &card, at: F.lightsOut + 1_000, session: session))
+                #expect(
+                    !Predictions.make(
+                        kind, pick: pick, driver: "44", card: &card, at: F.lightsOut - 1_000, session: session))
             }
             #expect(card.calls.isEmpty)
         }
         var card = F.card()
-        #expect(Predictions.make(.winner, pick: .car("1"), driver: nil, card: &card, at: F.lightsOut - 1_000, session: F.session(type: "Race")))
+        #expect(
+            Predictions.make(
+                .winner, pick: .car("1"), driver: nil, card: &card, at: F.lightsOut - 1_000,
+                session: F.session(type: "Race")))
     }
 
     @Test func noDriverNoFinishCall() {
         let session = F.session()
         var card = F.card()
-        #expect(!Predictions.make(.myDriverFinish, pick: .finish(3), driver: nil, card: &card, at: F.lightsOut - 1_000, session: session))
-        #expect(!Predictions.make(.myDriverFinish, pick: .finish(3), driver: "", card: &card, at: F.lightsOut - 1_000, session: session))
+        #expect(
+            !Predictions.make(
+                .myDriverFinish, pick: .finish(3), driver: nil, card: &card, at: F.lightsOut - 1_000, session: session))
+        #expect(
+            !Predictions.make(
+                .myDriverFinish, pick: .finish(3), driver: "", card: &card, at: F.lightsOut - 1_000, session: session))
         #expect(card.calls.isEmpty)
-        #expect(Predictions.make(.myDriverFinish, pick: .finish(3), driver: "44", card: &card, at: F.lightsOut - 1_000, session: session))
+        #expect(
+            Predictions.make(
+                .myDriverFinish, pick: .finish(3), driver: "44", card: &card, at: F.lightsOut - 1_000, session: session)
+        )
         #expect(card.calls[0].driver == "44")
         // A pick that doesn't fit the kind is refused.
-        #expect(!Predictions.make(.winner, pick: .yesNo(true), driver: nil, card: &card, at: F.lightsOut - 1_000, session: session))
-        #expect(!Predictions.make(.podium, pick: .podium(["1", "1", "16"]), driver: nil, card: &card, at: F.lightsOut - 1_000, session: session))
+        #expect(
+            !Predictions.make(
+                .winner, pick: .yesNo(true), driver: nil, card: &card, at: F.lightsOut - 1_000, session: session))
+        #expect(
+            !Predictions.make(
+                .podium, pick: .podium(["1", "1", "16"]), driver: nil, card: &card, at: F.lightsOut - 1_000,
+                session: session))
     }
 
     // MARK: Scoring
@@ -419,15 +500,21 @@ enum PredictionFixture {
     /// Two cars giving the same place at the flag: a retired or stopped car is left out, then the
     /// lower racing number takes it, every time (the timing is a dictionary: no order of its own).
     @Test func sharedPlaceAtTheFlagIsDeterministic() {
-        let atFlag = F.timing(590, [("1", #""Position":"1","Retired":true"#), ("44", #""Position":"1""#),
-                                    ("63", #""Position":"2""#), ("16", #""Position":"2""#), ("81", #""Position":"3""#)])
+        let atFlag = F.timing(
+            590,
+            [
+                ("1", #""Position":"1","Retired":true"#), ("44", #""Position":"1""#),
+                ("63", #""Position":"2""#), ("16", #""Position":"2""#), ("81", #""Position":"3""#),
+            ])
         let session = F.session(timing: [F.grid, atFlag])
         for _ in 0..<20 {
             #expect(outcome(locked(.winner, .car("44"), in: session), at: F.flag, session) == .right(points: 5))
             #expect(outcome(locked(.winner, .car("1"), in: session), at: F.flag, session) == .wrong)
-            #expect(outcome(locked(.podium, .podium(["44", "16", "81"]), in: session), at: F.flag, session)
+            #expect(
+                outcome(locked(.podium, .podium(["44", "16", "81"]), in: session), at: F.flag, session)
                     == .right(points: 9))
-            #expect(outcome(locked(.podium, .podium(["44", "63", "81"]), in: session), at: F.flag, session)
+            #expect(
+                outcome(locked(.podium, .podium(["44", "63", "81"]), in: session), at: F.flag, session)
                     == .partly(points: 6))
         }
     }
@@ -436,13 +523,18 @@ enum PredictionFixture {
     @Test func settleFromOutcomesMatchesSettleAtT() {
         let session = F.session()
         var card = F.card()
-        #expect(Predictions.make(.podium, pick: .podium(["1", "44", "63"]), driver: nil, card: &card,
-                                 at: F.lightsOut - 10_000, session: session))
-        #expect(Predictions.make(.safetyCar, pick: .yesNo(false), driver: nil, card: &card,
-                                 at: F.lightsOut - 5_000, session: session))
+        #expect(
+            Predictions.make(
+                .podium, pick: .podium(["1", "44", "63"]), driver: nil, card: &card,
+                at: F.lightsOut - 10_000, session: session))
+        #expect(
+            Predictions.make(
+                .safetyCar, pick: .yesNo(false), driver: nil, card: &card,
+                at: F.lightsOut - 5_000, session: session))
         Predictions.lock(&card, at: F.lightsOut, session: session)
         for t in [F.lightsOut + 1_000, F.flag] {
-            var a = card, b = card
+            var a = card
+            var b = card
             Predictions.settle(&a, at: t, session: session)
             var outcomes: [String: CallOutcome] = [:]
             for call in b.calls { outcomes[call.id] = Predictions.outcome(call, at: t, session: session) }
@@ -455,7 +547,9 @@ enum PredictionFixture {
     }
 
     @Test func fastestLapAtTheFlag() {
-        func lap(_ car: String, _ time: String) -> String { #""LastLapTime":{"Value":"\#(time)","OverallFastest":true}"# }
+        func lap(_ car: String, _ time: String) -> String {
+            #""LastLapTime":{"Value":"\#(time)","OverallFastest":true}"#
+        }
         let session = F.session(timing: [
             F.grid,
             F.timing(180, [("44", lap("44", "1:20.000"))]),
@@ -491,12 +585,15 @@ enum PredictionFixture {
         // Retired: its stale position (5) is not a finish.
         #expect(result("81", 5) == .wrong)
         #expect(result("81", 4) == .wrong)
-        #expect(outcome(locked(.myDriverFinish, .finish(2), driver: "44", in: session), at: F.flag - 1, session) == .locked)
+        #expect(
+            outcome(locked(.myDriverFinish, .finish(2), driver: "44", in: session), at: F.flag - 1, session) == .locked)
     }
 
     @Test func vscIsNotSafetyCar() {
-        let session = F.session(trackStatus: lines(#"00:03:00.000{"Status":"6"}"#, #"00:04:00.000{"Status":"7"}"#,
-                                                  #"00:04:10.000{"Status":"1"}"#))
+        let session = F.session(
+            trackStatus: lines(
+                #"00:03:00.000{"Status":"6"}"#, #"00:04:00.000{"Status":"7"}"#,
+                #"00:04:10.000{"Status":"1"}"#))
         let yes = locked(.safetyCar, .yesNo(true), in: session)
         let no = locked(.safetyCar, .yesNo(false), in: session)
         #expect(outcome(yes, at: F.start + 200_000, session) == .locked)
@@ -504,15 +601,20 @@ enum PredictionFixture {
         #expect(outcome(no, at: F.flag, session) == .right(points: 2))
         // Nor does a VSC answer "Safety car in the next 10 laps?".
         var card = F.card()
-        #expect(Predictions.make(.safetyCarInTen, pick: .yesNo(true), driver: nil, card: &card, at: F.lightsOut + 1_000, session: session))
+        #expect(
+            Predictions.make(
+                .safetyCarInTen, pick: .yesNo(true), driver: nil, card: &card, at: F.lightsOut + 1_000, session: session
+            ))
         #expect(outcome(card, at: F.start + 250_000, session) == .locked)
         #expect(outcome(card, at: F.flag, session) == .wrong)
     }
 
     @Test func safetyCarYesRightAtTheFirstSpan() {
         // One before lights out (00:00:30 to 00:00:50) doesn't count; the first after does (00:03:00).
-        let session = F.session(trackStatus: lines(#"00:00:30.000{"Status":"4"}"#, #"00:00:50.000{"Status":"1"}"#,
-                                                  #"00:03:00.000{"Status":"4"}"#, #"00:04:00.000{"Status":"1"}"#))
+        let session = F.session(
+            trackStatus: lines(
+                #"00:00:30.000{"Status":"4"}"#, #"00:00:50.000{"Status":"1"}"#,
+                #"00:03:00.000{"Status":"4"}"#, #"00:04:00.000{"Status":"1"}"#))
         let sc = F.start + 180_000
         let yes = locked(.safetyCar, .yesNo(true), in: session)
         #expect(outcome(yes, at: sc - 1, session) == .locked)
@@ -540,7 +642,9 @@ enum PredictionFixture {
     @Test func nextToPitVoidWithoutPit() {
         let session = F.session()
         var card = F.card()
-        #expect(Predictions.make(.nextToPit, pick: .car("16"), driver: nil, card: &card, at: F.lightsOut + 10_000, session: session))
+        #expect(
+            Predictions.make(
+                .nextToPit, pick: .car("16"), driver: nil, card: &card, at: F.lightsOut + 10_000, session: session))
         #expect(outcome(card, at: F.flag - 1, session) == .locked)
         #expect(outcome(card, at: F.flag, session) == .void)
         Predictions.settle(&card, at: F.flag, session: session)
@@ -551,27 +655,44 @@ enum PredictionFixture {
         let session = F.session(timing: Self.stops)
         var card = F.card()
         // Not before lights out, and not after the flag.
-        #expect(!Predictions.make(.nextToPit, pick: .car("16"), driver: nil, card: &card, at: F.lightsOut - 1, session: session))
+        #expect(
+            !Predictions.make(
+                .nextToPit, pick: .car("16"), driver: nil, card: &card, at: F.lightsOut - 1, session: session))
         #expect(!Predictions.make(.nextToPit, pick: .car("16"), driver: nil, card: &card, at: F.flag, session: session))
-        #expect(Predictions.make(.nextToPit, pick: .car("16"), driver: nil, card: &card, at: F.lightsOut + 5_000, session: session))
+        #expect(
+            Predictions.make(
+                .nextToPit, pick: .car("16"), driver: nil, card: &card, at: F.lightsOut + 5_000, session: session))
         #expect(card.calls[0].lockedAt == F.lightsOut + 5_000)
         // One is open: a second is refused, whatever the pick.
-        #expect(!Predictions.make(.nextToPit, pick: .car("63"), driver: nil, card: &card, at: F.lightsOut + 6_000, session: session))
+        #expect(
+            !Predictions.make(
+                .nextToPit, pick: .car("63"), driver: nil, card: &card, at: F.lightsOut + 6_000, session: session))
         // 16 pits at 00:03:00: the call is resolved, so a new one can be made.
         #expect(outcome(card, at: F.start + 180_000, session) == .right(points: 2))
-        #expect(Predictions.make(.nextToPit, pick: .car("63"), driver: nil, card: &card, at: F.start + 190_000, session: session))
+        #expect(
+            Predictions.make(
+                .nextToPit, pick: .car("63"), driver: nil, card: &card, at: F.start + 190_000, session: session))
         #expect(card.calls.count == 2)
         // The other kind is independent.
-        #expect(Predictions.make(.safetyCarInTen, pick: .yesNo(false), driver: nil, card: &card, at: F.start + 191_000, session: session))
+        #expect(
+            Predictions.make(
+                .safetyCarInTen, pick: .yesNo(false), driver: nil, card: &card, at: F.start + 191_000, session: session)
+        )
         // Rewound to before the first call, the first is open (hidden), so no new one either.
-        #expect(!Predictions.make(.nextToPit, pick: .car("1"), driver: nil, card: &card, at: F.lightsOut + 2_000, session: session))
+        #expect(
+            !Predictions.make(
+                .nextToPit, pick: .car("1"), driver: nil, card: &card, at: F.lightsOut + 2_000, session: session))
     }
 
     @Test func repeatedNextToPitKeepsBothSettled() {
         let session = F.session(timing: Self.stops)
         var card = F.card()
-        #expect(Predictions.make(.nextToPit, pick: .car("16"), driver: nil, card: &card, at: F.lightsOut + 5_000, session: session))
-        #expect(Predictions.make(.nextToPit, pick: .car("63"), driver: nil, card: &card, at: F.start + 190_000, session: session))
+        #expect(
+            Predictions.make(
+                .nextToPit, pick: .car("16"), driver: nil, card: &card, at: F.lightsOut + 5_000, session: session))
+        #expect(
+            Predictions.make(
+                .nextToPit, pick: .car("63"), driver: nil, card: &card, at: F.start + 190_000, session: session))
         #expect(card.calls[0].id != card.calls[1].id)
         #expect(card.calls[0].id == "nextToPit@\(F.lightsOut + 5_000)")
         Predictions.settle(&card, at: F.start + 359_999, session: session)
@@ -584,15 +705,17 @@ enum PredictionFixture {
 
     /// The leader (car 1) finishes lap k at lights out + 20 s * k, k = 1...20.
     static func laps(trackStatus: [StreamLine]) -> LoadedSession {
-        F.session(timing: [F.grid] + (1...20).map { F.timing(60 + 20 * $0, [("1", #""NumberOfLaps":\#($0)"#)]) },
-                  trackStatus: trackStatus)
+        F.session(
+            timing: [F.grid] + (1...20).map { F.timing(60 + 20 * $0, [("1", #""NumberOfLaps":\#($0)"#)]) },
+            trackStatus: trackStatus)
     }
 
     @Test func safetyCarInTenWindow() {
         let t0 = F.lightsOut
         func call(_ yes: Bool, _ session: LoadedSession, at t: UTCms = t0 + 5_000) -> PredictionCard {
             var card = F.card()
-            #expect(Predictions.make(.safetyCarInTen, pick: .yesNo(yes), driver: nil, card: &card, at: t, session: session))
+            #expect(
+                Predictions.make(.safetyCarInTen, pick: .yesNo(yes), driver: nil, card: &card, at: t, session: session))
             return card
         }
         // No safety car: lap 1 is in progress at +5 s, so the window ends as the leader finishes lap 10 (+200 s).
@@ -640,8 +763,10 @@ enum PredictionFixture {
         func card(_ key: String, _ season: Int?, _ settled: [String: Int], replay: Bool = false) -> PredictionCard {
             PredictionCard(sessionKey: key, season: season, title: key, isReplay: replay, settled: settled)
         }
-        let cards = [card("a", 2025, ["winner": 5, "podium": 7]), card("b", 2026, ["winner": 5]),
-                     card("c", 2026, ["fastestLap": 3, "safetyCar": 0], replay: true), card("d", nil, ["winner": 5])]
+        let cards = [
+            card("a", 2025, ["winner": 5, "podium": 7]), card("b", 2026, ["winner": 5]),
+            card("c", 2026, ["fastestLap": 3, "safetyCar": 0], replay: true), card("d", nil, ["winner": 5]),
+        ]
         let totals = Predictions.seasonTotals(cards)
         #expect(totals.map(\.season) == [2026, 2025])
         #expect(totals.map(\.points) == [8, 12])
@@ -657,7 +782,8 @@ enum PredictionFixture {
         #expect(Call(kind: .myDriverFinish, pick: .finish(nil), madeAt: 5, driver: "44").id == "myDriverFinish")
         #expect(Call(kind: .nextToPit, pick: .car("1"), madeAt: 5).id == "nextToPit@5")
         #expect(Call(kind: .safetyCarInTen, pick: .yesNo(true), madeAt: 7).id == "safetyCarInTen@7")
-        #expect(CallKind.allCases.filter(\.isPreStart).map(\.rawValue)
+        #expect(
+            CallKind.allCases.filter(\.isPreStart).map(\.rawValue)
                 == ["winner", "podium", "fastestLap", "safetyCar", "myDriverFinish"])
         let picks: [CallPick] = [.car("12"), .podium(["1", "2", "3"]), .yesNo(false), .finish(4), .finish(nil)]
         for pick in picks {
@@ -666,7 +792,8 @@ enum PredictionFixture {
         }
         #expect(Predictions.winnerPoints == 5 && Predictions.podiumExact == 3 && Predictions.podiumNear == 1)
         #expect(Predictions.fastestLapPoints == 3 && Predictions.safetyCarPoints == 2 && Predictions.finishExact == 3)
-        #expect(Predictions.finishNear == 1 && Predictions.nextToPitPoints == 2 && Predictions.safetyCarInTenPoints == 2)
+        #expect(
+            Predictions.finishNear == 1 && Predictions.nextToPitPoints == 2 && Predictions.safetyCarInTenPoints == 2)
         #expect(Predictions.tenLaps == 10)
     }
 
@@ -676,11 +803,14 @@ enum PredictionFixture {
         let memory = MemoryStore()
         let store = PredictionStore(store: memory)
         #expect(store.all().isEmpty && store.card(sessionKey: "a") == nil)
-        var a = PredictionCard(sessionKey: "2026/a/Race/", season: 2026, title: "A", isReplay: false,
-                               calls: [Call(kind: .winner, pick: .car("1"), madeAt: 5, lockedAt: 9),
-                                       Call(kind: .myDriverFinish, pick: .finish(nil), madeAt: 6, driver: "44"),
-                                       Call(kind: .safetyCarInTen, pick: .yesNo(true), madeAt: 7, lockedAt: 7, startLap: 3)],
-                               settled: ["winner": 5])
+        var a = PredictionCard(
+            sessionKey: "2026/a/Race/", season: 2026, title: "A", isReplay: false,
+            calls: [
+                Call(kind: .winner, pick: .car("1"), madeAt: 5, lockedAt: 9),
+                Call(kind: .myDriverFinish, pick: .finish(nil), madeAt: 6, driver: "44"),
+                Call(kind: .safetyCarInTen, pick: .yesNo(true), madeAt: 7, lockedAt: 7, startLap: 3),
+            ],
+            settled: ["winner": 5])
         let b = PredictionCard(sessionKey: "2025/b/Race/", season: 2025, title: "B", isReplay: true)
         store.save(a)
         store.save(b)

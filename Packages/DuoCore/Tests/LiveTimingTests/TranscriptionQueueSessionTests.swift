@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import LiveTiming
 
 /// The queue's rules end to end: one clip at a time, nearest the picture within two minutes,
@@ -29,7 +30,8 @@ import Testing
         #expect(TranscriptionQueue.aheadMs == 120_000)
         // 120.000 s ahead is in, and a millisecond more is out.
         #expect(queue.next(from: [RadioClip(utc: 220_001, racingNumber: "1", path: "x")], at: 100_000, now: 0) == nil)
-        #expect(queue.next(from: [RadioClip(utc: 220_000, racingNumber: "1", path: "y")], at: 100_000, now: 0)?.path == "y")
+        #expect(
+            queue.next(from: [RadioClip(utc: 220_000, racingNumber: "1", path: "y")], at: 100_000, now: 0)?.path == "y")
     }
 
     @Test func oneAtATime() {

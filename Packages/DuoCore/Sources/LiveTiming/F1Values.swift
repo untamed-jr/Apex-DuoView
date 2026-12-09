@@ -1,5 +1,5 @@
-import Foundation
 import F1TV
+import Foundation
 
 /// Small readers for the text forms F1's timing topics use, shared by the topic parsers.
 enum F1Values {
@@ -15,10 +15,17 @@ enum F1Values {
     static func offsetSeconds(_ text: String) -> Int? {
         var body = Substring(text.trimmingCharacters(in: .whitespaces))
         var sign = 1
-        if body.hasPrefix("-") { sign = -1; body = body.dropFirst() } else if body.hasPrefix("+") { body = body.dropFirst() }
+        if body.hasPrefix("-") {
+            sign = -1
+            body = body.dropFirst()
+        } else if body.hasPrefix("+") {
+            body = body.dropFirst()
+        }
         let parts = body.split(separator: ":", omittingEmptySubsequences: false).map { smallInt($0, maxDigits: 2) }
         guard (1...3).contains(parts.count), parts.allSatisfy({ $0 != nil }) else { return nil }
-        let h = parts[0]!, m = parts.count > 1 ? parts[1]! : 0, s = parts.count > 2 ? parts[2]! : 0
+        let h = parts[0]!
+        let m = parts.count > 1 ? parts[1]! : 0
+        let s = parts.count > 2 ? parts[2]! : 0
         guard m < 60, s < 60 else { return nil }
         let total = h * 3600 + m * 60 + s
         return total <= maxOffsetSeconds ? sign * total : nil
@@ -26,7 +33,9 @@ enum F1Values {
 
     /// 1 to `maxDigits` ASCII digits as a number, so arithmetic on it can't overflow.
     static func smallInt(_ text: Substring, maxDigits: Int) -> Int? {
-        guard (1...maxDigits).contains(text.utf8.count), text.utf8.allSatisfy({ $0 >= 48 && $0 <= 57 }) else { return nil }
+        guard (1...maxDigits).contains(text.utf8.count), text.utf8.allSatisfy({ $0 >= 48 && $0 <= 57 }) else {
+            return nil
+        }
         return Int(text)
     }
 
@@ -113,9 +122,10 @@ enum F1Values {
     /// Position and CarData, which inflate to tens of megabytes per session.
     static func zObject(_ line: StreamLine) -> [String: Any]? {
         guard case .string(let base64) = line.json,
-              let packed = Data(base64Encoded: base64, options: .ignoreUnknownCharacters),
-              let json = try? Inflate.raw(packed),
-              let object = try? JSONSerialization.jsonObject(with: json) else { return nil }
+            let packed = Data(base64Encoded: base64, options: .ignoreUnknownCharacters),
+            let json = try? Inflate.raw(packed),
+            let object = try? JSONSerialization.jsonObject(with: json)
+        else { return nil }
         return object as? [String: Any]
     }
 
@@ -136,7 +146,8 @@ enum F1Values {
 
     /// The last index whose time is ≤ `t`, or nil.
     static func lastIndex(in times: [UTCms], atOrBefore t: UTCms) -> Int? {
-        var lo = 0, hi = times.count
+        var lo = 0
+        var hi = times.count
         while lo < hi {
             let mid = (lo + hi) / 2
             if times[mid] <= t { lo = mid + 1 } else { hi = mid }

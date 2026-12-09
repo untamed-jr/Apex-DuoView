@@ -98,7 +98,7 @@ final class IslandController {
     /// Whether the app carries an app extension (the widgets) in its PlugIns folder.
     private static var extensionInstalled: Bool {
         guard let folder = Bundle.main.builtInPlugInsURL,
-              let names = try? FileManager.default.contentsOfDirectory(
+            let names = try? FileManager.default.contentsOfDirectory(
                 at: folder, includingPropertiesForKeys: nil)
         else { return false }
         return names.contains { $0.pathExtension == "appex" }
@@ -201,7 +201,8 @@ final class IslandController {
             return
         }
         wakes &+= 1
-        let seeked = timing.hostSeekGeneration != lastGeneration
+        let seeked =
+            timing.hostSeekGeneration != lastGeneration
             || (lastT.map { last in timing.pictureTime.map { $0 < last } ?? false } ?? false)
         if seeked || wakes % Self.wakesPerStep == 0 { step() }
     }
@@ -231,8 +232,9 @@ final class IslandController {
         if let t { lastT = t }
         var state: FlagRingState?
         if let session, let t, timing.hasTiming, !timing.timingHidden {
-            let favourite = favourites.number(in: session, name: timing.favouriteDriverName,
-                                              revision: timing.sessionRevision)
+            let favourite = favourites.number(
+                in: session, name: timing.favouriteDriverName,
+                revision: timing.sessionRevision)
             state = FlagRing.state(at: t, session: session, favourite: favourite, paused: !timing.pictureMoving)
         }
         // The state at the new time goes out in this step, past the throttle; with none there,
@@ -283,8 +285,11 @@ final class IslandController {
         }
         // The reader: while running, and while a request may come (wanted, idle, in the front, not
         // after a failure or a gone activity); off when not wanted, when ended, and when away idle.
-        setReader(base && (ticker.phase == .running
-                           || (ticker.phase == .idle && active && !ticker.requestsBlocked)))
+        setReader(
+            base
+                && (ticker.phase == .running
+                    || (ticker.phase == .idle && active && !ticker.requestsBlocked))
+        )
         // Switched off in the system's settings: nothing more to do until the app comes back.
         if !enabled { stop() }
     }
@@ -318,16 +323,17 @@ final class IslandController {
         guard let id = activity?.id else { return }
         let content = ActivityContent(state: push.state, staleDate: Date().addingTimeInterval(Self.staleAfter))
         let alert = push.alert.map { text in
-            AlertConfiguration(title: LocalizedStringResource(String.LocalizationValue(text)),
-                               body: LocalizedStringResource(String.LocalizationValue(push.state.session)),
-                               sound: .default)
+            AlertConfiguration(
+                title: LocalizedStringResource(String.LocalizationValue(text)),
+                body: LocalizedStringResource(String.LocalizationValue(push.state.session)),
+                sound: .default)
         }
         let previous = pending
         pending = Task { [weak self] in
             await previous?.value
             guard let self, self.activity?.id == id,
-                  self.timing.hostSeekGeneration == generation,
-                  let now = self.timing.pictureTime, t <= now
+                self.timing.hostSeekGeneration == generation,
+                let now = self.timing.pictureTime, t <= now
             else { return }
             await Self.update(id, content, alert: alert)
         }
@@ -350,8 +356,10 @@ final class IslandController {
     // async `update` or `end`. These look the activity up by id where they run instead.
 
     /// Updates the activity with `id`, if it still runs.
-    nonisolated private static func update(_ id: String, _ content: ActivityContent<FlagRingAttributes.ContentState>,
-                                           alert: AlertConfiguration?) async {
+    nonisolated private static func update(
+        _ id: String, _ content: ActivityContent<FlagRingAttributes.ContentState>,
+        alert: AlertConfiguration?
+    ) async {
         guard let activity = Activity<FlagRingAttributes>.activities.first(where: { $0.id == id }) else { return }
         await activity.update(content, alertConfiguration: alert)
     }

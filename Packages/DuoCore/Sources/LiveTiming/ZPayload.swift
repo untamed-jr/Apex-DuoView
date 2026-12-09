@@ -1,5 +1,5 @@
-import Foundation
 import F1TV
+import Foundation
 
 public enum ZPayloadError: Error, Equatable {
     case badBase64

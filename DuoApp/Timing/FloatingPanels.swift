@@ -33,7 +33,8 @@ struct FloatingPanels: View {
             if timing.showsData {
                 if timing.showsFloating(.tower) {
                     FloatingPanel(
-                        panel: .tower, title: "Tower", settings: timing.settings, bounds: bounds, postureKey: postureKey,
+                        panel: .tower, title: "Tower", settings: timing.settings, bounds: bounds,
+                        postureKey: postureKey,
                         onClose: { timing.closePanel(.tower) }
                     ) {
                         EmptyView()
@@ -53,7 +54,8 @@ struct FloatingPanels: View {
                 }
                 if radio.panelShown {
                     FloatingPanel(
-                        name: "radio", defaultFrame: PanelLayout.defaultRadioFrame(in: bounds), title: RadioModels.title,
+                        name: "radio", defaultFrame: PanelLayout.defaultRadioFrame(in: bounds),
+                        title: RadioModels.title,
                         closeLabel: RadioModels.hide, settings: timing.settings, bounds: bounds, postureKey: postureKey,
                         handleRow: true, onClose: { radio.hidePanel() }
                     ) {
@@ -110,17 +112,22 @@ struct FloatingPanel<Accessory: View, Content: View>: View {
     @State private var resize: CGSize = .zero
     @State private var pinch: CGFloat = 1
 
-    init(panel: TimingPanel, title: String, settings: TimingSettings, bounds: CGRect, postureKey: String,
-         onClose: @escaping @MainActor () -> Void,
-         @ViewBuilder accessory: () -> Accessory, @ViewBuilder content: () -> Content) {
-        self.init(name: panel.rawValue, defaultFrame: PanelLayout.defaultFrame(panel, in: bounds), title: title,
-                  closeLabel: "Close \(title)", settings: settings, bounds: bounds, postureKey: postureKey,
-                  onClose: onClose, accessory: accessory, content: content)
+    init(
+        panel: TimingPanel, title: String, settings: TimingSettings, bounds: CGRect, postureKey: String,
+        onClose: @escaping @MainActor () -> Void,
+        @ViewBuilder accessory: () -> Accessory, @ViewBuilder content: () -> Content
+    ) {
+        self.init(
+            name: panel.rawValue, defaultFrame: PanelLayout.defaultFrame(panel, in: bounds), title: title,
+            closeLabel: "Close \(title)", settings: settings, bounds: bounds, postureKey: postureKey,
+            onClose: onClose, accessory: accessory, content: content)
     }
 
-    init(name: String, defaultFrame: CGRect, title: String, closeLabel: String, settings: TimingSettings,
-         bounds: CGRect, postureKey: String, handleRow: Bool = false, onClose: @escaping @MainActor () -> Void,
-         @ViewBuilder accessory: () -> Accessory, @ViewBuilder content: () -> Content) {
+    init(
+        name: String, defaultFrame: CGRect, title: String, closeLabel: String, settings: TimingSettings,
+        bounds: CGRect, postureKey: String, handleRow: Bool = false, onClose: @escaping @MainActor () -> Void,
+        @ViewBuilder accessory: () -> Accessory, @ViewBuilder content: () -> Content
+    ) {
         self.name = name
         self.handleRow = handleRow
         self.defaultFrame = defaultFrame
@@ -180,7 +187,8 @@ struct FloatingPanel<Accessory: View, Content: View>: View {
                 .onEnded { value in
                     commit(PanelLayout.scaled(base, by: value.magnification, in: bounds))
                     pinch = 1
-                })
+                }
+        )
         .position(x: frame.midX, y: frame.midY)
         .onChange(of: postureKey) { _, _ in load() }
     }
@@ -228,7 +236,8 @@ struct FloatingPanel<Accessory: View, Content: View>: View {
                     .onEnded { value in
                         commit(PanelLayout.resized(base, by: value.translation, in: bounds))
                         resize = .zero
-                    })
+                    }
+            )
             .accessibilityHidden(true)
     }
 

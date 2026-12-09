@@ -180,7 +180,8 @@ extension FoldState {
     /// coordinates, the fold's space). nil anywhere else: the screen is used as one.
     func panes(in frame: CGRect, minimumWidth: CGFloat = 280) -> FoldPanes? {
         guard posture == .book || posture == .flat, let foldFrame,
-              foldFrame.height > foldFrame.width else { return nil }
+            foldFrame.height > foldFrame.width
+        else { return nil }
         let left = foldFrame.minX - frame.minX
         let right = frame.maxX - foldFrame.maxX
         guard left >= minimumWidth, right >= minimumWidth else { return nil }

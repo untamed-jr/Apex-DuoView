@@ -7,8 +7,10 @@ extension View {
     /// also tells `recap` the posture, on appearing and on every change. `onShowingChange` hears
     /// the recap starting and ending (the multiview puts its closed Picture page under it). What
     /// covers the player reaches `recap` with the vote's (`driverOfTheDay`).
-    func recapOverlay(_ recap: RecapController, fold: FoldState,
-                      onShowingChange: @escaping () -> Void = {}) -> some View {
+    func recapOverlay(
+        _ recap: RecapController, fold: FoldState,
+        onShowingChange: @escaping () -> Void = {}
+    ) -> some View {
         modifier(RecapOverlay(recap: recap, fold: fold, onShowingChange: onShowingChange))
     }
 }

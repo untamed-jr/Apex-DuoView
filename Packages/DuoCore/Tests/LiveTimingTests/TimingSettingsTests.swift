@@ -1,6 +1,7 @@
 import Foundation
-import Testing
 import Library
+import Testing
+
 @testable import LiveTiming
 
 @Suite struct TimingSettingsTests {
@@ -22,7 +23,7 @@ import Library
         #expect(s.offsetMs == -7000)
         s.nudge(by: 1)
         #expect(s.offsetMs == -6000)
-        #expect(TimingSettings(store: mem).offsetMs == -6000)  // kept
+        #expect(TimingSettings(store: mem).offsetMs == -6000) // kept
         s.nudge(by: -3)
         #expect(s.offsetMs == -9000)
         s.resetOffset()
@@ -116,8 +117,9 @@ import Library
     }
 
     private func circle(lossMs: Int, stops: Int) -> PitCircleState {
-        PitCircleState(referenceLapMs: 72_000, greenLaps: 5, pitLossMs: lossMs, measuredStops: stops, leader: "1",
-                       lap: 30, cars: [])
+        PitCircleState(
+            referenceLapMs: 72_000, greenLaps: 5, pitLossMs: lossMs, measuredStops: stops, leader: "1",
+            lap: 30, cars: [])
     }
 
     @Test func measuredPitLossIsKeptPerCircuit() {
@@ -220,9 +222,11 @@ import Library
     @Test func corruptValuesFallBack() throws {
         let mem = MemoryStore()
         let garbage = Data("garbage".utf8)
-        for key in TimingSettings.keys + [TimingSettings.mapTurnKey(14), TimingSettings.pitLossKey(14),
-                                          TimingSettings.pitLossFromKey(14),
-                                          TimingSettings.panelFrameKey("map", posture: "landscape")] {
+        for key in TimingSettings.keys + [
+            TimingSettings.mapTurnKey(14), TimingSettings.pitLossKey(14),
+            TimingSettings.pitLossFromKey(14),
+            TimingSettings.panelFrameKey("map", posture: "landscape"),
+        ] {
             mem.set(garbage, forKey: key)
         }
         let s = TimingSettings(store: mem)
@@ -248,7 +252,7 @@ import Library
         #expect(s.offsetMs == -7000)
         #expect(s.panelFrame("map", posture: "landscape") == nil)
         #expect(s.pitLossMs(circuitKey: 14) == nil)
-        #expect(s.showWholeRace == false)  // a number is not a Bool
+        #expect(s.showWholeRace == false) // a number is not a Bool
 
         // A value that can't be encoded (not a number) keeps the stored one.
         s.setMapTurn(30, circuitKey: 14)

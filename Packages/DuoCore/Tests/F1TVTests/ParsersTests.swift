@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import F1TV
 
 private func fixture(_ name: String) throws -> JSONValue {
@@ -15,7 +16,7 @@ private var utc: Calendar {
     return c
 }
 
-private let now = Date(timeIntervalSince1970: 1_794_526_278)  // 2026-11-12, the fixtures' recording time
+private let now = Date(timeIntervalSince1970: 1_794_526_278) // 2026-11-12, the fixtures' recording time
 
 @Suite struct ParsersTests {
     // MARK: Video
@@ -81,7 +82,7 @@ private let now = Date(timeIntervalSince1970: 1_794_526_278)  // 2026-11-12, the
         #expect(aus.place == "Melbourne")
         #expect(aus.pageId == 12292)
         #expect(aus.picturePath != nil)
-        #expect(aus.start == Date(timeIntervalSince1970: 1_772_755_200))  // 2026-03-06T00:00:00Z
+        #expect(aus.start == Date(timeIntervalSince1970: 1_772_755_200)) // 2026-03-06T00:00:00Z
         #expect(aus.end > aus.start)
         // Testing has no round.
         let testing = try #require(meetings.first { $0.name == "Pre-Season Testing" })
@@ -89,17 +90,18 @@ private let now = Date(timeIntervalSince1970: 1_794_526_278)  // 2026-11-12, the
     }
 
     @Test func calendarSkipsHiddenAndKeepsSaoPaulo() {
-        let page = json("""
-        {"resultObj":{"containers":[
-          {"metadata":{"pictureUrl":null,"emfAttributes":{"MeetingKey":"1299","Meeting_Name":"São Paulo Grand Prix",
-            "Circuit_Short_Name":"","Meeting_Country_Name":"Brazil","IsTestEvent":"false","Championship_Meeting_Ordinal":"20",
-            "Meeting_Start_Date":"2026-11-06T00:00:00-03:00","Meeting_End_Date":"2026-11-08T23:59:59-03:00","PageID":null,"Diplay_In_Schedule":true}}},
-          {"metadata":{"emfAttributes":{"MeetingKey":"1","Meeting_Name":"Hidden","Diplay_In_Schedule":"false"}}},
-          {"metadata":{"emfAttributes":{"MeetingKey":"2","Meeting_Name":"Hidden bool","Diplay_In_Schedule":false}}},
-          {"metadata":{"emfAttributes":{"MeetingKey":"","Meeting_Name":"No key"}}},
-          {"nonsense":true}
-        ]}}
-        """)
+        let page = json(
+            """
+            {"resultObj":{"containers":[
+              {"metadata":{"pictureUrl":null,"emfAttributes":{"MeetingKey":"1299","Meeting_Name":"São Paulo Grand Prix",
+                "Circuit_Short_Name":"","Meeting_Country_Name":"Brazil","IsTestEvent":"false","Championship_Meeting_Ordinal":"20",
+                "Meeting_Start_Date":"2026-11-06T00:00:00-03:00","Meeting_End_Date":"2026-11-08T23:59:59-03:00","PageID":null,"Diplay_In_Schedule":true}}},
+              {"metadata":{"emfAttributes":{"MeetingKey":"1","Meeting_Name":"Hidden","Diplay_In_Schedule":"false"}}},
+              {"metadata":{"emfAttributes":{"MeetingKey":"2","Meeting_Name":"Hidden bool","Diplay_In_Schedule":false}}},
+              {"metadata":{"emfAttributes":{"MeetingKey":"","Meeting_Name":"No key"}}},
+              {"nonsense":true}
+            ]}}
+            """)
         let meetings = Parsers.calendar(page)
         #expect(meetings.map(\.name) == ["São Paulo Grand Prix"])
         #expect(meetings[0].round == 20)
@@ -139,7 +141,8 @@ private let now = Date(timeIntervalSince1970: 1_794_526_278)  // 2026-11-12, the
     @Test func weekendVideosOrder() {
         func tile(_ id: Int, _ subtype: String, _ start: Int?) -> String {
             let emf = start.map { #","emfAttributes":{"sessionStartDate":\#($0)}"# } ?? ""
-            return #"{"metadata":{"contentId":\#(id),"contentType":"VIDEO","contentSubtype":"\#(subtype)","title":"t\#(id)"\#(emf)}}"#
+            return
+                #"{"metadata":{"contentId":\#(id),"contentType":"VIDEO","contentSubtype":"\#(subtype)","title":"t\#(id)"\#(emf)}}"#
         }
         let nowMs = Int(now.timeIntervalSince1970 * 1000)
         let tiles = [
@@ -171,13 +174,14 @@ private let now = Date(timeIntervalSince1970: 1_794_526_278)  // 2026-11-12, the
     }
 
     @Test func homeFeaturedFromSuperHero() {
-        let page = json("""
-        {"resultObj":{"containers":[{"layout":"super_hero","metadata":{"label":""},
-          "retrieveItems":{"uriOriginal":"/x","resultObj":{"containers":[
-            {"metadata":{"contentId":11,"contentType":"VIDEO","title":"A"}},
-            {"metadata":{"contentId":12,"contentType":"BUNDLE"},"actions":[{"uri":"/2.0/R/ENG/WEB_HLS/ALL/PAGE/9298/PREMIUM/5"}]}
-          ]}}}]}}
-        """)
+        let page = json(
+            """
+            {"resultObj":{"containers":[{"layout":"super_hero","metadata":{"label":""},
+              "retrieveItems":{"uriOriginal":"/x","resultObj":{"containers":[
+                {"metadata":{"contentId":11,"contentType":"VIDEO","title":"A"}},
+                {"metadata":{"contentId":12,"contentType":"BUNDLE"},"actions":[{"uri":"/2.0/R/ENG/WEB_HLS/ALL/PAGE/9298/PREMIUM/5"}]}
+              ]}}}]}}
+            """)
         let home = Parsers.home(page)
         #expect(home.featured.map(\.contentId) == [11])
         #expect(home.rows.isEmpty)
@@ -187,11 +191,12 @@ private let now = Date(timeIntervalSince1970: 1_794_526_278)  // 2026-11-12, the
         func row(_ label: String, _ uri: String, _ layout: String = "horizontal_thumbnail") -> String {
             #"{"layout":"\#(layout)","metadata":{"label":"\#(label)"},"retrieveItems":{"uriOriginal":"\#(uri)","resultObj":{"containers":[{"metadata":{"contentId":5,"contentType":"VIDEO"}}]}}}"#
         }
-        let page = json("""
-        {"resultObj":{"containers":[\(row("W", "/SANDWICH?x=1")),\(row("A", "/TRAY/SEARCH/VOD?filter_objectSubtype=Replay")),
-        \(row("M", "/TRAY/SEARCH/VOD?filter_objectSubtype=Replay&filter_MeetingKey=3")),\(row("  ", "/x")),\(row("Survey time", "/x")),
-        \(row("L", "/CONTENT/USERSELECTIONS/MYLIST?a=1"))]}}
-        """)
+        let page = json(
+            """
+            {"resultObj":{"containers":[\(row("W", "/SANDWICH?x=1")),\(row("A", "/TRAY/SEARCH/VOD?filter_objectSubtype=Replay")),
+            \(row("M", "/TRAY/SEARCH/VOD?filter_objectSubtype=Replay&filter_MeetingKey=3")),\(row("  ", "/x")),\(row("Survey time", "/x")),
+            \(row("L", "/CONTENT/USERSELECTIONS/MYLIST?a=1"))]}}
+            """)
         let rows = Parsers.home(page).rows
         #expect(rows.map(\.title) == ["W", "A", "M"])
         #expect(rows.map(\.tag) == [.weekend, .archive, nil])
@@ -201,16 +206,19 @@ private let now = Date(timeIntervalSince1970: 1_794_526_278)  // 2026-11-12, the
 
     @Test func collectionLayouts() {
         func tiles(_ ids: [Int]) -> String {
-            ids.map { #"{"metadata":{"contentId":\#($0),"contentType":"VIDEO","title":"e\#($0)","pictureUrl":"p\#($0)"}}"# }.joined(separator: ",")
+            ids.map {
+                #"{"metadata":{"contentId":\#($0),"contentType":"VIDEO","title":"e\#($0)","pictureUrl":"p\#($0)"}}"#
+            }.joined(separator: ",")
         }
-        let page = json("""
-        {"resultObj":{"containers":[
-          {"layout":"title","metadata":{"label":"The Cooldown Room"}},
-          {"layout":"subtitle","metadata":{"label":"A show"}},
-          {"layout":"hero","metadata":{"label":""},"retrieveItems":{"resultObj":{"containers":[\(tiles([1, 2]))]}}},
-          {"layout":"vertical_thumbnail","metadata":{"label":" "},"retrieveItems":{"resultObj":{"containers":[\(tiles([2, 3]))]}}}
-        ]}}
-        """)
+        let page = json(
+            """
+            {"resultObj":{"containers":[
+              {"layout":"title","metadata":{"label":"The Cooldown Room"}},
+              {"layout":"subtitle","metadata":{"label":"A show"}},
+              {"layout":"hero","metadata":{"label":""},"retrieveItems":{"resultObj":{"containers":[\(tiles([1, 2]))]}}},
+              {"layout":"vertical_thumbnail","metadata":{"label":" "},"retrieveItems":{"resultObj":{"containers":[\(tiles([2, 3]))]}}}
+            ]}}
+            """)
         let c = Parsers.collection(page)
         #expect(c.title == "The Cooldown Room")
         #expect(c.description == "A show")
@@ -233,14 +241,15 @@ private let now = Date(timeIntervalSince1970: 1_794_526_278)  // 2026-11-12, the
     }
 
     @Test func liveNowContainer() {
-        let page = json("""
-        {"resultObj":{"items":[
-          {"metadata":{"contentId":99,"titleBrief":"Race","title":"2026 Race","pictureUrl":"pic","emfAttributes":{"Meeting_Name":"Las Vegas Grand Prix"}}},
-          {"metadata":{"contentId":98,"titleBrief":null,"title":null}},
-          {"metadata":{"contentId":0,"title":"zero"}},
-          {"nope":1}
-        ]}}
-        """)
+        let page = json(
+            """
+            {"resultObj":{"items":[
+              {"metadata":{"contentId":99,"titleBrief":"Race","title":"2026 Race","pictureUrl":"pic","emfAttributes":{"Meeting_Name":"Las Vegas Grand Prix"}}},
+              {"metadata":{"contentId":98,"titleBrief":null,"title":null}},
+              {"metadata":{"contentId":0,"title":"zero"}},
+              {"nope":1}
+            ]}}
+            """)
         let items = Parsers.liveNow(page)
         #expect(items.map(\.contentId) == [99, 98])
         #expect(items[0].title == "Race")
@@ -256,10 +265,12 @@ private let now = Date(timeIntervalSince1970: 1_794_526_278)  // 2026-11-12, the
     @Test func timingRefFromEmf() throws {
         let race = try #require(Parsers.search(try fixture("archive-races")).first { $0.contentId == 1000010431 })
         let ref = try #require(race.timingRef)
-        #expect(ref == TimingRef(
-            year: 2026, meetingKey: "1299", sessionKey: "11412", circuitKey: 14,
-            meetingName: "São Paulo Grand Prix", title: "2026 São Paulo Grand Prix",
-            start: Date(timeIntervalSince1970: 1_794_157_200)))
+        #expect(
+            ref
+                == TimingRef(
+                    year: 2026, meetingKey: "1299", sessionKey: "11412", circuitKey: 14,
+                    meetingName: "São Paulo Grand Prix", title: "2026 São Paulo Grand Prix",
+                    start: Date(timeIntervalSince1970: 1_794_157_200)))
 
         // The home page's copy of the race carries the same reference.
         let home = Parsers.home(try fixture("home"))
@@ -267,7 +278,8 @@ private let now = Date(timeIntervalSince1970: 1_794_526_278)  // 2026-11-12, the
         #expect(fromHome?.timingRef == ref)
 
         // A show filed under the weekend has the meeting but no session key or start.
-        let show = try #require((home.featured + home.rows.flatMap(\.items)).first { $0.contentId == 1000079850 }?.timingRef)
+        let show = try #require(
+            (home.featured + home.rows.flatMap(\.items)).first { $0.contentId == 1000079850 }?.timingRef)
         #expect(show.circuitKey == 14)
         #expect(show.meetingKey == "1299")
         #expect(show.sessionKey == nil)
@@ -285,17 +297,18 @@ private let now = Date(timeIntervalSince1970: 1_794_526_278)  // 2026-11-12, the
     }
 
     @Test func timingRefOnLiveItemsAndFallbacks() throws {
-        let page = json("""
-        {"resultObj":{"items":[
-          {"metadata":{"contentId":99,"titleBrief":"Race","title":"Las Vegas Grand Prix","emfAttributes":{"Meeting_Name":"Las Vegas Grand Prix","MeetingKey":"1300","CircuitKey":"152","MeetingSessionKey":"","Meeting_Start_Date":"2026-11-19T00:00:00+00:00","sessionStartDate":"1795230000000"}}},
-          {"metadata":{"contentId":98,"title":"No emf"}},
-          {"metadata":{"contentId":97,"title":"No year","emfAttributes":{"MeetingKey":"1300"}}},
-          {"metadata":{"contentId":96,"title":"No meeting","year":"2026","emfAttributes":{"CircuitKey":"152"}}}
-        ]}}
-        """)
+        let page = json(
+            """
+            {"resultObj":{"items":[
+              {"metadata":{"contentId":99,"titleBrief":"Race","title":"Las Vegas Grand Prix","emfAttributes":{"Meeting_Name":"Las Vegas Grand Prix","MeetingKey":"1300","CircuitKey":"152","MeetingSessionKey":"","Meeting_Start_Date":"2026-11-19T00:00:00+00:00","sessionStartDate":"1795230000000"}}},
+              {"metadata":{"contentId":98,"title":"No emf"}},
+              {"metadata":{"contentId":97,"title":"No year","emfAttributes":{"MeetingKey":"1300"}}},
+              {"metadata":{"contentId":96,"title":"No meeting","year":"2026","emfAttributes":{"CircuitKey":"152"}}}
+            ]}}
+            """)
         let items = Parsers.liveNow(page)
         let ref = try #require(items[0].timingRef)
-        #expect(ref.year == 2026)  // from Meeting_Start_Date: no "year" on the item
+        #expect(ref.year == 2026) // from Meeting_Start_Date: no "year" on the item
         #expect(ref.meetingKey == "1300")
         #expect(ref.sessionKey == nil)
         #expect(ref.circuitKey == 152)
@@ -309,7 +322,9 @@ private let now = Date(timeIntervalSince1970: 1_794_526_278)  // 2026-11-12, the
     // MARK: Review focus 2: nulls and bad items
 
     @Test func lenientItem() throws {
-        let tile = json(#"{"metadata":{"contentId":5,"contentType":"VIDEO","title":null,"duration":"5400","contentSubtype":"REPLAY"}}"#)
+        let tile = json(
+            #"{"metadata":{"contentId":5,"contentType":"VIDEO","title":null,"duration":"5400","contentSubtype":"REPLAY"}}"#
+        )
         let item = try #require(Parsers.catalogItem(tile))
         #expect(item.title == "")
         #expect(item.picturePath == nil)
@@ -328,7 +343,9 @@ private let now = Date(timeIntervalSince1970: 1_794_526_278)  // 2026-11-12, the
     }
 
     @Test func bundleKeepsPageId() throws {
-        let tile = json(#"{"metadata":{"contentId":0,"contentType":"BUNDLE","title":" Show "},"actions":[{"uri":"/2.0/R/ENG/WEB_HLS/ALL/PAGE/9298/PREMIUM/5"}]}"#)
+        let tile = json(
+            #"{"metadata":{"contentId":0,"contentType":"BUNDLE","title":" Show "},"actions":[{"uri":"/2.0/R/ENG/WEB_HLS/ALL/PAGE/9298/PREMIUM/5"}]}"#
+        )
         let item = try #require(Parsers.catalogItem(tile))
         #expect(item.pageId == 9298)
         #expect(item.title == "Show")
@@ -336,21 +353,23 @@ private let now = Date(timeIntervalSince1970: 1_794_526_278)  // 2026-11-12, the
     }
 
     @Test func rowKeepsGoodItemsAroundABadOne() {
-        let page = json("""
-        {"resultObj":{"containers":[{"layout":"horizontal_thumbnail","metadata":{"label":"Row"},
-          "retrieveItems":{"uriOriginal":"/x","resultObj":{"containers":[
-            {"metadata":{"contentId":1,"contentType":"VIDEO","title":"a"}},
-            {"metadata":"broken"},
-            "garbage",
-            {"metadata":{"contentId":0}},
-            {"metadata":{"contentId":2,"contentType":"VIDEO","title":"b"}}
-          ]}}}]}}
-        """)
+        let page = json(
+            """
+            {"resultObj":{"containers":[{"layout":"horizontal_thumbnail","metadata":{"label":"Row"},
+              "retrieveItems":{"uriOriginal":"/x","resultObj":{"containers":[
+                {"metadata":{"contentId":1,"contentType":"VIDEO","title":"a"}},
+                {"metadata":"broken"},
+                "garbage",
+                {"metadata":{"contentId":0}},
+                {"metadata":{"contentId":2,"contentType":"VIDEO","title":"b"}}
+              ]}}}]}}
+            """)
         #expect(Parsers.home(page).rows[0].items.map(\.contentId) == [1, 2])
     }
 
     @Test func itemFieldsFromRealFixtureTile() throws {
-        let tile = try fixture("weekend-saopaulo")["resultObj"]["containers"][2]["retrieveItems"]["resultObj"]["containers"][0]
+        let tile = try fixture("weekend-saopaulo")["resultObj"]["containers"][2]["retrieveItems"]["resultObj"][
+            "containers"][0]
         let item = try #require(Parsers.catalogItem(tile))
         #expect(item.contentId > 0)
         #expect(item.meeting == "São Paulo Grand Prix")
@@ -361,7 +380,7 @@ private let now = Date(timeIntervalSince1970: 1_794_526_278)  // 2026-11-12, the
     // MARK: Subtitles
 
     @Test func subtitleRules() {
-        let start = Date(timeIntervalSince1970: 1_794_157_200)  // 2026-11-08 17:00 UTC, a Sunday
+        let start = Date(timeIntervalSince1970: 1_794_157_200) // 2026-11-08 17:00 UTC, a Sunday
         func item(_ subtype: String, genre: String = "", start: Date? = nil) -> CatalogItem {
             CatalogItem(contentId: 1, subtype: subtype, genre: genre, start: start)
         }
@@ -385,13 +404,17 @@ private let now = Date(timeIntervalSince1970: 1_794_526_278)  // 2026-11-12, the
     // MARK: Play
 
     @Test func playFixturesAreM3U8() throws {
-        for name in ["play-1000010431-WEB_HLS", "play-1000010431-iosheader-WEB_HLS", "play-1000010431-onboard-WEB_HLS", "play-1000009999-WEB_HLS"] {
+        for name in [
+            "play-1000010431-WEB_HLS", "play-1000010431-iosheader-WEB_HLS", "play-1000010431-onboard-WEB_HLS",
+            "play-1000009999-WEB_HLS",
+        ] {
             let raw = try fixture(name)
             #expect(raw["_url_kind"].string == "m3u8")
             #expect(raw["_has_laURL"].bool == false)
             let url = "https://example.invalid/x/index.m3u8"
             guard case .object(var root) = raw, case .object(var result) = raw["resultObj"] else {
-                Issue.record("unexpected shape"); continue
+                Issue.record("unexpected shape")
+                continue
             }
             result["url"] = .string(url)
             root["resultObj"] = .object(result)
@@ -404,7 +427,10 @@ private let now = Date(timeIntervalSince1970: 1_794_526_278)  // 2026-11-12, the
     }
 
     @Test func playLicenseURLAndMissingURL() throws {
-        let info = try Parsers.play(json(#"{"resultObj":{"url":"https://example.invalid/a.mpd","laURL":"https://example.invalid/lic","streamType":"DASH"}}"#))
+        let info = try Parsers.play(
+            json(
+                #"{"resultObj":{"url":"https://example.invalid/a.mpd","laURL":"https://example.invalid/lic","streamType":"DASH"}}"#
+            ))
         #expect(info.licenseURL?.absoluteString == "https://example.invalid/lic")
         #expect(throws: F1TVError.self) { try Parsers.play(json(#"{"resultObj":{"streamType":"HLS"}}"#)) }
         #expect(throws: F1TVError.self) { try Parsers.play(json(#"{"resultObj":{"url":null}}"#)) }

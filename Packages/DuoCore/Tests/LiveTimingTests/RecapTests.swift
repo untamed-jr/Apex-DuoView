@@ -1,6 +1,7 @@
+import F1TV
 import Foundation
 import Testing
-import F1TV
+
 @testable import LiveTiming
 
 /// Sessions for the recap's and the Flag Ring's tests. The São Paulo race-long slice has no
@@ -10,23 +11,28 @@ import F1TV
 enum RecapFixture {
     static let start: UTCms = 1_000_000
 
-    static func session(type: String = "Race", timing: [StreamLine] = [], track: [StreamLine] = [],
-                        raceControl: [StreamLine] = [], status: [StreamLine] = [], stints: [StreamLine] = [],
-                        lapCount: [StreamLine] = [], radio: [StreamLine] = [], numbers: [String] = []) -> LoadedSession {
+    static func session(
+        type: String = "Race", timing: [StreamLine] = [], track: [StreamLine] = [],
+        raceControl: [StreamLine] = [], status: [StreamLine] = [], stints: [StreamLine] = [],
+        lapCount: [StreamLine] = [], radio: [StreamLine] = [], numbers: [String] = []
+    ) -> LoadedSession {
         var drivers: [String: DriverInfo] = [:]
         for n in numbers {
-            drivers[n] = DriverInfo(number: n, tla: "T\(n)", firstName: "A", lastName: "N\(n)", teamName: "T", teamColour: "112233")
+            drivers[n] = DriverInfo(
+                number: n, tla: "T\(n)", firstName: "A", lastName: "N\(n)", teamName: "T", teamColour: "112233")
         }
         return LoadedSession(
-            info: TimingSessionInfo(key: 1, name: type, type: type, path: "x/", start: start, gmtOffsetSeconds: 0,
-                                    circuitKey: 14, meetingName: "Test", year: 2026),
+            info: TimingSessionInfo(
+                key: 1, name: type, type: type, path: "x/", start: start, gmtOffsetSeconds: 0,
+                circuitKey: 14, meetingName: "Test", year: 2026),
             drivers: drivers,
             streamStart: start,
             positions: PositionSeries(cars: [:]),
             timing: TimingTimeline.build(lines: timing, streamStart: start),
             stints: StintTimeline.build(lines: stints, streamStart: start),
             header: HeaderTimeline.build(lapCount: lapCount, clock: [], weather: [], streamStart: start),
-            flags: TrackFlags.build(trackStatus: track, raceControl: raceControl, streamStart: start, gmtOffsetSeconds: 0),
+            flags: TrackFlags.build(
+                trackStatus: track, raceControl: raceControl, streamStart: start, gmtOffsetSeconds: 0),
             sessionStatus: SessionStatusTimeline.build(lines: status, streamStart: start),
             missing: [],
             radio: RadioClips(lines: radio)
@@ -76,12 +82,17 @@ enum RecapFixture {
                 grid("00:55:00.000", ["2", "1", "44", "10", "3", "4", "5", "6", "7", "9"]),
                 timingLine("00:56:00.000", [("5", lap("1:19.000") + #","BestLapTime":{"Value":"1:19.000"}"#)]),
             ],
-            track: lines(#"00:10:00.000{"Status":"4"}"#, #"00:15:00.000{"Status":"1"}"#, #"00:20:00.000{"Status":"6"}"#,
-                         #"00:22:00.000{"Status":"7"}"#, #"00:23:00.000{"Status":"1"}"#),
-            raceControl: lines(#"00:30:00.000{"Messages":{"1":{"Category":"Flag","Flag":"RED","Scope":"Track","Message":"RED FLAG"}}}"#,
-                               #"00:34:00.000{"Messages":{"2":{"Category":"Flag","Flag":"GREEN","Scope":"Track","Message":"GREEN LIGHT"}}}"#),
+            track: lines(
+                #"00:10:00.000{"Status":"4"}"#, #"00:15:00.000{"Status":"1"}"#, #"00:20:00.000{"Status":"6"}"#,
+                #"00:22:00.000{"Status":"7"}"#, #"00:23:00.000{"Status":"1"}"#),
+            raceControl: lines(
+                #"00:30:00.000{"Messages":{"1":{"Category":"Flag","Flag":"RED","Scope":"Track","Message":"RED FLAG"}}}"#,
+                #"00:34:00.000{"Messages":{"2":{"Category":"Flag","Flag":"GREEN","Scope":"Track","Message":"GREEN LIGHT"}}}"#
+            ),
             status: statuses([("00:00:10.000", "Started"), ("00:50:00.000", "Finished")]),
-            stints: lines(#"00:00:05.000{"Lines":{"44":{"Stints":[{"Compound":"MEDIUM","TotalLaps":10},{"Compound":"HARD","TotalLaps":20},{"Compound":"SOFT","TotalLaps":5}]}}}"#),
+            stints: lines(
+                #"00:00:05.000{"Lines":{"44":{"Stints":[{"Compound":"MEDIUM","TotalLaps":10},{"Compound":"HARD","TotalLaps":20},{"Compound":"SOFT","TotalLaps":5}]}}}"#
+            ),
             numbers: order0)
     }
 
@@ -95,7 +106,9 @@ enum RecapFixture {
         let order = (1...12).map(String.init)
         let flag = start + 3_480_000
         func capture(_ at: UTCms, _ car: String, _ name: String) -> StreamLine {
-            line("00:59:00.000" + #"{"Captures":[{"Utc":""# + iso(at) + #"","RacingNumber":""# + car + #"","Path":"TeamRadio/\#(name)_\#(car)_20261108_141229.mp3"}]}"#)
+            line(
+                "00:59:00.000" + #"{"Captures":[{"Utc":""# + iso(at) + #"","RacingNumber":""# + car
+                    + #"","Path":"TeamRadio/\#(name)_\#(car)_20261108_141229.mp3"}]}"#)
         }
         return session(
             type: "Qualifying",
@@ -106,22 +119,32 @@ enum RecapFixture {
                 line(#"00:40:00.000{"SessionPart":3}"#),
                 timingLine("00:50:00.000", [("5", lap("1:18.000") + #","BestLapTime":{"Value":"1:18.000"}"#)]),
             ],
-            raceControl: lines(#"00:25:00.000{"Messages":{"1":{"Category":"Flag","Flag":"RED","Scope":"Track","Message":"RED FLAG"}}}"#,
-                               #"00:30:00.000{"Messages":{"2":{"Category":"Flag","Flag":"GREEN","Scope":"Track","Message":"GREEN LIGHT"}}}"#),
-            status: statuses([("00:00:10.000", "Started"), ("00:18:00.000", "Finished"), ("00:38:00.000", "Finished"),
-                              ("00:58:00.000", "Finished")]),
-            radio: [capture(flag + 60_000, "1", "AAA"), capture(flag + 90_000, "2", "BBB"), capture(flag - 60_000, "1", "CCC")],
+            raceControl: lines(
+                #"00:25:00.000{"Messages":{"1":{"Category":"Flag","Flag":"RED","Scope":"Track","Message":"RED FLAG"}}}"#,
+                #"00:30:00.000{"Messages":{"2":{"Category":"Flag","Flag":"GREEN","Scope":"Track","Message":"GREEN LIGHT"}}}"#
+            ),
+            status: statuses([
+                ("00:00:10.000", "Started"), ("00:18:00.000", "Finished"), ("00:38:00.000", "Finished"),
+                ("00:58:00.000", "Finished"),
+            ]),
+            radio: [
+                capture(flag + 60_000, "1", "AAA"), capture(flag + 90_000, "2", "BBB"),
+                capture(flag - 60_000, "1", "CCC"),
+            ],
             numbers: order)
     }
 
     /// `RadioRaceTests.longRace()` cut at `t`: no line later than `t` (a radio line by its
     /// captures' own times), whatever it holds.
     static func longRace(cutAt t: UTCms) throws -> LoadedSession {
-        let folder = "sp26-race-long", start = Fixture.raceStart
+        let folder = "sp26-race-long"
+        let start = Fixture.raceStart
         func stream(_ name: String, radio: Bool = false) throws -> [StreamLine] {
             try Fixture.lines("\(folder)/\(name).jsonStream").filter { line in
                 if radio {
-                    return F1Values.ordered(line.json["Captures"]).allSatisfy { (F1Values.utc($0["Utc"].string) ?? .max) <= t }
+                    return F1Values.ordered(line.json["Captures"]).allSatisfy {
+                        (F1Values.utc($0["Utc"].string) ?? .max) <= t
+                    }
                 }
                 return F1Values.add(start, line.offsetMs) <= t
             }
@@ -135,8 +158,9 @@ enum RecapFixture {
             timing: TimingTimeline.build(lines: try stream("TimingData"), streamStart: start),
             stints: StintTimeline.build(lines: [], streamStart: start),
             header: HeaderTimeline.build(lapCount: try stream("LapCount"), clock: [], weather: [], streamStart: start),
-            flags: TrackFlags.build(trackStatus: try stream("TrackStatus"), raceControl: try stream("RaceControlMessages"),
-                                    streamStart: start, gmtOffsetSeconds: info.gmtOffsetSeconds),
+            flags: TrackFlags.build(
+                trackStatus: try stream("TrackStatus"), raceControl: try stream("RaceControlMessages"),
+                streamStart: start, gmtOffsetSeconds: info.gmtOffsetSeconds),
             sessionStatus: SessionStatusTimeline.build(lines: try stream("SessionStatus"), streamStart: start),
             missing: [],
             radio: RadioClips(lines: try stream("TeamRadio", radio: true)),
@@ -146,8 +170,10 @@ enum RecapFixture {
 }
 
 @Suite struct RecapTests {
-    private static func script(_ session: LoadedSession, at t: UTCms, favourite: String? = nil,
-                               transcribed: @escaping (RadioClip) -> Bool = { _ in true }) -> [RecapCard] {
+    private static func script(
+        _ session: LoadedSession, at t: UTCms, favourite: String? = nil,
+        transcribed: @escaping (RadioClip) -> Bool = { _ in true }
+    ) -> [RecapCard] {
         Recap.script(at: t, session: session, favourite: favourite, hasTranscript: transcribed)
     }
 
@@ -171,8 +197,10 @@ enum RecapFixture {
 
     /// LapCount's CurrentLap at `t`, from the raw lines.
     private static func rawLapCount(upTo t: UTCms) throws -> (lap: Int, total: Int) {
-        var lap = 0, total = 0
-        for line in try Fixture.lines("sp26-race-long/LapCount.jsonStream") where F1Values.add(Fixture.raceStart, line.offsetMs) <= t {
+        var lap = 0
+        var total = 0
+        for line in try Fixture.lines("sp26-race-long/LapCount.jsonStream")
+        where F1Values.add(Fixture.raceStart, line.offsetMs) <= t {
             lap = F1Values.lapCount(line.json["CurrentLap"]) ?? lap
             total = F1Values.lapCount(line.json["TotalLaps"]) ?? total
         }
@@ -186,7 +214,10 @@ enum RecapFixture {
         let flag = try #require(SessionFlag.time(session))
         #expect(flag == RadioRaceTests.finished)
         let cards = Self.script(session, at: flag)
-        guard case .podium(let top, let rest, let qualifying)? = cards.first else { Issue.record("no podium first"); return }
+        guard case .podium(let top, let rest, let qualifying)? = cards.first else {
+            Issue.record("no podium first")
+            return
+        }
         #expect(!qualifying)
         let states = session.timing.at(flag)
         func car(_ p: Int) throws -> String {
@@ -267,7 +298,8 @@ enum RecapFixture {
         #expect(mine?.stopped == false)
         // Nobody still running made more places, and any other car with as many finished lower.
         for (number, state) in session.timing.at(flag) where !state.retired && !state.stopped {
-            guard let finish = state.position, let grid = session.timing.state(of: number, at: lightsOut)?.position else { continue }
+            guard let finish = state.position, let grid = session.timing.state(of: number, at: lightsOut)?.position
+            else { continue }
             #expect(grid - finish <= from - to)
             if grid - finish == from - to { #expect(finish >= to) }
         }
@@ -278,7 +310,8 @@ enum RecapFixture {
         let flag = try #require(SessionFlag.time(session))
         let winner = try #require(session.timing.at(flag).first { $0.value.position == 1 }?.key)
         let after = session.radio.all.filter { $0.racingNumber == winner && $0.utc > flag }
-        let first = try #require(after.first), last = try #require(after.last)
+        let first = try #require(after.first)
+        let last = try #require(after.last)
         #expect(after.count >= 2)
         // Other cars' clips after the flag exist, and are not the winner's.
         #expect(session.radio.all.contains { $0.racingNumber != winner && $0.utc > flag })
@@ -325,10 +358,14 @@ enum RecapFixture {
     @Test func driverCardSkippedWithoutDriver() {
         let session = RecapFixture.race()
         let t = RecapFixture.raceFlag
-        #expect(Self.kinds(Self.script(session, at: t, favourite: nil)) == ["podium", "fastestLap", "biggestGain", "story"])
+        #expect(
+            Self.kinds(Self.script(session, at: t, favourite: nil)) == ["podium", "fastestLap", "biggestGain", "story"])
         // A favourite who is not on the timing gets no card either.
         #expect(!Self.kinds(Self.script(session, at: t, favourite: "99")).contains("driver"))
-        #expect(Self.kinds(Self.script(session, at: t, favourite: "44")) == ["podium", "driver", "fastestLap", "biggestGain", "story"])
+        #expect(
+            Self.kinds(Self.script(session, at: t, favourite: "44")) == [
+                "podium", "driver", "fastestLap", "biggestGain", "story",
+            ])
     }
 
     @Test func driverStopsAndPlaces() throws {
@@ -362,7 +399,10 @@ enum RecapFixture {
         let session = RecapFixture.race()
         for t in [RecapFixture.raceFlag, RecapFixture.raceFlag + 600_000] {
             let cards = Self.script(session, at: t, favourite: "1")
-            guard case .podium(let top, _, _)? = cards.first else { Issue.record("no podium"); return }
+            guard case .podium(let top, _, _)? = cards.first else {
+                Issue.record("no podium")
+                return
+            }
             #expect(top.map(\.number) == ["1", "2", "44"])
             for case .driver(let d) in cards { #expect(d.finish == 1) }
         }
@@ -372,9 +412,11 @@ enum RecapFixture {
         // No lights out (a live join with the race under way): no start, so no places line, but
         // stops and the best lap stay; and no biggest gain, which needs the grid.
         let joined = RecapFixture.session(
-            timing: [RecapFixture.grid("00:00:00.000", ["1", "44"]),
-                     timingLine("00:10:00.000", [("44", #""InPit":true,"BestLapTime":{"Value":"1:30.000"}"#)]),
-                     timingLine("00:10:20.000", [("44", #""InPit":false,"PitOut":true"#)])],
+            timing: [
+                RecapFixture.grid("00:00:00.000", ["1", "44"]),
+                timingLine("00:10:00.000", [("44", #""InPit":true,"BestLapTime":{"Value":"1:30.000"}"#)]),
+                timingLine("00:10:20.000", [("44", #""InPit":false,"PitOut":true"#)]),
+            ],
             status: RecapFixture.statuses([("00:30:00.000", "Finished")]), numbers: ["1", "44"])
         #expect(joined.sessionStatus.started == nil)
         let cards = Self.script(joined, at: RecapFixture.start + 1_800_000, favourite: "44")
@@ -389,10 +431,17 @@ enum RecapFixture {
 
         // A car with timing but no position at the flag: no finish, no places line.
         let unplaced = RecapFixture.session(
-            timing: [RecapFixture.grid("00:00:00.000", ["1"]), timingLine("00:00:01.000", [("44", #""BestLapTime":{"Value":"1:30.000"}"#)])],
-            status: RecapFixture.statuses([("00:00:10.000", "Started"), ("00:30:00.000", "Finished")]), numbers: ["1", "44"])
+            timing: [
+                RecapFixture.grid("00:00:00.000", ["1"]),
+                timingLine("00:00:01.000", [("44", #""BestLapTime":{"Value":"1:30.000"}"#)]),
+            ],
+            status: RecapFixture.statuses([("00:00:10.000", "Started"), ("00:30:00.000", "Finished")]),
+            numbers: ["1", "44"])
         let cards2 = Self.script(unplaced, at: RecapFixture.start + 1_800_000, favourite: "44")
-        guard case .driver(let d2)? = cards2.dropFirst().first else { Issue.record("no driver card"); return }
+        guard case .driver(let d2)? = cards2.dropFirst().first else {
+            Issue.record("no driver card")
+            return
+        }
         #expect(d2.start == nil)
         #expect(d2.finish == nil)
         #expect(d2.placesLine == nil)
@@ -402,13 +451,17 @@ enum RecapFixture {
     @Test func fastestLapSkippedWithoutOne() {
         let none = RecapFixture.session(
             timing: [RecapFixture.grid("00:00:00.000", RecapFixture.order0)],
-            status: RecapFixture.statuses([("00:00:10.000", "Started"), ("00:50:00.000", "Finished")]), numbers: RecapFixture.order0)
+            status: RecapFixture.statuses([("00:00:10.000", "Started"), ("00:50:00.000", "Finished")]),
+            numbers: RecapFixture.order0)
         #expect(Self.kinds(Self.script(none, at: RecapFixture.raceFlag)) == ["podium", "story"])
         // A fastest lap only after the flag is none.
         let late = RecapFixture.session(
-            timing: [RecapFixture.grid("00:00:00.000", RecapFixture.order0),
-                     timingLine("00:55:00.000", [("5", RecapFixture.lap("1:19.000"))])],
-            status: RecapFixture.statuses([("00:00:10.000", "Started"), ("00:50:00.000", "Finished")]), numbers: RecapFixture.order0)
+            timing: [
+                RecapFixture.grid("00:00:00.000", RecapFixture.order0),
+                timingLine("00:55:00.000", [("5", RecapFixture.lap("1:19.000"))]),
+            ],
+            status: RecapFixture.statuses([("00:00:10.000", "Started"), ("00:50:00.000", "Finished")]),
+            numbers: RecapFixture.order0)
         #expect(!Self.kinds(Self.script(late, at: RecapFixture.raceFlag + 600_000)).contains("fastestLap"))
     }
 
@@ -417,15 +470,21 @@ enum RecapFixture {
         // The last fastest lap before the flag is car 3's, at P5; car 7's earlier one and car 5's
         // later one (after the flag) are not it. Lap 30: car 1 had finished 29 by 00:35:00.
         var card: (RecapPlace, Int, Int?)?
-        for case .fastestLap(let place, let ms, let lap) in Self.script(session, at: RecapFixture.raceFlag + 600_000) { card = (place, ms, lap) }
+        for case .fastestLap(let place, let ms, let lap) in Self.script(session, at: RecapFixture.raceFlag + 600_000) {
+            card = (place, ms, lap)
+        }
         let (place, ms, lap) = try #require(card)
         #expect(place == RecapPlace(position: 5, number: "3", tla: "T3", teamColour: "112233"))
         #expect(ms == 79_900)
         #expect(lap == 30)
         // Without the car's best lap, its last lap stands for it.
         let lastOnly = RecapFixture.session(
-            timing: [RecapFixture.grid("00:00:00.000", ["1", "2"]), timingLine("00:20:00.000", [("2", RecapFixture.lap("1:22.250"))])],
-            status: RecapFixture.statuses([("00:00:10.000", "Started"), ("00:50:00.000", "Finished")]), numbers: ["1", "2"])
+            timing: [
+                RecapFixture.grid("00:00:00.000", ["1", "2"]),
+                timingLine("00:20:00.000", [("2", RecapFixture.lap("1:22.250"))]),
+            ],
+            status: RecapFixture.statuses([("00:00:10.000", "Started"), ("00:50:00.000", "Finished")]),
+            numbers: ["1", "2"])
         for case .fastestLap(_, let ms, _) in Self.script(lastOnly, at: RecapFixture.raceFlag) { #expect(ms == 82_250) }
         #expect(Self.kinds(Self.script(lastOnly, at: RecapFixture.raceFlag)).contains("fastestLap"))
     }
@@ -433,7 +492,9 @@ enum RecapFixture {
     @Test func biggestGainOnLinesWrittenHere() throws {
         let session = RecapFixture.race()
         var gain: (RecapPlace, Int, Int)?
-        for case .biggestGain(let place, let from, let to) in Self.script(session, at: RecapFixture.raceFlag) { gain = (place, from, to) }
+        for case .biggestGain(let place, let from, let to) in Self.script(session, at: RecapFixture.raceFlag) {
+            gain = (place, from, to)
+        }
         let (place, from, to) = try #require(gain)
         // 44 made five places; 10 made six but retired.
         #expect(place.number == "44")
@@ -443,8 +504,11 @@ enum RecapFixture {
         func card(_ grid: [String], _ finish: [String]) -> RecapCard? {
             let s = RecapFixture.session(
                 timing: [RecapFixture.grid("00:00:00.000", grid), RecapFixture.grid("00:40:00.000", finish)],
-                status: RecapFixture.statuses([("00:00:10.000", "Started"), ("00:50:00.000", "Finished")]), numbers: grid)
-            return Self.script(s, at: RecapFixture.raceFlag).first { if case .biggestGain = $0 { return true } else { return false } }
+                status: RecapFixture.statuses([("00:00:10.000", "Started"), ("00:50:00.000", "Finished")]),
+                numbers: grid)
+            return Self.script(s, at: RecapFixture.raceFlag).first {
+                if case .biggestGain = $0 { return true } else { return false }
+            }
         }
         // A tie in places made goes to the better finish: 3 (P3 to P1) and 4 (P4 to P2) made two each.
         guard case .biggestGain(let tie, 3, 1)? = card(["1", "2", "3", "4"], ["3", "4", "1", "2"]) else {
@@ -454,7 +518,10 @@ enum RecapFixture {
         #expect(tie.number == "3")
         // No one gained: no card.
         #expect(card(["1", "2", "3"], ["1", "2", "3"]) == nil)
-        #expect(card(["1", "2", "3"], ["3", "2", "1"]).map { if case .biggestGain(let p, _, _) = $0 { return p.number } else { return "" } } == "3")
+        #expect(
+            card(["1", "2", "3"], ["3", "2", "1"]).map {
+                if case .biggestGain(let p, _, _) = $0 { return p.number } else { return "" }
+            } == "3")
     }
 
     @Test func storyHasSafetyCarVscAndRed() throws {
@@ -466,17 +533,21 @@ enum RecapFixture {
         let later = RecapFixture.session(
             timing: [RecapFixture.grid("00:00:00.000", ["1", "2"])],
             track: lines(#"00:55:00.000{"Status":"4"}"#, #"00:57:00.000{"Status":"1"}"#),
-            status: RecapFixture.statuses([("00:00:10.000", "Started"), ("00:50:00.000", "Finished")]), numbers: ["1", "2"])
-        #expect(Self.story(Self.script(later, at: RecapFixture.raceFlag + 3_600_000)) == [.lightsOut, .chequered(lap: 1)])
+            status: RecapFixture.statuses([("00:00:10.000", "Started"), ("00:50:00.000", "Finished")]),
+            numbers: ["1", "2"])
+        #expect(
+            Self.story(Self.script(later, at: RecapFixture.raceFlag + 3_600_000)) == [.lightsOut, .chequered(lap: 1)])
     }
 
     @Test func chequeredLapWhenFinishedComesBeforeTheLastLapCount() throws {
         // "Finished" at 00:50:00, then the leader's NumberOfLaps 50 at 00:50:00.3; LapCount says
         // lap 50 from 00:48:00. NumberOfLaps alone would say 49.
         let session = RecapFixture.session(
-            timing: [RecapFixture.grid("00:00:00.000", ["1", "2"]),
-                     timingLine("00:48:00.000", [("1", #""NumberOfLaps":49"#)]),
-                     timingLine("00:50:00.300", [("1", #""NumberOfLaps":50"#)])],
+            timing: [
+                RecapFixture.grid("00:00:00.000", ["1", "2"]),
+                timingLine("00:48:00.000", [("1", #""NumberOfLaps":49"#)]),
+                timingLine("00:50:00.300", [("1", #""NumberOfLaps":50"#)]),
+            ],
             status: RecapFixture.statuses([("00:00:10.000", "Started"), ("00:50:00.000", "Finished")]),
             lapCount: [line(#"00:00:01.000{"CurrentLap":1,"TotalLaps":50}"#), line(#"00:48:00.000{"CurrentLap":50}"#)],
             numbers: ["1", "2"])
@@ -486,8 +557,12 @@ enum RecapFixture {
         #expect(event?.lap == 50)
         // Without LapCount the lap count at the flag stands.
         let bare = RecapFixture.session(
-            timing: [RecapFixture.grid("00:00:00.000", ["1", "2"]), timingLine("00:48:00.000", [("1", #""NumberOfLaps":49"#)])],
-            status: RecapFixture.statuses([("00:00:10.000", "Started"), ("00:50:00.000", "Finished")]), numbers: ["1", "2"])
+            timing: [
+                RecapFixture.grid("00:00:00.000", ["1", "2"]),
+                timingLine("00:48:00.000", [("1", #""NumberOfLaps":49"#)]),
+            ],
+            status: RecapFixture.statuses([("00:00:10.000", "Started"), ("00:50:00.000", "Finished")]),
+            numbers: ["1", "2"])
         #expect(Self.story(Self.script(bare, at: RecapFixture.raceFlag)) == [.lightsOut, .chequered(lap: 49)])
     }
 
@@ -522,20 +597,25 @@ enum RecapFixture {
     @Test func qualifyingStoryUsesOnlyQ3Flag() throws {
         // São Paulo qualifying's own status and flags (three "Finished", two red flags), with
         // the part and position lines it lacks.
-        let folder = "sp26-quali-long", start = Fixture.qualiStart
+        let folder = "sp26-quali-long"
+        let start = Fixture.qualiStart
         func stream(_ name: String) throws -> [StreamLine] { try Fixture.lines("\(folder)/\(name).jsonStream") }
         let info = try #require(TimingSessionInfo.parse(try Fixture.json("\(folder)/SessionInfo.json")))
         let session = LoadedSession(
             info: info, drivers: Drivers.parse(try Fixture.json("\(folder)/DriverList.json")), streamStart: start,
             positions: PositionSeries(cars: [:]),
-            timing: TimingTimeline.build(lines: [line(#"00:00:01.000{"SessionPart":1}"#),
-                                                 RecapFixture.grid("00:00:02.000", ["1", "12", "44"]),
-                                                 line(#"01:56:40.000{"SessionPart":2}"#), line(#"02:20:00.000{"SessionPart":3}"#)],
-                                         streamStart: start),
+            timing: TimingTimeline.build(
+                lines: [
+                    line(#"00:00:01.000{"SessionPart":1}"#),
+                    RecapFixture.grid("00:00:02.000", ["1", "12", "44"]),
+                    line(#"01:56:40.000{"SessionPart":2}"#), line(#"02:20:00.000{"SessionPart":3}"#),
+                ],
+                streamStart: start),
             stints: StintTimeline.build(lines: [], streamStart: start),
             header: HeaderTimeline.build(lapCount: [], clock: [], weather: [], streamStart: start),
-            flags: TrackFlags.build(trackStatus: try stream("TrackStatus"), raceControl: try stream("RaceControlMessages"),
-                                    streamStart: start, gmtOffsetSeconds: info.gmtOffsetSeconds),
+            flags: TrackFlags.build(
+                trackStatus: try stream("TrackStatus"), raceControl: try stream("RaceControlMessages"),
+                streamStart: start, gmtOffsetSeconds: info.gmtOffsetSeconds),
             sessionStatus: SessionStatusTimeline.build(lines: try stream("SessionStatus"), streamStart: start),
             missing: [])
         let finished = session.sessionStatus.changes.filter { $0.status == "Finished" && !$0.isSnapshot }.map(\.at)
@@ -546,13 +626,15 @@ enum RecapFixture {
         let spans = session.flags.spans.filter { $0.start < flag }
         #expect(spans.filter { $0.kind == .red }.count == 2)
         let beats = try #require(Self.story(Self.script(session, at: flag)))
-        let expected: [RecapBeat] = [.lightsOut] + spans.map {
-            switch $0.kind {
-            case .safetyCar: return .safetyCar(lap: nil)
-            case .vsc: return .vsc(lap: nil)
-            case .red: return .red(lap: nil)
-            }
-        } + [.chequered(lap: nil)]
+        let expected: [RecapBeat] =
+            [.lightsOut]
+            + spans.map {
+                switch $0.kind {
+                case .safetyCar: return .safetyCar(lap: nil)
+                case .vsc: return .vsc(lap: nil)
+                case .red: return .red(lap: nil)
+                }
+            } + [.chequered(lap: nil)]
         #expect(beats == expected)
         #expect(beats.filter { if case .chequered = $0 { return true } else { return false } }.count == 1)
         #expect(beats.last == .chequered(lap: nil))
@@ -561,17 +643,21 @@ enum RecapFixture {
     @Test func practiceNotEligible() {
         let practice = RecapFixture.session(
             type: "Practice 1", timing: [RecapFixture.grid("00:00:00.000", ["1", "2", "3"])],
-            status: RecapFixture.statuses([("00:00:10.000", "Started"), ("01:00:10.000", "Finished")]), numbers: ["1", "2", "3"])
+            status: RecapFixture.statuses([("00:00:10.000", "Started"), ("01:00:10.000", "Finished")]),
+            numbers: ["1", "2", "3"])
         #expect(!Recap.eligible(practice))
         #expect(SessionFlag.time(practice) != nil)
         #expect(Self.script(practice, at: RecapFixture.start + 4_000_000, favourite: "1").isEmpty)
         #expect(Recap.eligible(RecapFixture.race()))
         #expect(Recap.eligible(RecapFixture.qualifying()))
-        for type in ["Race", "Sprint Qualifying", "Qualifying"] { #expect(Recap.eligible(RecapFixture.session(type: type))) }
+        for type in ["Race", "Sprint Qualifying", "Qualifying"] {
+            #expect(Recap.eligible(RecapFixture.session(type: type)))
+        }
     }
 
     @Test func noTowerStillTellsTheStory() {
-        let empty = RecapFixture.session(status: RecapFixture.statuses([("00:00:10.000", "Started"), ("00:30:00.000", "Finished")]))
+        let empty = RecapFixture.session(
+            status: RecapFixture.statuses([("00:00:10.000", "Started"), ("00:30:00.000", "Finished")]))
         let cards = Self.script(empty, at: RecapFixture.start + 1_800_000, favourite: "1")
         #expect(Self.kinds(cards) == ["story"])
     }
@@ -580,9 +666,13 @@ enum RecapFixture {
 
     private static let t0 = Date(timeIntervalSince1970: 1_800_000_000)
 
-    private static func play(_ g: inout RecapGate, closed: Bool, foreground: Bool = true, flag: Bool = true,
-                             eligible: Bool = true, at seconds: TimeInterval = 0) -> Bool {
-        g.step(closed: closed, foreground: foreground, flagPassed: flag, eligible: eligible, now: t0.addingTimeInterval(seconds))
+    private static func play(
+        _ g: inout RecapGate, closed: Bool, foreground: Bool = true, flag: Bool = true,
+        eligible: Bool = true, at seconds: TimeInterval = 0
+    ) -> Bool {
+        g.step(
+            closed: closed, foreground: foreground, flagPassed: flag, eligible: eligible,
+            now: t0.addingTimeInterval(seconds))
     }
 
     @Test func gatePlaysOnCloseAfterFlag() {
@@ -651,8 +741,8 @@ enum RecapFixture {
     @Test func gateOpeningClearsPending() {
         var g = RecapGate()
         #expect(!Self.play(&g, closed: false, at: 0))
-        #expect(!Self.play(&g, closed: true, foreground: false, at: 0))   // pending since 0
-        #expect(!Self.play(&g, closed: false, foreground: false, at: 60))  // opened: cleared
+        #expect(!Self.play(&g, closed: true, foreground: false, at: 0)) // pending since 0
+        #expect(!Self.play(&g, closed: false, foreground: false, at: 60)) // opened: cleared
         #expect(!Self.play(&g, closed: true, foreground: false, at: 120)) // pending again, since 120
         // 31 minutes after the first close but 29 after the second: the second wait counts.
         #expect(Self.play(&g, closed: true, foreground: true, at: 120 + 29 * 60))

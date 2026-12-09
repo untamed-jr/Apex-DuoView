@@ -1,7 +1,8 @@
 import Foundation
 import LiveTiming
+
 #if canImport(Network)
-import Network
+    import Network
 #endif
 
 /// The car data behind the speed readouts (CarData.z, owner option A): downloaded in the
@@ -57,26 +58,29 @@ final class CarDataLoader {
     /// monitor's first answer, when nothing downloads unless mobile data is allowed.
     private var expensive: Bool?
     #if canImport(Network)
-    private var monitor: NWPathMonitor?
+        private var monitor: NWPathMonitor?
     #endif
 
     /// `cacheName`: the session's key (its folder path when F1 gives none), the file's name.
     /// `directory`: where the files go; Caches/cardata unless a test says otherwise.
     /// `finished`: the session is known to be over (`CarDataPolicy.plan` said `.whole`), so the
     /// file can be made whole and reused; otherwise it stays a part file that is topped up.
-    init(archive: TimingArchive, sessionPath: String, cacheName: String, streamStart: UTCms, allowsExpensive: Bool,
-         finished: Bool, directory: URL? = CarDataLoader.defaultDirectory) {
+    init(
+        archive: TimingArchive, sessionPath: String, cacheName: String, streamStart: UTCms, allowsExpensive: Bool,
+        finished: Bool, directory: URL? = CarDataLoader.defaultDirectory
+    ) {
         self.streamStart = streamStart
         self.allowsExpensive = allowsExpensive
-        download = CarDataDownload(archive: archive, sessionPath: sessionPath, cacheName: cacheName, directory: directory,
-                                   finished: finished)
+        download = CarDataDownload(
+            archive: archive, sessionPath: sessionPath, cacheName: cacheName, directory: directory,
+            finished: finished)
     }
 
     isolated deinit {
         task?.cancel()
         windowTask?.cancel()
         #if canImport(Network)
-        monitor?.cancel()
+            monitor?.cancel()
         #endif
     }
 
@@ -90,7 +94,8 @@ final class CarDataLoader {
     /// digits made "-".
     nonisolated static func cacheName(key: Int?, path: String) -> String {
         if let key { return String(key) }
-        let name = String(path.unicodeScalars.map { CharacterSet.alphanumerics.contains($0) && $0.isASCII ? Character($0) : "-" })
+        let name = String(
+            path.unicodeScalars.map { CharacterSet.alphanumerics.contains($0) && $0.isASCII ? Character($0) : "-" })
         return name.isEmpty ? "session" : name
     }
 
@@ -100,7 +105,8 @@ final class CarDataLoader {
         startMonitor()
         let download = download
         let allowed: @MainActor @Sendable () -> Bool = { [weak self] in self?.mayDownload ?? false }
-        let publish: @MainActor @Sendable (CarDataProgress) -> Void = { [weak self] progress in self?.received(progress) }
+        let publish: @MainActor @Sendable (CarDataProgress) -> Void = { [weak self] progress in self?.received(progress)
+        }
         task = Task {
             await download.run(allowed: allowed, publish: publish)
         }
@@ -114,8 +120,8 @@ final class CarDataLoader {
         windowTask = nil
         window = nil
         #if canImport(Network)
-        monitor?.cancel()
-        monitor = nil
+            monitor?.cancel()
+            monitor = nil
         #endif
     }
 
@@ -131,17 +137,17 @@ final class CarDataLoader {
 
     private func startMonitor() {
         #if canImport(Network)
-        guard monitor == nil else { return }
-        let monitor = NWPathMonitor()
-        // Explicitly @Sendable: it runs on the monitor's queue, never on the main actor.
-        monitor.pathUpdateHandler = { @Sendable [weak self] path in
-            let expensive = path.isExpensive
-            Task { @MainActor [weak self] in self?.expensive = expensive }
-        }
-        monitor.start(queue: DispatchQueue(label: "cardata.path", qos: .utility))
-        self.monitor = monitor
+            guard monitor == nil else { return }
+            let monitor = NWPathMonitor()
+            // Explicitly @Sendable: it runs on the monitor's queue, never on the main actor.
+            monitor.pathUpdateHandler = { @Sendable [weak self] path in
+                let expensive = path.isExpensive
+                Task { @MainActor [weak self] in self?.expensive = expensive }
+            }
+            monitor.start(queue: DispatchQueue(label: "cardata.path", qos: .utility))
+            self.monitor = monitor
         #else
-        expensive = false
+            expensive = false
         #endif
     }
 
@@ -158,7 +164,8 @@ final class CarDataLoader {
     func samples(car: String, around t: UTCms) -> [CarSample] {
         let offset = Self.sub(t, streamStart)
         if progress.file != nil, !progress.lines.isEmpty {
-            let wanted = window.map { !$0.covers(offset, margin: Self.windowReloadMarginMs) || $0.grown(progress) } ?? true
+            let wanted =
+                window.map { !$0.covers(offset, margin: Self.windowReloadMarginMs) || $0.grown(progress) } ?? true
             if wanted { reload(around: offset) }
         }
         guard let window, window.offsets.contains(offset) else { return [] }
@@ -225,7 +232,8 @@ struct CarDataWindowCache: Sendable {
 
     /// `offset` sits inside, at least `margin` from both edges.
     func covers(_ offset: Int64, margin: Int64) -> Bool {
-        let lo = CarDataLoader.add(offsets.lowerBound, margin), hi = CarDataLoader.sub(offsets.upperBound, margin)
+        let lo = CarDataLoader.add(offsets.lowerBound, margin)
+        let hi = CarDataLoader.sub(offsets.upperBound, margin)
         return lo <= hi && (lo...hi).contains(offset)
     }
 
@@ -248,12 +256,15 @@ enum CarDataIndex {
         for i in buffer.indices where buffer[i] == 0x0A {
             var start = lineStart
             var end = i
-            if base + start == 0, end - start >= 3, buffer[start] == 0xEF, buffer[start + 1] == 0xBB, buffer[start + 2] == 0xBF {
+            if base + start == 0, end - start >= 3, buffer[start] == 0xEF, buffer[start + 1] == 0xBB,
+                buffer[start + 2] == 0xBF
+            {
                 start += 3
             }
             if end > start, buffer[end - 1] == 0x0D { end -= 1 }
             if end > start,
-               let line = StreamLine.parse(Substring(String(decoding: buffer[start..<end], as: UTF8.self))) {
+                let line = StreamLine.parse(Substring(String(decoding: buffer[start..<end], as: UTF8.self)))
+            {
                 lines.append(CarDataLine(offsetMs: line.offsetMs, start: base + start, end: base + end))
             }
             lineStart = i + 1
@@ -293,7 +304,8 @@ enum CarDataWindowFile {
     /// The samples of the lines whose offset lies in `offsets` (`lines` in file order, which is
     /// time order): empty when no line lies there, nil when the file can't be read.
     static func load(file: URL, lines: [CarDataLine], offsets: ClosedRange<Int64>) -> [String: [CarSample]]? {
-        var lo = 0, hi = lines.count
+        var lo = 0
+        var hi = lines.count
         while lo < hi {
             let mid = (lo + hi) / 2
             if lines[mid].offsetMs < offsets.lowerBound { lo = mid + 1 } else { hi = mid }
@@ -308,11 +320,13 @@ enum CarDataWindowFile {
         guard let handle = try? FileHandle(forReadingFrom: file) else { return nil }
         defer { try? handle.close() }
         guard (try? handle.seek(toOffset: UInt64(first.start))) != nil,
-              let bytes = try? handle.read(upToCount: last.end - first.start),
-              bytes.count == last.end - first.start else { return nil }
+            let bytes = try? handle.read(upToCount: last.end - first.start),
+            bytes.count == last.end - first.start
+        else { return nil }
         let buffer = [UInt8](bytes)
         let parsed = picked.compactMap { line -> StreamLine? in
-            let a = line.start - first.start, b = line.end - first.start
+            let a = line.start - first.start
+            let b = line.end - first.start
             guard a >= 0, b <= buffer.count, a < b else { return nil }
             return StreamLine.parse(Substring(String(decoding: buffer[a..<b], as: UTF8.self)))
         }
@@ -339,8 +353,10 @@ actor CarDataDownload {
     private var scanned = 0
     private var tail = Data()
 
-    init(archive: TimingArchive, sessionPath: String, cacheName: String, directory: URL?, finished: Bool,
-         chunkBytes: Int = CarDataLoader.chunkBytes, reprobe: Duration = CarDataLoader.reprobeInterval) {
+    init(
+        archive: TimingArchive, sessionPath: String, cacheName: String, directory: URL?, finished: Bool,
+        chunkBytes: Int = CarDataLoader.chunkBytes, reprobe: Duration = CarDataLoader.reprobeInterval
+    ) {
         self.archive = archive
         self.sessionPath = sessionPath
         self.directory = directory
@@ -355,8 +371,10 @@ actor CarDataDownload {
     /// cancelled. A session not known to be over never ends that way: at the end of the
     /// archive's file it waits `reprobe` and asks again from there. `allowed` is asked before each
     /// piece (false waits); `publish` gets the index after each piece.
-    func run(allowed: @escaping @Sendable () async -> Bool,
-             publish: @escaping @Sendable (CarDataProgress) async -> Void) async {
+    func run(
+        allowed: @escaping @Sendable () async -> Bool,
+        publish: @escaping @Sendable (CarDataProgress) async -> Void
+    ) async {
         guard let fileURL, let partURL, let directory else { return }
         let manager = FileManager.default
         try? manager.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -387,7 +405,8 @@ actor CarDataDownload {
                 guard await Self.sleep(.seconds(5)) else { return }
             }
             let upper = size + chunkBytes - 1
-            let answer = await archive.byteRange(sessionPath: sessionPath, name: CarDataLoader.fileName, bytes: size...upper)
+            let answer = await archive.byteRange(
+                sessionPath: sessionPath, name: CarDataLoader.fileName, bytes: size...upper)
             guard !Task.isCancelled else { return }
             switch answer {
             case .partial(let data):
@@ -476,7 +495,9 @@ actor CarDataDownload {
     /// Deletes files in `directory` last written more than 7 days before `now`.
     nonisolated static func deleteOld(in directory: URL, now: Date) {
         let manager = FileManager.default
-        guard let names = try? manager.contentsOfDirectory(at: directory, includingPropertiesForKeys: [.contentModificationDateKey])
+        guard
+            let names = try? manager.contentsOfDirectory(
+                at: directory, includingPropertiesForKeys: [.contentModificationDateKey])
         else { return }
         for url in names {
             let written = (try? url.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate

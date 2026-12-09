@@ -1,5 +1,5 @@
-import Foundation
 import F1TV
+import Foundation
 
 /// The wall-clock time in a radio clip's file name ("ANT_12_20261108_141229.mp3" is 2026-11-08
 /// 14:12:29). It is the track's local time, not UTC: São Paulo 2026's names are three hours
@@ -36,15 +36,16 @@ public struct RadioFileTime: Sendable, Hashable {
         let stem = name.split(separator: ".", omittingEmptySubsequences: false).first ?? ""
         let parts = stem.split(separator: "_", omittingEmptySubsequences: false)
         guard parts.count >= 3 else { return nil }
-        let date = parts[parts.count - 2], time = parts[parts.count - 1]
+        let date = parts[parts.count - 2]
+        let time = parts[parts.count - 1]
         guard date.utf8.count == 8, time.utf8.count == 6,
-              let y = F1Values.smallInt(date.prefix(4), maxDigits: 4),
-              let mo = F1Values.smallInt(date.dropFirst(4).prefix(2), maxDigits: 2),
-              let d = F1Values.smallInt(date.suffix(2), maxDigits: 2),
-              let h = F1Values.smallInt(time.prefix(2), maxDigits: 2),
-              let mi = F1Values.smallInt(time.dropFirst(2).prefix(2), maxDigits: 2),
-              let s = F1Values.smallInt(time.suffix(2), maxDigits: 2),
-              (1...12).contains(mo), (1...31).contains(d), h < 24, mi < 60, s < 60
+            let y = F1Values.smallInt(date.prefix(4), maxDigits: 4),
+            let mo = F1Values.smallInt(date.dropFirst(4).prefix(2), maxDigits: 2),
+            let d = F1Values.smallInt(date.suffix(2), maxDigits: 2),
+            let h = F1Values.smallInt(time.prefix(2), maxDigits: 2),
+            let mi = F1Values.smallInt(time.dropFirst(2).prefix(2), maxDigits: 2),
+            let s = F1Values.smallInt(time.suffix(2), maxDigits: 2),
+            (1...12).contains(mo), (1...31).contains(d), h < 24, mi < 60, s < 60
         else { return nil }
         return RadioFileTime(year: y, month: mo, day: d, hour: h, minute: mi, second: s)
     }
@@ -100,7 +101,8 @@ public struct RadioClips: Sendable, Equatable {
             paths.insert(path)
             let clip = RadioClip(utc: utc, racingNumber: capture["RacingNumber"].string, path: path)
             // After every clip at or before its time: sorted, and arrival order on ties.
-            var lo = all.startIndex, hi = all.endIndex
+            var lo = all.startIndex
+            var hi = all.endIndex
             while lo < hi {
                 let mid = (lo + hi) / 2
                 if all[mid].utc <= utc { lo = mid + 1 } else { hi = mid }
@@ -131,19 +133,20 @@ public struct RadioClips: Sendable, Equatable {
         let path = session + "/" + clipPath
         let segments = path.split(separator: "/", omittingEmptySubsequences: false)
         guard !session.isEmpty, !clipPath.isEmpty,
-              !segments.contains(where: { $0.isEmpty || $0 == "." || $0 == ".." }),
-              let encoded = path.addingPercentEncoding(withAllowedCharacters: pathAllowed),
-              let base = URL(string: audioBase),
-              let url = URL(string: audioBase + encoded),
-              url.scheme == base.scheme, url.host == base.host, url.port == base.port, url.path.hasPrefix(base.path)
+            !segments.contains(where: { $0.isEmpty || $0 == "." || $0 == ".." }),
+            let encoded = path.addingPercentEncoding(withAllowedCharacters: pathAllowed),
+            let base = URL(string: audioBase),
+            let url = URL(string: audioBase + encoded),
+            url.scheme == base.scheme, url.host == base.host, url.port == base.port, url.path.hasPrefix(base.path)
         else { return nil }
         return url
     }
 
     /// Path characters left as they are: letters, digits, "/" and the unreserved marks (as
     /// `TimingArchive`'s requests).
-    private static let pathAllowed = CharacterSet(charactersIn:
-        "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789/-._~")
+    private static let pathAllowed = CharacterSet(
+        charactersIn:
+            "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789/-._~")
 
     /// A list in order, or keyed entries in number order (any other keys after, by name).
     static func captures(_ value: JSONValue) -> [JSONValue] {
@@ -214,7 +217,8 @@ extension RadioClips {
             return anyOnLapTwo ? .unknown : .lap(1)
         }
         if session.info.isQualifying {
-            return .qualifying(part: session.timing.sessionPart(at: t), remainingMs: session.header.clockRemainingMs(at: t))
+            return .qualifying(
+                part: session.timing.sessionPart(at: t), remainingMs: session.header.clockRemainingMs(at: t))
         }
         guard let started else { return .unknown }
         return .practice(elapsedMs: F1Values.sub(t, started))

@@ -49,14 +49,18 @@ struct MirrorHeader: View {
         let t = timing.pictureTime ?? .min
         switch mirror.mode {
         case .racing:
-            GapPairPicker(session: session, order: mirror.order(),
-                          start: mirror.shownPair.map { [$0.0, $0.1] } ?? [],
-                          title: MirrorText.pickTwoCars) { picked in
+            GapPairPicker(
+                session: session, order: mirror.order(),
+                start: mirror.shownPair.map { [$0.0, $0.1] } ?? [],
+                title: MirrorText.pickTwoCars
+            ) { picked in
                 if picked.count == 2 { mirror.setPair(picked[0], picked[1]) }
             }
         case .lapAgainstLap:
-            MirrorLapPicker(session: session, at: t, order: mirror.order(), start: mirror.laps,
-                            fallbackCars: mirror.shownPair) { x, y in
+            MirrorLapPicker(
+                session: session, at: t, order: mirror.order(), start: mirror.laps,
+                fallbackCars: mirror.shownPair
+            ) { x, y in
                 mirror.setLaps(x, y)
             }
         }

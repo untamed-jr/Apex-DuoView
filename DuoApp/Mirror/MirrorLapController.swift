@@ -224,9 +224,10 @@ final class MirrorLapController {
         restart()
         windows = nil
         guard let session = timing.loadedSession, let t = timing.pictureTime,
-              let wx = MirrorLap.lapWindow(x, at: t, session: session),
-              let wy = MirrorLap.lapWindow(y, at: t, session: session),
-              multiview != nil else { return }
+            let wx = MirrorLap.lapWindow(x, at: t, session: session),
+            let wy = MirrorLap.lapWindow(y, at: t, session: session),
+            multiview != nil
+        else { return }
         let target = max(wx.start, wy.start) - MirrorLap.leadInMs
         // The later lap's car keeps the real moment (`MirrorLap.lapAgainstLap`, x's on a tie).
         let roles = wx.start >= wy.start ? (main: x.car, held: y.car) : (main: y.car, held: x.car)
@@ -402,7 +403,8 @@ final class MirrorLapController {
                 return
             }
             if windows == nil, let wx = MirrorLap.lapWindow(laps.0, at: t, session: session),
-               let wy = MirrorLap.lapWindow(laps.1, at: t, session: session) {
+                let wy = MirrorLap.lapWindow(laps.1, at: t, session: session)
+            {
                 windows = (wx, wy)
             }
             cars = (laps.0.car, laps.1.car)
@@ -516,11 +518,14 @@ final class MirrorLapController {
 
     /// Lap against lap's jump, made once its pair is placed (the main feed level, so picture time
     /// lands where it should), or refused, or after 3 s. Nothing is read meanwhile.
-    private func jumpWhenPlaced(_ pending: (target: UTCms, main: String, held: String, since: Date),
-                                multiview: MultiviewController) {
+    private func jumpWhenPlaced(
+        _ pending: (target: UTCms, main: String, held: String, since: Date),
+        multiview: MultiviewController
+    ) {
         waiting()
         placePair(main: pending.main, held: pending.held, multiview: multiview)
-        let ready = isPlaced(main: pending.main, held: pending.held, multiview: multiview) || placeRefused
+        let ready =
+            isPlaced(main: pending.main, held: pending.held, multiview: multiview) || placeRefused
             || Date().timeIntervalSince(pending.since) >= Self.jumpSettleSeconds
         guard ready else { return }
         pendingJump = nil
@@ -546,13 +551,15 @@ final class MirrorLapController {
         // A hold dropped less than 1 s ago: the held feed (slot 1) may still run behind. Made the
         // main feed now, it would step the picture back by the old lag; asked again next tick.
         if multiview.onboardNumber(inSlot: 1) == main,
-           Date().timeIntervalSince(holdDroppedAt ?? .distantPast) < Self.relevelSeconds {
+            Date().timeIntervalSince(holdDroppedAt ?? .distantPast) < Self.relevelSeconds
+        {
             return
         }
         let same = placed.map { $0.main == main && $0.held == held } ?? false
         if same {
             guard !placeRefused, !isPlaced(main: main, held: held, multiview: multiview),
-                  Date().timeIntervalSince(placedAt ?? .distantPast) >= Self.placeRetrySeconds else { return }
+                Date().timeIntervalSince(placedAt ?? .distantPast) >= Self.placeRetrySeconds
+            else { return }
         }
         placed = (main: main, held: held)
         placedAt = Date()
@@ -582,7 +589,8 @@ final class MirrorLapController {
         let revision = timing.sessionRevision
         if seriesKey == key, seriesRevision == revision { return }
         if let building, building.key == key, building.revision == revision { return }
-        if seriesKey == key, live, let seriesBuiltAt, Date().timeIntervalSince(seriesBuiltAt) < Self.liveRebuildSeconds {
+        if seriesKey == key, live, let seriesBuiltAt, Date().timeIntervalSince(seriesBuiltAt) < Self.liveRebuildSeconds
+        {
             return
         }
         let kept = seriesKey == key ? series : [:]
@@ -603,7 +611,8 @@ final class MirrorLapController {
                 return out
             }.value
             guard let self, !Task.isCancelled, let building = self.building,
-                  building.key == key, building.revision == revision else { return }
+                building.key == key, building.revision == revision
+            else { return }
             self.series = built
             self.seriesKey = key
             self.seriesRevision = revision

@@ -30,7 +30,7 @@ public enum Inflate {
             for len in 1...15 {
                 left <<= 1
                 left -= Int(counts[len])
-                if left < 0 { throw InflateError.corrupt }  // oversubscribed
+                if left < 0 { throw InflateError.corrupt } // oversubscribed
             }
             var offsets = [Int](repeating: 0, count: 16)
             for len in 1..<15 { offsets[len + 1] = offsets[len] + Int(counts[len]) }
@@ -62,15 +62,23 @@ public enum Inflate {
 
     // MARK: Decoder
 
-    private static let lengthBase: [Int] = [3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31,
-                                            35, 43, 51, 59, 67, 83, 99, 115, 131, 163, 195, 227, 258]
-    private static let lengthExtra: [Int] = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2,
-                                             3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0]
-    private static let distBase: [Int] = [1, 2, 3, 4, 5, 7, 9, 13, 17, 25, 33, 49, 65, 97, 129, 193,
-                                          257, 385, 513, 769, 1025, 1537, 2049, 3073, 4097, 6145,
-                                          8193, 12289, 16385, 24577]
-    private static let distExtra: [Int] = [0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6,
-                                           7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13]
+    private static let lengthBase: [Int] = [
+        3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31,
+        35, 43, 51, 59, 67, 83, 99, 115, 131, 163, 195, 227, 258,
+    ]
+    private static let lengthExtra: [Int] = [
+        0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2,
+        3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0,
+    ]
+    private static let distBase: [Int] = [
+        1, 2, 3, 4, 5, 7, 9, 13, 17, 25, 33, 49, 65, 97, 129, 193,
+        257, 385, 513, 769, 1025, 1537, 2049, 3073, 4097, 6145,
+        8193, 12289, 16385, 24577,
+    ]
+    private static let distExtra: [Int] = [
+        0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6,
+        7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13,
+    ]
     private static let clOrder: [Int] = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15]
 
     private static let fixedTables: (lit: Huffman, dist: Huffman)? = {
@@ -78,7 +86,8 @@ public enum Inflate {
         for i in 144..<256 { l[i] = 9 }
         for i in 256..<280 { l[i] = 7 }
         guard let lit = try? Huffman(lengths: l),
-              let dist = try? Huffman(lengths: [UInt8](repeating: 5, count: 30)) else { return nil }
+            let dist = try? Huffman(lengths: [UInt8](repeating: 5, count: 30))
+        else { return nil }
         return (lit, dist)
     }()
 
@@ -122,7 +131,9 @@ public enum Inflate {
                 bitCnt -= len
                 return Int(entry >> 4)
             }
-            var code = 0, first = 0, index = 0
+            var code = 0
+            var first = 0
+            var index = 0
             for len in 1...15 {
                 if len > bitCnt { throw InflateError.corrupt }
                 code |= Int((bitBuf >> UInt64(len - 1)) & 1)
@@ -211,8 +222,10 @@ public enum Inflate {
                 }
             }
             guard lengths[256] != 0 else { throw InflateError.corrupt }
-            return (try Huffman(lengths: Array(lengths[0..<nlen])),
-                    try Huffman(lengths: Array(lengths[nlen...])))
+            return (
+                try Huffman(lengths: Array(lengths[0..<nlen])),
+                try Huffman(lengths: Array(lengths[nlen...]))
+            )
         }
 
         mutating func compressed(_ lit: Huffman, _ dist: Huffman) throws {

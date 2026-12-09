@@ -33,8 +33,16 @@ public final class ShowpieceSettings: @unchecked Sendable {
 
     /// Racing until chosen.
     public var mirrorMode: MirrorMode {
-        get { lock.lock(); defer { lock.unlock() }; return read(MirrorMode.self, Self.mirrorModeKey) ?? .racing }
-        set { lock.lock(); defer { lock.unlock() }; write(newValue, Self.mirrorModeKey) }
+        get {
+            lock.lock()
+            defer { lock.unlock() }
+            return read(MirrorMode.self, Self.mirrorModeKey) ?? .racing
+        }
+        set {
+            lock.lock()
+            defer { lock.unlock() }
+            write(newValue, Self.mirrorModeKey)
+        }
     }
 
     /// The two racing numbers Mirror Lap compares; nil when none were chosen, or when what is stored
@@ -42,12 +50,14 @@ public final class ShowpieceSettings: @unchecked Sendable {
     /// pair. nil forgets it.
     public var mirrorPair: [String]? {
         get {
-            lock.lock(); defer { lock.unlock() }
+            lock.lock()
+            defer { lock.unlock() }
             guard let pair = read([String].self, Self.mirrorPairKey), Self.validPair(pair) else { return nil }
             return pair
         }
         set {
-            lock.lock(); defer { lock.unlock() }
+            lock.lock()
+            defer { lock.unlock() }
             if let newValue, Self.validPair(newValue) {
                 write(newValue, Self.mirrorPairKey)
             } else {
@@ -60,12 +70,14 @@ public final class ShowpieceSettings: @unchecked Sendable {
     /// not exactly two. Setting any other count forgets the stored laps. nil forgets them.
     public var mirrorLaps: [LapPick]? {
         get {
-            lock.lock(); defer { lock.unlock() }
+            lock.lock()
+            defer { lock.unlock() }
             guard let laps = read([LapPick].self, Self.mirrorLapsKey), laps.count == 2 else { return nil }
             return laps
         }
         set {
-            lock.lock(); defer { lock.unlock() }
+            lock.lock()
+            defer { lock.unlock() }
             if let newValue, newValue.count == 2 {
                 write(newValue, Self.mirrorLapsKey)
             } else {
@@ -88,14 +100,16 @@ public final class ShowpieceSettings: @unchecked Sendable {
 
     /// The classic race chosen for Then and Now at this circuit; nil when none (or an empty id).
     public func classicPick(circuitId: String) -> String? {
-        lock.lock(); defer { lock.unlock() }
+        lock.lock()
+        defer { lock.unlock() }
         guard let id = read(String.self, Self.classicPickKey(circuitId)), !id.isEmpty else { return nil }
         return id
     }
 
     /// nil (or an empty id) forgets the pick.
     public func setClassicPick(_ raceId: String?, circuitId: String) {
-        lock.lock(); defer { lock.unlock() }
+        lock.lock()
+        defer { lock.unlock() }
         if let raceId, !raceId.isEmpty {
             write(raceId, Self.classicPickKey(circuitId))
         } else {
@@ -105,14 +119,16 @@ public final class ShowpieceSettings: @unchecked Sendable {
 
     /// Where lights out is in this video, in player seconds (0 or more); nil when not marked.
     public func lightsOutMark(contentId: Int) -> Double? {
-        lock.lock(); defer { lock.unlock() }
+        lock.lock()
+        defer { lock.unlock() }
         guard let seconds = read(Double.self, Self.lightsOutKey(contentId)), Self.validMark(seconds) else { return nil }
         return seconds
     }
 
     /// nil, or a value that is negative or not a number, forgets the mark.
     public func setLightsOutMark(_ seconds: Double?, contentId: Int) {
-        lock.lock(); defer { lock.unlock() }
+        lock.lock()
+        defer { lock.unlock() }
         var ids = Set(read([Int].self, Self.marksIndexKey) ?? [])
         if let seconds, Self.validMark(seconds) {
             write(seconds, Self.lightsOutKey(contentId))
@@ -126,7 +142,8 @@ public final class ShowpieceSettings: @unchecked Sendable {
 
     /// Forgets every mark.
     public func forgetLightsOutMarks() {
-        lock.lock(); defer { lock.unlock() }
+        lock.lock()
+        defer { lock.unlock() }
         for id in read([Int].self, Self.marksIndexKey) ?? [] { store.set(nil, forKey: Self.lightsOutKey(id)) }
         store.set(nil, forKey: Self.marksIndexKey)
     }
@@ -140,12 +157,14 @@ public final class ShowpieceSettings: @unchecked Sendable {
     private static func validMark(_ seconds: Double) -> Bool { seconds.isFinite && seconds >= 0 }
 
     private func bool(_ key: String, default value: Bool) -> Bool {
-        lock.lock(); defer { lock.unlock() }
+        lock.lock()
+        defer { lock.unlock() }
         return read(Bool.self, key) ?? value
     }
 
     private func setBool(_ key: String, _ value: Bool) {
-        lock.lock(); defer { lock.unlock() }
+        lock.lock()
+        defer { lock.unlock() }
         write(value, key)
     }
 

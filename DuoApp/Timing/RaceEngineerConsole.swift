@@ -83,7 +83,8 @@ private struct ConsoleRadio: View {
                         .padding(.leading, 6)
                 } else {
                     ForEach(clips) { row in
-                        RadioRow(row: row, playing: radio.playing == row.path, showsLabel: true, showsTranscript: false) {
+                        RadioRow(row: row, playing: radio.playing == row.path, showsLabel: true, showsTranscript: false)
+                        {
                             if radio.playing == row.path {
                                 radio.stop()
                             } else {
@@ -221,7 +222,8 @@ private struct ConsoleReadouts: View {
                     ConsoleLight(label: light, lit: readout?.aero == true && !stale)
                 }
             }
-            ConsoleBar(title: "Throttle", fill: ConsoleText.fill(readout?.throttle), colour: Theme.timingGreen, stale: stale)
+            ConsoleBar(
+                title: "Throttle", fill: ConsoleText.fill(readout?.throttle), colour: Theme.timingGreen, stale: stale)
             ConsoleBar(title: "Brake", fill: ConsoleText.fill(readout?.brake), colour: Theme.flagRed, stale: stale)
         }
         .accessibilityElement(children: .combine)

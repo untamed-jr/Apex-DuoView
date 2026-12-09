@@ -130,7 +130,9 @@ enum BookModels {
     /// The laps, newest first.
     static func lapRows(_ laps: [CompletedLap]) -> [LapRow] {
         laps.reversed().map {
-            LapRow(lap: $0.lap, time: $0.lapMs.map(Tower.lapText) ?? ConsoleText.absent, pace: $0.pace, sectors: $0.sectors)
+            LapRow(
+                lap: $0.lap, time: $0.lapMs.map(Tower.lapText) ?? ConsoleText.absent, pace: $0.pace, sectors: $0.sectors
+            )
         }
     }
 
@@ -142,9 +144,11 @@ enum BookModels {
     }
 
     /// The car's race control lines, oldest first, blue flags left out.
-    static func raceControlRows(_ entries: [RaceControlEntry], car: String, session: LoadedSession) -> [RaceControlRow] {
+    static func raceControlRows(_ entries: [RaceControlEntry], car: String, session: LoadedSession) -> [RaceControlRow]
+    {
         raceControlShown(entries).enumerated().map { index, e in
-            let label = RadioModels.label(RadioClips.lapLabel(for: RadioClip(utc: e.t, racingNumber: car, path: ""), in: session))
+            let label = RadioModels.label(
+                RadioClips.lapLabel(for: RadioClip(utc: e.t, racingNumber: car, path: ""), in: session))
             return RaceControlRow(id: index, label: label, text: raceControlLine(e))
         }
     }
@@ -153,8 +157,9 @@ enum BookModels {
     /// of the picture can show; else `Logbook.at` at picture time, or the whole race.
     static func logbook(car: String, pictureTime: UTCms?, wholeRace: Bool, session: LoadedSession) -> LogbookModel? {
         guard wholeRace || pictureTime != nil else { return nil }
-        return Logbook.at(RadioModels.cut(pictureTime: pictureTime, wholeRace: wholeRace), car: car, session: session,
-                          radio: session.radio, raceControl: session.raceControl)
+        return Logbook.at(
+            RadioModels.cut(pictureTime: pictureTime, wholeRace: wholeRace), car: car, session: session,
+            radio: session.radio, raceControl: session.raceControl)
     }
 
     /// Whether a logbook built at `cut` (nil: the whole race) may still show now: never one built

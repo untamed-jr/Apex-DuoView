@@ -37,24 +37,28 @@ public final class ExperimentSettings: @unchecked Sendable {
 
     /// Off when unset or unreadable.
     public func isOn(_ e: Experiment) -> Bool {
-        lock.lock(); defer { lock.unlock() }
+        lock.lock()
+        defer { lock.unlock() }
         return read(Bool.self, Self.onPrefix + e.rawValue) ?? false
     }
 
     public func set(_ e: Experiment, on: Bool) {
-        lock.lock(); defer { lock.unlock() }
+        lock.lock()
+        defer { lock.unlock() }
         write(on, Self.onPrefix + e.rawValue)
     }
 
     /// A value an experiment keeps; nil when unset or unreadable as `T`.
     public func value<T: Codable>(_ key: String, as type: T.Type) -> T? {
-        lock.lock(); defer { lock.unlock() }
+        lock.lock()
+        defer { lock.unlock() }
         return read(T.self, Self.valuePrefix + key)
     }
 
     /// nil removes the value.
     public func setValue<T: Codable>(_ value: T?, forKey key: String) {
-        lock.lock(); defer { lock.unlock() }
+        lock.lock()
+        defer { lock.unlock() }
         if let value { write(value, Self.valuePrefix + key) } else { store.set(nil, forKey: Self.valuePrefix + key) }
     }
 
@@ -72,7 +76,8 @@ public final class ExperimentSettings: @unchecked Sendable {
 /// The words of the Experiments section in Settings.
 public enum ExperimentText {
     public static let title = "Experiments"
-    public static let footer = "Experiments are off until you turn them on. Each is tried on the Duo, then kept or dropped."
+    public static let footer =
+        "Experiments are off until you turn them on. Each is tried on the Duo, then kept or dropped."
     public static let more = "More"
 
     public static func title(_ e: Experiment) -> String {
@@ -92,11 +97,13 @@ public enum ExperimentText {
         case .hingeDial:
             return "Open the phone wider for more picture, close it for more data. Book and laptop, with timing."
         case .moreFeeds:
-            return "Up to nine feeds in a multiview. Heavy on battery and heat; drops back to four when the phone is warm."
+            return
+                "Up to nine feeds in a multiview. Heavy on battery and heat; drops back to four when the phone is warm."
         case .watchThisCorner:
             return "The main picture cuts to each car's onboard as it reaches the corner you pick."
         case .voiceQuestions:
-            return "Hold Ask and say a question about the race. Heard and answered on this iPhone; nothing is sent anywhere."
+            return
+                "Hold Ask and say a question about the race. Heard and answered on this iPhone; nothing is sent anywhere."
         case .tent:
             return "Open on a table, the outer screen shows the race to the person opposite."
         case .raceTable:

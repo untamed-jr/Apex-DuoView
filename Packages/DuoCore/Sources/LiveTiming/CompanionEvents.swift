@@ -62,8 +62,10 @@ public struct EventDetector: Sendable {
     /// `favourite` is the driver's racing number (pits, out, purple sector, a pass, radio) and
     /// `listening` holds the numbers whose radio is reported without being the favourite's; the
     /// favourite's radio always is. With neither, only the track's events come back.
-    public mutating func step(to t: UTCms, motion: PictureMotion, session: LoadedSession, radio: RadioClips,
-                              favourite: String?, listening: Set<String> = []) -> [CompanionEvent] {
+    public mutating func step(
+        to t: UTCms, motion: PictureMotion, session: LoadedSession, radio: RadioClips,
+        favourite: String?, listening: Set<String> = []
+    ) -> [CompanionEvent] {
         if motion == .play, let from = previous, t < from, F1Values.sub(from, t) < Self.backStepMs { return [] }
         guard motion == .play, let from = previous, t >= from, F1Values.sub(t, from) <= Self.jumpMs else {
             previous = t
@@ -76,8 +78,9 @@ public struct EventDetector: Sendable {
 
         var found = Self.trackEvents(from: from, to: t, session: session)
         if let favourite { found += Self.carEvents(car: favourite, from: from, to: t, session: session) }
-        found += Self.radioEvents(from: from, to: t, session: session, radio: radio,
-                                  cars: favourite.map { listening.union([$0]) } ?? listening)
+        found += Self.radioEvents(
+            from: from, to: t, session: session, radio: radio,
+            cars: favourite.map { listening.union([$0]) } ?? listening)
         // Oldest first; at the same moment the order they were found in.
         let ordered = found.enumerated().sorted { ($0.element.t, $0.offset) < ($1.element.t, $1.offset) }.map(\.element)
 
@@ -139,8 +142,10 @@ public struct EventDetector: Sendable {
         for change in session.sessionStatus.changes where change.at <= to {
             defer { status = change.status }
             if change.at > from, change.status == "Finished", status != "Finished", !change.isSnapshot {
-                out.append(CompanionEvent(t: change.at, lap: leaderLap(at: change.at, session: session, finished: true),
-                                          kind: .chequered))
+                out.append(
+                    CompanionEvent(
+                        t: change.at, lap: leaderLap(at: change.at, session: session, finished: true),
+                        kind: .chequered))
             }
         }
         return out
@@ -183,13 +188,14 @@ public struct EventDetector: Sendable {
             var before: DriverTimingState? = first > 0 ? history.states[first - 1] : nil
             if first < history.times.count {
                 for i in first..<history.times.count where history.times[i] <= to {
-                    let state = history.states[i], t = history.times[i]
+                    let state = history.states[i]
+                    let t = history.times[i]
                     defer { before = state }
                     guard let was = before else { continue }
                     // Before lights out a race has no pit stops or retirements to report (as RaceEvents).
                     let live = !(session.info.isRace && isBeforeStart(t, session: session))
                     if live, state.inPit, !was.inPit { add(t, .pit(car: car)) }
-                    if live, (state.retired || state.stopped), !(was.retired || was.stopped) { add(t, .out(car: car)) }
+                    if live, state.retired || state.stopped, !(was.retired || was.stopped) { add(t, .out(car: car)) }
                     for k in state.sectors.indices where state.sectors[k] == .overallBest {
                         if k >= was.sectors.count || was.sectors[k] != .overallBest {
                             add(t, .purpleSector(car: car))
@@ -207,37 +213,49 @@ public struct EventDetector: Sendable {
     /// A one-place change for `car` between the two ends, with neither car in the pit lane at
     /// either end. Bigger changes are pit cycles or retirements.
     private static func pass(car: String, from: UTCms, to: UTCms, session: LoadedSession) -> CompanionEvent? {
-        let was = session.timing.at(from), now = session.timing.at(to)
+        let was = session.timing.at(from)
+        let now = session.timing.at(to)
         guard let a = was[car], let b = now[car], let p0 = a.position, let p1 = b.position,
-              (p0 &- p1 == 1 || p1 &- p0 == 1) else { return nil }
+            p0 &- p1 == 1 || p1 &- p0 == 1
+        else { return nil }
         func inPitLane(_ s: DriverTimingState) -> Bool { s.inPit || s.pitOut }
         guard !inPitLane(a), !inPitLane(b) else { return nil }
         let others = was.keys.filter { $0 != car }.sorted(by: Tower.numberOrder)
-        guard let other = others.first(where: { number in
-            guard let x = was[number], let y = now[number], x.position == p1, y.position == p0 else { return false }
-            return !inPitLane(x) && !inPitLane(y)
-        }) else { return nil }
+        guard
+            let other = others.first(where: { number in
+                guard let x = was[number], let y = now[number], x.position == p1, y.position == p0 else { return false }
+                return !inPitLane(x) && !inPitLane(y)
+            })
+        else { return nil }
         // The moment the car's place changed: the first state at the new place.
         var at = to
         if let history = session.timing.cars[car] {
             let first = F1Values.lastIndex(in: history.times, atOrBefore: from).map { $0 + 1 } ?? 0
             if first < history.times.count,
-               let i = (first..<history.times.count).first(where: { history.times[$0] <= to && history.states[$0].position == p1 }) {
+                let i = (first..<history.times.count).first(where: {
+                    history.times[$0] <= to && history.states[$0].position == p1
+                })
+            {
                 at = history.times[i]
             }
         }
         let gained = p1 < p0
-        return CompanionEvent(t: at, lap: carLap(car, at: at, session: session),
-                              kind: .passed(car: gained ? car : other, other: gained ? other : car, position: min(p0, p1)))
+        return CompanionEvent(
+            t: at, lap: carLap(car, at: at, session: session),
+            kind: .passed(car: gained ? car : other, other: gained ? other : car, position: min(p0, p1)))
     }
 
     // MARK: Radio
 
-    private static func radioEvents(from: UTCms, to: UTCms, session: LoadedSession, radio: RadioClips,
-                                    cars: Set<String>) -> [CompanionEvent] {
+    private static func radioEvents(
+        from: UTCms, to: UTCms, session: LoadedSession, radio: RadioClips,
+        cars: Set<String>
+    ) -> [CompanionEvent] {
         guard !cars.isEmpty else { return [] }
         return radio.all.filter { $0.utc > from && $0.utc <= to && cars.contains($0.racingNumber) }.map {
-            CompanionEvent(t: $0.utc, lap: carLap($0.racingNumber, at: $0.utc, session: session), kind: .radio(car: $0.racingNumber, path: $0.path))
+            CompanionEvent(
+                t: $0.utc, lap: carLap($0.racingNumber, at: $0.utc, session: session),
+                kind: .radio(car: $0.racingNumber, path: $0.path))
         }
     }
 }

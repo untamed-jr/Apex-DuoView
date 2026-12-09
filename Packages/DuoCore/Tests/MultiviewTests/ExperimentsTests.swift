@@ -1,6 +1,7 @@
-import Testing
 import Foundation
 import Library
+import Testing
+
 @testable import Multiview
 
 @Suite struct ExperimentsTests {
@@ -56,10 +57,14 @@ import Library
 
     @Test func experimentTexts() {
         #expect(ExperimentText.title == "Experiments")
-        #expect(ExperimentText.footer == "Experiments are off until you turn them on. Each is tried on the Duo, then kept or dropped.")
+        #expect(
+            ExperimentText.footer
+                == "Experiments are off until you turn them on. Each is tried on the Duo, then kept or dropped.")
         #expect(ExperimentText.more == "More")
-        let titles = ["Hinge dial", "More than four feeds", "Watch This Corner", "Voice questions",
-                      "Two-audience tent", "Race Table", "Kitchen Board starts by itself"]
+        let titles = [
+            "Hinge dial", "More than four feeds", "Watch This Corner", "Voice questions",
+            "Two-audience tent", "Race Table", "Kitchen Board starts by itself",
+        ]
         let footers = [
             "Open the phone wider for more picture, close it for more data. Book and laptop, with timing.",
             "Up to nine feeds in a multiview. Heavy on battery and heat; drops back to four when the phone is warm.",

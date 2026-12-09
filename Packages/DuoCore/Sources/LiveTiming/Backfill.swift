@@ -1,5 +1,5 @@
-import Foundation
 import F1TV
+import Foundation
 
 /// Topping a live session up from F1's archive (Android's `LiveTimingFeed.backfill`). Live
 /// timing only sends what happens from the moment it is joined; F1 writes the archive as the
@@ -33,7 +33,8 @@ public enum Backfill {
     /// An archive stream's lines (offsets from `archiveStart`) from `newStart` up to, not
     /// including, `until`, with offsets from `newStart` (Android's `rebaseStream`). Lines are in
     /// the archive's order; the first at or past `until` ends it.
-    public static func rebase(_ lines: [StreamLine], archiveStart: UTCms, newStart: UTCms, until: UTCms) -> [StreamLine] {
+    public static func rebase(_ lines: [StreamLine], archiveStart: UTCms, newStart: UTCms, until: UTCms) -> [StreamLine]
+    {
         var out: [StreamLine] = []
         for line in lines {
             let utc = F1Values.add(archiveStart, line.offsetMs)

@@ -1,5 +1,5 @@
-import Foundation
 import F1TV
+import Foundation
 
 /// The circuit outline as a lap: how far round from the start/finish line a point is, in the
 /// direction the cars drive. Geometry only, never shown as data.
@@ -53,11 +53,13 @@ public struct LapGeometry: Sendable {
     /// shown as data). Nil while the crossings don't pin the line, or under 4 points.
     public static func make(outline: [TrackPoint], session: LoadedSession) -> LapGeometry? {
         guard outline.count >= 4,
-              let start = OutlineTracer.startFinish(outline: outline, crossings: session.timing.lineCrossings(upTo: .max),
-                                                    tracks: session.positions.cars)
+            let start = OutlineTracer.startFinish(
+                outline: outline, crossings: session.timing.lineCrossings(upTo: .max),
+                tracks: session.positions.cars)
         else { return nil }
-        return LapGeometry(outline: outline, startIndex: start,
-                           forward: drivesForward(TrackGeometry(outline: outline), positions: session.positions))
+        return LapGeometry(
+            outline: outline, startIndex: start,
+            forward: drivesForward(TrackGeometry(outline: outline), positions: session.positions))
     }
 }
 
@@ -148,7 +150,8 @@ public struct DistanceSeries: Sendable, Equatable {
             if point.x == 0 && point.y == 0 { continue }
             let p = lap.fraction(of: point)
             guard let previous, let before = times.last,
-                  !Self.fits(from: previous, to: p, overMs: u - before, lap: lap) else {
+                !Self.fits(from: previous, to: p, overMs: u - before, lap: lap)
+            else {
                 held = []
                 take(u, p, started: started, crossings: &crossings)
                 continue
@@ -221,8 +224,11 @@ public struct DistanceSeries: Sendable, Equatable {
     /// When the car was at distance `d`: the last sample at or under it, interpolated to the
     /// next. Nil outside the series and between samples more than `CarTrack.maxGapMs` apart.
     public func time(atDistance d: Double) -> UTCms? {
-        guard d.isFinite, let first = distance.first, let last = distance.last, d >= first, d <= last else { return nil }
-        var lo = 0, hi = distance.count
+        guard d.isFinite, let first = distance.first, let last = distance.last, d >= first, d <= last else {
+            return nil
+        }
+        var lo = 0
+        var hi = distance.count
         while lo < hi {
             let mid = (lo + hi) / 2
             if distance[mid] <= d { lo = mid + 1 } else { hi = mid }
@@ -250,8 +256,11 @@ public struct DistanceSeries: Sendable, Equatable {
     /// `time(atDistance:)` within them). Past the last of them it is `.later`, unless that sample
     /// is more than `CarTrack.maxGapMs` before `limit` (no position data at `limit`).
     func match(distance d: Double, notAfter limit: UTCms) -> Match {
-        guard d.isFinite, let last = F1Values.lastIndex(in: times, atOrBefore: limit), d >= distance[0] else { return .none }
-        var lo = 0, hi = last + 1
+        guard d.isFinite, let last = F1Values.lastIndex(in: times, atOrBefore: limit), d >= distance[0] else {
+            return .none
+        }
+        var lo = 0
+        var hi = last + 1
         while lo < hi {
             let mid = (lo + hi) / 2
             if distance[mid] <= d { lo = mid + 1 } else { hi = mid }
@@ -349,8 +358,10 @@ public enum MirrorLap {
 
     /// Two cars racing: the car behind is the main feed, the car ahead is held back to when it
     /// was where the car behind is now. Out beats the pits; either beats missing positions.
-    public static func racing(_ a: String, _ b: String, at t: UTCms, session: LoadedSession,
-                              series: [String: DistanceSeries]) -> MirrorState {
+    public static func racing(
+        _ a: String, _ b: String, at t: UTCms, session: LoadedSession,
+        series: [String: DistanceSeries]
+    ) -> MirrorState {
         let states = [a, b].map { session.timing.state(of: $0, at: t) }
         for (car, state) in zip([a, b], states) {
             guard let state, !state.retired, !state.stopped else { return .paused(.out(car: car)) }
@@ -360,7 +371,9 @@ public enum MirrorLap {
         }
         // Before lights out the race has no distance yet (an addition to the brief's sketch, so
         // the grid reads as "before the start", not as missing positions).
-        if session.info.isRace, let started = session.sessionStatus.started, t < started { return .paused(.beforeStart) }
+        if session.info.isRace, let started = session.sessionStatus.started, t < started {
+            return .paused(.beforeStart)
+        }
         guard let da = series[a]?.distance(at: t) else { return .paused(.noPosition(car: a)) }
         guard let db = series[b]?.distance(at: t) else { return .paused(.noPosition(car: b)) }
         if session.info.isRace, da < 0 || db < 0 { return .paused(.beforeStart) }
@@ -377,18 +390,21 @@ public enum MirrorLap {
     /// earlier is held back to when its car had come as far round its own lap. `windows` are
     /// `x`'s and `y`'s, resolved with `lapWindow` once both laps have ended (at pick time), so
     /// the mirror runs while the later lap plays.
-    public static func lapAgainstLap(_ x: LapPick, _ y: LapPick, windows: (LapWindow, LapWindow), at t: UTCms,
-                                     session: LoadedSession, series: [String: DistanceSeries]) -> MirrorState {
+    public static func lapAgainstLap(
+        _ x: LapPick, _ y: LapPick, windows: (LapWindow, LapWindow), at t: UTCms,
+        session: LoadedSession, series: [String: DistanceSeries]
+    ) -> MirrorState {
         let (wx, wy) = windows
         guard x.car != y.car, wx.start < wx.end, wy.start < wy.end else { return .paused(.unavailable) }
         // The lap that starts later keeps the real moment (x's on a tie).
         let (main, held, later, earlier) = wx.start >= wy.start ? (x.car, y.car, wx, wy) : (y.car, x.car, wy, wx)
         if t <= later.start {
-            return .mirroring(MirrorReading(main: main, held: held, lagMs: F1Values.sub(later.start, earlier.start), gapMs: 0))
+            return .mirroring(
+                MirrorReading(main: main, held: held, lagMs: F1Values.sub(later.start, earlier.start), gapMs: 0))
         }
         if t > F1Values.add(later.end, lapTailMs) { return .paused(.lapDone) }
         guard let mainSeries = series[main], let now = mainSeries.distance(at: t),
-              let mainFrom = mainSeries.distance(at: later.start)
+            let mainFrom = mainSeries.distance(at: later.start)
         else { return .paused(.noPosition(car: main)) }
         guard let heldSeries = series[held], let heldFrom = heldSeries.distance(at: earlier.start)
         else { return .paused(.noPosition(car: held)) }
@@ -403,8 +419,10 @@ public enum MirrorLap {
             return .mirroring(MirrorReading(main: main, held: held, lagMs: 0, gapMs: nil))
         case .at(let then):
             let gap = F1Values.sub(F1Values.sub(t, later.start), F1Values.sub(then, earlier.start))
-            return .mirroring(MirrorReading(main: main, held: held, lagMs: F1Values.sub(t, then),
-                                            gapMs: Int(clamping: gap)))
+            return .mirroring(
+                MirrorReading(
+                    main: main, held: held, lagMs: F1Values.sub(t, then),
+                    gapMs: Int(clamping: gap)))
         }
     }
 
@@ -422,7 +440,8 @@ public enum MirrorLap {
     }
 
     /// Each car's quickest pickable lap with a time (the earlier on a tie). Nil unless both have one.
-    public static func fastestLaps(_ a: String, _ b: String, at t: UTCms, session: LoadedSession) -> (LapPick, LapPick)? {
+    public static func fastestLaps(_ a: String, _ b: String, at t: UTCms, session: LoadedSession) -> (LapPick, LapPick)?
+    {
         func best(_ car: String) -> LapPick? {
             let timed = pickableLaps(of: car, at: t, session: session).filter { $0.lapMs != nil }
             return timed.min { ($0.lapMs ?? 0) < ($1.lapMs ?? 0) }.map { LapPick(car: car, lap: $0.lap) }
@@ -493,7 +512,8 @@ public enum MirrorText {
     public static let gapOnHinge = "Gap on the hinge"
     public static let notAvailable = "Mirror Lap needs two onboards and timing \u{2014} not available for this race"
     /// Shown the first time only.
-    public static let firstTimeHint = "Both cars reach each corner together. The gap on the hinge is the time between them."
+    public static let firstTimeHint =
+        "Both cars reach each corner together. The gap on the hinge is the time between them."
 
     /// The hinge pill: racing "+0.84"; lap against lap "+0.21" or "−0.21" (U+2212). Two
     /// decimals; a gap that rounds to 0 is "+0.00".

@@ -127,7 +127,9 @@ struct MyDriverList: View {
                     LoadFailedView(message: message, retry: retry)
                 }
             } footer: {
-                Text("Your driver's onboard is the second of your default feeds. To see it in a multiview, use Reset to default in Feeds.")
+                Text(
+                    "Your driver's onboard is the second of your default feeds. To see it in a multiview, use Reset to default in Feeds."
+                )
             }
             .listRowBackground(Theme.surface)
         }

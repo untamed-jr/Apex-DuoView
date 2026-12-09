@@ -64,31 +64,47 @@ public final class MultiviewStore: @unchecked Sendable {
 
     /// Until set by hand, `FeedPick.defaults(driver: favouriteDriver)`, so it follows the driver.
     public var defaultPicks: [FeedPick?] {
-        get { lock.lock(); defer { lock.unlock() }; return loadDefaults() }
-        set { lock.lock(); defer { lock.unlock() }; write(newValue, Self.defaultsKey) }
+        get {
+            lock.lock()
+            defer { lock.unlock() }
+            return loadDefaults()
+        }
+        set {
+            lock.lock()
+            defer { lock.unlock() }
+            write(newValue, Self.defaultsKey)
+        }
     }
 
     public var lastUsed: [FeedPick?] {
         get {
-            lock.lock(); defer { lock.unlock() }
+            lock.lock()
+            defer { lock.unlock() }
             return read([FeedPick?].self, Self.lastUsedKey) ?? loadDefaults()
         }
-        set { lock.lock(); defer { lock.unlock() }; write(newValue, Self.lastUsedKey) }
+        set {
+            lock.lock()
+            defer { lock.unlock() }
+            write(newValue, Self.lastUsedKey)
+        }
     }
 
     public func resetToDefault() {
-        lock.lock(); defer { lock.unlock() }
+        lock.lock()
+        defer { lock.unlock() }
         write(loadDefaults(), Self.lastUsedKey)
     }
 
     public var presets: [Preset] {
-        lock.lock(); defer { lock.unlock() }
+        lock.lock()
+        defer { lock.unlock() }
         return loadPresets()
     }
 
     @discardableResult
     public func savePreset(name: String, picks: [FeedPick?], layouts: [String: String]) throws -> Preset {
-        lock.lock(); defer { lock.unlock() }
+        lock.lock()
+        defer { lock.unlock() }
         var items = loadPresets()
         let trimmed = try validated(name, among: items, excluding: nil)
         guard items.count < Self.maxPresets else { throw PresetError.full }
@@ -99,7 +115,8 @@ public final class MultiviewStore: @unchecked Sendable {
     }
 
     public func renamePreset(id: UUID, to name: String) throws {
-        lock.lock(); defer { lock.unlock() }
+        lock.lock()
+        defer { lock.unlock() }
         var items = loadPresets()
         guard let index = items.firstIndex(where: { $0.id == id }) else { throw PresetError.notFound }
         items[index].name = try validated(name, among: items, excluding: id)
@@ -107,7 +124,8 @@ public final class MultiviewStore: @unchecked Sendable {
     }
 
     public func updatePreset(id: UUID, picks: [FeedPick?], layouts: [String: String]) throws {
-        lock.lock(); defer { lock.unlock() }
+        lock.lock()
+        defer { lock.unlock() }
         var items = loadPresets()
         guard let index = items.firstIndex(where: { $0.id == id }) else { throw PresetError.notFound }
         items[index].picks = picks
@@ -116,19 +134,22 @@ public final class MultiviewStore: @unchecked Sendable {
     }
 
     public func deletePreset(id: UUID) {
-        lock.lock(); defer { lock.unlock() }
+        lock.lock()
+        defer { lock.unlock() }
         var items = loadPresets()
         items.removeAll { $0.id == id }
         write(items, Self.presetsKey)
     }
 
     public func layoutChoice(for key: LayoutKey) -> String? {
-        lock.lock(); defer { lock.unlock() }
+        lock.lock()
+        defer { lock.unlock() }
         return loadLayouts()[key.string]
     }
 
     public func setLayoutChoice(_ choice: String, for key: LayoutKey) {
-        lock.lock(); defer { lock.unlock() }
+        lock.lock()
+        defer { lock.unlock() }
         var all = loadLayouts()
         all[key.string] = choice
         write(all, Self.layoutsKey)
@@ -136,23 +157,37 @@ public final class MultiviewStore: @unchecked Sendable {
 
     /// Forgets the layout chosen for this posture and feed count: its default shows again.
     public func clearLayoutChoice(for key: LayoutKey) {
-        lock.lock(); defer { lock.unlock() }
+        lock.lock()
+        defer { lock.unlock() }
         var all = loadLayouts()
         guard all.removeValue(forKey: key.string) != nil else { return }
         write(all, Self.layoutsKey)
     }
 
     public var fewerFeeds: FewerFeeds {
-        get { lock.lock(); defer { lock.unlock() }; return read(FewerFeeds.self, Self.fewerFeedsKey) ?? .ask }
-        set { lock.lock(); defer { lock.unlock() }; write(newValue, Self.fewerFeedsKey) }
+        get {
+            lock.lock()
+            defer { lock.unlock() }
+            return read(FewerFeeds.self, Self.fewerFeedsKey) ?? .ask
+        }
+        set {
+            lock.lock()
+            defer { lock.unlock() }
+            write(newValue, Self.fewerFeedsKey)
+        }
     }
 
     /// The viewer's driver (last name), whose onboard is the second default feed. nil for none;
     /// blank names are stored as none.
     public var favouriteDriver: String? {
-        get { lock.lock(); defer { lock.unlock() }; return loadFavouriteDriver() }
+        get {
+            lock.lock()
+            defer { lock.unlock() }
+            return loadFavouriteDriver()
+        }
         set {
-            lock.lock(); defer { lock.unlock() }
+            lock.lock()
+            defer { lock.unlock() }
             let name = newValue?.trimmingCharacters(in: .whitespacesAndNewlines)
             if let name, !name.isEmpty {
                 write(name, Self.favouriteDriverKey)
@@ -164,20 +199,30 @@ public final class MultiviewStore: @unchecked Sendable {
 
     /// The first-run "Pick your driver" sheet was answered (a driver, or Skip).
     public var driverPromptShown: Bool {
-        get { lock.lock(); defer { lock.unlock() }; return read(Bool.self, Self.driverPromptShownKey) ?? false }
-        set { lock.lock(); defer { lock.unlock() }; write(newValue, Self.driverPromptShownKey) }
+        get {
+            lock.lock()
+            defer { lock.unlock() }
+            return read(Bool.self, Self.driverPromptShownKey) ?? false
+        }
+        set {
+            lock.lock()
+            defer { lock.unlock() }
+            write(newValue, Self.driverPromptShownKey)
+        }
     }
 
     /// The playback speed chosen for every feed, kept for the next multiview (Android 0.99.5).
     /// Only the speeds on offer (`SyncPolicy.speeds`) are kept; anything else reads as 1.
     public var speed: Double {
         get {
-            lock.lock(); defer { lock.unlock() }
+            lock.lock()
+            defer { lock.unlock() }
             guard let value = read(Double.self, Self.speedKey), SyncPolicy.speeds.contains(value) else { return 1 }
             return value
         }
         set {
-            lock.lock(); defer { lock.unlock() }
+            lock.lock()
+            defer { lock.unlock() }
             write(SyncPolicy.speeds.contains(newValue) ? newValue : 1, Self.speedKey)
         }
     }
@@ -188,7 +233,9 @@ public final class MultiviewStore: @unchecked Sendable {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { throw PresetError.emptyName }
         guard trimmed.count <= Self.maxNameLength else { throw PresetError.nameTooLong }
-        let clash = items.contains { $0.id != id && $0.name.compare(trimmed, options: .caseInsensitive) == .orderedSame }
+        let clash = items.contains {
+            $0.id != id && $0.name.compare(trimmed, options: .caseInsensitive) == .orderedSame
+        }
         guard !clash else { throw PresetError.duplicateName }
         return trimmed
     }

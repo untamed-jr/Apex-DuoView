@@ -1,7 +1,8 @@
-import Testing
-import Foundation
 import F1TV
+import Foundation
 import LiveTiming
+import Testing
+
 @testable import Multiview
 
 @Suite struct OnboardPlacementTests {
@@ -9,15 +10,20 @@ import LiveTiming
     static let tracker = Channel(id: 1003, title: "TRACKER")
     static let data = Channel(id: 1004, title: "DATA")
     static func onboard(_ number: Int, id: Int? = nil) -> Channel {
-        Channel(id: id ?? 2000 + number, isOnboard: true, title: "CAR \(number)", racingNumber: number, driverLastName: "Driver\(number)")
+        Channel(
+            id: id ?? 2000 + number, isOnboard: true, title: "CAR \(number)", racingNumber: number,
+            driverLastName: "Driver\(number)")
     }
     static let channels: [Channel] = [world, tracker, data] + [1, 4, 16, 44, 63, 81].map { onboard($0) }
     static let t0 = Date(timeIntervalSince1970: 1_800_000_000)
 
-    static func place(_ number: Int, _ slots: [Channel?], audio: Int? = nil, states: [String: LapState] = [:],
-                      placedAt: [Int: Date] = [:], channels: [Channel] = channels) -> Placement {
-        OnboardPlacement.place(racingNumber: number, slots: slots, channels: channels, audioChannelId: audio,
-                               lapStates: states, placedAt: placedAt)
+    static func place(
+        _ number: Int, _ slots: [Channel?], audio: Int? = nil, states: [String: LapState] = [:],
+        placedAt: [Int: Date] = [:], channels: [Channel] = channels
+    ) -> Placement {
+        OnboardPlacement.place(
+            racingNumber: number, slots: slots, channels: channels, audioChannelId: audio,
+            lapStates: states, placedAt: placedAt)
     }
 
     @Test func placeMakesMainWhenShowing() {
@@ -37,10 +43,15 @@ import LiveTiming
         // A car in the pits or knocked out goes first, then an out lap or cool-down, then a flying lap.
         let states: [String: LapState] = ["1": .push, "4": .pit, "16": .outLap]
         #expect(Self.place(44, slots, states: states) == .replace(slot: 2, channel: Self.onboard(44)))
-        #expect(Self.place(44, slots, states: ["1": .push, "4": .knockedOut, "16": .coolDown]) == .replace(slot: 2, channel: Self.onboard(44)))
-        #expect(Self.place(44, slots, states: ["1": .push, "4": .push, "16": .coolDown]) == .replace(slot: 3, channel: Self.onboard(44)))
+        #expect(
+            Self.place(44, slots, states: ["1": .push, "4": .knockedOut, "16": .coolDown])
+                == .replace(slot: 2, channel: Self.onboard(44)))
+        #expect(
+            Self.place(44, slots, states: ["1": .push, "4": .push, "16": .coolDown])
+                == .replace(slot: 3, channel: Self.onboard(44)))
         // A car with no lap state yet counts as neither pitting nor flying.
-        #expect(Self.place(44, slots, states: ["1": .push, "4": .push]) == .replace(slot: 3, channel: Self.onboard(44)))
+        #expect(
+            Self.place(44, slots, states: ["1": .push, "4": .push]) == .replace(slot: 3, channel: Self.onboard(44)))
         #expect(OnboardPlacement.interest(.pit) < OnboardPlacement.interest(.outLap))
         #expect(OnboardPlacement.interest(.knockedOut) == OnboardPlacement.interest(.pit))
         #expect(OnboardPlacement.interest(.coolDown) == OnboardPlacement.interest(.outLap))
@@ -51,17 +62,23 @@ import LiveTiming
     @Test func placeNeverReplacesAudible() {
         let slots: [Channel?] = [Self.world, Self.onboard(1), Self.onboard(4)]
         // 4 is in the pits but has the sound: 1, flying, goes instead.
-        #expect(Self.place(44, slots, audio: 2004, states: ["1": .push, "4": .pit]) == .replace(slot: 1, channel: Self.onboard(44)))
+        #expect(
+            Self.place(44, slots, audio: 2004, states: ["1": .push, "4": .pit])
+                == .replace(slot: 1, channel: Self.onboard(44)))
         #expect(Self.place(44, [Self.world, Self.onboard(4)], audio: 2004, states: ["4": .pit]) == .noFreeSpot)
     }
 
     @Test func placeNeverReplacesWorldFeed() {
         // Only onboards are replaced: the world feed, tracker and data stay, whatever the states.
-        #expect(Self.place(44, [Self.world, Self.tracker, Self.data, Self.onboard(1)], states: ["1": .push]) == .replace(slot: 3, channel: Self.onboard(44)))
+        #expect(
+            Self.place(44, [Self.world, Self.tracker, Self.data, Self.onboard(1)], states: ["1": .push])
+                == .replace(slot: 3, channel: Self.onboard(44)))
         #expect(Self.place(44, [Self.world, Self.tracker, Self.data]) == .noFreeSpot)
         // An onboard without a racing number has no lap state: it goes last.
         let pitLane = Channel(id: 3000, isOnboard: true, title: "PIT LANE")
-        #expect(Self.place(44, [Self.world, pitLane, Self.onboard(1)], states: ["1": .push]) == .replace(slot: 2, channel: Self.onboard(44)))
+        #expect(
+            Self.place(44, [Self.world, pitLane, Self.onboard(1)], states: ["1": .push])
+                == .replace(slot: 2, channel: Self.onboard(44)))
     }
 
     @Test func placeTieOldestFirst() {
@@ -72,20 +89,30 @@ import LiveTiming
         #expect(Self.place(44, slots, states: states, placedAt: placed) == .replace(slot: 2, channel: Self.onboard(44)))
         // It follows the feed when slots swap (a make-main): car 4's onboard is still the oldest.
         let swapped: [Channel?] = [Self.world, Self.onboard(4), Self.onboard(16), Self.onboard(1)]
-        #expect(Self.place(44, swapped, states: states, placedAt: placed) == .replace(slot: 1, channel: Self.onboard(44)))
+        #expect(
+            Self.place(44, swapped, states: states, placedAt: placed) == .replace(slot: 1, channel: Self.onboard(44)))
         // A feed never placed by a tap counts as oldest.
-        #expect(Self.place(44, slots, states: states, placedAt: [2001: Self.t0, 2004: Self.t0]) == .replace(slot: 3, channel: Self.onboard(44)))
+        #expect(
+            Self.place(44, slots, states: states, placedAt: [2001: Self.t0, 2004: Self.t0])
+                == .replace(slot: 3, channel: Self.onboard(44)))
         // Equal times: the later slot goes.
-        #expect(Self.place(44, [Self.world, Self.onboard(1), Self.onboard(4)], states: ["1": .pit, "4": .pit]) == .replace(slot: 2, channel: Self.onboard(44)))
+        #expect(
+            Self.place(44, [Self.world, Self.onboard(1), Self.onboard(4)], states: ["1": .pit, "4": .pit])
+                == .replace(slot: 2, channel: Self.onboard(44)))
         // The rank comes before age.
-        #expect(Self.place(44, slots, states: ["1": .push, "4": .push, "16": .pit], placedAt: placed) == .replace(slot: 3, channel: Self.onboard(44)))
+        #expect(
+            Self.place(44, slots, states: ["1": .push, "4": .push, "16": .pit], placedAt: placed)
+                == .replace(slot: 3, channel: Self.onboard(44)))
     }
 
     @Test func placeNeverReplacesMain() {
         // The main feed (slot 0) stays even when it is the least interesting onboard, as on Android.
         let slots: [Channel?] = [Self.onboard(4), Self.onboard(1), Self.onboard(16)]
-        #expect(Self.place(44, slots, states: ["4": .pit, "1": .push, "16": .push],
-                           placedAt: [2001: Self.t0, 2016: Self.t0.addingTimeInterval(10)]) == .replace(slot: 1, channel: Self.onboard(44)))
+        #expect(
+            Self.place(
+                44, slots, states: ["4": .pit, "1": .push, "16": .push],
+                placedAt: [2001: Self.t0, 2016: Self.t0.addingTimeInterval(10)])
+                == .replace(slot: 1, channel: Self.onboard(44)))
         #expect(Self.place(44, [Self.onboard(4)], states: ["4": .pit]) == .noFreeSpot)
         #expect(Self.place(44, [Self.onboard(4), Self.world], states: ["4": .knockedOut]) == .noFreeSpot)
         #expect(Self.place(44, [Self.onboard(4), Self.onboard(1)], audio: 2001, states: ["4": .pit]) == .noFreeSpot)

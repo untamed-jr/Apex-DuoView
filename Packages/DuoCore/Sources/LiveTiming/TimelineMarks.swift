@@ -49,8 +49,10 @@ public enum TimelineMark: Equatable, Sendable {
     ///   is left out, and one still out at picture time ends there (no spoilers).
     /// - `wholeRace` ("Show the whole race", off by default) shows every period in full; one
     ///   still out at the end of the data runs on (`to` infinite) for the scrubber to clip.
-    public static func marks(for session: LoadedSession, pictureTime: UTCms, playerSeconds: Double,
-                             wholeRace: Bool) -> [TimelineMark] {
+    public static func marks(
+        for session: LoadedSession, pictureTime: UTCms, playerSeconds: Double,
+        wholeRace: Bool
+    ) -> [TimelineMark] {
         guard playerSeconds.isFinite else { return [] }
         func seconds(_ u: UTCms) -> Double {
             ((playerSeconds + (Double(u) - Double(pictureTime)) / 1000) * 10).rounded() / 10
@@ -67,11 +69,14 @@ public enum TimelineMark: Equatable, Sendable {
         }
         if let started = session.sessionStatus.started {
             // The archive types a sprint as a race: both start with lights out.
-            out.append(.lightsOut(at: seconds(started), label: session.info.type == "Race" ? "Lights out" : "Session start"))
+            out.append(
+                .lightsOut(at: seconds(started), label: session.info.type == "Race" ? "Lights out" : "Session start"))
         }
         var previous: String?
         for change in session.sessionStatus.changes {
-            if change.status == "Finished", previous != "Finished", !change.isSnapshot { out.append(.chequered(at: seconds(change.at))) }
+            if change.status == "Finished", previous != "Finished", !change.isSnapshot {
+                out.append(.chequered(at: seconds(change.at)))
+            }
             previous = change.status
         }
         return out

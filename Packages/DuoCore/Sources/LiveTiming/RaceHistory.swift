@@ -1,5 +1,5 @@
-import Foundation
 import F1TV
+import Foundation
 
 public enum RaceHistoryError: Error, Sendable {
     case unreadable
@@ -49,8 +49,10 @@ public struct HistoryCircuit: Sendable, Equatable, Identifiable {
     public var country: String
     public var layouts: [HistoryLayout]
 
-    public init(id: String, name: String, fullName: String, previousNames: [String], place: String,
-                country: String, layouts: [HistoryLayout]) {
+    public init(
+        id: String, name: String, fullName: String, previousNames: [String], place: String,
+        country: String, layouts: [HistoryLayout]
+    ) {
         self.id = id
         self.name = name
         self.fullName = fullName
@@ -72,8 +74,10 @@ public struct HistoryResult: Sendable, Equatable {
     public var fastestLap: HistoryPerson?
     public var fastestLapTime: String?
 
-    public init(podium: [HistoryPodiumPlace], winnerTimeMs: Int? = nil, winnerLaps: Int? = nil,
-                pole: HistoryPerson? = nil, fastestLap: HistoryPerson? = nil, fastestLapTime: String? = nil) {
+    public init(
+        podium: [HistoryPodiumPlace], winnerTimeMs: Int? = nil, winnerLaps: Int? = nil,
+        pole: HistoryPerson? = nil, fastestLap: HistoryPerson? = nil, fastestLapTime: String? = nil
+    ) {
         self.podium = podium
         self.winnerTimeMs = winnerTimeMs
         self.winnerLaps = winnerLaps
@@ -97,8 +101,10 @@ public struct HistoryRace: Sendable, Equatable, Identifiable {
     /// nil for a race not yet run.
     public var result: HistoryResult?
 
-    public init(id: String, season: Int, round: Int, date: String, grandPrix: String, circuitId: String,
-                layoutId: String, laps: Int, result: HistoryResult? = nil) {
+    public init(
+        id: String, season: Int, round: Int, date: String, grandPrix: String, circuitId: String,
+        layoutId: String, laps: Int, result: HistoryResult? = nil
+    ) {
         self.id = id
         self.season = season
         self.round = round
@@ -139,11 +145,14 @@ public struct RaceHistory: Sendable {
         var circuits: [HistoryCircuit] = []
         for c in file.circuits {
             let layouts = c.layouts.map { l in
-                HistoryLayout(id: l.id, points: l.points.compactMap { $0.count == 2 ? TrackPoint(x: $0[0], y: $0[1]) : nil })
+                HistoryLayout(
+                    id: l.id, points: l.points.compactMap { $0.count == 2 ? TrackPoint(x: $0[0], y: $0[1]) : nil })
             }
-            circuits.append(HistoryCircuit(id: c.id, name: c.name, fullName: c.fullName,
-                                           previousNames: c.previousNames ?? [], place: c.place,
-                                           country: c.country, layouts: layouts))
+            circuits.append(
+                HistoryCircuit(
+                    id: c.id, name: c.name, fullName: c.fullName,
+                    previousNames: c.previousNames ?? [], place: c.place,
+                    country: c.country, layouts: layouts))
         }
         let byId = Dictionary(circuits.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
 
@@ -165,9 +174,11 @@ public struct RaceHistory: Sendable {
                     fastestLap: try x.fastestLap.map { try person($0.driver) },
                     fastestLapTime: x.fastestLap?.time)
             }
-            races.append(HistoryRace(id: String(format: "%d-%02d", r.season, r.round), season: r.season,
-                                     round: r.round, date: r.date, grandPrix: r.grandPrix, circuitId: r.circuit,
-                                     layoutId: r.layout, laps: r.laps, result: result))
+            races.append(
+                HistoryRace(
+                    id: String(format: "%d-%02d", r.season, r.round), season: r.season,
+                    round: r.round, date: r.date, grandPrix: r.grandPrix, circuitId: r.circuit,
+                    layoutId: r.layout, laps: r.laps, result: result))
             days.append(day)
         }
 
@@ -176,7 +187,8 @@ public struct RaceHistory: Sendable {
         self.circuits = circuits
         self.races = races
         self.circuitsById = byId
-        self.layoutsById = Dictionary(circuits.flatMap(\.layouts).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        self.layoutsById = Dictionary(
+            circuits.flatMap(\.layouts).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         self.raceDays = days
     }
 
@@ -234,7 +246,9 @@ public struct RaceHistory: Sendable {
             guard let f = Int(frac) else { return nil }
             ms = f * (frac.count == 1 ? 100 : frac.count == 2 ? 10 : 1)
         }
-        guard let minutes = Int(parts[parts.count - 2]), let hours = parts.count == 3 ? Int(parts[0]) : 0 else { return nil }
+        guard let minutes = Int(parts[parts.count - 2]), let hours = parts.count == 3 ? Int(parts[0]) : 0 else {
+            return nil
+        }
         return ((hours * 60 + minutes) * 60 + s) * 1000 + ms
     }
 
@@ -242,7 +256,8 @@ public struct RaceHistory: Sendable {
     static func dayNumber(_ date: String) -> Int? {
         let p = date.split(separator: "-")
         guard p.count == 3, let y0 = Int(p[0]), let m = Int(p[1]), let d = Int(p[2]),
-              (1...12).contains(m), (1...31).contains(d) else { return nil }
+            (1...12).contains(m), (1...31).contains(d)
+        else { return nil }
         let y = m <= 2 ? y0 - 1 : y0
         let era = (y >= 0 ? y : y - 399) / 400
         let yoe = y - era * 400
@@ -255,8 +270,14 @@ public struct RaceHistory: Sendable {
 
     private struct File: Decodable {
         struct Source: Decodable { var commit: String }
-        struct Driver: Decodable { var name: String; var code: String }
-        struct Layout: Decodable { var id: String; var points: [[Double]] }
+        struct Driver: Decodable {
+            var name: String
+            var code: String
+        }
+        struct Layout: Decodable {
+            var id: String
+            var points: [[Double]]
+        }
         struct Circuit: Decodable {
             var id: String
             var name: String
@@ -266,8 +287,14 @@ public struct RaceHistory: Sendable {
             var country: String
             var layouts: [Layout]
         }
-        struct Place: Decodable { var driver: String; var constructor: String }
-        struct FastestLap: Decodable { var driver: String; var time: String? }
+        struct Place: Decodable {
+            var driver: String
+            var constructor: String
+        }
+        struct FastestLap: Decodable {
+            var driver: String
+            var time: String?
+        }
         struct Result: Decodable {
             var podium: [Place]
             var winnerTime: String?
@@ -303,8 +330,9 @@ public enum ClassicMatch {
     public static func video(for race: HistoryRace, in items: [CatalogItem], circuitKey: Int?) -> CatalogItem? {
         let candidates = items.filter { item in
             guard (item.year ?? firstYear(of: item.title)) == race.season,
-                  !item.title.contains(":"),
-                  !item.title.lowercased().contains("highlight") else { return false }
+                !item.title.contains(":"),
+                !item.title.lowercased().contains("highlight")
+            else { return false }
             return item.durationSeconds.map { $0 >= 3600 } ?? true
         }
         let full = RaceHistory.fold(race.grandPrix)
@@ -317,7 +345,8 @@ public enum ClassicMatch {
             pool = candidates.filter { $0.timingRef?.circuitKey == circuitKey }
         }
         return pool.min {
-            let a = $0.durationSeconds ?? 0, b = $1.durationSeconds ?? 0
+            let a = $0.durationSeconds ?? 0
+            let b = $1.durationSeconds ?? 0
             return a != b ? a > b : $0.contentId < $1.contentId
         }
     }
@@ -331,15 +360,18 @@ public enum ClassicMatch {
     /// nil without a result, the winner's time or laps, and before the start.
     public static func aboutLap(elapsedMs: Int64, race: HistoryRace) -> Int? {
         guard elapsedMs >= 0, let result = race.result, let time = result.winnerTimeMs, time > 0,
-              let laps = result.winnerLaps, laps > 0 else { return nil }
+            let laps = result.winnerLaps, laps > 0
+        else { return nil }
         let done = Int((Double(elapsedMs) * Double(laps) / Double(time)).rounded(.down))
         return min(laps, done + 1)
     }
 
     /// The race to open with: the last one picked if it has a video; else the first of `mostWatched`
     /// (in `archiveRaces()` order) that is one of the races' videos; else the oldest race with a video.
-    public static func defaultPick(races: [HistoryRace], videos: [String: CatalogItem], lastPicked: String?,
-                                   mostWatched: [CatalogItem]) -> HistoryRace? {
+    public static func defaultPick(
+        races: [HistoryRace], videos: [String: CatalogItem], lastPicked: String?,
+        mostWatched: [CatalogItem]
+    ) -> HistoryRace? {
         if let lastPicked, videos[lastPicked] != nil, let race = races.first(where: { $0.id == lastPicked }) {
             return race
         }

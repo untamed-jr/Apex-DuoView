@@ -31,7 +31,9 @@ public struct RecapDriver: Sendable, Equatable {
     public var compounds: [String]
     public var bestLapMs: Int?
 
-    public init(number: String, tla: String, start: Int?, finish: Int?, stops: Int, compounds: [String], bestLapMs: Int?) {
+    public init(
+        number: String, tla: String, start: Int?, finish: Int?, stops: Int, compounds: [String], bestLapMs: Int?
+    ) {
         self.number = number
         self.tla = tla
         self.start = start
@@ -110,8 +112,10 @@ public enum Recap {
     /// build it from a Sendable value (a set of clip paths), not from a main-actor object.
     ///
     /// Qualifying keeps the podium, the fastest lap, the story and the radio.
-    public static func script(at t: UTCms, session: LoadedSession, favourite: String?,
-                              hasTranscript: (RadioClip) -> Bool) -> [RecapCard] {
+    public static func script(
+        at t: UTCms, session: LoadedSession, favourite: String?,
+        hasTranscript: (RadioClip) -> Bool
+    ) -> [RecapCard] {
         guard eligible(session), let flag = SessionFlag.time(session), t >= flag else { return [] }
         let race = session.info.isRace
         let timing = session.timing
@@ -123,21 +127,26 @@ public enum Recap {
 
         let top = placed.filter { (1...3).contains($0.position) }
         if !top.isEmpty {
-            cards.append(.podium(top: top, rest: placed.filter { (4...restTo).contains($0.position) }, qualifying: !race))
+            cards.append(
+                .podium(top: top, rest: placed.filter { (4...restTo).contains($0.position) }, qualifying: !race))
         }
 
         if race, let favourite, let state = timing.state(of: favourite, at: flag) {
             let start = session.sessionStatus.started.flatMap { timing.state(of: favourite, at: $0)?.position }
             let stops = events.filter { $0.kind == .pit(car: favourite) }.count
             let compounds = (session.stints.at(flag)[favourite] ?? []).compactMap { compoundName($0.compound) }
-            cards.append(.driver(RecapDriver(number: favourite, tla: session.drivers[favourite]?.tla ?? favourite,
-                                             start: start, finish: state.position, stops: stops, compounds: compounds,
-                                             bestLapMs: state.bestLapMs)))
+            cards.append(
+                .driver(
+                    RecapDriver(
+                        number: favourite, tla: session.drivers[favourite]?.tla ?? favourite,
+                        start: start, finish: state.position, stops: stops, compounds: compounds,
+                        bestLapMs: state.bestLapMs)))
         }
 
         if let event = events.last(where: { if case .fastestLap = $0.kind { return true } else { return false } }),
-           case .fastestLap(let car) = event.kind, let place = placed.first(where: { $0.number == car }),
-           let ms = timing.state(of: car, at: flag)?.bestLapMs ?? timing.state(of: car, at: event.t)?.lastLapMs {
+            case .fastestLap(let car) = event.kind, let place = placed.first(where: { $0.number == car }),
+            let ms = timing.state(of: car, at: flag)?.bestLapMs ?? timing.state(of: car, at: event.t)?.lastLapMs
+        {
             cards.append(.fastestLap(place, lapMs: ms, lap: event.lap))
         }
 
@@ -162,22 +171,31 @@ public enum Recap {
         cards.append(.story(beats))
 
         if let winner = placed.first(where: { $0.position == 1 }),
-           let clip = session.radio.visible(at: t, driver: winner.number).last(where: { $0.utc > flag && hasTranscript($0) }) {
+            let clip = session.radio.visible(at: t, driver: winner.number).last(where: {
+                $0.utc > flag && hasTranscript($0)
+            })
+        {
             cards.append(.radio(clip: clip, tla: winner.tla))
         }
         return cards
     }
 
     /// The car that made the most places from lights out to the flag.
-    private static func biggestGain(session: LoadedSession, flag: UTCms, placed: [RecapPlace]) -> (place: RecapPlace, from: Int)? {
+    private static func biggestGain(session: LoadedSession, flag: UTCms, placed: [RecapPlace]) -> (
+        place: RecapPlace, from: Int
+    )? {
         guard let started = session.sessionStatus.started else { return nil }
         let atStart = session.timing.at(started)
         var best: (number: String, from: Int, to: Int)?
         for (number, state) in session.timing.at(flag) where !state.retired && !state.stopped {
             guard let to = state.position, let from = atStart[number]?.position, from > to else { continue }
             if let b = best {
-                let gain = from - to, bestGain = b.from - b.to
-                guard gain > bestGain || (gain == bestGain && (to < b.to || (to == b.to && Tower.numberOrder(number, b.number)))) else { continue }
+                let gain = from - to
+                let bestGain = b.from - b.to
+                guard
+                    gain > bestGain
+                        || (gain == bestGain && (to < b.to || (to == b.to && Tower.numberOrder(number, b.number))))
+                else { continue }
             }
             best = (number, from, to)
         }
@@ -219,8 +237,14 @@ public struct RecapGate: Sendable {
         let before = wasClosed
         wasClosed = closed
         if let since = pendingSince, now.timeIntervalSince(since) > Self.waitSeconds { pendingSince = nil }
-        guard eligible, closed else { pendingSince = nil; return false }
-        guard flagPassed else { pendingSince = nil; return false }
+        guard eligible, closed else {
+            pendingSince = nil
+            return false
+        }
+        guard flagPassed else {
+            pendingSince = nil
+            return false
+        }
         if before == false, pendingSince == nil {
             // The step from open to closed after the flag.
             if foreground { return true }

@@ -1,6 +1,7 @@
-import Testing
 import Foundation
 import Library
+import Testing
+
 @testable import Multiview
 
 @Suite struct MultiviewStoreTests {
@@ -243,8 +244,11 @@ import Library
 
     @Test func corruptDataFallsBackToStartingValues() {
         let mem = MemoryStore()
-        for k in ["multiview.defaults", "multiview.lastUsed", "multiview.presets", "multiview.layouts", "multiview.fewerFeeds",
-                  "multiview.favouriteDriver", "multiview.driverPromptShown", "multiview.speed"] {
+        for k in [
+            "multiview.defaults", "multiview.lastUsed", "multiview.presets", "multiview.layouts",
+            "multiview.fewerFeeds",
+            "multiview.favouriteDriver", "multiview.driverPromptShown", "multiview.speed",
+        ] {
             mem.set(Data("garbage".utf8), forKey: k)
         }
         let s = MultiviewStore(store: mem)
@@ -259,7 +263,9 @@ import Library
     }
 
     @Test func feedPickCodableRoundTrip() throws {
-        let picks: [FeedPick?] = [.worldFeed, .f1Live, .tracker, .data, .onboard(lastName: "Pérez"), .other(title: "Pit Lane"), nil]
+        let picks: [FeedPick?] = [
+            .worldFeed, .f1Live, .tracker, .data, .onboard(lastName: "Pérez"), .other(title: "Pit Lane"), nil,
+        ]
         let data = try JSONEncoder().encode(picks)
         #expect(try JSONDecoder().decode([FeedPick?].self, from: data) == picks)
     }

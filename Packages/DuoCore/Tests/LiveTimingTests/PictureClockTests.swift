@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import LiveTiming
 
 @Suite struct PictureClockTests {
@@ -14,7 +15,8 @@ import Testing
         let r = try #require(clock.time(programDate: date, sessionStart: Self.start, playerSeconds: 12))
         #expect(r.t == 1_794_157_403_965 - 7000)
         #expect(!r.estimated)
-        let own = try #require(PictureClock(offsetMs: -2500).time(programDate: date, sessionStart: nil, playerSeconds: 0))
+        let own = try #require(
+            PictureClock(offsetMs: -2500).time(programDate: date, sessionStart: nil, playerSeconds: 0))
         #expect(own.t == 1_794_157_403_965 - 2500)
         #expect(!own.estimated)
     }
@@ -25,7 +27,8 @@ import Testing
         #expect(r.estimated)
         // A program date that is no moment counts as none.
         let bad = Date(timeIntervalSince1970: .infinity)
-        let fallback = try #require(PictureClock(offsetMs: 0).time(programDate: bad, sessionStart: Self.start, playerSeconds: 1.5))
+        let fallback = try #require(
+            PictureClock(offsetMs: 0).time(programDate: bad, sessionStart: Self.start, playerSeconds: 1.5))
         #expect(fallback.t == Self.start + 1500)
         #expect(fallback.estimated)
     }
@@ -41,9 +44,11 @@ import Testing
     }
 
     @Test func extremeValuesSaturate() throws {
-        let far = try #require(PictureClock(offsetMs: .max).time(programDate: nil, sessionStart: .max - 10, playerSeconds: 100))
+        let far = try #require(
+            PictureClock(offsetMs: .max).time(programDate: nil, sessionStart: .max - 10, playerSeconds: 100))
         #expect(far.t == .max)
-        let early = try #require(PictureClock(offsetMs: .min).time(programDate: nil, sessionStart: 0, playerSeconds: -5))
+        let early = try #require(
+            PictureClock(offsetMs: .min).time(programDate: nil, sessionStart: 0, playerSeconds: -5))
         #expect(early.t == .min)
     }
 }

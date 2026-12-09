@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import F1TV
 
 @Suite struct CountdownTests {
@@ -27,10 +28,14 @@ import Testing
 
     @Test func readingCountsDown() {
         let start = Date(timeIntervalSince1970: 1_794_000_000)
-        #expect(Countdown.reading(to: start, now: start.addingTimeInterval(-300)) == .counting(text: "0:05:00", lights: 1))
-        #expect(Countdown.reading(to: start, now: start.addingTimeInterval(-Countdown.pretendLead)) == .counting(text: "0:06:00", lights: 0))
+        #expect(
+            Countdown.reading(to: start, now: start.addingTimeInterval(-300)) == .counting(text: "0:05:00", lights: 1))
+        #expect(
+            Countdown.reading(to: start, now: start.addingTimeInterval(-Countdown.pretendLead))
+                == .counting(text: "0:06:00", lights: 0))
         // A part second still counts as a whole one: the lamp is not live before the start.
-        #expect(Countdown.reading(to: start, now: start.addingTimeInterval(-0.4)) == .counting(text: "0:00:01", lights: 5))
+        #expect(
+            Countdown.reading(to: start, now: start.addingTimeInterval(-0.4)) == .counting(text: "0:00:01", lights: 5))
         #expect(Countdown.pretendLead == 360)
     }
 

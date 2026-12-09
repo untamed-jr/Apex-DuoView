@@ -1,6 +1,7 @@
-import Testing
-import Foundation
 import F1TV
+import Foundation
+import Testing
+
 @testable import LiveTiming
 
 // MARK: Test helpers (named for Strategy so they don't clash with the module's other tests)
@@ -39,13 +40,24 @@ private struct StrategyCar {
 
     var timing: [StreamLine] {
         let place = position.map { #""Position":"\#($0)","# } ?? ""
-        var out = [timingLine("00:00:00.000", [(number, place + #""GapToLeader":"\#(gap)","IntervalToPositionAhead":{"Value":"\#(gap)"}"#)])]
+        var out = [
+            timingLine(
+                "00:00:00.000",
+                [(number, place + #""GapToLeader":"\#(gap)","IntervalToPositionAhead":{"Value":"\#(gap)"}"#)])
+        ]
         for (i, ms) in lapMs.enumerated() {
             let lap = firstLap + i
             let sectors = (0..<3).filter { !($0 == 2 && missingSector.contains(lap)) }
                 .map { #""\#($0)":{"Value":"30.000"}"# }.joined(separator: ",")
-            out.append(timingLine(strategyStamp(crossing(lap)), [(number,
-                #""NumberOfLaps":\#(lap),"LastLapTime":{"Value":"\#(strategyLapText(ms))"},"Sectors":{\#(sectors)}"#)]))
+            out.append(
+                timingLine(
+                    strategyStamp(crossing(lap)),
+                    [
+                        (
+                            number,
+                            #""NumberOfLaps":\#(lap),"LastLapTime":{"Value":"\#(strategyLapText(ms))"},"Sectors":{\#(sectors)}"#
+                        )
+                    ]))
         }
         for (at, delta) in extra { out.append(timingLine(strategyStamp(at), [(number, delta)])) }
         return out
@@ -66,21 +78,27 @@ private func strategySorted(_ lines: [StreamLine]) -> [StreamLine] {
     lines.enumerated().sorted { ($0.element.offsetMs, $0.offset) < ($1.element.offsetMs, $1.offset) }.map(\.element)
 }
 
-private func strategySession(type: String = "Race", _ cars: [StrategyCar], trackStatus: [StreamLine] = [],
-                             drivers: [String: DriverInfo] = [:], cutMs: Int64 = .max) -> LoadedSession {
-    RaceFixture.synthetic(type: type, timing: strategySorted(cars.flatMap(\.timing)).filter { $0.offsetMs <= cutMs },
-                          trackStatus: trackStatus.filter { $0.offsetMs <= cutMs },
-                          drivers: drivers, stints: cars.flatMap(\.stintLines).filter { $0.offsetMs <= cutMs },
-                          start: strategyStart)
+private func strategySession(
+    type: String = "Race", _ cars: [StrategyCar], trackStatus: [StreamLine] = [],
+    drivers: [String: DriverInfo] = [:], cutMs: Int64 = .max
+) -> LoadedSession {
+    RaceFixture.synthetic(
+        type: type, timing: strategySorted(cars.flatMap(\.timing)).filter { $0.offsetMs <= cutMs },
+        trackStatus: trackStatus.filter { $0.offsetMs <= cutMs },
+        drivers: drivers, stints: cars.flatMap(\.stintLines).filter { $0.offsetMs <= cutMs },
+        start: strategyStart)
 }
 
 private func strategyLaps(_ count: Int, _ ms: Int = 90_000) -> [Int] { Array(repeating: ms, count: count) }
 
 /// The laps (1...count) of a car on one stint of `count` laps.
-private func strategyCar(_ number: String, _ position: Int, gap: String, ms: Int = 90_000, laps: Int = 8,
-                         compound: String = "MEDIUM") -> StrategyCar {
-    StrategyCar(number: number, position: position, gap: gap, lapMs: strategyLaps(laps, ms),
-                stints: [(compound, true, 0, laps)])
+private func strategyCar(
+    _ number: String, _ position: Int, gap: String, ms: Int = 90_000, laps: Int = 8,
+    compound: String = "MEDIUM"
+) -> StrategyCar {
+    StrategyCar(
+        number: number, position: position, gap: gap, lapMs: strategyLaps(laps, ms),
+        stints: [(compound, true, 0, laps)])
 }
 
 /// The last timing line of a session's TimingData.
@@ -112,7 +130,9 @@ private func strategyEnd(_ session: LoadedSession) -> UTCms { session.timing.upd
         let race = try RaceFixture.race()
         // check:raceTowerOrderAtLightsOutPlus10min (77, retired, is last at P22)
         let rows = Strategy.stints(at: RaceFixture.raceT, session: race)
-        #expect(rows.map(\.number).joined(separator: ",") == "12,1,6,30,63,27,3,81,23,44,87,41,16,14,55,10,43,51,18,5,11,77")
+        #expect(
+            rows.map(\.number).joined(separator: ",") == "12,1,6,30,63,27,3,81,23,44,87,41,16,14,55,10,43,51,18,5,11,77"
+        )
         #expect(rows.map(\.position) == (1...22).map(Optional.some))
         #expect(rows[0].tla == "ANT" && rows[0].teamColour == "00D7B6")
 
@@ -134,12 +154,19 @@ private func strategyEnd(_ session: LoadedSession) -> UTCms { session.timing.upd
             let t = Fixture.raceLightsOut + offset
             let cut = try RaceFixture.load("sp26-race", streamStart: Fixture.raceStart, cutAt: t)
             #expect(Strategy.stints(at: t, session: cut) == Strategy.stints(at: t, session: race))
-            #expect(Strategy.safetyCarLossMs(until: t, session: cut) == Strategy.safetyCarLossMs(until: t, session: race))
-            #expect(Strategy.pitLoss(at: t, session: cut, storedMs: nil) == Strategy.pitLoss(at: t, session: race, storedMs: nil))
+            #expect(
+                Strategy.safetyCarLossMs(until: t, session: cut) == Strategy.safetyCarLossMs(until: t, session: race))
+            #expect(
+                Strategy.pitLoss(at: t, session: cut, storedMs: nil)
+                    == Strategy.pitLoss(at: t, session: race, storedMs: nil))
             for number in race.drivers.keys {
-                #expect(Strategy.cleanLaps(of: number, at: t, session: cut) == Strategy.cleanLaps(of: number, at: t, session: race))
-                #expect(Strategy.pace(of: number, at: t, session: cut) == Strategy.pace(of: number, at: t, session: race))
-                #expect(Strategy.pitNow(car: number, at: t, session: cut, pitLossMs: 22_000)
+                #expect(
+                    Strategy.cleanLaps(of: number, at: t, session: cut)
+                        == Strategy.cleanLaps(of: number, at: t, session: race))
+                #expect(
+                    Strategy.pace(of: number, at: t, session: cut) == Strategy.pace(of: number, at: t, session: race))
+                #expect(
+                    Strategy.pitNow(car: number, at: t, session: cut, pitLossMs: 22_000)
                         == Strategy.pitNow(car: number, at: t, session: race, pitLossMs: 22_000))
             }
         }
@@ -194,10 +221,14 @@ private func strategyEnd(_ session: LoadedSession) -> UTCms { session.timing.upd
         var car = strategyCar("1", 1, gap: "", laps: 14)
         car.lapMs[13] = 100_000
         car.missingSector = [13]
-        let c4 = 100_000 + 3 * 90_000, c5 = c4 + 90_000, c7 = 100_000 + 6 * 90_000, c9 = 100_000 + 8 * 90_000
+        let c4 = 100_000 + 3 * 90_000
+        let c5 = c4 + 90_000
+        let c7 = 100_000 + 6 * 90_000
+        let c9 = 100_000 + 8 * 90_000
         car.extra = [(c4 + 60_000, #""InPit":true"#), (c5 + 10_000, #""InPit":false,"PitOut":true"#)]
-        let status = lines("\(strategyStamp(c7 + 20_000)){\"Status\":\"2\"}", "\(strategyStamp(c7 + 40_000)){\"Status\":\"1\"}",
-                           "\(strategyStamp(c9 + 20_000)){\"Status\":\"4\"}", "\(strategyStamp(c9 + 60_000)){\"Status\":\"1\"}")
+        let status = lines(
+            "\(strategyStamp(c7 + 20_000)){\"Status\":\"2\"}", "\(strategyStamp(c7 + 40_000)){\"Status\":\"1\"}",
+            "\(strategyStamp(c9 + 20_000)){\"Status\":\"4\"}", "\(strategyStamp(c9 + 60_000)){\"Status\":\"1\"}")
         let session = strategySession([car], trackStatus: status)
         let laps = Strategy.cleanLaps(of: "1", at: strategyStart + 2_000_000, session: session)
         #expect(laps.map(\.lap) == Array(1...14))
@@ -207,7 +238,10 @@ private func strategyEnd(_ session: LoadedSession) -> UTCms { session.timing.upd
 
         // Only laps the picture has reached.
         #expect(Strategy.cleanLaps(of: "1", at: strategyStart + 99_999, session: session).isEmpty)
-        #expect(Strategy.cleanLaps(of: "1", at: strategyStart + Int64(c4 + 90_000), session: session).map(\.lap) == [1, 2, 3, 4, 5])
+        #expect(
+            Strategy.cleanLaps(of: "1", at: strategyStart + Int64(c4 + 90_000), session: session).map(\.lap) == [
+                1, 2, 3, 4, 5,
+            ])
         // A car with no stints has none.
         #expect(Strategy.cleanLaps(of: "9", at: strategyStart + 2_000_000, session: session).isEmpty)
     }
@@ -251,7 +285,8 @@ private func strategyEnd(_ session: LoadedSession) -> UTCms { session.timing.upd
         // that began on lap 20 give the same slope and intercept.
         var late = strategyCar("1", 1, gap: "", laps: 26)
         late.stints = [("MEDIUM", true, 0, 19), ("HARD", true, 0, 7)]
-        let lateTrend = try #require(Strategy.pace(of: "1", at: strategyStart + 3_000_000, session: strategySession([late])))
+        let lateTrend = try #require(
+            Strategy.pace(of: "1", at: strategyStart + 3_000_000, session: strategySession([late])))
         #expect(lateTrend.laps.first?.lap == 20)
         #expect(abs(try #require(lateTrend.slopeMsPerLap) - 51.2) < 1e-6)
         #expect(abs(try #require(lateTrend.interceptMs) - 90_000) < 1e-6)
@@ -312,9 +347,11 @@ private func strategyEnd(_ session: LoadedSession) -> UTCms { session.timing.upd
     @Test func projectionIgnoresStintStart() throws {
         // Equal 90 s laps; 2's running stint began on lap 20, the others' on lap 1. With the
         // fuel allowance left in, 2 would drift 51.2 ms × 19 a lap against them.
-        var cars = [strategyCar("1", 1, gap: "", laps: 26),
-                    strategyCar("2", 2, gap: "+10.000", laps: 26),
-                    strategyCar("3", 3, gap: "+23.000", laps: 26)]
+        var cars = [
+            strategyCar("1", 1, gap: "", laps: 26),
+            strategyCar("2", 2, gap: "+10.000", laps: 26),
+            strategyCar("3", 3, gap: "+23.000", laps: 26),
+        ]
         cars[1].stints = [("MEDIUM", true, 0, 19), ("HARD", true, 0, 7)]
         let session = strategySession(cars)
         let t = strategyEnd(session)
@@ -353,7 +390,9 @@ private func strategyEnd(_ session: LoadedSession) -> UTCms { session.timing.upd
         // 4 out at 52 s: behind 3 by 42 s: P4.
         #expect(place("4") == PitCircle.RejoinPlace(position: 4, behind: n("3", 42_000), ahead: nil))
         // With 3 in the pit lane it is no car to come out behind: 2 is behind 1 by 27 s: P2.
-        #expect(place("2", inPit: ["3"]) == PitCircle.RejoinPlace(position: 2, behind: n("1", 27_000), ahead: n("4", 3_000)))
+        #expect(
+            place("2", inPit: ["3"]) == PitCircle.RejoinPlace(position: 2, behind: n("1", 27_000), ahead: n("4", 3_000))
+        )
         // A short stop for the leader keeps the lead: ahead of 2 (5 s) by 3 s.
         #expect(place("1", loss: 2_000) == PitCircle.RejoinPlace(position: 1, behind: nil, ahead: n("2", 3_000)))
         #expect(place("9") == nil)
@@ -366,16 +405,22 @@ private func strategyEnd(_ session: LoadedSession) -> UTCms { session.timing.upd
         let t = strategyEnd(session)
         let line = try #require(Strategy.pitNow(car: "2", at: t, session: session, pitLossMs: 22_000)).now
         #expect(line == RejoinLine(position: 3, behind: "3", behindMs: 17_000, ahead: "4", aheadMs: 3_000))
-        #expect(PitCircle.rejoin(car: "2", at: t, session: session, pitLossMs: 22_000) == Rejoin(position: 3, behind: "3", gapMs: 17_000))
+        #expect(
+            PitCircle.rejoin(car: "2", at: t, session: session, pitLossMs: 22_000)
+                == Rejoin(position: 3, behind: "3", gapMs: 17_000))
         let lead = try #require(Strategy.pitNow(car: "1", at: t, session: session, pitLossMs: 2_000)).now
         #expect(lead == RejoinLine(position: 1, behind: nil, behindMs: 0, ahead: "2", aheadMs: 3_000))
         // No car behind it: Rejoin's gap is the lead over the car behind.
-        #expect(PitCircle.rejoin(car: "1", at: t, session: session, pitLossMs: 2_000) == Rejoin(position: 1, behind: nil, gapMs: 3_000))
+        #expect(
+            PitCircle.rejoin(car: "1", at: t, session: session, pitLossMs: 2_000)
+                == Rejoin(position: 1, behind: nil, gapMs: 3_000))
     }
 
     @Test func pitNowNeedsARacingCarInARace() throws {
-        let base = [strategyCar("1", 1, gap: "", laps: 3), strategyCar("2", 2, gap: "+5.000", laps: 3),
-                    strategyCar("3", 3, gap: "+8.000", laps: 3), strategyCar("4", 4, gap: "+9.000", laps: 3)]
+        let base = [
+            strategyCar("1", 1, gap: "", laps: 3), strategyCar("2", 2, gap: "+5.000", laps: 3),
+            strategyCar("3", 3, gap: "+8.000", laps: 3), strategyCar("4", 4, gap: "+9.000", laps: 3),
+        ]
         var cars = base
         cars[1].extra = [(1_000, #""InPit":true"#)]
         cars[2].extra = [(1_000, #""Retired":true"#)]
@@ -383,9 +428,9 @@ private func strategyEnd(_ session: LoadedSession) -> UTCms { session.timing.upd
         let session = strategySession(cars)
         let t = strategyEnd(session)
         #expect(Strategy.pitNow(car: "1", at: t, session: session, pitLossMs: 22_000) != nil)
-        #expect(Strategy.pitNow(car: "2", at: t, session: session, pitLossMs: 22_000) == nil)  // in the pits
-        #expect(Strategy.pitNow(car: "3", at: t, session: session, pitLossMs: 22_000) == nil)  // retired
-        #expect(Strategy.pitNow(car: "4", at: t, session: session, pitLossMs: 22_000) == nil)  // stopped
+        #expect(Strategy.pitNow(car: "2", at: t, session: session, pitLossMs: 22_000) == nil) // in the pits
+        #expect(Strategy.pitNow(car: "3", at: t, session: session, pitLossMs: 22_000) == nil) // retired
+        #expect(Strategy.pitNow(car: "4", at: t, session: session, pitLossMs: 22_000) == nil) // stopped
         #expect(Strategy.pitNow(car: "99", at: t, session: session, pitLossMs: 22_000) == nil)
         // The pit lane's car is no car to come out behind.
         #expect(Strategy.pitNow(car: "1", at: t, session: session, pitLossMs: 6_000)?.now.behind == nil)
@@ -410,14 +455,29 @@ private func strategyEnd(_ session: LoadedSession) -> UTCms { session.timing.upd
     /// With `lapped`, a fifth car a lap behind that stops too (lap 1 and 2 at 220 and 340 s, in at
     /// 400 s, the lap-3 count in the lane at 445 s, out at 450 s, lap 4 at 595 s); with `cutMs`,
     /// only the lines up to that offset.
-    fileprivate func underSafetyCar(gaps: [String], safetyCar: Bool = true, lapped: Bool = false,
-                                    cutMs: Int64 = .max) -> LoadedSession {
-        var timing: [StreamLine] = [timingLine("00:00:00.000", [
-            ("1", #""Position":"1","GapToLeader":"","IntervalToPositionAhead":{"Value":""}"#),
-            ("2", #""Position":"2","GapToLeader":"\#(gaps[0])","IntervalToPositionAhead":{"Value":"\#(gaps[0])"}"#),
-            ("3", #""Position":"3","GapToLeader":"\#(gaps[1])","IntervalToPositionAhead":{"Value":"\#(gaps[1])"}"#),
-            ("4", #""Position":"4","GapToLeader":"\#(gaps[2])","IntervalToPositionAhead":{"Value":"\#(gaps[2])"}"#),
-        ])]
+    fileprivate func underSafetyCar(
+        gaps: [String], safetyCar: Bool = true, lapped: Bool = false,
+        cutMs: Int64 = .max
+    ) -> LoadedSession {
+        var timing: [StreamLine] = [
+            timingLine(
+                "00:00:00.000",
+                [
+                    ("1", #""Position":"1","GapToLeader":"","IntervalToPositionAhead":{"Value":""}"#),
+                    (
+                        "2",
+                        #""Position":"2","GapToLeader":"\#(gaps[0])","IntervalToPositionAhead":{"Value":"\#(gaps[0])"}"#
+                    ),
+                    (
+                        "3",
+                        #""Position":"3","GapToLeader":"\#(gaps[1])","IntervalToPositionAhead":{"Value":"\#(gaps[1])"}"#
+                    ),
+                    (
+                        "4",
+                        #""Position":"4","GapToLeader":"\#(gaps[2])","IntervalToPositionAhead":{"Value":"\#(gaps[2])"}"#
+                    ),
+                ])
+        ]
         for (i, stamp) in ["00:01:40.000", "00:03:40.000", "00:05:40.000", "00:07:40.000"].enumerated() {
             for number in ["1", "2", "3"] { timing.append(timingLine(stamp, [(number, #""NumberOfLaps":\#(i + 1)"#)])) }
         }
@@ -431,7 +491,9 @@ private func strategyEnd(_ session: LoadedSession) -> UTCms { session.timing.upd
         ]
         if lapped {
             timing += [
-                timingLine("00:00:00.100", [("5", #""Position":"5","GapToLeader":"+1L","IntervalToPositionAhead":{"Value":"+1L"}"#)]),
+                timingLine(
+                    "00:00:00.100",
+                    [("5", #""Position":"5","GapToLeader":"+1L","IntervalToPositionAhead":{"Value":"+1L"}"#)]),
                 timingLine("00:03:40.000", [("5", #""NumberOfLaps":1"#)]),
                 timingLine("00:05:40.000", [("5", #""NumberOfLaps":2"#)]),
                 timingLine("00:06:40.000", [("5", #""InPit":true"#)]),
@@ -441,8 +503,9 @@ private func strategyEnd(_ session: LoadedSession) -> UTCms { session.timing.upd
             ]
         }
         let status = safetyCar ? lines(#"00:02:30.000{"Status":"4"}"#, #"00:11:40.000{"Status":"1"}"#) : []
-        return RaceFixture.synthetic(timing: strategySorted(timing).filter { $0.offsetMs <= cutMs },
-                                     trackStatus: status.filter { $0.offsetMs <= cutMs }, start: strategyStart)
+        return RaceFixture.synthetic(
+            timing: strategySorted(timing).filter { $0.offsetMs <= cutMs },
+            trackStatus: status.filter { $0.offsetMs <= cutMs }, start: strategyStart)
     }
 
     @Test func safetyCarLossFromStopsUnderOne() throws {
@@ -474,7 +537,7 @@ private func strategyEnd(_ session: LoadedSession) -> UTCms { session.timing.upd
         // Under a safety car with no stops under one yet: the flag, no number, and the lines
         // are for the loss given.
         let session = underSafetyCar(gaps: ["+3.000", "+20.000", "+40.000"])
-        let early = strategyStart + 400_000  // 4 is out of the lane, a lap short of its line
+        let early = strategyStart + 400_000 // 4 is out of the lane, a lap short of its line
         let result = try #require(Strategy.pitNow(car: "2", at: early, session: session, pitLossMs: 22_000))
         #expect(result.safetyCar)
         #expect(result.safetyCarLossMs == nil)
@@ -483,7 +546,9 @@ private func strategyEnd(_ session: LoadedSession) -> UTCms { session.timing.upd
         // The same stop in the green isn't one under a safety car.
         let green = underSafetyCar(gaps: ["+3.000", "+20.000", "+40.000"], safetyCar: false)
         #expect(Strategy.safetyCarLossMs(until: strategyStart + 500_000, session: green) == nil)
-        #expect(Strategy.pitNow(car: "2", at: strategyStart + 500_000, session: green, pitLossMs: 22_000)?.safetyCar == false)
+        #expect(
+            Strategy.pitNow(car: "2", at: strategyStart + 500_000, session: green, pitLossMs: 22_000)?.safetyCar
+                == false)
     }
 
     // MARK: Stints and pit loss
@@ -494,35 +559,46 @@ private func strategyEnd(_ session: LoadedSession) -> UTCms { session.timing.upd
         car.stints = [("MEDIUM", true, 0, 20), ("HARD", false, 3, 8)]
         let session = strategySession([car])
         let row = try #require(Strategy.stints(at: strategyEnd(session), session: session).first)
-        #expect(row.bars == [StintBar(compound: "MEDIUM", isNew: true, fromLap: 1, toLap: 20, running: false),
-                             StintBar(compound: "HARD", isNew: false, fromLap: 21, toLap: 25, running: true)])
+        #expect(
+            row.bars == [
+                StintBar(compound: "MEDIUM", isNew: true, fromLap: 1, toLap: 20, running: false),
+                StintBar(compound: "HARD", isNew: false, fromLap: 21, toLap: 25, running: true),
+            ])
         #expect(row.tla == "44" && row.teamColour == "" && row.position == 1)
         // A set just fitted has run no laps.
         car.stints = [("MEDIUM", true, 0, 20), ("HARD", true, 0, 0)]
         let fresh = strategySession([car])
-        #expect(Strategy.stints(at: strategyEnd(fresh), session: fresh)[0].bars.last
+        #expect(
+            Strategy.stints(at: strategyEnd(fresh), session: fresh)[0].bars.last
                 == StintBar(compound: "HARD", isNew: true, fromLap: 21, toLap: 20, running: true))
     }
 
     @Test func pitLossSources() throws {
         // Session: the stop of PitCircleTests' `sessionStopsAreCleanAndMeasured` shape, 26 s.
         func laps(_ count: Int) -> [StreamLine] {
-            [timingLine("00:00:00.000", [("44", #""Position":"1""#)])] + (1...count).map {
-                timingLine(strategyStamp(100_000 + ($0 - 1) * 90_000), [("44", #""NumberOfLaps":\#($0)"#)])
-            }
+            [timingLine("00:00:00.000", [("44", #""Position":"1""#)])]
+                + (1...count).map {
+                    timingLine(strategyStamp(100_000 + ($0 - 1) * 90_000), [("44", #""NumberOfLaps":\#($0)"#)])
+                }
         }
-        let timing = laps(4) + [
-            timingLine("00:07:25.000", [("44", #""InPit":true"#)]),
-            timingLine("00:07:45.000", [("44", #""NumberOfLaps":5"#)]),
-            timingLine("00:07:50.000", [("44", #""InPit":false,"PitOut":true"#)]),
-            timingLine("00:09:36.000", [("44", #""NumberOfLaps":6"#)]),
-        ]
+        let timing =
+            laps(4) + [
+                timingLine("00:07:25.000", [("44", #""InPit":true"#)]),
+                timingLine("00:07:45.000", [("44", #""NumberOfLaps":5"#)]),
+                timingLine("00:07:50.000", [("44", #""InPit":false,"PitOut":true"#)]),
+                timingLine("00:09:36.000", [("44", #""NumberOfLaps":6"#)]),
+            ]
         let session = RaceFixture.synthetic(timing: strategySorted(timing), start: strategyStart)
         let t = strategyStart + 576_000
-        #expect(Strategy.pitLoss(at: t, session: session, storedMs: 19_000) == PitLossInUse(ms: 26_000, source: .session(stops: 1)))
+        #expect(
+            Strategy.pitLoss(at: t, session: session, storedMs: 19_000)
+                == PitLossInUse(ms: 26_000, source: .session(stops: 1)))
         let before = t - 1
-        #expect(Strategy.pitLoss(at: before, session: session, storedMs: 19_000) == PitLossInUse(ms: 19_000, source: .stored))
-        #expect(Strategy.pitLoss(at: before, session: session, storedMs: nil) == PitLossInUse(ms: 22_000, source: .typical))
+        #expect(
+            Strategy.pitLoss(at: before, session: session, storedMs: 19_000)
+                == PitLossInUse(ms: 19_000, source: .stored))
+        #expect(
+            Strategy.pitLoss(at: before, session: session, storedMs: nil) == PitLossInUse(ms: 22_000, source: .typical))
     }
 
     @Test func strategyTexts() throws {
@@ -548,11 +624,20 @@ private func strategyEnd(_ session: LoadedSession) -> UTCms { session.timing.upd
         #expect(StrategyText.trend(slopeMsPerLap: -3) == "+0.00 s a lap (estimate)")
         #expect(StrategyText.trend(slopeMsPerLap: 0) == "+0.00 s a lap (estimate)")
         #expect(StrategyText.trend(slopeMsPerLap: 51.2) == "+0.05 s a lap (estimate)")
-        #expect(StrategyText.pitLoss(PitLossInUse(ms: 21_800, source: .session(stops: 6)), circuit: "Interlagos") == "Pit loss 21.8 s (this race, 6 stops)")
-        #expect(StrategyText.pitLoss(PitLossInUse(ms: 21_800, source: .session(stops: 1)), circuit: "Interlagos") == "Pit loss 21.8 s (this race, 1 stop)")
-        #expect(StrategyText.pitLoss(PitLossInUse(ms: 19_000, source: .stored), circuit: "Interlagos") == "Pit loss 19.0 s (Interlagos, stored)")
-        #expect(StrategyText.pitLoss(PitLossInUse(ms: 19_000, source: .stored), circuit: "") == "Pit loss 19.0 s (stored)")
-        #expect(StrategyText.pitLoss(PitLossInUse(ms: 22_000, source: .typical), circuit: "Interlagos") == "Pit loss 22.0 s (typical)")
+        #expect(
+            StrategyText.pitLoss(PitLossInUse(ms: 21_800, source: .session(stops: 6)), circuit: "Interlagos")
+                == "Pit loss 21.8 s (this race, 6 stops)")
+        #expect(
+            StrategyText.pitLoss(PitLossInUse(ms: 21_800, source: .session(stops: 1)), circuit: "Interlagos")
+                == "Pit loss 21.8 s (this race, 1 stop)")
+        #expect(
+            StrategyText.pitLoss(PitLossInUse(ms: 19_000, source: .stored), circuit: "Interlagos")
+                == "Pit loss 19.0 s (Interlagos, stored)")
+        #expect(
+            StrategyText.pitLoss(PitLossInUse(ms: 19_000, source: .stored), circuit: "") == "Pit loss 19.0 s (stored)")
+        #expect(
+            StrategyText.pitLoss(PitLossInUse(ms: 22_000, source: .typical), circuit: "Interlagos")
+                == "Pit loss 22.0 s (typical)")
         #expect(Strategy.fuelMsPerLap == 51.2 && Strategy.minCleanLaps == 5 && Strategy.cleanFactor == 1.07)
         #expect(Strategy.projectedLaps == [1, 2, 3])
     }
@@ -571,8 +656,10 @@ extension StrategyTests {
         // the leader holds 90 000: the fit gives a corrected slope of 151.2, so raw laps 27-29
         // project at 90 700, 90 800 and 90 900 and 2 loses 700, 800 and 900 ms to the leader on
         // each: 10 700, 11 500 and 12 400 ms behind after 1, 2 and 3 laps.
-        var cars = [strategyCar("1", 1, gap: "", laps: 26), strategyCar("2", 2, gap: "+10.000", laps: 26),
-                    strategyCar("3", 3, gap: "+23.000", laps: 26)]
+        var cars = [
+            strategyCar("1", 1, gap: "", laps: 26), strategyCar("2", 2, gap: "+10.000", laps: 26),
+            strategyCar("3", 3, gap: "+23.000", laps: 26),
+        ]
         cars[1].stints = [("MEDIUM", true, 0, 19), ("HARD", true, 0, 7)]
         cars[1].lapMs = (1...26).map { $0 < 20 ? 90_000 : 90_000 + 100 * ($0 - 20) }
         let session = strategySession(cars)
@@ -592,8 +679,10 @@ extension StrategyTests {
     @Test func trendReadsOnlyLapsTheLineHasReached() throws {
         // Eight 90 s laps, the line for lap n at 100 s + 90 s (n - 1); a yellow in lap 7.
         let car = strategyCar("1", 1, gap: "", laps: 8)
-        let c5 = 100_000 + 4 * 90_000, c6 = c5 + 90_000
-        let status = lines("\(strategyStamp(c6 + 20_000)){\"Status\":\"2\"}", "\(strategyStamp(c6 + 40_000)){\"Status\":\"1\"}")
+        let c5 = 100_000 + 4 * 90_000
+        let c6 = c5 + 90_000
+        let status = lines(
+            "\(strategyStamp(c6 + 20_000)){\"Status\":\"2\"}", "\(strategyStamp(c6 + 40_000)){\"Status\":\"1\"}")
         let session = strategySession([car], trackStatus: status)
         // (a) four clean laps at lap 5's line, five at lap 6's.
         let at5 = try #require(Strategy.pace(of: "1", at: strategyStart + Int64(c5), session: session))
@@ -613,7 +702,9 @@ extension StrategyTests {
             let t = strategyStart + Int64(cut)
             let short = strategySession([car], trackStatus: status, cutMs: Int64(cut))
             #expect(Strategy.pace(of: "1", at: t, session: short) == Strategy.pace(of: "1", at: t, session: session))
-            #expect(Strategy.cleanLaps(of: "1", at: t, session: short) == Strategy.cleanLaps(of: "1", at: t, session: session))
+            #expect(
+                Strategy.cleanLaps(of: "1", at: t, session: short)
+                    == Strategy.cleanLaps(of: "1", at: t, session: session))
         }
     }
 
@@ -623,9 +714,12 @@ extension StrategyTests {
         for cut: Int64 in [300_000, 420_000, 475_000, 500_000, 750_000] {
             let short = underSafetyCar(gaps: gaps, cutMs: cut)
             let t = strategyStart + cut
-            #expect(Strategy.safetyCarLossMs(until: t, session: short) == Strategy.safetyCarLossMs(until: t, session: whole))
+            #expect(
+                Strategy.safetyCarLossMs(until: t, session: short) == Strategy.safetyCarLossMs(until: t, session: whole)
+            )
             for car in ["1", "2", "3", "4"] {
-                #expect(Strategy.pitNow(car: car, at: t, session: short, pitLossMs: 22_000)
+                #expect(
+                    Strategy.pitNow(car: car, at: t, session: short, pitLossMs: 22_000)
                         == Strategy.pitNow(car: car, at: t, session: whole, pitLossMs: 22_000))
             }
         }
@@ -651,8 +745,10 @@ extension StrategyTests {
         // would let it through.
         var car = strategyCar("1", 1, gap: "", laps: 13)
         car.lapMs = [90_000, 90_000, 90_000, 90_000, 90_000] + strategyLaps(7, 99_000) + [97_000]
-        let c5 = car.crossing(5), c12 = car.crossing(12)
-        let status = lines("\(strategyStamp(c5 + 10_000)){\"Status\":\"2\"}", "\(strategyStamp(c12 - 10_000)){\"Status\":\"1\"}")
+        let c5 = car.crossing(5)
+        let c12 = car.crossing(12)
+        let status = lines(
+            "\(strategyStamp(c5 + 10_000)){\"Status\":\"2\"}", "\(strategyStamp(c12 - 10_000)){\"Status\":\"1\"}")
         let session = strategySession([car], trackStatus: status)
         let laps = Strategy.cleanLaps(of: "1", at: strategyStart + 2_000_000, session: session)
         #expect(laps.map(\.lap) == Array(1...13))

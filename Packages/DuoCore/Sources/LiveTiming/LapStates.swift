@@ -108,7 +108,9 @@ public struct LapStates: Sendable {
 
     /// One car's state at `t`; `.unknown` before its first timing.
     public func state(of number: String, at t: UTCms) -> LapState {
-        guard let history = cars[number], let i = F1Values.lastIndex(in: history.times, atOrBefore: t) else { return .unknown }
+        guard let history = cars[number], let i = F1Values.lastIndex(in: history.times, atOrBefore: t) else {
+            return .unknown
+        }
         return history.states[i]
     }
 

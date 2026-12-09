@@ -23,7 +23,9 @@ struct EventCardsView: View {
                 if older > 0 {
                     RoundedRectangle(cornerRadius: Theme.cornerRadius + 4, style: .continuous)
                         .fill(Color.clear)
-                        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: Theme.cornerRadius + 4, style: .continuous))
+                        .glassEffect(
+                            .regular, in: RoundedRectangle(cornerRadius: Theme.cornerRadius + 4, style: .continuous)
+                        )
                         .padding(.horizontal, 14)
                         .offset(y: 8)
                         .accessibilityHidden(true)
@@ -73,15 +75,20 @@ struct EventCardsView: View {
             .gesture(
                 DragGesture(minimumDistance: 12)
                     .onChanged { value in
-                        if abs(value.translation.width) > abs(value.translation.height) { offset = value.translation.width }
+                        if abs(value.translation.width) > abs(value.translation.height) {
+                            offset = value.translation.width
+                        }
                     }
                     .onEnded { value in
-                        let away = abs(value.translation.width) > 80 && abs(value.translation.width) > abs(value.translation.height)
+                        let away =
+                            abs(value.translation.width) > 80
+                            && abs(value.translation.width) > abs(value.translation.height)
                         withAnimation(.snappy) {
                             if away { companion.dismissTop() }
                             offset = 0
                         }
-                    })
+                    }
+            )
             .id(card.t)
             .transition(.move(edge: .top).combined(with: .opacity))
         }

@@ -76,7 +76,9 @@ public struct BoardRow: Sendable, Equatable {
     public var tyre: Character?
     public var isYou: Bool
 
-    public init(position: Int?, number: String, tla: String, teamColour: String, gap: String, tyre: Character?, isYou: Bool) {
+    public init(
+        position: Int?, number: String, tla: String, teamColour: String, gap: String, tyre: Character?, isYou: Bool
+    ) {
         self.position = position
         self.number = number
         self.tla = tla
@@ -101,8 +103,10 @@ public struct BoardState: Sendable, Equatable {
     /// Ten minutes after the flag: dim and let the screen sleep.
     public var dimmed: Bool
 
-    public init(rows: [BoardRow], flag: BoardFlag, lapLine: String?, clockLine: String?, leader: BoardRow?,
-                you: BoardRow?, dimmed: Bool) {
+    public init(
+        rows: [BoardRow], flag: BoardFlag, lapLine: String?, clockLine: String?, leader: BoardRow?,
+        you: BoardRow?, dimmed: Bool
+    ) {
         self.rows = rows
         self.flag = flag
         self.lapLine = lapLine
@@ -140,8 +144,9 @@ public enum KitchenBoard {
     /// finds it from "My driver"), or nil.
     public static func state(at t: UTCms, session: LoadedSession, favourite: String?) -> BoardState {
         let all = Tower.rows(at: t, session: session, favourite: favourite).map { row in
-            BoardRow(position: row.position, number: row.number, tla: row.tla, teamColour: row.teamColour, gap: row.gap,
-                     tyre: row.tyre?.compound, isYou: favourite != nil && row.number == favourite)
+            BoardRow(
+                position: row.position, number: row.number, tla: row.tla, teamColour: row.teamColour, gap: row.gap,
+                tyre: row.tyre?.compound, isYou: favourite != nil && row.number == favourite)
         }
         var rows = Array(all.prefix(topRows))
         let you = all.first { $0.isYou }
@@ -152,8 +157,9 @@ public enum KitchenBoard {
         let lapLine = isRace ? header.lap.map { BoardText.lap($0, total: header.totalLaps) } : nil
         let clockLine = isRace ? nil : header.clockRemaining.map { BoardText.clock(seconds: $0) }
         let dimmed = SessionFlag.time(session).map { t >= F1Values.add($0, sleepAfterFlagMs) } ?? false
-        return BoardState(rows: rows, flag: flag(at: t, session: session), lapLine: lapLine, clockLine: clockLine,
-                          leader: all.first { $0.position == 1 }, you: you, dimmed: dimmed)
+        return BoardState(
+            rows: rows, flag: flag(at: t, session: session), lapLine: lapLine, clockLine: clockLine,
+            leader: all.first { $0.position == 1 }, you: you, dimmed: dimmed)
     }
 }
 

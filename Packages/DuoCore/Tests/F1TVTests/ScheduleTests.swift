@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import F1TV
 
 @Suite struct ScheduleTests {
@@ -26,7 +27,9 @@ import Testing
     }
 
     // Thursday: a show. Friday: two practices. Saturday: a practice, then qualifying and its show.
-    static func ev(_ id: Int, _ hours: Int) -> CatalogItem { CatalogItem(contentId: id, title: "Event", start: at(hours)) }
+    static func ev(_ id: Int, _ hours: Int) -> CatalogItem {
+        CatalogItem(contentId: id, title: "Event", start: at(hours))
+    }
     static let days: [[CatalogItem]] = [
         [ev(1, 10)],
         [ev(2, 34), ev(3, 38)],

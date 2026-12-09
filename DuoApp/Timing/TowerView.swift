@@ -126,8 +126,9 @@ struct TowerRowView: View {
 
     var body: some View {
         HStack(spacing: TowerLayout.spacing) {
-            cell(row.position.map(String.init) ?? "–", width: TowerLayout.position, alignment: .trailing,
-                 colour: Theme.textSecondary)
+            cell(
+                row.position.map(String.init) ?? "–", width: TowerLayout.position, alignment: .trailing,
+                colour: Theme.textSecondary)
             RoundedRectangle(cornerRadius: 1)
                 .fill(Theme.teamColour(row.teamColour))
                 .frame(width: TowerLayout.bar, height: 14)
@@ -139,8 +140,9 @@ struct TowerRowView: View {
                 .lineLimit(1)
                 .frame(width: TowerLayout.code, alignment: .leading)
             if columns.lastLap {
-                cell(row.lastLap, width: TowerLayout.lap, alignment: .trailing,
-                     colour: row.lastLap == "PIT" ? Theme.flagYellow : TimingColours.lap(row.lastLapPace))
+                cell(
+                    row.lastLap, width: TowerLayout.lap, alignment: .trailing,
+                    colour: row.lastLap == "PIT" ? Theme.flagYellow : TimingColours.lap(row.lastLapPace))
             }
             // Without the last-lap column, PIT shows in the gap's place.
             if !columns.lastLap, row.lastLap == "PIT" {

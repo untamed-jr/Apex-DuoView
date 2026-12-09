@@ -12,9 +12,12 @@ struct StandingSettingsSection: View {
             Button(BoardText.reset) {
                 standing.resetDelay()
             }
-            Toggle(BoardText.keepScreenOn, isOn: Binding(
-                get: { standing.keepScreenOn },
-                set: { standing.setKeepScreenOn($0) }))
+            Toggle(
+                BoardText.keepScreenOn,
+                isOn: Binding(
+                    get: { standing.keepScreenOn },
+                    set: { standing.setKeepScreenOn($0) })
+            )
             .tint(Theme.accent)
         } header: {
             Text(BoardText.title).sectionLabel()

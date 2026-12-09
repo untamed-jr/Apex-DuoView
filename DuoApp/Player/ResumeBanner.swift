@@ -25,8 +25,11 @@ struct ResumeBanner: View {
     static func positionText(_ bookmark: WatchBookmark) -> String {
         if bookmark.live { return "Live" }
         let total = Int(max(bookmark.positionMs, 0) / 1_000)
-        let h = total / 3_600, m = (total % 3_600) / 60, s = total % 60
-        let clock = h > 0
+        let h = total / 3_600
+        let m = (total % 3_600) / 60
+        let s = total % 60
+        let clock =
+            h > 0
             ? "\(h):\(String(format: "%02d", m)):\(String(format: "%02d", s))"
             : "\(m):\(String(format: "%02d", s))"
         return "at \(clock)"

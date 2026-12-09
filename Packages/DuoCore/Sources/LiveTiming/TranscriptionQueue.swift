@@ -103,11 +103,13 @@ public struct TranscriptionQueue: Sendable, Equatable {
         let limit = pictureTime.map { F1Values.add($0, Self.aheadMs) }
         var best: RadioClip?
         var bestDistance: Int64 = .max
-        for clip in clips where limit.map({ clip.utc <= $0 }) ?? true && results[clip.path] == nil && !skipped.contains(clip.path) {
+        for clip in clips
+        where limit.map({ clip.utc <= $0 }) ?? true && results[clip.path] == nil && !skipped.contains(clip.path) {
             // Whole race: no picture to be near, so every distance ties and the earliest in the list wins.
             let distance: Int64
             if let pictureTime {
-                distance = clip.utc > pictureTime ? F1Values.sub(clip.utc, pictureTime) : F1Values.sub(pictureTime, clip.utc)
+                distance =
+                    clip.utc > pictureTime ? F1Values.sub(clip.utc, pictureTime) : F1Values.sub(pictureTime, clip.utc)
             } else {
                 distance = 0
             }

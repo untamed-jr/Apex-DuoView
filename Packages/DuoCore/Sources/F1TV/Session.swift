@@ -170,9 +170,10 @@ public actor F1TVSession {
         ]
         let response: HTTPResponse
         do {
-            response = try await http.send(HTTPRequest(
-                method: "POST", url: licenseURL, headers: headers,
-                body: FairPlay.licenseBody(spc: spc, assetId: assetId)))
+            response = try await http.send(
+                HTTPRequest(
+                    method: "POST", url: licenseURL, headers: headers,
+                    body: FairPlay.licenseBody(spc: spc, assetId: assetId)))
         } catch let e as F1TVError {
             throw e
         } catch is CancellationError {

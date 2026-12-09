@@ -25,7 +25,7 @@ struct TranscriptStore: Sendable, Equatable {
 
     func load() -> [String: String] {
         guard let data = try? Data(contentsOf: url),
-              let transcripts = try? JSONDecoder().decode([String: String].self, from: data)
+            let transcripts = try? JSONDecoder().decode([String: String].self, from: data)
         else { return [:] }
         return transcripts
     }
@@ -37,7 +37,8 @@ struct TranscriptStore: Sendable, Equatable {
         encoder.outputFormatting = [.sortedKeys]
         do {
             let data = try encoder.encode(transcripts)
-            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try FileManager.default.createDirectory(
+                at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
             try data.write(to: url, options: .atomic)
             return true
         } catch {

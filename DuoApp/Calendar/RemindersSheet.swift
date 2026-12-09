@@ -65,21 +65,26 @@ struct ReminderControls: View {
                     .font(.footnote)
                     .foregroundStyle(Theme.textSecondary)
             }
-            Toggle(ReminderText.mainOnly, isOn: Binding(
-                get: { mainOnly },
-                set: { value in
-                    mainOnly = value
-                    model.between.remindersMainOnly = value
-                    resync()
-                }))
-                .tint(Theme.accent)
-            Picker(ReminderText.howEarly, selection: Binding(
-                get: { lead },
-                set: { minutes in
-                    lead = minutes
-                    model.between.reminderLead = minutes
-                    resync()
-                })
+            Toggle(
+                ReminderText.mainOnly,
+                isOn: Binding(
+                    get: { mainOnly },
+                    set: { value in
+                        mainOnly = value
+                        model.between.remindersMainOnly = value
+                        resync()
+                    })
+            )
+            .tint(Theme.accent)
+            Picker(
+                ReminderText.howEarly,
+                selection: Binding(
+                    get: { lead },
+                    set: { minutes in
+                        lead = minutes
+                        model.between.reminderLead = minutes
+                        resync()
+                    })
             ) {
                 ForEach(ReminderPlan.leads, id: \.self) { minutes in
                     Text(ReminderText.minutes(minutes)).tag(minutes)

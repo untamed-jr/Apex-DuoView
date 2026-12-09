@@ -120,9 +120,11 @@ struct FoldControlView: View {
             }
             .contentShape(Rectangle())
             .gesture(drag(bounds: bounds, center: center))
-            Picker("Posture", selection: Binding(
-                get: { fold.posture },
-                set: { fake.setPosture($0) })
+            Picker(
+                "Posture",
+                selection: Binding(
+                    get: { fold.posture },
+                    set: { fake.setPosture($0) })
             ) {
                 ForEach(Posture.allCases, id: \.self) { posture in
                     Text(posture.label).tag(posture)
@@ -138,7 +140,8 @@ struct FoldControlView: View {
                         get: { fold.hingeAngle ?? FakeFoldProvider.defaultAngle },
                         set: { fake.setAngle($0) }),
                     in: FakeFoldProvider.angleRange,
-                    step: 1)
+                    step: 1
+                )
                 .accessibilityLabel("Hinge angle")
                 .accessibilityValue(Self.angleText(fold.hingeAngle ?? FakeFoldProvider.defaultAngle))
                 .tint(Theme.accent)
@@ -147,7 +150,9 @@ struct FoldControlView: View {
         .foregroundStyle(Theme.textPrimary)
         .padding(12)
         .frame(width: Self.panelWidth)
-        .background(Theme.surface.opacity(Theme.panelOpacity), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .background(
+            Theme.surface.opacity(Theme.panelOpacity), in: RoundedRectangle(cornerRadius: 16, style: .continuous)
+        )
         .overlay {
             RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Theme.hairline, lineWidth: 1)
         }
@@ -165,7 +170,8 @@ struct FoldControlView: View {
             .onChanged { value in
                 let origin = dragOrigin ?? center
                 if dragOrigin == nil { dragOrigin = origin }
-                placement.center = CGPoint(x: origin.x + value.translation.width, y: origin.y + value.translation.height)
+                placement.center = CGPoint(
+                    x: origin.x + value.translation.width, y: origin.y + value.translation.height)
             }
             .onEnded { _ in
                 placement.center = Self.clamped(placement.center ?? center, size: size, in: bounds)

@@ -25,21 +25,27 @@ struct HapticsSettingsSection: View {
 
     var body: some View {
         Section {
-            Toggle(HapticPatterns.masterSwitch, isOn: Binding(
-                get: { master },
-                set: { on in
-                    master = on
-                    settings.haptics = on
-                }))
+            Toggle(
+                HapticPatterns.masterSwitch,
+                isOn: Binding(
+                    get: { master },
+                    set: { on in
+                        master = on
+                        settings.haptics = on
+                    })
+            )
             .tint(Theme.accent)
             ForEach(HapticPatterns.settingsOrder, id: \.self) { kind in
                 HStack(spacing: 12) {
-                    Toggle(HapticPatterns.label(for: kind), isOn: Binding(
-                        get: { kinds[kind] ?? true },
-                        set: { on in
-                            kinds[kind] = on
-                            settings.setHaptic(kind, on: on)
-                        }))
+                    Toggle(
+                        HapticPatterns.label(for: kind),
+                        isOn: Binding(
+                            get: { kinds[kind] ?? true },
+                            set: { on in
+                                kinds[kind] = on
+                                settings.setHaptic(kind, on: on)
+                            })
+                    )
                     .tint(Theme.accent)
                     .disabled(!master)
                     Button(HapticPatterns.feelIt) { haptics.play(kind) }
@@ -74,7 +80,8 @@ struct HapticDebugLabel: View {
         Group {
             // The switch is read as each haptic plays (`CompanionSettings` isn't observed).
             if let shown, settings.showHapticsOnScreen, expired != shown.1,
-               HapticPatterns.debugLabelShows(shown: shown.1, now: Date()) {
+                HapticPatterns.debugLabelShows(shown: shown.1, now: Date())
+            {
                 Text(HapticPatterns.debugText(shown.0))
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(.white)

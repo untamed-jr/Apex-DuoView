@@ -1,6 +1,7 @@
-import Testing
-import Foundation
 import F1TV
+import Foundation
+import Testing
+
 @testable import LiveTiming
 
 /// Ported from Android's FlagsTest (origin/og-android app/src/test/java/app/apexview/FlagsTest.kt).
@@ -48,7 +49,9 @@ import F1TV
         #expect(Self.flags.at(Self.us("20:06:25")).caption == "VSC ending")
         #expect(Self.flags.at(Self.us("20:06:31")).status == .clear)
         #expect(Self.flags.spans == [FlagSpan(kind: .vsc, start: Self.us("20:06:06"), end: Self.us("20:06:30"))])
-        let red = TrackFlags.build(trackStatus: lines(#"00:00:00.000{"Status":"5"}"#), raceControl: [], streamStart: Self.t0, gmtOffsetSeconds: 0)
+        let red = TrackFlags.build(
+            trackStatus: lines(#"00:00:00.000{"Status":"5"}"#), raceControl: [], streamStart: Self.t0,
+            gmtOffsetSeconds: 0)
         #expect(red.at(Self.t0 + 1).status == .red)
         #expect(red.spans == [FlagSpan(kind: .red, start: Self.t0, end: nil)])
     }
@@ -60,8 +63,9 @@ import F1TV
             #"00:56:55.000{"Messages":[{"Utc":"2026-07-18T14:56:55","Category":"Flag","Flag":"RED","Scope":"Track","Message":"RED FLAG"}]}"#,
             #"01:00:16.000{"Messages":{"30":{"Utc":"2026-07-18T15:00:16","Category":"Other","Message":"Q3 WILL RESUME AT 17:04"}}}"#
         )
-        let flags = TrackFlags.build(trackStatus: lines(#"00:56:55.000{"Status":"5","Message":"Red"}"#), raceControl: rc,
-                                     streamStart: spa, gmtOffsetSeconds: 7200)
+        let flags = TrackFlags.build(
+            trackStatus: lines(#"00:56:55.000{"Status":"5","Message":"Red"}"#), raceControl: rc,
+            streamStart: spa, gmtOffsetSeconds: 7200)
         let at = Self.utc("2026-07-18T15:00:30Z")
         #expect(flags.at(at).caption == "Red flag · Q3 resumes in 3:30")
         #expect(flags.at(at).resumesAt == Self.utc("2026-07-18T15:04:00Z"))
@@ -69,11 +73,15 @@ import F1TV
         #expect(flags.at(Self.utc("2026-07-18T14:58:00Z")).caption == "Red flag")
         #expect(flags.at(Self.utc("2026-07-18T15:04:00Z")).resumesAt == nil)
         // "ESTIMATED TIME OF SQ1 RESUMPTION - 16:59" at GMT−4.
-        let estimated = try #require(TrackFlags.resumption("ESTIMATED TIME OF SQ1 RESUMPTION - 16:59",
-                                                           said: Self.utc("2026-05-22T20:54:38Z"), offset: -14400))
+        let estimated = try #require(
+            TrackFlags.resumption(
+                "ESTIMATED TIME OF SQ1 RESUMPTION - 16:59",
+                said: Self.utc("2026-05-22T20:54:38Z"), offset: -14400))
         #expect(estimated.what == "SQ1 resumes")
         #expect(estimated.at == Self.utc("2026-05-22T20:59:00Z"))
-        #expect(TrackFlags.resumption("RACE WILL RESTART AT 15:42", said: Self.utc("2026-07-19T13:30:00Z"), offset: 7200)?.what == "Race restarts")
+        #expect(
+            TrackFlags.resumption("RACE WILL RESTART AT 15:42", said: Self.utc("2026-07-19T13:30:00Z"), offset: 7200)?
+                .what == "Race restarts")
         #expect(TrackFlags.resumption("Q2 WILL NOT BE RESUMED", said: 0, offset: 0) == nil)
         #expect(TrackFlags.countdown(3_725_000) == "1:02:05")
     }
@@ -89,14 +97,21 @@ import F1TV
         let flags = TrackFlags.build(trackStatus: [], raceControl: rc, streamStart: spa, gmtOffsetSeconds: 7200)
         #expect(flags.at(Self.utc("2026-07-18T15:00:00Z")).status == .red)
         #expect(flags.at(Self.utc("2026-07-18T15:04:01Z")).status == .clear)
-        #expect(flags.spans == [FlagSpan(kind: .red, start: Self.utc("2026-07-18T14:56:55Z"), end: Self.utc("2026-07-18T15:04:00Z"))])
+        #expect(
+            flags.spans == [
+                FlagSpan(kind: .red, start: Self.utc("2026-07-18T14:56:55Z"), end: Self.utc("2026-07-18T15:04:00Z"))
+            ])
     }
 
     @Test func flagsSafetyCarInThisLap() {
         let t0 = Self.t0
         let flags = TrackFlags.build(
-            trackStatus: lines(#"00:00:00.000{"Status":"4","Message":"SCDeployed"}"#, #"00:05:00.000{"Status":"1","Message":"AllClear"}"#),
-            raceControl: lines(#"00:03:20.000{"Messages":[{"Utc":"\#(iso(t0 + 200_000))","Category":"SafetyCar","Message":"SAFETY CAR IN THIS LAP"}]}"#),
+            trackStatus: lines(
+                #"00:00:00.000{"Status":"4","Message":"SCDeployed"}"#,
+                #"00:05:00.000{"Status":"1","Message":"AllClear"}"#),
+            raceControl: lines(
+                #"00:03:20.000{"Messages":[{"Utc":"\#(iso(t0 + 200_000))","Category":"SafetyCar","Message":"SAFETY CAR IN THIS LAP"}]}"#
+            ),
             streamStart: t0, gmtOffsetSeconds: 0)
         #expect(flags.at(t0 + 100_000).status == .safetyCar)
         #expect(flags.at(t0 + 100_000).caption == "Safety car")
@@ -106,9 +121,10 @@ import F1TV
     }
 
     @Test func realQualifyingRedOutlastsTrackStatus() throws {
-        let flags = TrackFlags.build(trackStatus: try Fixture.lines("sp26-quali/TrackStatus.jsonStream"),
-                                     raceControl: try Fixture.lines("sp26-quali/RaceControlMessages.jsonStream"),
-                                     streamStart: Fixture.qualiStart, gmtOffsetSeconds: -10800)
+        let flags = TrackFlags.build(
+            trackStatus: try Fixture.lines("sp26-quali/TrackStatus.jsonStream"),
+            raceControl: try Fixture.lines("sp26-quali/RaceControlMessages.jsonStream"),
+            streamStart: Fixture.qualiStart, gmtOffsetSeconds: -10800)
         // check:qualiRedFlagUtc = [1794074543000] (race control's Utc has no "Z");
         // check:qualiTrackStatus: 5 at 1794074545775, back to 1 at 1794074702779;
         // check:qualiGreensAfterRed = []: still stopped when the window ends.
