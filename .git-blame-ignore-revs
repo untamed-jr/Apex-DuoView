@@ -1,0 +1,3 @@
+# Formatting-only commits: git blame skips them (GitHub reads this file too).
+# Format the docs, checklist and YAML with Prettier
+27203860ba34396ce46a6c3423fbd844192c2afb
