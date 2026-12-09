@@ -17,6 +17,7 @@
   <img src="https://img.shields.io/badge/Swift-6-F05138" alt="Swift 6">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license"></a>
   <a href="https://github.com/prettier/prettier"><img src="https://img.shields.io/badge/code_style-prettier-ff69b4" alt="Code style: Prettier"></a>
+  <a href="https://github.com/swiftlang/swift-format"><img src="https://img.shields.io/badge/code_style-swift--format-F05138" alt="Code style: swift-format"></a>
 </p>
 
 <p align="center">
