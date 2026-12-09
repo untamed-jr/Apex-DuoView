@@ -16,6 +16,7 @@
   <img src="Design/badges/ios.svg" alt="iOS 27.1+">
   <img src="https://img.shields.io/badge/Swift-6-F05138" alt="Swift 6">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license"></a>
+  <a href="https://github.com/prettier/prettier"><img src="https://img.shields.io/badge/code_style-prettier-ff69b4" alt="Code style: Prettier"></a>
 </p>
 
 <p align="center">
@@ -63,13 +64,13 @@ for foldables, designed and built for Apple's foldable from the ground up by
 
 **A layout for every pose**
 
-| Pose | What it shows |
-|---|---|
-| **Open flat** | A director's desk: the main picture, a tray of feeds, the timing tower and the map. Or the Strategy Lab with every car's tyre stints, or the Archive Atlas of every race at a circuit since 1981. |
-| **Book** (half-open, fold upright) | Mirror Lap: two onboards held level on track, the gap between them on the fold. Or Then and Now: today's race beside a classic at the same circuit. |
-| **Laptop** (half-open on a table) | The picture on the upright half and a race engineer's console, a touch timeline to scrub a replay, or the Prediction Pad, on the flat half. |
-| **Closed** | A glanceable companion: your driver's team radio and transcript, a gap meter, and an alert that jumps every feed to the moment when you open the phone. A short recap plays after the flag. |
-| **Stood on a table** | The Kitchen Board, a large-type timing board that turns yellow or red with the track, or a dim Countdown Lamp to the next session. |
+| Pose                               | What it shows                                                                                                                                                                                     |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Open flat**                      | A director's desk: the main picture, a tray of feeds, the timing tower and the map. Or the Strategy Lab with every car's tyre stints, or the Archive Atlas of every race at a circuit since 1981. |
+| **Book** (half-open, fold upright) | Mirror Lap: two onboards held level on track, the gap between them on the fold. Or Then and Now: today's race beside a classic at the same circuit.                                               |
+| **Laptop** (half-open on a table)  | The picture on the upright half and a race engineer's console, a touch timeline to scrub a replay, or the Prediction Pad, on the flat half.                                                       |
+| **Closed**                         | A glanceable companion: your driver's team radio and transcript, a gap meter, and an alert that jumps every feed to the moment when you open the phone. A short recap plays after the flag.       |
+| **Stood on a table**               | The Kitchen Board, a large-type timing board that turns yellow or red with the track, or a dim Countdown Lamp to the next session.                                                                |
 
 **Throughout the app**
 
@@ -88,7 +89,7 @@ for foldables, designed and built for Apple's foldable from the ground up by
 
 ## Screenshots
 
-*Coming after the device test round.*
+_Coming after the device test round._
 
 ## Project status
 
@@ -96,16 +97,16 @@ for foldables, designed and built for Apple's foldable from the ground up by
 > Apex DuoView is in **pre-release**. Betas 1–3 have run in the simulator, and beta 3 on the phone. Betas
 > 4–7 build cleanly on the Mac (0 warnings) and are waiting for one test round on the iPhone Duo.
 
-| Release | Name | Highlights |
-|---|---|---|
-| v1.0-beta.7.1 | First Mac build | Beta 7 fixed so it builds (0 warnings), licence texts in the app |
-| v1.0-beta.7 | Real device | Seven experiments behind switches |
-| v1.0-beta.6 | Between races | Calendar and reminders, Kitchen Board, Archive Atlas, recap, Island and widget |
-| v1.0-beta.5 | Showpieces | Mirror Lap, Strategy Lab, Then and Now, Prediction Pad |
-| v1.0-beta.4 | Radio and the closed phone | Team radio and transcripts, the closed-phone companion, haptics |
-| v1.0-beta.3 | Live data | Track map, timing, live timing recording |
-| v1.0-beta.2 | Multiview and fold | Four feeds in step, fitted to every fold |
-| v1.0-beta.1 | Foundation | Sign-in, browsing, one feed, resume |
+| Release       | Name                       | Highlights                                                                     |
+| ------------- | -------------------------- | ------------------------------------------------------------------------------ |
+| v1.0-beta.7.1 | First Mac build            | Beta 7 fixed so it builds (0 warnings), licence texts in the app               |
+| v1.0-beta.7   | Real device                | Seven experiments behind switches                                              |
+| v1.0-beta.6   | Between races              | Calendar and reminders, Kitchen Board, Archive Atlas, recap, Island and widget |
+| v1.0-beta.5   | Showpieces                 | Mirror Lap, Strategy Lab, Then and Now, Prediction Pad                         |
+| v1.0-beta.4   | Radio and the closed phone | Team radio and transcripts, the closed-phone companion, haptics                |
+| v1.0-beta.3   | Live data                  | Track map, timing, live timing recording                                       |
+| v1.0-beta.2   | Multiview and fold         | Four feeds in step, fitted to every fold                                       |
+| v1.0-beta.1   | Foundation                 | Sign-in, browsing, one feed, resume                                            |
 
 Next is a single test round for betas 4–7, then **v1.0-rc.1** (fixes only) and **v1.0**. Every
 release is on the [Releases](https://github.com/untamed-jr/Apex-DuoView/releases) page, with full
@@ -113,11 +114,11 @@ notes in the [changelog](CHANGELOG.md).
 
 ## Requirements
 
-| | |
-|---|---|
-| **Phone** | iPhone running iOS 27.1 or later. The fold features need an iPhone Duo; on other iPhones the app works like the Duo's closed screen. |
-| **F1 TV** | A plan with video (Pro or Premium). Several feeds at once needs Premium. |
-| **To build** | A Mac with Xcode 27.1 or later, and [XcodeGen](https://github.com/yonaskolb/XcodeGen). |
+|              |                                                                                                                                      |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
+| **Phone**    | iPhone running iOS 27.1 or later. The fold features need an iPhone Duo; on other iPhones the app works like the Duo's closed screen. |
+| **F1 TV**    | A plan with video (Pro or Premium). Several feeds at once needs Premium.                                                             |
+| **To build** | A Mac with Xcode 27.1 or later, and [XcodeGen](https://github.com/yonaskolb/XcodeGen).                                               |
 
 ## Getting started
 
@@ -142,10 +143,11 @@ Pick the **iPhone Duo** simulator or your phone in Xcode and press **⌘R**.
 
 ### Scripts
 
-| Script | What it does |
-|---|---|
-| `scripts/check-build.sh` | Builds for the simulator and reports errors and warnings (`--shots` also saves screenshots). |
-| `scripts/install-on-duo.sh` | Builds and installs on an iPhone plugged into the Mac. |
+| Script                      | What it does                                                                                 |
+| --------------------------- | -------------------------------------------------------------------------------------------- |
+| `scripts/check-build.sh`    | Builds for the simulator and reports errors and warnings (`--shots` also saves screenshots). |
+| `scripts/install-on-duo.sh` | Builds and installs on an iPhone plugged into the Mac.                                       |
+| `scripts/format.sh`         | Formats the docs, checklist scripts and YAML with Prettier (`--check` only reports).         |
 
 ### Run the tests
 
@@ -188,9 +190,9 @@ scripts/           build, install and data helpers
 docs/              roadmap, release notes, test checklists, specs and plans
 ```
 
-| Branch | Contents |
-|---|---|
-| `main` | Apex DuoView, the iPhone app. All work happens here. |
+| Branch       | Contents                                                                                            |
+| ------------ | --------------------------------------------------------------------------------------------------- |
+| `main`       | Apex DuoView, the iPhone app. All work happens here.                                                |
 | `og-android` | A read-only copy of the original Android app, synced weekly by an action. Never merged into `main`. |
 
 ## Contributing and testing
