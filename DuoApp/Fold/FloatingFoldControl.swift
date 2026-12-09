@@ -23,7 +23,7 @@ final class FloatingFoldControl {
     private var simulating = false
     private var fold: FoldState?
 
-    /// The app's window, from the anchor (nil when the anchor leaves it).
+    /// The app's window, from the anchor (never nil from it: see `AnchorView`).
     func attach(to window: UIWindow?) {
         guard appWindow !== window else { return }
         appWindow = window
@@ -92,10 +92,18 @@ final class FoldControlWindow: UIWindow {
 final class FoldControlHost: UIHostingController<FoldControlView> {
     weak var appWindow: UIWindow?
 
-    /// The app's topmost screen: its window's root, then whatever that presents, to the last.
+    /// The app's screen that decides these now: its window's root, or the last presentation over
+    /// it that takes them over (a full-screen cover, or one that captures the status bar). A sheet
+    /// over a player doesn't, so the player keeps the status bar hidden under it.
     private var appTop: UIViewController? {
         var top = appWindow?.rootViewController
-        while let next = top?.presentedViewController { top = next }
+        var next = top?.presentedViewController
+        while let presented = next {
+            if presented.modalPresentationStyle == .fullScreen || presented.modalPresentationCapturesStatusBarAppearance {
+                top = presented
+            }
+            next = presented.presentedViewController
+        }
         return top
     }
 
@@ -126,9 +134,12 @@ struct FoldControlAnchor: UIViewRepresentable {
     final class AnchorView: UIView {
         weak var control: FloatingFoldControl?
 
+        /// Only a window is handed on: the root's views may leave the window under a cover, and
+        /// the control must stay over the players. `appWindow` is weak, so a window that really
+        /// goes still clears it.
         override func didMoveToWindow() {
             super.didMoveToWindow()
-            control?.attach(to: window)
+            if let window { control?.attach(to: window) }
         }
     }
 }
