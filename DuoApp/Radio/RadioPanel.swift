@@ -152,7 +152,7 @@ private struct RadioList: View {
                                         .padding(.top, 6)
                                         .accessibilityAddTraits(.isHeader)
                                 }
-                                RadioRow(row: row, playing: radio.playing == row.path) {
+                                RadioRow(row: row, playing: radio.playing == row.path, minHeight: 44) {
                                     toggle(row.path)
                                 }
                             }

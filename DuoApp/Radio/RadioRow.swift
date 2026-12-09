@@ -11,6 +11,9 @@ struct RadioRow: View {
     var showsLabel = false
     /// Race Engineer's spot has room for the clips only, not their words.
     var showsTranscript = true
+    /// The row is the play button: the Radio panel asks for 44 pt; the Logbook and Race
+    /// Engineer's spot keep their compact 32.
+    var minHeight: CGFloat = 32
     let onTap: @MainActor () -> Void
 
     var body: some View {
@@ -53,9 +56,7 @@ struct RadioRow: View {
             }
             .padding(.horizontal, 8)
             .padding(.vertical, 6)
-            // The whole row is the play button: 44 pt where it can be (the Radio panel); Race
-            // Engineer's spot, clips only, keeps its compact 32.
-            .frame(minHeight: showsTranscript ? 44 : 32)
+            .frame(minHeight: minHeight)
             .background {
                 RoundedRectangle(cornerRadius: 6, style: .continuous)
                     .fill(Color.white.opacity(row.isNew ? 0.16 : 0))

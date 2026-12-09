@@ -10,9 +10,9 @@ import SwiftUI
 ///
 /// Opaque (nothing shows through it, so Reduce Transparency has nothing to take away; with it on,
 /// the gradient is a flat fill). The symbol and the line follow Dynamic Type: when both no longer
-/// fit the block's height, the line goes first. It has no VoiceOver label of its own: a tile's
-/// label says what the tile is, and Up next's heading says once that pictures are hidden
-/// (`UpNextRow`); a page labels its block itself (`DetailView`).
+/// fit the block (in height or width), the line goes first, whole, never cut short. It has no
+/// VoiceOver label of its own: a tile's label says what the tile is, and Up next's heading says
+/// once that pictures are hidden (`UpNextRow`); a page labels its block itself (`DetailView`).
 struct HiddenPicture: View {
     let kind: PlainPictureKind
 
@@ -21,7 +21,7 @@ struct HiddenPicture: View {
     var body: some View {
         ZStack {
             background
-            ViewThatFits(in: .vertical) {
+            ViewThatFits {
                 VStack(spacing: 8) {
                     symbol
                     caption
@@ -57,7 +57,6 @@ struct HiddenPicture: View {
             .fontWidth(.condensed)
             .foregroundStyle(Theme.textSecondary)
             .lineLimit(1)
-            .minimumScaleFactor(0.8)
     }
 
     /// Long-standing SF Symbols (the chequered flag is also Race Weekend's tab); never a trophy or a
