@@ -959,7 +959,8 @@ struct MultiviewView: View {
             standing: model.standing,
             corner: model.experiments.isOn(.watchThisCorner) ? model.corner : nil, // E26 hook
             voice: model.experiments.isOn(.voiceQuestions) ? model.voice : nil, // E27 hook
-            tent: model.experiments.isOn(.tent) ? model.tent : nil) // E28 hook
+            tent: model.experiments.isOn(.tent) ? model.tent : nil, // E28 hook
+        )
     }
 
     /// Book posture: how much of the controls' width (the safe area, the space the layout engine

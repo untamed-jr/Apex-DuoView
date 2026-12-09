@@ -80,7 +80,8 @@ struct MultiviewControls: View {
                         standing: standing,
                         corner: corner, // E26 hook
                         voice: voice, // E27 hook
-                        tent: tent) // E28 hook
+                        tent: tent, // E28 hook
+                    )
                     Spacer(minLength: 0)
                     MultiviewPlaybackBar(controller: controller, scrubbing: $scrubbing, onInteraction: onInteraction)
                         .padding(.leading, mainHalfLeading)
