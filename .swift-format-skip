@@ -1,0 +1,57 @@
+# Swift files swift-format leaves alone until v1.0-rc.1: every file a beta 7 experiment's commits
+# touched (E12, E24-E28, EKB). Each experiment is removed by reverting its commits, and a
+# formatting pass over these files would make those reverts conflict. After rc.1's keep or drop,
+# empty this list and run scripts/format.sh.
+DuoApp/Closed/GapThermometerView.swift
+DuoApp/Closed/RadioScannerView.swift
+DuoApp/DuoApp.swift
+DuoApp/Experiments/BoardAutoStart/BoardAutoMorePage.swift
+DuoApp/Experiments/BoardAutoStart/BoardAutoStartController.swift
+DuoApp/Experiments/HingeDial/HingeDialOverlay.swift
+DuoApp/Experiments/HingeDial/HingeDialRules.swift
+DuoApp/Experiments/MoreFeeds/HeatNote.swift
+DuoApp/Experiments/MoreFeeds/MoreFeedsController.swift
+DuoApp/Experiments/RaceTable/RaceTableController.swift
+DuoApp/Experiments/RaceTable/RaceTableHalfOverlay.swift
+DuoApp/Experiments/Tent/PlayerLayerView.swift
+DuoApp/Experiments/Tent/TentAppDelegate.swift
+DuoApp/Experiments/Tent/TentController.swift
+DuoApp/Experiments/Tent/TentOuterView.swift
+DuoApp/Experiments/Tent/TentPanel.swift
+DuoApp/Experiments/Tent/TentSceneDelegate.swift
+DuoApp/Experiments/VoiceQuestions/AnswerCard.swift
+DuoApp/Experiments/VoiceQuestions/AskButton.swift
+DuoApp/Experiments/VoiceQuestions/VoiceController.swift
+DuoApp/Experiments/VoiceQuestions/VoiceListener.swift
+DuoApp/Experiments/VoiceQuestions/VoiceMorePage.swift
+DuoApp/Experiments/WatchThisCorner/CornerChip.swift
+DuoApp/Experiments/WatchThisCorner/CornerController.swift
+DuoApp/Experiments/WatchThisCorner/CornerPicker.swift
+DuoApp/Multiview/FeedTile.swift
+DuoApp/Multiview/FeedsEditor.swift
+DuoApp/Multiview/MultiviewController.swift
+DuoApp/Multiview/MultiviewControls.swift
+DuoApp/Multiview/MultiviewLayout.swift
+DuoApp/Multiview/MultiviewView.swift
+DuoApp/Multiview/PresetsView.swift
+DuoApp/Player/PlayerControls.swift
+DuoApp/Player/PlayerView.swift
+DuoApp/Radio/Transcriber.swift
+DuoApp/Rooms/RootView.swift
+DuoApp/Support/AppModel.swift
+Packages/DuoCore/Sources/LiveTiming/CornerWatch.swift
+Packages/DuoCore/Sources/LiveTiming/VoiceQuestions.swift
+Packages/DuoCore/Sources/Multiview/BoardAutoStart.swift
+Packages/DuoCore/Sources/Multiview/CornerSettings.swift
+Packages/DuoCore/Sources/Multiview/HingeDial.swift
+Packages/DuoCore/Sources/Multiview/RaceTableLayout.swift
+Packages/DuoCore/Sources/Multiview/TentPlan.swift
+Packages/DuoCore/Sources/Multiview/WideLayouts.swift
+Packages/DuoCore/Tests/LiveTimingTests/CornerWatchTests.swift
+Packages/DuoCore/Tests/LiveTimingTests/VoiceQuestionsTests.swift
+Packages/DuoCore/Tests/MultiviewTests/BoardAutoStartTests.swift
+Packages/DuoCore/Tests/MultiviewTests/CornerSettingsTests.swift
+Packages/DuoCore/Tests/MultiviewTests/HingeDialTests.swift
+Packages/DuoCore/Tests/MultiviewTests/RaceTableLayoutTests.swift
+Packages/DuoCore/Tests/MultiviewTests/TentPlanTests.swift
+Packages/DuoCore/Tests/MultiviewTests/WideLayoutsTests.swift
