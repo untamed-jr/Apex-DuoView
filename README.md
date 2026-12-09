@@ -14,8 +14,11 @@
   <a href="https://github.com/untamed-jr/Apex-DuoView/actions/workflows/ci.yml"><img src="https://github.com/untamed-jr/Apex-DuoView/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
   <a href="https://github.com/untamed-jr/Apex-DuoView/releases"><img src="Design/badges/release.svg" alt="Latest release: v1.0-beta.7.1"></a>
   <img src="Design/badges/ios.svg" alt="iOS 27.1+">
+  <a href="#requirements"><img src="https://img.shields.io/badge/device-iPhone_Duo-000000" alt="Device: iPhone Duo"></a>
   <img src="https://img.shields.io/badge/Swift-6-F05138" alt="Swift 6">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license"></a>
+  <a href="PRIVACY.md"><img src="https://img.shields.io/badge/privacy-no_analytics-2ea44f" alt="Privacy: no analytics"></a>
+  <img src="https://img.shields.io/badge/F1_TV-unofficial-lightgrey" alt="Unofficial: not made or endorsed by Formula 1">
   <a href="https://github.com/prettier/prettier"><img src="https://img.shields.io/badge/code_style-prettier-ff69b4" alt="Code style: Prettier"></a>
   <a href="https://github.com/swiftlang/swift-format"><img src="https://img.shields.io/badge/code_style-swift--format-F05138" alt="Code style: swift-format"></a>
 </p>
