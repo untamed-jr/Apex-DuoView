@@ -4,11 +4,13 @@
   //
   // One thing shapes every row: the app's Settings opens only from the gear on the first page of a
   // tab (Race Weekend, Paddock, Archive). While a multiview or a video is open, Settings can't be
-  // reached. So a fake posture, a hinge angle or a Pretend button is always set BEFORE the multiview
-  // is opened. Every row also sets the experiment switches it needs itself, so the rows can be done
-  // in any order.
+  // reached. So a switch or a Pretend button is always set BEFORE the multiview is opened. Since
+  // build 46 the posture and the hinge angle are the exception: while Simulate fold is on, a small
+  // chip ("Fold: Book 170°") floats over every screen, the multiview and the player included, and
+  // changes them in place (see chip() below). Every row also sets the experiment switches it needs
+  // itself, so the rows can be done in any order.
 
-  var BEFORE = "You need the simulator open with the app running and signed in to F1 TV (see Before you start). Settings can't be opened while a multiview or a video is open, so everything in Settings is set before you open the multiview.";
+  var BEFORE = "You need the simulator open with the app running and signed in to F1 TV (see Before you start). Settings can't be opened while a multiview or a video is open, so everything in Settings is set before you open the multiview. Only the posture and the hinge angle can change while it plays, with the floating chip **Fold: …**.";
 
   var EXP_NAMES = ["Hinge dial", "More than four feeds", "Watch This Corner", "Voice questions",
     "Two-audience tent", "Race Table", "Kitchen Board starts by itself"];
@@ -99,6 +101,19 @@
     return s.concat(WATCH);
   }
 
+  // The floating fold control (build 46): it shows only while Simulate fold is on.
+  var CHIP = "While **Simulate fold** is on, a small chip floats over every screen, the multiview and the player included. It reads **Fold:**, then the posture and the hinge angle (for example **Fold: Book 170°**). If it covers something you need, press on it and drag it out of the way.";
+
+  // Changes the hinge angle and/or the posture with the floating chip, without leaving the multiview
+  // or the player. The angle goes first, so the last change is the posture's.
+  function chip(posture, angle) {
+    var s = ["Tap the floating chip **Fold: …**. A small panel **Simulate fold** opens over the screen, with a row of posture choices and a **Hinge angle** slider."];
+    if (angle) { s.push("Drag the panel's **Hinge angle** slider until the number beside **Hinge angle** reads " + angle + "°, and let go. (It moves in steps of one degree; go slowly near the end.)"); }
+    if (posture) { s.push("In the panel's row of choices, tap **" + posture + "**."); }
+    s.push("Tap the ✕ at the panel's top right. The panel folds back into the chip, which now shows the new posture and angle.");
+    return s;
+  }
+
   var CONTROLS = "If the buttons along the top of the multiview have disappeared (they hide 4 seconds after a touch), tap the picture once (or the small ••• at the top) to bring them back.";
 
   var FEEDS_OPEN = "Tap **Feeds** (top right of the multiview). A list **Feeds** opens with the slots **Main**, **2**, **3**, **4** (and up to **9** when More than four feeds is on).";
@@ -132,17 +147,17 @@
       before: "Do this row first, before any other Beta 7 row, while no experiment has been turned on yet. You need the simulator open with the app running (see Before you start).",
       steps: OPEN_SETTINGS.slice(1).concat([
         TO_EXPERIMENTS,
-        "Read the seven rows in the section, from the top. Each has a switch on the right, a name, and a grey line under the name.",
+        "Read the seven rows in the section, from the top. Each has a switch on the right, a name, and a grey line under the name (Watch This Corner has one more line under that).",
         "Read the grey text under the section (its footer)."
       ]),
-      expect: "The heading **Experiments** sits just above **Debug**. Seven rows, in this order, every switch off (grey): **Hinge dial** (\"Open the phone wider for more picture, close it for more data. Book and laptop, with timing.\"); **More than four feeds** (\"Up to nine feeds in a multiview. Heavy on battery and heat; drops back to four when the phone is warm.\"); **Watch This Corner** (\"The main picture cuts to each car's onboard as it reaches the corner you pick.\"); **Voice questions** (\"Hold Ask and say a question about the race. Heard and answered on this iPhone; nothing is sent anywhere.\"); **Two-audience tent** (\"Open on a table, the outer screen shows the race to the person opposite.\"); **Race Table** (\"Flat on a table between two people: each half turns to face its viewer.\"); **Kitchen Board starts by itself** (\"Stand the phone half-open on a table during a session. Pick it up to close the board.\"). Three have a **More** row under them: More than four feeds, Voice questions and Kitchen Board starts by itself. Under the section: \"Experiments are off until you turn them on. Each is tried on the Duo, then kept or dropped.\"",
+      expect: "The heading **Experiments** sits just above **Debug**. Seven rows, in this order, every switch off (grey): **Hinge dial** (\"Open the phone wider for more picture, close it for more data. Book and laptop, with timing.\"); **More than four feeds** (\"Up to nine feeds in a multiview. Heavy on battery and heat; drops back to four when the phone is warm.\"); **Watch This Corner** (\"The main picture cuts to each car's onboard as it reaches the corner you pick.\", and under it, in white: \"Needs a multiview with the circuit map and two onboards playing\"); **Voice questions** (\"Hold Ask and say a question about the race. Heard and answered on this iPhone; nothing is sent anywhere.\"); **Two-audience tent** (\"Open on a table, the outer screen shows the race to the person opposite.\"); **Race Table** (\"Flat on a table between two people: each half turns to face its viewer.\"); **Kitchen Board starts by itself** (\"Stand the phone half-open on a table during a session. Pick it up to close the board.\"). Three have a **More** row under them: More than four feeds, Voice questions and Kitchen Board starts by itself. Under the section: \"Experiments are off until you turn them on. Each is tried on the Duo, then kept or dropped.\"",
       wrong: wrong("Say which row is missing, out of order, already on, or has different words.")
     },
 
     // ===== E24 Hinge dial =====
 
     "s7-dial": {
-      before: BEFORE + " The hinge angle can't be moved while you watch: for each stop you set the angle, open the multiview, and watch its first seconds. The dial works with four feeds or fewer; this row uses the default four.",
+      before: BEFORE + " " + CHIP + " The dial works with four feeds or fewer; this row uses the default four.",
       steps: [].concat(
         prep({ on: ["Hinge dial"], mixer: false, posture: "Book", angle: 170 }),
         OPEN_RACE_MV,
@@ -155,32 +170,35 @@
         [
           "Watch the bottom of the main video as the timing loads: a small rounded label shows for 2 seconds. Note its word and the layout. (If you missed it, tap **Close** and **Watch multiview** again: a label shows at every open.)"
         ],
-        reopen(null, 115),
+        chip(null, 115),
+        ["Watch the bottom of the main video: note the label and the layout."],
+        chip(null, 80),
         ["Note the label and the layout."],
-        reopen(null, 80),
+        chip("Laptop", 170),
         ["Note the label and the layout."],
-        reopen("Laptop", 170),
+        chip(null, 115),
         ["Note the label and the layout."],
-        reopen(null, 115),
-        ["Note the label and the layout."],
-        reopen(null, 80),
+        chip(null, 80),
         [
           "Note the label and the layout.",
           CONTROLS,
           "Tap **Switch layout** (the button with two circling arrows) once. Watch the bottom of the main video.",
           "Tap **Switch layout** once more. Watch again."
         ],
+        chip(null, 170),
+        ["The dial is paused and the posture is still Laptop: watch for 5 seconds. Any label? Does the layout change?"],
+        chip("Book"),
+        ["The posture changed: watch the bottom of the main video and the layout for 5 seconds."],
         OPEN_SETTINGS,
         [
           "Scroll to the section **Team radio** and turn **Hinge mixer** on.",
-          "Scroll to **Debug** and drag **Hinge angle** to 170°.",
           DONE,
           "Tap **Archive**: the race's page shows again."
         ],
         WATCH,
-        [
-          "Watch for 20 seconds: any label? Does the layout change?"
-        ],
+        ["Watch for 20 seconds: any label? Does the layout change?"],
+        chip(null, 80),
+        ["Watch for 10 seconds: any label? Does the layout change?"],
         OPEN_SETTINGS,
         [
           TO_EXPERIMENTS,
@@ -189,8 +207,8 @@
           DONE
         ]
       ),
-      expect: "Book: at 170° the label reads **Picture** and there is one video on each screen; at 115° **Picture and data**: one screen shows the timing (map and tower) beside the video; at 80° **Data**: an onboard on the left screen and a driver's logbook on the right. Laptop: at 170° **Picture**: only videos, no timing data; at 115° **Picture and data**: video on top, the event strip and lap chart below (the Scrub Deck); at 80° **Data**: video on top and the console below (Race Engineer). Each label shows for about 2 seconds. The first **Switch layout** tap changes the layout and shows **Dial paused**; the second changes it again with no label. With **Hinge mixer** on: no label and the layout stays as it was; under **Hinge dial** in Settings: \"Turn off the hinge mixer to use the hinge dial\". Known: closing the multiview ends a pause, so the pause holding until the posture changes can't be seen in the simulator (the phone checks it).",
-      wrong: wrong("Say the posture, the angle, the label you saw (or none) and how the screen was laid out. Make sure **Hinge mixer** is off again at the end.")
+      expect: "Book: at 170° the label reads **Picture** and there is one video on each screen; at 115° **Picture and data**: one screen shows the timing (map and tower) beside the video; at 80° **Data**: an onboard on the left screen and a driver's logbook on the right. Laptop: at 170° **Picture**: only videos, no timing data; at 115° **Picture and data**: video on top, the event strip and lap chart below (the Scrub Deck); at 80° **Data**: video on top and the console below (Race Engineer). Each label shows for about 2 seconds; while the slider moves, a label for a stop on the way may flash first: the last one is what counts. The first **Switch layout** tap changes the layout and shows **Dial paused**; the second changes it again with no label. Paused, moving the hinge to 170° in the same posture changes nothing and shows no label. Changing the posture to Book ends the pause: **Picture** shows for 2 seconds, with one video on each screen. With **Hinge mixer** on: no label, and the layout stays as it was when the hinge moves; under **Hinge dial** in Settings: \"Turn off the hinge mixer to use the hinge dial\".",
+      wrong: wrong("Say the posture, the angle, the label you saw (or none) and how the screen was laid out. If the chip **Fold: …** wasn't there or didn't change the hinge, say so. Make sure **Hinge mixer** is off again at the end.")
     },
 
     "s7-dial-laptop": {
@@ -237,7 +255,7 @@
     },
 
     "s7-dial-tn": {
-      before: BEFORE + " Moving the hinge while Then and Now's pane shows can't be done in the simulator (the angle is only in Settings). This row checks what can be: no label under the pane, and a pause still holding when the pane closes.",
+      before: BEFORE + " " + CHIP,
       steps: [].concat(
         prep({ on: ["Hinge dial"], mixer: false, missing: "Keep four spots", posture: "Book", angle: 170 }),
         OPEN_RACE_MV,
@@ -251,17 +269,25 @@
           "Wait for the label **Picture** at the bottom of the main video to come and go (one video on each screen).",
           CONTROLS,
           "Tap **Then and Now** in the top bar. A list of past races at this circuit opens.",
-          "Tap any race in the list. The past race shows beside today's in a pane, and the other feeds pause.",
-          "Watch for 10 seconds: is there any dial label?",
+          "Tap any race in the list. The past race shows beside today's in a pane, and the other feeds pause."
+        ],
+        chip(null, 80),
+        [
+          "Watch for 10 seconds: is there any dial label? Does the layout change?",
           "Tap **Then and Now** in the top bar again to close the pane.",
-          "Watch the layout and the bottom of the main video.",
+          "Watch the layout and the bottom of the main video."
+        ],
+        chip(null, 170),
+        [
+          "Wait for the label **Picture** to come and go (one video on each screen).",
+          CONTROLS,
           "Tap **Switch layout** once. Wait for **Dial paused** to come and go.",
           "Tap **Then and Now**, then tap a race in the list.",
           "Wait 10 seconds, then tap **Then and Now** again to close the pane.",
           "Watch the layout and the bottom of the main video for 5 seconds."
         ]
       ),
-      expect: "While the pane shows: no dial label. Closing the pane with no pause: the dial takes the hinge again: one video on each screen and the label **Picture** for 2 seconds. After **Switch layout** (\"Dial paused\"), closing the pane in the same posture: no label, and the layout stays the one Switch layout gave (the pause still holds).",
+      expect: "While the pane shows, moving the hinge to 80° changes nothing and shows no dial label. Closing the pane with no pause: the dial takes the hinge again: the label **Data** for 2 seconds, an onboard on the left screen and a driver's logbook on the right. After **Switch layout** (\"Dial paused\"), closing the pane in the same posture: no label, and the layout stays the one Switch layout gave (the pause still holds).",
       wrong: wrong("Say whether a label showed under the pane or after closing it, and which.")
     },
 
@@ -1066,7 +1092,7 @@
     // ===== EKB The Kitchen Board starts by itself =====
 
     "s7-ekb": {
-      before: BEFORE + " \"Simulating another posture closes it\" can't be done while the board shows (Settings can't open over a player): write \"posture part not reachable in the simulator\" in the note. Plan 10 minutes.",
+      before: BEFORE + " " + CHIP + " Plan 10 minutes.",
       steps: [].concat(
         prep({ on: ["Kitchen Board starts by itself"], posture: "Flat" }),
         OPEN_SETTINGS.slice(1),
@@ -1080,11 +1106,15 @@
         OPEN_RACE_PLAYER,
         [
           "From the moment **Kitchen Board** appears in the top bar, count about 15 seconds.",
-          "When the board shows, look at it, then tap its **Close**."
+          "When the board shows, look at it."
+        ],
+        chip("Flat"),
+        [
+          "Watch the board for 5 seconds."
         ],
         OPEN_SETTINGS,
         [
-          "Scroll to **Debug**: set **Posture** to **Flat**, then back to **Book** (this ends the hand close's hold).",
+          "Scroll to **Debug**: set **Posture** to **Flat** (if it isn't already), then back to **Book**.",
           TO_EXPERIMENTS,
           "Under **Kitchen Board starts by itself**, tap **More**, then **Pretend the phone is standing**.",
           "Go back and tap **Done**. Don't play anything for 6 minutes.",
@@ -1092,8 +1122,8 @@
           "Go back, tap **Done**, play the race again in the single player, and wait 30 seconds."
         ]
       ),
-      expect: "About 15 seconds after the timing loads (the **Kitchen Board** button appears), the Kitchen Board opens over the video by itself, in large type. After the 6-minute wait the Pretend has lapsed: the button is tappable again (not grey), and playing the race opens no board.",
-      wrong: wrong("Say how many seconds after the timing loaded the board came (or that it never came), and the button's state after 6 minutes.")
+      expect: "About 15 seconds after the timing loads (the **Kitchen Board** button appears), the Kitchen Board opens over the video by itself, in large type. Tapping **Flat** on the floating chip closes it at once, and the video plays on. After the 6-minute wait the Pretend has lapsed: the button is tappable again (not grey), and playing the race opens no board.",
+      wrong: wrong("Say how many seconds after the timing loaded the board came (or that it never came), whether Flat closed it, and the button's state after 6 minutes.")
     }
 
   });

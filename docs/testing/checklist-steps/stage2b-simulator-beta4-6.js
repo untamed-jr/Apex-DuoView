@@ -7,8 +7,12 @@
 //   the picture-in-picture button moves the video to a small window and frees the rooms, so a pose can be
 //   changed mid-video and the player brought back. Going to the Home Screen also starts picture in
 //   picture, but then the player stays on top when you come back.
-// - Multiview has no picture-in-picture button and stays on top in picture in picture, so a pose can't
-//   be changed while a multiview plays: close it, change the pose, open it again.
+// - Multiview has no picture-in-picture button and stays on top in picture in picture, so Settings
+//   can't be reached while a multiview plays.
+// - Since build 46, while Simulate fold is on, a small chip ("Fold: Book 95°") floats over every
+//   screen, the multiview, the player and the Kitchen Board included, and changes the pose in place
+//   (chip() below). The rows that need a pose change in the middle of a multiview or under a cover use
+//   it; the others keep their Settings or picture-in-picture route, which still works.
 (function () {
   var NEED = "You need the iPhone Duo simulator open on the MacBook, with Apex DuoView running and signed in to F1 TV (see Before you start).";
   var GEAR = "Tap the **Settings** button: the gear at the top right of the **Race Weekend**, **Paddock** or **Archive** screen. (It is not there while a video fills the screen.)";
@@ -67,12 +71,15 @@
   var CLOSE_PLAYER = "Tap the picture once to show the controls, then tap **✕** (Close) at the top left.";
   var PIP_BUTTON = "Tap the picture once to show the controls, then tap the picture-in-picture button at the top right, just before the AirPlay button (a rectangle with an arrow into a smaller rectangle). The video moves to a small floating window and the app's rooms show.";
   var RESTORE = "Click the small floating video window once to show its buttons, then click the button at its top that sends it back to full screen. The player comes back.";
-  // A pose change in the middle of a single-feed video.
-  function midFold(posture, extra) {
-    var s = [PIP_BUTTON, GEAR, DEBUG, "Tap **Posture** and choose **" + posture + "**."];
-    if (extra) s.push(extra);
-    s.push(DONE, RESTORE);
-    return s;
+  // The floating fold control (build 46): it shows only while Simulate fold is on.
+  var CHIP = "While **Simulate fold** is on, a small chip floats over every screen, videos included. It reads **Fold:**, then the posture and the hinge angle (for example **Fold: Book 95°**). If it covers something you need, press on it and drag it out of the way.";
+  // A pose change with the floating chip, without leaving the video.
+  function chip(posture) {
+    return [
+      "Tap the floating chip **Fold: …**. A small panel **Simulate fold** opens over the screen.",
+      "In the panel's row of choices, tap **" + posture + "**.",
+      "Tap the ✕ at the panel's top right. The panel folds back into the chip, which now reads **Fold: " + posture + "** and the angle."
+    ];
   }
   var HOME = "Go to the Home Screen: in the Simulator's menu bar choose **Device › Home** (or press Shift (⇧) + Command (⌘) + H).";
   var HOME_PIP = HOME + " The video goes on playing in a small floating window.";
@@ -400,7 +407,7 @@
     },
 
     "s6-recap": {
-      before: NEED + " The recap plays once per session, so this row uses the race, then the qualifying. On the simulator, the phone is 'closed' through picture in picture: tap the picture-in-picture button, set Closed in Settings, then bring the player back. The part with a cover (closing the phone while the Kitchen Board or a sheet is up) can't be made here, since the picture-in-picture button is hidden under a cover: leave it for the phone.",
+      before: NEED + " The recap plays once per session, so this row uses the race, then the qualifying. The phone is 'closed' with the floating chip, over the video. " + CHIP + " The race's part closes the phone under the Kitchen Board first (a cover), so the one recap of the race is the one that waits for the cover to go.",
       steps: [
         GEAR,
         "In the section **Closed phone**, check **Recap after the flag** is on.",
@@ -409,20 +416,24 @@
         DONE
       ].concat(single(), [
         CONTROLS,
-        "Drag the scrubber to just past the small black-and-white square under it near the end (the chequered flag). Let it play 20 seconds."
-      ], midFold("Closed"), [
+        "Drag the scrubber to just past the small black-and-white square under it near the end (the chequered flag). Let it play 20 seconds.",
+        "Under a cover: tap the picture once to show the controls.",
+        "Tap **Kitchen Board**. The board covers the video."
+      ], chip("Closed"), [
+        "Watch for 30 seconds: nothing should play over the board.",
+        "Tap the board, then tap its **Close**.",
         "Watch for 60 seconds without touching anything."
-      ], midFold("Flat"), midFold("Closed"), [
+      ], chip("Flat"), chip("Closed"), [
         "Watch for 20 seconds: nothing should play this time.",
         CLOSE_PLAYER,
         "Before the flag, on the qualifying (it has had no recap yet):"
       ], fold("Flat"), single(QUALI), [
         "Leave it well before the end (before the last black-and-white square under the scrubber)."
-      ], midFold("Closed"), [
+      ], chip("Closed"), [
         "Watch for 30 seconds."
       ]),
-      expect: "Race, after the flag: closing the phone plays the recap: six cards, about 10 seconds each, the first saying \"Swipe to skip\"; the video plays on underneath. Opening and closing again plays nothing (once per session). Qualifying closed before the flag: no recap.",
-      wrong: "Write which part did not happen (no recap, a recap twice, a recap before the flag). " + SHOT
+      expect: "Race, after the flag, closed under the Kitchen Board: nothing plays while the board shows; a few seconds after the board closes (the phone still closed), the recap plays: six cards, about 10 seconds each, the first saying \"Swipe to skip\"; the video plays on underneath. Opening and closing again plays nothing (once per session). Qualifying closed before the flag: no recap.",
+      wrong: "Write which part did not happen (a recap over the board, no recap after the board closed, a recap twice, a recap before the flag), and which close played a recap if one came later than expected (for example only at the second Closed). " + SHOT
     },
 
     "s6-recap-cards": {
@@ -454,7 +465,7 @@
     },
 
     "s6-dotd": {
-      before: NEED + " The real note comes only in a live Grand Prix; here Debug shows it. Each press of the Debug button shows the note over the next player you open. The parts with the next-live prompt and with \"Back to where you were\" need a posture change in the middle of a multiview or a live session, which the simulator can't do: leave them for the phone and the weekend.",
+      before: NEED + " The real note comes only in a live Grand Prix; here Debug shows it. Each press of the Debug button shows the note over the next player you open. The part with the next-live prompt needs a live session: leave it for the weekend. " + CHIP,
       steps: [
         GEAR,
         DEBUG,
@@ -482,9 +493,20 @@
       ], multi(), [
         "Tap **Switch layout** (circling arrows) until the two onboards show with **Racing** and **Lap against lap** under the right one (Mirror Lap). The note shows at the top right.",
         "Tap **Pick two cars**: the note hides while the list is up.",
-        "Tap **Cancel**: the note comes back."
+        "Tap **Cancel**: the note comes back.",
+        CLOSE_PLAYER,
+        "Under \"Back to where you were\":"
+      ], fold("Closed"), [
+        GEAR,
+        DEBUG,
+        "Tap **Show the Driver of the Day note**.",
+        DONE
+      ], multi(), toLap(16), [
+        "Let it play to lap 17: a card \"Yellow flag · Lap 17\" slides in at the top. While it shows, do the next three steps."
+      ], chip("Book"), [
+        "Every feed jumps back, and a chip \"Rewound to … — Back to where you were\" shows at the top for 15 seconds. Look at where the note sits."
       ]),
-      expect: "The note sits at the top right, under the top buttons, never across the fold, in every posture; its buttons are easy to tap (at least a finger's width tall). It is never seen under the Kitchen Board, a sheet or list of the player's (Predictions, Then and Now, Feeds), the vote's own sheet or Mirror Lap's or the Gap page's pickers; one already up comes back after. Vote opens F1's page in a sheet.",
+      expect: "The note sits at the top right, under the top buttons, never across the fold, in every posture; its buttons are easy to tap (at least a finger's width tall). After the jump it sits just below the chip \"Rewound to … — Back to where you were\", not over it. It is never seen under the Kitchen Board, a sheet or list of the player's (Predictions, Then and Now, Feeds), the vote's own sheet or Mirror Lap's or the Gap page's pickers; one already up comes back after. Vote opens F1's page in a sheet.",
       wrong: "Write the posture and layout, where the note was and what it covered or failed to hide under. " + SHOT
     },
 
@@ -773,18 +795,23 @@
     },
 
     "s4-closed": {
-      before: NEED + " The closed phone's pages are only in multiview, and the simulator can't change the posture while a multiview plays, so the last part (opening the phone on a card) is for the phone.",
+      before: NEED + " The closed phone's pages are only in multiview. " + CHIP,
       steps: fold("Closed").concat(multi(), toLap(18), [
         "Find the three dots on the right edge of the screen. Tap the middle dot: the **Radio Scanner** page.",
         "Swipe left or right on the page until the code at the top is **ANT**.",
         "Let it play through laps 19 to 22: ANT's clips play by themselves as the picture reaches them.",
         "Tap the bottom dot on the right edge: the **Gap Thermometer** page. Watch the gap and its colour as the two cars close up or pull apart."
       ], toLap(16), [
-        "Let it play to lap 17: a card \"Yellow flag · Lap 17\" slides in at the top, with \"Unfold to see\". Do the same at lap 20.",
-        "Tap the top dot on the right edge to go back to the **Picture** page."
+        "Let it play to lap 17: a card \"Yellow flag · Lap 17\" slides in at the top, with \"Unfold to see\".",
+        "Tap the top dot on the right edge to go back to the **Picture** page.",
+        "Let it play on to lap 20: another card \"Yellow flag · Lap 20\" slides in. While it shows, open the phone with the next three steps."
+      ], chip("Book"), [
+        "Look at the videos and the top of the screen straight away: every feed jumps back, and a chip \"Rewound to … — Back to where you were\" shows for 15 seconds.",
+        "Before the 15 seconds are up, tap that chip.",
+        "Look at where the videos are now."
       ]),
-      expect: "The Scanner plays ANT's clips on laps 19, 20 and 22 as the picture reaches them. The Thermometer's colour follows the gap. Each yellow flag (laps 17 and 20) brings its card, with \"Unfold to see\". On the phone, opening it then makes every feed jump to 5 seconds before the flag, and a chip \"Rewound to … — Back to where you were\" (it shows for 15 seconds) brings you back.",
-      wrong: "Write the lap and what was missing. " + SHOT
+      expect: "The Scanner plays ANT's clips on laps 19, 20 and 22 as the picture reaches them. The Thermometer's colour follows the gap. Each yellow flag (laps 17 and 20) brings its card, with \"Unfold to see\". Opening the phone (Book on the chip) while a card shows makes every feed jump to 5 seconds before the flag, and a chip \"Rewound to Yellow flag · Lap … — Back to where you were\" shows for 15 seconds; tapping it brings every feed back to where it was before the jump.",
+      wrong: "Write the lap and what was missing. If nothing jumped when you tapped Book, say whether the card was still showing. " + SHOT
     },
 
     "s4-haptics": {

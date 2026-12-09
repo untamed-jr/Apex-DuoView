@@ -48,6 +48,7 @@ window.BASICS =
   "<li>Click <b>Posture</b> just under it and choose <b>Closed</b>, <b>Flat</b>, <b>Book</b> or <b>Laptop</b>. The <b>Hinge angle</b> slider under it goes from 0° to 180°.</li>" +
   "<li>Click <b>Done</b> at the top right to close Settings. On a wide screen Settings is a panel at the side: <b>Done</b> or a click on the dimmed part closes it.</li>" +
   "</ol>" +
+  "<p>While Simulate fold is on, a small chip floats over every screen, the videos included: <b>Fold:</b>, then the posture and the hinge angle (for example <b>Fold: Book 95°</b>). Tap it to change the posture or the hinge angle without opening Settings, even while a multiview plays; the ✕ at its top right folds it back. Press on it and drag to move it out of the way. It goes when Simulate fold is turned off.</p>" +
   "<p>Higher up, the <b>Fold</b> section also has a <b>Posture</b> line: that one only shows what the app thinks, and its <b>Source</b> line says <b>Simulated</b> while Simulate fold is on and <b>Device</b> when it is off.</p>" +
 
   "<h3>The phone</h3>" +

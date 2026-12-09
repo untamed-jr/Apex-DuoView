@@ -16,19 +16,26 @@ finds. None of it is built yet. v1.0-rc.1 is fixes only (see [the roadmap](../ro
 
 ## Known gaps parked for rc.1
 
-- A feed paused to keep the main feed smooth can show a later frame after a scrub back, until a
-  tap or 30 s brings it back (from before beta 7; fixing it changes the app with every switch off).
 - When the heat note, the corner chip and the answer card show together, they leave a gap between
   them.
 - The tent's page timer keeps running in picture in picture; fix it only if the battery check shows it.
 - A welcome-tour tip for each experiment that is kept.
-- **Testing in the simulator:** Settings (and so Debug › Simulate fold) can't be opened over a
-  multiview, so a pose or hinge angle can't change while a multiview plays. Several simulator rows
-  can only be checked on the phone because of it (the hinge dial's pause, a corner cut stopped by
-  heat, the Kitchen Board closing on a posture change). A small Debug fold control that floats over
-  the player in the simulator would close the gap.
-- Watch This Corner's Settings line ("needs the circuit map and two onboards") only shows while a
-  multiview is open, which Settings never is, so no one can see it.
+
+## Done in build 46 (before the round)
+
+- **Testing in the simulator:** while Simulate fold is on, a small chip ("Fold: Book 95°") floats
+  over everything, the multiview and the players included, with the same Posture choices and
+  Hinge angle slider as Settings › Debug. The rows that needed a pose or hinge change while a
+  multiview plays now use it (the hinge dial and its pause, the dial under Then and Now, the
+  Kitchen Board closing on a posture change, unfolding on a closed-phone card, the recap under a
+  cover, the Driver of the Day note under "Back to where you were"). Settings itself still can't
+  open over a multiview, so the rows that need a switch or a Pretend button mid-multiview stay as
+  they were (More than four feeds off with nine open, the tent's switch while a page shows, a
+  corner cut stopped by Pretend warm).
+- Watch This Corner's Settings row now says what it needs while no multiview is open ("Needs a
+  multiview with the circuit map and two onboards playing").
+- A feed paused to keep the main feed smooth no longer keeps a later frame after a scrub back: a
+  backward seek moves it too, still paused (this changes the app with every switch off).
 
 The full list of rulings and parked items is in the rulings notes in
 [docs/superpowers/notes](../superpowers/notes/).
