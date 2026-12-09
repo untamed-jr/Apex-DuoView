@@ -11,6 +11,9 @@ struct RootView: View {
     /// The fold, tracked from the root so its frame is in root coordinates. The Settings panel and
     /// the multiview lay out by it; it is also in the environment.
     @State private var fold = FoldState()
+    /// Debug's fold simulator floating over everything, players included, while Simulate fold is
+    /// on (in the simulator); with it off there is no such window.
+    @State private var foldControl = FloatingFoldControl()
     /// Settings drawn by the app (`SettingsPanel`) instead of the system sheet: on a wide screen
     /// such as the Duo's inner one, so it can sit on the right-hand screen and glide between there
     /// and the middle as the phone folds.
@@ -134,6 +137,11 @@ struct RootView: View {
         rooms
             .themedBackground()
             .foldTracking(fold)
+            // The floating fold control: the app's window, and whether Simulate fold is on.
+            .background { FoldControlAnchor(control: foldControl) }
+            .onChange(of: fold.source, initial: true) { _, source in
+                foldControl.setSimulating(source == .fake, fold: fold)
+            }
             .overlay(alignment: .top) {
                 if case .signingIn = model.auth {
                     ProgressView("Signing in")
