@@ -158,8 +158,8 @@ struct RaceWeekendRoom: View {
                             }
                         }
                     }
-                    .padding(.horizontal)
                 }
+                .tileRowMargins()
             }
         }
     }

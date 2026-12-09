@@ -21,10 +21,28 @@ struct RowView: View {
                             TileView(item: item, style: style, now: now)
                         }
                     }
-                    .padding(.horizontal)
                 }
+                .tileRowMargins()
             }
         }
+    }
+}
+
+extension View {
+    /// A room's horizontal row of tiles (a `ScrollView(.horizontal)`): the side margins as the
+    /// scroll view's content margins, and the row drawn only inside the room's safe area.
+    ///
+    /// Where the system keeps a strip of the screen for its own chrome (the Duo's floating tab
+    /// rail and toolbar buttons at the trailing edge, phone shots of build 45), a horizontal
+    /// scroll view draws its tiles on into that strip, under the controls, while the rest of the
+    /// page stops at it; at rest a row's second tile sat under the rail and the gear. Clipped to
+    /// its own frame, the row stops where the page does: a tile peeks at the edge of the safe
+    /// area, never under a control, and the scroll view's own safe-area inset plus the margin
+    /// still lets the last tile scroll fully into view.
+    /// The margin is the 16 pt the rows had from `.padding(.horizontal)` inside the scroll view.
+    func tileRowMargins() -> some View {
+        contentMargins(.horizontal, 16, for: .scrollContent)
+            .clipped()
     }
 }
 

@@ -41,8 +41,8 @@ struct UpNextRow: View {
                             tile(pick)
                         }
                     }
-                    .padding(.horizontal)
                 }
+                .tileRowMargins()
             }
         }
     }
