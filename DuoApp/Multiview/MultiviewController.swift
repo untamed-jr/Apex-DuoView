@@ -1532,9 +1532,12 @@ final class MultiviewController {
             feed.parked = false
         }
         seek(main, toSeconds: target, purpose: .move)
-        // Frozen feeds are lined up again when they come back. A feed the heat guard holds moves
-        // back with a backward seek, still paused, so its tile never shows a later moment.
-        for feed in otherFeeds where feed.positioned && (!isFrozen(feed) || (shift < 0 && extraHeld.contains(feed.channelId))) {
+        // Backward, every frozen feed moves too, still paused (the struggle rule, a speed hold,
+        // Then and Now's hold, the heat guard), so no tile keeps a moment from later than the
+        // picture. Forward, frozen feeds stay where they are and line up when they come back.
+        // Moving a paused feed changes none of the freeze's own state: its 30 s, its bring-back
+        // and the feed with the sound stay as they were.
+        for feed in otherFeeds where feed.positioned && (!isFrozen(feed) || shift < 0) {
             let time = feed.player.currentTime()
             guard time.isNumeric else { continue }
             seek(feed, toSeconds: time.seconds + shift, purpose: .move)
