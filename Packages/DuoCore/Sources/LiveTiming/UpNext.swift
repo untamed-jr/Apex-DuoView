@@ -194,7 +194,8 @@ public enum UpNext {
     }
 }
 
-/// The kind of video a plain block stands for (`UpNextText.plainKind`); the app picks its symbol.
+/// The kind of video a plain block stands for (`UpNextText.plainKind`, from F1 TV's subtype and
+/// genre only); the app picks its symbol.
 public enum PlainPictureKind: Sendable, Equatable, CaseIterable {
     /// Practice, qualifying, a sprint or the race.
     case session
@@ -242,19 +243,34 @@ public enum UpNextText {
     /// Said on a page's plain block.
     public static let pictureHiddenSpoken = "Picture hidden to avoid spoilers"
 
-    /// What a plain block shows instead of a video's picture: the kind of video, from what F1 TV
-    /// files it as (`TimingRef.isSession`, its genre and subtype, `CatalogItem.isShow`), never from
-    /// its picture or anything that happened after its time. A session (practice, qualifying, a
-    /// sprint or the race); one of F1 TV's shows, analysis, interviews or press conferences;
-    /// anything else (highlights, "Race in 30", a documentary).
+    /// What a plain block shows instead of a video's picture: the kind of video, from F1 TV's two
+    /// kind fields only, its content subtype and its genre (a fixed list of categories such as
+    /// "Race", "Practice", "Post-Race Show", "Race In 30"). Never from its title, its timing
+    /// reference's title, its picture, or anything after its time, so a title that names a result
+    /// can't change the symbol.
+    /// - `.talk`: the subtype is analysis, a press conference, a show or an episodic show; or a
+    ///   replay whose genre has the word "Show" ("Post-Race Show", "Pre-Qualifying Show").
+    /// - `.session`: a replay (or scheduled or live event) whose genre is a session's: Race, Full
+    ///   Race, Practice, Qualifying, Sprint, Sprint Race, Sprint Qualifying, Sprint Shootout.
+    /// - `.video`: anything else (highlights, "Race In 30", features, documentaries).
     public static func plainKind(_ item: CatalogItem) -> PlainPictureKind {
-        if item.timingRef?.isSession == true { return .session }
-        if item.isShow { return .talk }
-        let kind = "\(item.genre) \(item.subtype)".lowercased().replacingOccurrences(of: "_", with: " ")
-        let talk = ["analysis", "press conference", "interview", "podcast", "debrief", "preview", "talk"]
-        if talk.contains(where: { kind.contains($0) }) { return .talk }
+        let subtype = item.subtype.uppercased().replacingOccurrences(of: "_", with: " ")
+            .trimmingCharacters(in: .whitespaces)
+        let genre = item.genre.trimmingCharacters(in: .whitespaces).lowercased()
+        if ["ANALYSIS", "PRESS CONFERENCE", "SHOW", "EPISODIC SHOW", "INTERVIEW"].contains(subtype) {
+            return .talk
+        }
+        guard ["REPLAY", "LIVE EVENT", "LIVE"].contains(subtype) else { return .video }
+        if genre.split(whereSeparator: { !$0.isLetter }).contains("show") { return .talk }
+        if sessionGenres.contains(genre) { return .session }
         return .video
     }
+
+    /// F1 TV's genres for a session itself, lowercased.
+    private static let sessionGenres: Set<String> = [
+        "race", "full race", "practice", "qualifying", "sprint", "sprint race", "sprint qualifying",
+        "sprint shootout",
+    ]
 
     /// A video's tile title that can't name a result, for any pick that isn't live: F1 TV's own
     /// title or picture can carry a winner's name or a podium. The session's name for a session

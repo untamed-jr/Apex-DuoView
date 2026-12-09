@@ -361,25 +361,39 @@ import Library
         #expect(Self.plain(CatalogItem(contentId: 7, title: "Winner", subtype: "PRESS_CONFERENCE")) == "Press conference")
     }
 
-    /// A plain block's symbol comes from the kind of video F1 TV files it as, never its title.
+    /// A plain block's symbol comes from F1 TV's subtype and genre only, never a title. The pairs
+    /// are the ones F1 TV's own pages carry (the F1TV fixtures).
     @Test func plainKindFollowsTheKindOfVideo() {
-        let race = CatalogItem(contentId: 1, title: "2026 Abu Dhabi Grand Prix", genre: "Race", year: 2026,
-                               timingRef: Self.ref("2026 Abu Dhabi Grand Prix"))
-        #expect(UpNextText.plainKind(race) == .session)
-        let fp2 = CatalogItem(contentId: 2, title: "2026 São Paulo GP - Practice 2", genre: "Practice", year: 2026,
-                              timingRef: Self.ref("2026 São Paulo GP - Practice 2"))
-        #expect(UpNextText.plainKind(fp2) == .session)
-        // Shows, analysis and press conferences, by genre or subtype.
-        #expect(UpNextText.plainKind(CatalogItem(contentId: 3, title: "Post-Race Show", genre: "Post-Race Show")) == .talk)
-        #expect(UpNextText.plainKind(CatalogItem(contentId: 4, title: "Jolyon Palmer's Analysis", genre: "Analysis")) == .talk)
-        #expect(UpNextText.plainKind(CatalogItem(contentId: 5, title: "Winner", subtype: "PRESS_CONFERENCE")) == .talk)
-        #expect(UpNextText.plainKind(CatalogItem(contentId: 6, title: "Press", genre: "Press Conference")) == .talk)
-        // Highlights carry the race's key but are not the session; a title alone never decides.
-        let highlights = CatalogItem(contentId: 7, title: "NOR wins in Brazil", genre: "Race Highlights", year: 2026,
-                                     timingRef: Self.ref("NOR wins in Brazil"))
+        func kind(_ subtype: String, _ genre: String, title: String = "Item") -> PlainPictureKind {
+            UpNextText.plainKind(CatalogItem(contentId: 1, title: title, subtype: subtype, genre: genre))
+        }
+        // Sessions: a replay whose genre is a session's.
+        #expect(kind("REPLAY", "Race") == .session)
+        #expect(kind("REPLAY", "Practice") == .session)
+        #expect(kind("REPLAY", "Qualifying") == .session)
+        #expect(kind("REPLAY", "Sprint Qualifying") == .session)
+        // Shows, analysis and press conferences, by subtype, or a replay of a "… Show" genre.
+        #expect(kind("REPLAY", "Post-Race Show") == .talk)
+        #expect(kind("REPLAY", "Pre-Qualifying Show") == .talk)
+        #expect(kind("ANALYSIS", "Jolyon Palmer's Analysis") == .talk)
+        #expect(kind("ANALYSIS", "Tech Talk") == .talk)
+        #expect(kind("SHOW", "The Cooldown Room") == .talk)
+        #expect(kind("EPISODIC_SHOW", "Off The Grid") == .talk)
+        #expect(kind("PRESS CONFERENCE", "Race") == .talk)
+        #expect(kind("PRESS_CONFERENCE", "") == .talk)
+        // Highlights, even of a session, and anything else: a video.
+        #expect(kind("HIGHLIGHTS", "Practice") == .video)
+        #expect(kind("RACE HIGHLIGHTS", "Race Highlights") == .video)
+        #expect(kind("EXTENDED HIGHLIGHTS", "Race In 30") == .video)
+        #expect(kind("FEATURE", "Radio Rewind") == .video)
+        #expect(kind("DOCUMENTARIES", "On The Limit") == .video)
+        // The title never decides, nor does a timing reference's title.
+        #expect(kind("HIGHLIGHTS", "Race Highlights", title: "Show-stopping win: the post-race show") == .video)
+        #expect(kind("", "", title: "Jolyon Palmer's Analysis") == .video)
+        let highlights = CatalogItem(contentId: 2, title: "NOR wins in Brazil", subtype: "HIGHLIGHTS",
+                                     genre: "Race Highlights", year: 2026,
+                                     timingRef: Self.ref("2026 São Paulo Grand Prix"))
         #expect(UpNextText.plainKind(highlights) == .video)
-        #expect(UpNextText.plainKind(CatalogItem(contentId: 8, title: "Race In 30", genre: "Race In 30")) == .video)
-        #expect(UpNextText.plainKind(CatalogItem(contentId: 9, title: "Analysis of the winner's interview")) == .video)
     }
 
     @Test func distinctTilesDropsSameReadingVideos() {
