@@ -54,7 +54,7 @@ Object.assign(window.STEPS, {
     wrong: "Mark **Problem**. Copy the error lines (Command (⌘) + C) and send them to Claude, saying it is the MultiviewView type-check. The fix (moving the covered: expression into a computed property) is Claude's to make; don't edit the code yourself."
   },
   "m7-e24-ekb": {
-    before: "The app running in the iPhone Duo simulator and signed in (see Before you start). It needs a session with timing: the São Paulo race replay. The simulator's fake hinge can't move while the board covers the player, so this is the Mac half of the check; the real hinge is tried on the phone in T-E1 and T-E7.",
+    before: "The app running in the iPhone Duo simulator and signed in (see Before you start). It needs a session with timing: the São Paulo race replay. This row keeps the hinge still while the board shows (the Mac half of the check); the real hinge is tried on the phone in T-E1 and T-E7.",
     steps: [
       "Click the gear (**Settings**) at the top right of the app.",
       "Scroll to **Team radio** and check that **Hinge mixer** is off. If it is on, click it to switch it off.",
