@@ -9,12 +9,22 @@ weekend) and only the fixes it turns up.
 
 ## v1.0-beta.7.1 — First Mac build (pre-release, not tested on the phone yet)
 
-A fix release for beta 7 (builds 43 and 44). The published beta 7 didn't compile: its first Mac
+A fix release for beta 7 (builds 43 to 45). The published beta 7 didn't compile: its first Mac
 build stopped at three errors in the Island. Beta 7.1 fixes those and the two problems a compile
 sweep found, and is the first version of betas 4 to 7 that builds on the Mac, with **0 warnings**
-(owner's Mac, 2026-12-02). It also ships the open-source licence texts inside the app and holds
-the opening screen longer. Nothing else in the app changes; everything in beta 7's list below still
+(owner's Mac, 2026-12-02). It also ships the open-source licence texts inside the app, holds the
+opening screen longer and credits its creator there and in Settings. Nothing else in the app changes; everything in beta 7's list below still
 waits for the test round on the phone.
+
+### Build 45 — the creator's credit
+
+- The opening screen shows "Created by **untamed-jr** · github.com/untamed-jr" under the version.
+- Settings › About adds "Created by untamed-jr" with github.com/untamed-jr, which opens the GitHub
+  profile in Safari when tapped. Words this build adds: "Created by untamed-jr".
+
+**Untested — check later (build 45)**
+- The credit line fits on the opening in every pose, the closed outer screen included.
+- Settings › About › Created by untamed-jr opens the profile in Safari.
 
 ### Build 44 — a longer opening
 

@@ -281,6 +281,17 @@ struct SettingsView: View {
                 LogoTile(size: 44, glow: false)
                 Text(versionText)
             }
+            // The creator's credit; opens the GitHub profile in Safari when tapped.
+            Link(destination: URL(string: "https://github.com/untamed-jr")!) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Created by untamed-jr")
+                    Text("github.com/untamed-jr")
+                        .font(.footnote)
+                        .foregroundStyle(Theme.textSecondary)
+                }
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityHint("Opens in Safari")
             // The race history is F1DB's (CC BY 4.0), a file in the app; only this link opens F1DB,
             // in Safari, when tapped.
             Link(ClassicText.credit, destination: Self.f1dbURL)

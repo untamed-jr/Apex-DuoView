@@ -153,12 +153,17 @@ struct OpeningView: View {
             .foregroundStyle(Theme.textSecondary)
     }
 
-    /// Version, the unofficial-app notice and the subscription line, all lined up the same way.
+    /// Version, the creator's credit, the unofficial-app notice and the subscription line, all lined
+    /// up the same way.
     private func finePrint(_ alignment: HorizontalAlignment) -> some View {
         VStack(alignment: alignment, spacing: 6) {
             Text(Self.versionLine)
                 .font(.system(.caption, design: .monospaced))
                 .foregroundStyle(Theme.textSecondary)
+            // The creator's credit (owner, 2026-12-09). Text only: the opening takes no taps but a skip.
+            Text("Created by **untamed-jr** · github.com/untamed-jr")
+                .font(.caption)
+                .foregroundStyle(Theme.textPrimary)
             Text("Unofficial app. Not associated with Formula 1 companies. F1, FORMULA ONE and related marks are trade marks of Formula One Licensing B.V.")
                 .font(.caption2)
                 .foregroundStyle(Theme.textSecondary)
