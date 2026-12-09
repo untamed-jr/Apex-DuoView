@@ -37,12 +37,15 @@ extension View {
     /// scroll view draws its tiles on into that strip, under the controls, while the rest of the
     /// page stops at it; at rest a row's second tile sat under the rail and the gear. Clipped to
     /// its own frame, the row stops where the page does: a tile peeks at the edge of the safe
-    /// area, never under a control, and the scroll view's own safe-area inset plus the margin
-    /// still lets the last tile scroll fully into view.
+    /// area, never under a control (nor taking a tap there: the touch area is clipped too), and
+    /// the scroll view's own safe-area inset plus the margin still lets the last tile scroll
+    /// fully into view.
     /// The margin is the 16 pt the rows had from `.padding(.horizontal)` inside the scroll view.
     func tileRowMargins() -> some View {
         contentMargins(.horizontal, 16, for: .scrollContent)
             .clipped()
+            // Touches too: a tile's hidden part beside the rail would still take a tap.
+            .contentShape(Rectangle())
     }
 }
 

@@ -270,7 +270,7 @@ struct TimingMapButton: View {
 
 /// The "Strategy" control, beside Map: shows or hides the Strategy Lab's panel. Only for content
 /// with timing, and hidden while the multiview's layout shows the Lab itself. `iconOnly` on a
-/// narrow bar (the closed phone, the single-feed player): the icon alone; VoiceOver still reads
+/// narrow bar (the single-feed player): the icon alone; VoiceOver still reads
 /// "Strategy", selected while the panel shows.
 struct StrategyButton: View {
     let strategy: StrategyController

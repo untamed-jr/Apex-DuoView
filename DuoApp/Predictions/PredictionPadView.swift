@@ -324,7 +324,7 @@ struct PredictionPadView: View {
 
 /// The "Predictions" control beside Then and Now: opens the pad as a sheet. Only for a race or
 /// sprint with timing, never while laptop's "Predictions" layout shows the pad itself. `iconOnly`
-/// on a narrow bar (the closed phone, the single-feed player); VoiceOver still reads "Predictions".
+/// on a narrow bar (the single-feed player); VoiceOver still reads "Predictions".
 struct PredictionsButton: View {
     let predictions: PredictionController
     let timing: TimingController
