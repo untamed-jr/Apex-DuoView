@@ -2,12 +2,29 @@
 
 Versions follow the standard in [docs/roadmap.md](docs/roadmap.md).
 
-## Next — the test round (not released yet)
+## Unreleased
 
-The next release is the single test round for betas 4 to 7: the Mac build, the simulator, the phone
-and a live weekend, with the bug fixes they turn up. Its builds start at 43.
+Next is v1.0-rc.1: the single test round for betas 4 to 7 (the simulator, the phone and a live
+weekend) and only the fixes it turns up.
 
-### Build 43 — the compile sweep
+## v1.0-beta.7.1 — First Mac build (pre-release, not tested on the phone yet)
+
+A fix release for beta 7 (builds 43 and 44). The published beta 7 didn't compile: its first Mac
+build stopped at three errors in the Island. Beta 7.1 fixes those and the two problems a compile
+sweep found, and is the first version of betas 4 to 7 that builds on the Mac, with **0 warnings**
+(owner's Mac, 2026-12-02). It also ships the open-source licence texts inside the app and holds
+the opening screen longer. Nothing else in the app changes; everything in beta 7's list below still
+waits for the test round on the phone.
+
+### Build 44 — a longer opening
+
+- The opening screen holds for 2.5 s after the small print appears (it was 1 s), so it can be
+  read: about 4 s in all. With Reduce Motion it holds 2.9 s. A tap still skips it at once.
+
+**Untested — check later (build 44)**
+- The opening shows for about 4 s on the phone in every pose, and a tap skips it.
+
+### Build 43 — the compile sweep and the first Mac build
 
 Three reviewers read every app file changed since the owner's last Mac build and type-checked the
 whole app in Swift 6 against DuoCore and stand-ins for Apple's frameworks. They found nothing that

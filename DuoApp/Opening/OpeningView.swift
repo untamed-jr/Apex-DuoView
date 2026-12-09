@@ -2,7 +2,7 @@ import SwiftUI
 
 /// The opening (direction A, "Night circuit", owner 2026-11-18): the floodlit wet corner, red and
 /// white light trails drawn along the racing line, the neon APEX logo lighting up, then the name,
-/// tagline, version and small print. About 1.6 s plus a short hold, once per launch; a tap
+/// tagline, version and small print. About 1.6 s plus a 2.5 s hold, once per launch; a tap
 /// anywhere skips it. With Reduce Motion it is a plain fade.
 ///
 /// iOS's launch screen is the plain near-black `LaunchBackground`, and the first frame here is the
@@ -224,7 +224,8 @@ struct OpeningView: View {
     // MARK: Timing
 
     /// The timeline from the mockups: trails 0–0.7 s, logo 0.2–0.9 s, name and tagline
-    /// 0.85–1.3 s, version and small print 1.15–1.6 s; then a short hold and a fade.
+    /// 0.85–1.3 s, version and small print 1.15–1.6 s; then a 2.5 s hold (owner, 2026-12-09: long
+    /// enough to read it) and a fade.
     private func play() async {
         if reduceMotion {
             withAnimation(.easeOut(duration: 0.3)) {
@@ -234,7 +235,7 @@ struct OpeningView: View {
                 nameShown = true
                 finePrintShown = true
             }
-            await pause(1.4)
+            await pause(2.9)
             await fadeOut()
             return
         }
@@ -246,7 +247,7 @@ struct OpeningView: View {
         withAnimation(.timingCurve(0.2, 0.7, 0.2, 1, duration: 0.4)) { nameShown = true }
         await pause(0.3)
         withAnimation(.easeOut(duration: 0.45)) { finePrintShown = true }
-        await pause(1.0)
+        await pause(2.5)
         await fadeOut()
     }
 
