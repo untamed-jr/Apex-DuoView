@@ -30,6 +30,7 @@ weekend) and only the fixes it turns up.
   clip's play button, and each clip's row is at least 44 pt tall.
 
 **Untested — check later (build 47)**
+
 - Up next on the phone: hidden tiles show the symbol and "Picture hidden · no spoilers", and the
   line drops out at the largest text sizes; a loading or missing picture is still a plain block.
 - Race Weekend on the closed Duo: no tile under the rail, the bell or the gear; scrolled to the
@@ -85,6 +86,7 @@ weekend) and only the fixes it turns up.
 - Version: 1.0-beta.7.1 (build 46).
 
 **Untested — check later (build 46)**
+
 - The Mac build: the fold control's UIKit calls were type-checked here only against stand-ins
   written from Apple's documentation: the window's level (`UIWindow.Level(rawValue:)`), the
   `hitTest(_:with:)` and `canBecomeKey` overrides, `didMoveToWindow`, `UIScene.session.role`, and
@@ -127,6 +129,7 @@ waits for the test round on the phone.
   profile in Safari when tapped. Words this build adds: "Created by untamed-jr".
 
 **Untested — check later (build 45)**
+
 - The credit line fits on the opening in every pose, the closed outer screen included.
 - Settings › About › Created by untamed-jr opens the profile in Safari.
 
@@ -136,6 +139,7 @@ waits for the test round on the phone.
   read: about 4 s in all. With Reduce Motion it holds 2.9 s. A tap still skips it at once.
 
 **Untested — check later (build 44)**
+
 - The opening shows for about 4 s on the phone in every pose, and a tap skips it.
 
 ### Build 43 — the compile sweep and the first Mac build
@@ -161,6 +165,7 @@ stops the build, and two things to fix:
   "Licence texts".
 
 **Untested — check later (build 43)**
+
 - Settings › Credits and licences › Licence texts opens, scrolls, and its text can be selected.
 
 - The Mac build passed (0 warnings). These were the places the sweep marked as most likely to
@@ -232,6 +237,7 @@ here says what is true now. The lists under each build below stay as they were w
 rows, with a tick box and a keep-or-drop column, are in `docs/testing/beta7-test-checklist.html`.
 
 **First, on the Mac (the build, T-B)**
+
 - **The first checks, in this order** (build 42):
   - E28 off: the app launches and a window shows, also after the app is killed in the background.
     The app has an app delegate since build 39, which answers
@@ -275,6 +281,7 @@ rows, with a tick box and a keep-or-drop column, are in `docs/testing/beta7-test
     `PlayerControls`.
 
 **Then, in the simulator (T-S, each experiment's "Try it")**
+
 - **Settings › Experiments:** seven rows above Debug, each with its footer, all off, and under them
   "Experiments are off until you turn them on. Each is tried on the Duo, then kept or dropped."
 - **Hinge dial (E24, build 35):** turn on Settings › Experiments › Hinge dial, then Settings ›
@@ -396,6 +403,7 @@ rows, with a tick box and a keep-or-drop column, are in `docs/testing/beta7-test
   lapses after 5 minutes.
 
 **On the phone (the real Duo)**
+
 - **The hinge's accuracy and report rate (O2):** how close the angle is, and how often it reports
   while the phone opens and closes: for the dial, the hinge mixer and the standing detector.
 - **The dial's feel:** whether a stop change while watching feels good or jarring, and whether the
@@ -446,6 +454,7 @@ rows, with a tick box and a keep-or-drop column, are in `docs/testing/beta7-test
   again.
 
 **On a live race weekend (T-M, then T-E)**
+
 - **The mode sweep (T-M):** every row ok or problem, in the session it names. Practice (P) is
   enough for the rows marked P; qualifying (Q) and the race (R) for the rest.
   - All poses: sign-in; play, close and resume (beta.1); fold and unfold keep the feeds and the
@@ -550,6 +559,7 @@ and footer in `ExperimentText` (its Settings row and stored switch go with it); 
 
 Not on the phone yet. The fixes from the beta.7 final review, in its three areas. Checked on a
 computer only:
+
 - the syntax of every changed app file; and the removal recipe, run for each experiment alone in a
   scratch copy of the app (its folder and every line with its hook mark deleted, E26's block too):
   every app file parses each time, and no name of the removed experiment is left in shared code;
@@ -696,6 +706,7 @@ build.
 ### v1.0-beta.7, build 41 — The Kitchen Board starts by itself
 
 Not on the phone yet. Checked on a computer only:
+
 - the syntax of every changed file, and again with every `// EKB hook` line taken out (`AppModel`
   and `RootView` are then build 40's byte for byte);
 - `BoardAutoStartController` type-checked in Swift 6 against DuoCore, with a CoreMotion stand-in
@@ -779,6 +790,7 @@ The views and the hook lines were read, not compiled. DuoCore is untouched by th
 ### v1.0-beta.7, build 40 — Race Table
 
 Not on the phone yet. Checked on a computer only:
+
 - the syntax of every changed file, and again with every `// E12 hook` line taken out
   (`MultiviewView`, `MultiviewController` and `AppModel` are then build 39's byte for byte);
 - `RaceTableController` type-checked in Swift 6 against DuoCore, with stand-ins for the timing and
@@ -875,6 +887,7 @@ The views and the hook lines were read, not compiled. DuoCore is untouched by th
 ### v1.0-beta.7, build 39 — Two-audience tent
 
 Not on the phone yet. Checked on a computer only:
+
 - the syntax of every changed file, and again with every `// E28 hook` line taken out but the app
   delegate's (`AppModel`, `MultiviewView`, `MultiviewControls` and `GapThermometerView` are then
   build 38's byte for byte; `RadioScannerView` differs by one `return`);
@@ -942,7 +955,7 @@ The views and the hook lines were read, not compiled. DuoCore is untouched by th
 
 - **E28 off: the app launches and a window shows.** The app now has an app delegate that answers
   `application(_:configurationForConnecting:options:)` with `UISceneConfiguration(name: nil,
-  sessionRole:)` for the app's window: check that SwiftUI still fills in its own scene delegate and
+sessionRole:)` for the app's window: check that SwiftUI still fills in its own scene delegate and
   the window shows, at launch and after the app is killed in the background.
 - **The build:**
   - `xcodegen generate` first, for the new folder `DuoApp/Experiments/Tent`;
@@ -992,6 +1005,7 @@ The views and the hook lines were read, not compiled. DuoCore is untouched by th
 ### v1.0-beta.7, build 38 — Voice questions
 
 Not on the phone yet. Checked on a computer only:
+
 - the syntax of every changed file, and again with every `// E27 hook` line taken out (the five
   shared files with hooks are then build 37's, byte for byte);
 - `VoiceController` and `VoiceListener` type-checked in Swift 6 against DuoCore, with stand-ins
@@ -1093,6 +1107,7 @@ The views and the hook lines were read, not compiled. DuoCore is untouched by th
 ### v1.0-beta.7, build 37 — Watch This Corner
 
 Not on the phone yet. Checked on a computer only:
+
 - the syntax of every changed file, and again with every `// E26 hook` line and the multiview's
   E26 block taken out (the shared files are then build 36's, but for one blank line);
 - `CornerController` type-checked in Swift 6 against DuoCore, with stand-ins for the timing, the
@@ -1185,6 +1200,7 @@ The views and the hook lines were read, not compiled. DuoCore is untouched by th
 ### v1.0-beta.7, build 36 — More than four feeds
 
 Not on the phone yet. Checked on a computer only:
+
 - the syntax of every changed file;
 - `MoreFeedsController` type-checked and run in Swift 6 against DuoCore, with stand-ins for the
   multiview, its layout area and iOS's thermal state (no warnings; an injected type error was
@@ -1379,6 +1395,7 @@ builds' own lists is left out; where build 34 changed what an earlier line said,
 what is true now. The lists under each build below stay as they were written.
 
 **First, on the Mac (the build)**
+
 - `xcodegen generate` first, for the new folders `DuoApp/Calendar`, `DuoApp/Standing`,
   `DuoApp/Atlas`, `DuoApp/Island`, `DuoApp/Recap`, `DuoApp/Vote` and `DuoApp/UpNext`, and the new
   target `DuoWidgets` with its folder. Then the zero-warnings build of both targets. Build 34 adds
@@ -1437,6 +1454,7 @@ what is true now. The lists under each build below stay as they were written.
   `CalendarView`, the shared `MeetingRow`, `AtlasView`, `DetailView`, `RootView`'s hook).
 
 **Then, in the simulator**
+
 - **Exit test step 1 with the Debug reminder:** turn on Session reminders and allow notifications,
   then Settings › Debug › "Test reminder in 1 minute"; lock the simulator; it fires; tapping it
   closes Settings and opens the Calendar. The tap's handler is `nonisolated async`, so iOS's
@@ -1579,6 +1597,7 @@ what is true now. The lists under each build below stay as they were written.
   more; picture in picture's start and end don't refresh it.
 
 **On the phone (the real Duo)**
+
 - **The standing pose (Q3, adopted without owner check T-S):** stand the Duo half-open like a book
   on a table, the hinge upright, the inner screen facing the room. iOS should report it as book, so
   the board's tower is on the left screen and its facts on the right. If it shows the outer screen
@@ -1617,6 +1636,7 @@ what is true now. The lists under each build below stay as they were written.
 - **Up next's order against Android:** the same day's picks side by side with Android 0.99.9.
 
 **On a live race weekend**
+
 - **A real reminder (O3, owner check T-C6)** at the next session F1 TV lists, and a tap on it while
   that session is live opens its page. Also how early F1 TV lists a weekend's sessions with times,
   and when it lists next season.
@@ -1988,6 +2008,7 @@ side, which had no build of its own.
 
   The App Group and the extension's identifier are derived from the app's bundle identifier
   (`group.<app id>.widgets` and `<app id>.widgets`), never written down.
+
 - **How to drop them** if the owner's build fails on them, then `xcodegen generate`, and record the
   drop here. To find them: `git log --oneline --grep='^Widgets extension:'` (newest first):
   - **Only the App Group fails:** revert 3 only. The widget then reads "Open Apex DuoView to load
@@ -2159,7 +2180,7 @@ sample points; DuoCore's tests, with three new. The first real compile is the ow
   measured delay under 5 s is ignored (the start falls back to 30 s); a delay you set never is.
 - The board's and the lamp's buttons are at least 44 pt high.
 - Words this build adds where the spec has none (for build 34's reword pass): the steps "−5",
-  "−1", "+1", "+5"; the board's "P1 VER" for the leader and "P4 NOR  +3.2" for your driver.
+  "−1", "+1", "+5"; the board's "P1 VER" for the leader and "P4 NOR +3.2" for your driver.
   The lamp's pretend session with nothing listed reuses the test reminder's "Test session" and
   "Apex DuoView". The board's VoiceOver action reuses the players' "Show controls" and "Hide
   controls".
@@ -2218,7 +2239,7 @@ first real compile is the owner's Mac build.
 
 - **Calendar:** Race Weekend's top bar has "Calendar" with a bell. This season opens on
   "Upcoming": the weekend under way, or else the next, is marked, with its sessions listed under it
-  in your time ("Fri 21 Nov · 9:30 PM  Practice 1"), then the season by month. "Your time" says
+  in your time ("Fri 21 Nov · 9:30 PM Practice 1"), then the season by month. "Your time" says
   which zone ("Times in your time zone (GMT)"). A season picker goes back to 1981: from 2018 a
   season's weekends by month, before that its videos, as the season pages show them. Tap a weekend
   to open it. In book or flat, the months are on the left screen and the marked weekend's
@@ -2313,6 +2334,7 @@ the phone, then a live race weekend. Nothing from the builds' own lists is left 
 under each build below stay as they were written.
 
 **First, on the Mac (the build)**
+
 - Build 23: the zero-warnings build (`xcodegen generate` first: a new folder `DuoApp/Mirror`). Not
   compiled here: the new views and sheets, the segmented picker, the controller's background
   builds and their Swift 6 isolation.
@@ -2334,6 +2356,7 @@ under each build below stay as they were written.
   players; the classic's system-pause report; the list row's ⟳.
 
 **Then, in the simulator**
+
 - **Mirror Lap at Turn 1 (exit-test step 1, O1, by eye):** the São Paulo race replay, Mirror Lap
   on the pair **LEC/LIN (cars 16 and 41)**. Each time LIN's onboard turns into the Senna S, LEC's
   does too, within about a quarter of a second, and the pill changes as one gains. Then "Lap
@@ -2421,6 +2444,7 @@ under each build below stay as they were written.
   about 10 s of each answer).
 
 **On the phone (the real Duo)**
+
 - Jitter of the held onboard under its speed changes: does it stutter? (At 2× the smoothing is all
   but gone: the lag moves twice as fast per tick.)
 - **The hinge strip on the real Duo (Q3):** whether it reads in the crease.
@@ -2448,6 +2472,7 @@ under each build below stay as they were written.
   its first 30 s (it pauses).
 
 **On a live race weekend**
+
 - Live Mirror Lap at the first live weekend after build 23: one alignment seek when "Started"
   arrives (the distance series start again from the grid then), not more.
 - The rare case where three agreeing bad position samples ahead of a car swap the pair for tens of
@@ -2969,6 +2994,7 @@ One list for builds 17 to 22, with what a later build answered taken out. The li
 build below stay as they were written.
 
 **First, in the simulator**
+
 - **The close check** (tests the lock-screen teardown): play a replay in the single-feed player,
   close it, then tap a car in another one and close again; nothing crashes. If closing crashes,
   the suspect is the last line of `PlayerController.stopNowPlaying()` (`removePlayer` on the
@@ -3003,6 +3029,7 @@ build below stay as they were written.
 - Panning with headphones on the Mac running the simulator; centred without.
 
 **On the phone**
+
 - **Owner check T-R1 is still open:** play an onboard and list its audio options; is its
   team-radio track continuous radio, clips only, or onboard sound? The mixer is built for clips
   only; T-R1 decides whether a continuous-radio crossfade is added later.
@@ -3046,6 +3073,7 @@ build below stay as they were written.
   often the angle comes, and whether the 5° dead zone feels steppy.
 
 **On a live weekend**
+
 - **A live multiview:** four feeds play; the onboards are the right drivers; swapping a feed in
   Feeds plays it; a tile that stops comes back by itself once (a fresh PLAY); picking it again
   later than a minute after its last link tries again. Removing a stopped feed and adding it
@@ -3079,6 +3107,7 @@ live multiview now plays each feed on its own FairPlay session.
   multiview PLAY, or a stop, clears them.
 
 Untested — check later (on the phone, during a live session: the simulator can't play FairPlay):
+
 - everything above: four feeds play; the onboards are the right drivers; swapping a feed in
   Feeds plays it; 10 minutes without a stall; "Watch the main feed" still shows if F1 TV refuses;
 - the first build on the Mac (only the syntax of the app files was checked here).
@@ -3282,15 +3311,15 @@ player); the first real compile is the owner's Mac build.
 - **A haptic for each event**, felt as the picture reaches it, in either player (the multiview,
   and the single-feed player, which has no closed-phone pages):
 
-  | Event | Feel |
-  |---|---|
-  | Yellow flag | two short soft taps (at most once a minute of picture time) |
-  | Safety car | three firm pulses |
-  | Virtual safety car | three soft pulses |
-  | Red flag | one long strong buzz, 0.8 s |
-  | Your driver pits | a rising ramp |
-  | Purple sector | one crisp tick (your driver) |
-  | Chequered flag | a slow triple |
+  | Event              | Feel                                                        |
+  | ------------------ | ----------------------------------------------------------- |
+  | Yellow flag        | two short soft taps (at most once a minute of picture time) |
+  | Safety car         | three firm pulses                                           |
+  | Virtual safety car | three soft pulses                                           |
+  | Red flag           | one long strong buzz, 0.8 s                                 |
+  | Your driver pits   | a rising ramp                                               |
+  | Purple sector      | one crisp tick (your driver)                                |
+  | Chequered flag     | a slow triple                                               |
 
 - At most one haptic every 2 s; when two come close together the stronger waits for its turn
   (red, safety car, VSC, chequered, yellow, pits, purple) and the weaker is dropped. Only normal
@@ -3760,11 +3789,11 @@ Builds 11 to 16. In short:
   - the last 5 laps with sector colours;
   - a mini map with only this car highlighted (tap a car there to pick it);
   - the drawn and labelled "Saved for beta.4: team radio" spot.
-  In Race Engineer any car tapped (console, map, tower, Battle chip) becomes the top onboard;
-  when no other spot can take it (the usual four feeds: an onboard, the world feed you hear, the
-  tracker and the data feed), it takes the top onboard's place — never the feed you hear. The
-  feeds remembered from Race Engineer (for next time, a preset, or "make these the default")
-  keep the feed that was the main one before it first, even after a tap.
+    In Race Engineer any car tapped (console, map, tower, Battle chip) becomes the top onboard;
+    when no other spot can take it (the usual four feeds: an onboard, the world feed you hear, the
+    tracker and the data feed), it takes the top onboard's place — never the feed you hear. The
+    feeds remembered from Race Engineer (for next time, a preset, or "make these the default")
+    keep the feed that was the main one before it first, even after a tap.
 - **Scrub Deck** (laptop, the default with one feed): an event strip — lights out, pit stops
   (small ticks, a tall one for your driver), safety car, VSC and red flag bands, each new fastest
   lap, retirements, the chequered flag — and, for races and sprints, a lap chart with one line per
@@ -3840,11 +3869,11 @@ Builds 11 to 16. In short:
     build" until build 14. With one feed, Scrub Deck is now the default; beta.2's "Saved for
     beta.3" placeholder is gone. Without timing, the bottom half says "Loading timing…" or "No
     timing for this session" instead.
-  The map and tower in these layouts are the same as the floating panels (tap a car, the Battle
-  chip, −1 s / +1 s, turning the map); a floating panel the layout already shows hides while it
-  does, and the Map button hides while the layout shows both. Layout changes and folds glide, as in beta.2. Without timing (loading, unavailable, or no
-  timing for this session) a remembered data layout shows the fold's default instead, and comes
-  back once the timing is there.
+    The map and tower in these layouts are the same as the floating panels (tap a car, the Battle
+    chip, −1 s / +1 s, turning the map); a floating panel the layout already shows hides while it
+    does, and the Map button hides while the layout shows both. Layout changes and folds glide, as in beta.2. Without timing (loading, unavailable, or no
+    timing for this session) a remembered data layout shows the fold's default instead, and comes
+    back once the timing is there.
 - **The tower fits its width:** narrower than its full set of columns (a resized panel, the
   Director's Desk column) it drops the interval, then the last lap (PIT then shows in the gap's
   place).

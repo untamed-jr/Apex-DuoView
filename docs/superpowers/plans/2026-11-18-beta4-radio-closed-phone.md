@@ -3,12 +3,14 @@
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Add the drivers' voices and make the closed phone useful:
+
 - team radio by lap, in step with the picture, with transcripts made on the phone;
 - the closed phone's three pages (Picture, Radio Scanner, Gap Thermometer) with Unfold to See;
 - a small haptic vocabulary for flags and your driver;
 - two book layouts (Onboard and Logbook, Ear-Matched Rivals) and the hinge as an audio mixer.
 
 **Architecture:**
+
 - **Logic in DuoCore**, Foundation only, tested on Linux:
   - radio clips, lap labels and the transcription queue (`LiveTiming`);
   - the event detector and haptic schedule shared by haptics and Unfold to See (`LiveTiming`);
@@ -21,6 +23,7 @@
   - SwiftUI views for each surface.
 
 **Tech Stack:**
+
 - Swift 6 with strict concurrency, SwiftUI and UIKit;
 - AVFoundation (`AVAudioEngine`, `AVAudioPlayerNode`, `AVAudioUnitTimePitch`, `AVAudioSession`);
 - Speech (`SpeechAnalyzer`, `SpeechTranscriber`, `DictationTranscriber`, `SFSpeechRecognizer`);
@@ -122,6 +125,7 @@ task's work, and live keeps the single-feed fallback it has now.
 ## Global Constraints
 
 **Weekend freeze (Las Vegas, build 16 under live test)**
+
 - The owner tests build 16 live from FP1, Thu 19 Nov 16:30 PST, to the race, Sat 21 Nov 20:00 PST. The phone stays on the race build (commit `cc569d2`) until after the race; new work on `main` is only built in the Mac simulator until then.
 - **Tasks 1–7 may merge to `main` at any time.** They must be purely additive:
   - new files and new types only;
@@ -134,17 +138,20 @@ task's work, and live keeps the single-feed fallback it has now.
 - If a hotfix to build 16 is needed during the weekend, it goes first. Any beta.4 branch is then rebased onto it.
 
 **Platform and language**
+
 - iOS 27.1 deployment target.
 - Swift 6 language mode with `SWIFT_STRICT_CONCURRENCY: complete`.
 - App types that touch UI, AVFoundation, Speech or Core Haptics are `@MainActor`, except the `Transcriber` actor.
 - Callbacks from AVFoundation, Speech, Core Haptics or URLSession are `@Sendable` and hop to the main actor with plain values.
 
 **DuoCore and dependencies**
+
 - DuoCore imports Foundation only; the existing conditional `import CoreGraphics` in `LayoutEngine.swift` stays.
 - No third-party dependencies anywhere.
 - New app frameworks (app only): Speech, Core Haptics, `AVAudioEngine`.
 
 **Hosts and privacy**
+
 - No new hosts. Clip audio comes from `https://livetiming.formula1.com/static/` + SessionInfo `Path` + the capture's `Path` (`RadioClips.audioURL`).
 - A clip is fetched first **without** the F1 TV sign-in. On 401/403, it is fetched once more with `Authorization: Bearer`, only to that URL. Nothing else gets the token.
 - A refusal never signs the user out.
@@ -154,6 +161,7 @@ task's work, and live keeps the single-feed fallback it has now.
 - No radio audio (mp3) is ever committed. Tests use timing lines only.
 
 **Picture time** (beta.3's rules hold)
+
 - A clip exists once picture time ≥ its `Utc`. Before that it is not listed, counted, badged, carded, ticked, transcribed for display, or played.
 - "Show the whole race" (`TimingSettings.showWholeRace`) also shows the whole radio list (`visible(at: nil)`).
 - Rewinding past a playing clip's `Utc` stops it.
@@ -161,6 +169,7 @@ task's work, and live keeps the single-feed fallback it has now.
 - Cards and haptics fire only when normal play crosses the event. They never fire on data arriving, a seek or a scrub, and not for 2 s of picture time after a seek.
 
 **Numbers**
+
 - Transcription:
   - one clip at a time, nearest picture time first, up to 120 000 ms ahead;
   - a clip not done in 45 s is skipped;
@@ -177,6 +186,7 @@ task's work, and live keeps the single-feed fallback it has now.
 - Clip ducking: feeds silent while a clip plays (Android `RADIO_DUCK = 0`), unless the mixer is on.
 
 **Copy** (verbatim from the spec; beta.1–beta.3 copy stays)
+
 - Radio panel:
   - "Team radio", "Hide team radio", "Radio";
   - "Radio shows up here as it happens.", "No radio from {CODE} yet.";
@@ -214,6 +224,7 @@ task's work, and live keeps the single-feed fallback it has now.
   - "Transcribe a test clip" (Debug; removed before release).
 
 **Lap labels** (formatting lives in the app; rulings for what the spec leaves open)
+
 - `.lap(n)` → "Lap n"; `.beforeStart` → "Before the start"; `.afterFlag` → "After the flag".
 - `.qualifying(part: 2, remainingMs: 492_000)` → "Q2 · 8:12 left". A nil part → "Qualifying"; a nil remaining → "Q2".
 - `.practice(elapsedMs:)` → "m:ss", or "h:mm:ss" from an hour.
@@ -221,11 +232,13 @@ task's work, and live keeps the single-feed fallback it has now.
 - The Radio list shows a header whenever a row's label differs from the row above. Lapped drivers can repeat a header; that is accepted (Android parity: the driver's own lap).
 
 **Screens**
+
 - Inner screen 951×669 pt flat, fold at x 456–496; 669×951 turned for laptop.
 - **The outer screen is 466 × 678 pt** (portrait), measured by the owner on 2026-11-18 in Settings › Fold. Closed layouts still take their size from the view (`GeometryReader`) and scale type from it; the measured size is for mockups and checks, not hard-coded in the app.
 - The closed layout applies wherever the multiview's is used (narrower than 600 pt, or posture closed), so also on any iPhone.
 
 **Build, fixtures, commits**
+
 - `Config/Version.xcconfig`: `BETA_LABEL = beta.4` from Task 10. `CURRENT_PROJECT_VERSION` goes 17, 18, 19, 20, 21 at Tasks 10, 11, 12, 13, 14; build 22 is the final fixes.
 - **Fixtures** are timing lines trimmed by `spike/trim_fixtures.py` from the owner's raw data in the **main checkout's** `spike/beta3-fixtures/`, which git ignores.
   - A worktree has no copy. The controller gives the implementer that absolute path, or copies the folder into the worktree's `spike/` (it stays ignored).
@@ -236,6 +249,7 @@ task's work, and live keeps the single-feed fallback it has now.
 - Every build adds a CHANGELOG build section with an "Untested — check later" list (beta.3's format).
 
 **Checking app code** (agents cannot compile the app)
+
 - **`swiftc -parse`** on every new or changed app file: syntax only.
 - **Linux typecheck harness** for the app's pure files (no SwiftUI, AVFoundation, Speech or Core Haptics imports), as for builds 11–16:
   - a scratch SwiftPM package in the scratchpad, outside the repo, named `apptc17`, `apptc18`… per build;
@@ -247,6 +261,7 @@ task's work, and live keeps the single-feed fallback it has now.
 - Pure app files must not import SwiftUI, so the harness can take them. Put formatting, row building, copy and decisions there.
 
 **Real-device checks (the iPhone Duo arrived 2026-11-18)**
+
 - The feel of haptics, the outer screen, the hinge mixer's feel, transcription speed and a real unfold are owner checks on the build that adds each. They are not deferred to beta.7.
 
 ## Review Focus
@@ -282,6 +297,7 @@ Tasks 1, 2 and 5 wait for the radio groundwork, being built by another worker, t
 ### Task 1: Radio logic (groundwork, landing separately): verify and complete
 
 **Files:**
+
 - Check, and complete where short: `Packages/DuoCore/Sources/LiveTiming/Radio.swift` (groundwork).
 - Create, unless the groundwork already has it: `Packages/DuoCore/Sources/LiveTiming/TranscriptionQueue.swift`.
 - Modify: `spike/trim_fixtures.py`, which writes two new slices:
@@ -291,6 +307,7 @@ Tasks 1, 2 and 5 wait for the radio groundwork, being built by another worker, t
 - Test: `Packages/DuoCore/Tests/LiveTimingTests/RadioTests.swift` (groundwork); create `RadioRaceTests.swift` and `TranscriptionQueueTests.swift`.
 
 **Interfaces** (confirm against the merged code; the controller fixes later tasks' Consumes lines to match):
+
 - Produces (groundwork):
   - `public struct RadioFileTime: Sendable, Hashable`.
   - `public struct RadioClip: Sendable, Hashable { utc: UTCms; racingNumber: String; path: String; fileTime: RadioFileTime?; init(utc:racingNumber:path:); func fileUtc(gmtOffsetSeconds:) -> UTCms? }`.
@@ -337,6 +354,7 @@ Tasks 1, 2 and 5 wait for the radio groundwork, being built by another worker, t
 ### Task 2: Event detector and haptic schedule
 
 **Files:**
+
 - Create:
   - `Packages/DuoCore/Sources/LiveTiming/CompanionEvents.swift`
   - `Packages/DuoCore/Sources/LiveTiming/HapticSchedule.swift`
@@ -345,6 +363,7 @@ Tasks 1, 2 and 5 wait for the radio groundwork, being built by another worker, t
   - `HapticScheduleTests.swift`
 
 **Interfaces:**
+
 - Consumes: `LoadedSession` (`flags`, `timing`, `sessionStatus`, `drivers`), `RadioClips` (Task 1), `TrackStatusKind`.
 - Produces:
   - `public enum CompanionEventKind: Sendable, Equatable`, with these cases:
@@ -400,10 +419,12 @@ Tasks 1, 2 and 5 wait for the radio groundwork, being built by another worker, t
 ### Task 3: Gap pair
 
 **Files:**
+
 - Create: `Packages/DuoCore/Sources/LiveTiming/GapPair.swift`
 - Test: `Packages/DuoCore/Tests/LiveTimingTests/GapPairTests.swift`
 
 **Interfaces:**
+
 - Consumes: `LoadedSession`, `TimingTimeline`, `RaceLines.trendLaps`, `F1Values` (gap text parsing).
 - Produces:
   - `public enum GapTrend: Sendable, Equatable { case closing, growing, steady }`: steady within 100 ms.
@@ -439,6 +460,7 @@ Tasks 1, 2 and 5 wait for the radio groundwork, being built by another worker, t
 ### Task 4: Closed pages and the hinge mixer curve
 
 **Files:**
+
 - Create:
   - `Packages/DuoCore/Sources/Multiview/ClosedPager.swift`
   - `Packages/DuoCore/Sources/Multiview/HingeMixer.swift`
@@ -447,6 +469,7 @@ Tasks 1, 2 and 5 wait for the radio groundwork, being built by another worker, t
   - `HingeMixerTests.swift`
 
 **Interfaces:**
+
 - Produces:
   - `public enum ClosedPage: String, CaseIterable, Codable, Sendable { case picture, radio, gap }`
   - `public enum ClosedPager`:
@@ -477,10 +500,12 @@ Tasks 1, 2 and 5 wait for the radio groundwork, being built by another worker, t
 ### Task 5: Logbook model and race control by car
 
 **Files:**
+
 - Create: `Packages/DuoCore/Sources/LiveTiming/Logbook.swift`
 - Test: `Packages/DuoCore/Tests/LiveTimingTests/LogbookTests.swift`
 
 **Interfaces:**
+
 - Consumes: `LoadedSession`, `RaceEvents.list(until:session:)` (`.pit(car:)` with `end`), `StintTimeline`, `TimingTimeline.completedLaps(of:upTo:)`, `RadioClips` (Task 1).
 - Produces:
   - `public struct RaceControlEntry: Sendable, Equatable { t: UTCms; text: String; cars: [String] }`
@@ -512,10 +537,12 @@ Tasks 1, 2 and 5 wait for the radio groundwork, being built by another worker, t
 ### Task 6: Beta.4 settings store
 
 **Files:**
+
 - Create: `Packages/DuoCore/Sources/Multiview/CompanionSettings.swift`
 - Test: `Packages/DuoCore/Tests/MultiviewTests/CompanionSettingsTests.swift`
 
 **Interfaces:**
+
 - Consumes: `KeyValueStore`, `ClosedPage` (Task 4), `HapticKind` (Task 2).
 - Produces:
   - `public enum CardGroup: String, CaseIterable, Codable, Sendable { case flags, myStopsAndRadio, myPositions, chequered }`, and `static func of(_ kind: CompanionEventKind) -> CardGroup?`:
@@ -550,11 +577,13 @@ Tasks 1, 2 and 5 wait for the radio groundwork, being built by another worker, t
 ### Task 7: Radio probe for owner check T-A4
 
 **Files:**
+
 - Modify:
   - `spike/timing_recorder.py`: add `--radio`;
   - `spike/.gitignore`: add `radio-probe/`.
 
 **Interfaces:**
+
 - Produces: `pbpaste | python3 spike/timing_recorder.py --radio`.
   - It downloads the first three race clips of `2026/2026-11-08_São_Paulo_Grand_Prix/2026-11-08_Race/` (paths from its TeamRadio file): first with no `Authorization`, then with the pasted token.
   - It saves to `spike/radio-probe/`.
@@ -570,6 +599,7 @@ Tasks 1, 2 and 5 wait for the radio groundwork, being built by another worker, t
 ### Task 8: Radio in the session's loading (DuoCore, after freeze)
 
 **Files:**
+
 - Modify:
   - `Packages/DuoCore/Sources/LiveTiming/TimingArchive.swift`:
     - `LoadedSession` gains `radio: RadioClips` and `raceControl: [RaceControlEntry]` (init defaults: empty);
@@ -581,6 +611,7 @@ Tasks 1, 2 and 5 wait for the radio groundwork, being built by another worker, t
   - `LiveFeedTests.swift`
 
 **Interfaces:**
+
 - Consumes: Tasks 1 and 5.
 - Produces: `LoadedSession.radio`, `LoadedSession.raceControl`.
 - Merged API this task builds on:
@@ -604,10 +635,12 @@ Tasks 1, 2 and 5 wait for the radio groundwork, being built by another worker, t
 ### Task 9: Book layouts Onboard and Logbook, and Rivals (DuoCore, after freeze)
 
 **Files:**
+
 - Modify: `Packages/DuoCore/Sources/Multiview/LayoutEngine.swift`.
 - Test: `Packages/DuoCore/Tests/MultiviewTests/LayoutEngineTests.swift`, against `Fixtures/layouts-reference.json`.
 
 **Interfaces:**
+
 - Produces:
   - `optionIDs(posture: .book, feedCount:, hasTiming: true)` appends `book.logbook`, then `book.rivals` when `feedCount >= 2`. Lists without timing are unchanged.
   - `DataRegions` gains `logbook: CGRect?`, `leftStrip: CGRect?` and `rightStrip: CGRect?` (default nil; `rects` includes them).
@@ -636,6 +669,7 @@ Tasks 1, 2 and 5 wait for the radio groundwork, being built by another worker, t
 ### Owner check before Task 10 (T-A4)
 
 The owner runs `pbpaste | python3 spike/timing_recorder.py --radio` on the Mac (about 5 minutes) and shares the report only. Its answer fixes O5:
+
 - whether clips need the token;
 - the format;
 - typical duration.
@@ -648,6 +682,7 @@ Task 10 works either way (no token first, then once with it). The answer goes in
 ### Task 10: App, build 17 — radio on replays
 
 **Files:**
+
 - Create in `DuoApp/Radio/`:
   - `RadioController.swift`
   - `RadioAudio.swift`
@@ -671,6 +706,7 @@ Task 10 works either way (no token first, then once with it). The answer goes in
   - `CHANGELOG.md`
 
 **Interfaces:**
+
 - Consumes:
   - `LoadedSession.radio` (Task 8), `RadioClips`, `RadioLapLabel`, `CompanionSettings` (Task 6);
   - `TranscriptionQueue` (Task 1): transcripts are `[String: String]` keyed by clip path, with `TranscriptionQueue.noWords` as the "no words" text (there is no `TranscriptResult`). Rows read them only through `transcript(for:at:)` and `transcribing(visibleAt:in:)`, never from the raw `running` or `results`, so nothing later than picture time reaches a row;
@@ -734,6 +770,7 @@ Task 10 works either way (no token first, then once with it). The answer goes in
 ### Task 11: App, build 18 — transcripts
 
 **Files:**
+
 - Create in `DuoApp/Radio/`:
   - `Transcriber.swift`
   - `TranscriptStore.swift` (pure)
@@ -749,6 +786,7 @@ Task 10 works either way (no token first, then once with it). The answer goes in
   - `CHANGELOG.md`
 
 **Interfaces:**
+
 - Consumes: `TranscriptionQueue` (Task 1). There is no `TranscriptResult`: a transcript is a `String`, and `TranscriptionQueue.noWords` stands for "no words".
 - Produces:
   - `enum TranscriberReadiness: Sendable, Equatable { case ready, downloadingModel, unavailable, permissionDenied }`, declared in the pure `TranscriptState.swift` so the harness can take it.
@@ -795,6 +833,7 @@ side by side (probes B and C) and are the right drivers (owner, FP1). So a live 
 each feed with its own PLAY and its own key session.
 
 **Files:**
+
 - Modify:
   - `Packages/DuoCore/Sources/F1TV/PlayCoordinator.swift`: live feeds alongside the one-session
     rule.
@@ -804,6 +843,7 @@ each feed with its own PLAY and its own key session.
 - Test: `Packages/DuoCore/Tests/F1TVTests/PlayCoordinatorTests.swift`.
 
 **Interfaces:**
+
 - Consumes: `PlayCoordinator.play(contentId:channelId:)`'s request (Safari-style `player_bm`,
   `webHLS`), `Channel.playChannelId` (nil for INTERNATIONAL, which answers 404 when asked by
   channelId), `PlayInfo.isFairPlay`, `PlayInfo.licenseURL`, `FairPlayKeys(f1:licenseURL:)` with
@@ -841,13 +881,13 @@ each feed with its own PLAY and its own key session.
 - [ ] **Step 2: Run the tests.** Expected: FAIL.
 - [ ] **Step 3: Implement the coordinator.** Run all DuoCore tests: PASS, 0 warnings.
 - [ ] **Step 4: Implement the app side.** `swiftc -parse` on the changed files; no `print`, no
-  token or licence URL in any string or log.
+      token or licence URL in any string or log.
 - [ ] **Step 5: CHANGELOG** (Unreleased: "Live multiview", untested: everything; it can only be
-  tried on the phone during a live session, since the simulator can't play FairPlay).
+      tried on the phone during a live session, since the simulator can't play FairPlay).
 - [ ] **Step 6: Commit** "Live multiview: each feed on its own FairPlay session".
 - [ ] **Owner check T-B11b (next live weekend, on the phone):** a live session › Watch multiview
-  plays four feeds; the onboards are the right drivers; swapping a feed in Feeds plays it; 10
-  minutes without a stall; "Watch the main feed" still shows if F1 TV refuses.
+      plays four feeds; the onboards are the right drivers; swapping a feed in Feeds plays it; 10
+      minutes without a stall; "Watch the main feed" still shows if F1 TV refuses.
 
 ### Task 12: App, build 19 — the closed phone and Unfold to See
 
@@ -860,6 +900,7 @@ and the Picture page in `ClosedPagerView`. Since build 16 the closed layout alre
 width (`MultiviewLayout.input`).
 
 **Files:**
+
 - Create in `DuoApp/Closed/`:
   - `ClosedPagerView.swift`
   - `RadioScannerView.swift`
@@ -877,6 +918,7 @@ width (`MultiviewLayout.input`).
   - `CHANGELOG.md`
 
 **Interfaces:**
+
 - Merged API notes:
   - `.radio(car:path:)` carries the clip path.
   - Pass `listening: []` to this task's detector (auto-play comes from `radio.crossed`), or drop `.radio` cards for cars other than the favourite.
@@ -938,6 +980,7 @@ width (`MultiviewLayout.input`).
 ### Task 13: App, build 20 — haptics
 
 **Files:**
+
 - Create in `DuoApp/Haptics/`:
   - `HapticsPlayer.swift`
   - `HapticPatterns.swift` (pure: pattern descriptions as plain values)
@@ -950,6 +993,7 @@ width (`MultiviewLayout.input`).
   - `CHANGELOG.md`
 
 **Interfaces:**
+
 - Merged API notes:
   - `HapticSchedule` has no timer. Poll `due(now:)` on the 500 ms tick, and call `reset()` on a `.seek`.
   - Play a haptic only when `haptics && hapticOn(kind)` and the hardware supports haptics.
@@ -982,6 +1026,7 @@ width (`MultiviewLayout.input`).
 ### Owner check before Task 14 (T-R1)
 
 On the São Paulo replay, play an onboard and list its audio options. Listen to whether its team-radio track is continuous radio, clips only, or onboard sound (Q1).
+
 - **If continuous:** the mixer crossfades commentary with that onboard while it plays.
 - **Otherwise:** the mixer mixes clips only.
 
@@ -990,6 +1035,7 @@ Task 14's Step 3 follows the answer.
 ### Task 14: App, build 21 — Onboard and Logbook, Ear-Matched Rivals, the hinge mixer
 
 **Files:**
+
 - Create in `DuoApp/Book/`:
   - `LogbookView.swift`
   - `RivalsStrip.swift`
@@ -1004,6 +1050,7 @@ Task 14's Step 3 follows the answer.
   - `CHANGELOG.md`
 
 **Interfaces:**
+
 - Merged API notes:
   - `GapPair.defaultPair` is nil outside races: fall back to the neighbours in `ClosedPager.raceOrder`.
   - The logbook's tyres are already formatted as Race Engineer's ("Medium", nil when unknown); show them as given.

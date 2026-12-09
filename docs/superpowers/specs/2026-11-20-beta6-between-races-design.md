@@ -19,6 +19,7 @@ and "what to watch next".
 Lamp, Archive Atlas, recap and Dynamic Island work".
 
 **As steps (owner, iPhone Duo simulator, São Paulo 2026 replays unless stated):**
+
 1. **Calendar and a reminder.** Race Weekend › Calendar: the season by month, the next weekend's
    sessions in the simulator's time. Change the simulator's time zone (Settings › General › Date &
    Time): the times move, the days follow. Turn reminders on and allow notifications when asked.
@@ -50,6 +51,7 @@ The roadmap gives beta.6 the Duo ideas 5 (fold-shut recap), 10 (Island Flag Ring
 test"), 14 (Archive Atlas), 22 (Kitchen Board) and 23 (Countdown Lamp), and says the Android app's
 features are carried over in betas 1 to 6. Checked against the code on 2026-11-20, three are not in
 yet:
+
 - **Calendar and reminders.** The app has each season's weekends (`SeasonView`) and the latest
   weekend's schedule in local time (`RaceWeekendRoom`'s `ScheduleView`), but no season calendar
   with "Upcoming" and no reminders (no `UserNotifications` anywhere in `DuoApp/`). Android:
@@ -106,6 +108,7 @@ DuoCore Foundation-only and tested on Linux, the layout and privacy rules), with
 `BETA_LABEL = beta.6`, build numbers continuing from beta.5's last.
 
 New:
+
 - **A widget extension target** (`project.yml`, XcodeGen: a WidgetKit app extension embedded in the
   app). It holds the Live Activity's views and, if Q7 is B, the countdown widget. The app's
   Info.plist gains `NSSupportsLiveActivities`. The Live Activity's attributes type sits in a small
@@ -160,7 +163,7 @@ Each feature gives: **Sees**, **Data**, **Copy**, **Replay / live** and **Duo**.
 
 - **Sees:** a "Calendar" button with a bell in Race Weekend's top bar. The season by month; in the
   current season the weekends still to come under "Upcoming", the one under way or next marked,
-  with its sessions listed under it in your time (Q1): "Fri 21 Nov · 9:30 PM  Practice 1". The page
+  with its sessions listed under it in your time (Q1): "Fri 21 Nov · 9:30 PM Practice 1". The page
   opens scrolled to Upcoming (Android). A season picker goes back to 1981: from 2018 the season's
   weekends, before that its full races and other videos, as `SeasonView` (which the Calendar
   replaces for the current season; Archive keeps its season pages) **(controller's call)**. Tap a
@@ -271,8 +274,8 @@ Each feature gives: **Sees**, **Data**, **Copy**, **Replay / live** and **Duo**.
   5. the race's story strip: lights out, safety cars, VSCs, red flags and the flag on one line;
   6. a radio moment **(added)**: the winner's last transcribed clip after the flag, if beta.4 has
      one.
-  It ends on the closed Picture page. The video keeps playing (the podium) and its sound; the recap
-  is silent.
+     It ends on the closed Picture page. The video keeps playing (the podium) and its sound; the recap
+     is silent.
 - **Data:** the loaded session at picture time (tower at the flag, `RaceEvents`, pit stops, stints,
   TeamRadio with transcripts). Live: the same once the flag is reached in the picture.
 - **Copy:** "Recap"; "Podium"; "{CODE}'s race"; "P{start} → P{finish}"; "{n} stops"; "Fastest
@@ -338,8 +341,8 @@ Each feature gives: **Sees**, **Data**, **Copy**, **Replay / live** and **Duo**.
   5. the next weekend's schedule card ("Next: {Session} · {time}" or "Next race weekend · {dates}");
   6. "Pick up where you left off" (a bookmark under 3 days old);
   7. one race from the archive, a different one each day ("From the archive").
-  Anything watched to the end is left out. Android's carousel turns by itself; here it is a
-  normal row **(controller's call: a row matches the rest of the iOS rooms)**.
+     Anything watched to the end is left out. Android's carousel turns by itself; here it is a
+     normal row **(controller's call: a row matches the rest of the iOS rooms)**.
 - **Data:** `liveNow()`, `home()` featured items, the latest and next weekend, watch history,
   bookmarks, `archiveRaces()`.
 - **Copy:** Android's reasons, quoted above.

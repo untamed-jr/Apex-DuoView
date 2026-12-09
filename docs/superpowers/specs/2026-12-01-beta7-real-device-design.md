@@ -10,6 +10,7 @@ beyond the roadmap are marked **(added)**.
 ## Goal and exit test
 
 Beta.7 is the beta of the real phone. Two things happen in it:
+
 - **The build:** the roadmap's five experiments (ideas 24 to 28), the Race Table (idea 12) and the
   Kitchen Board's automatic start are built. Each sits behind its own switch in
   Settings › Experiments, off by default.
@@ -23,6 +24,7 @@ are the test round. Nothing in the build waits for the phone.
 24 to 28 tried, then kept or dropped".
 
 **As steps (owner, on the iPhone Duo, one live weekend: practice, qualifying and the race):**
+
 1. **The mode sweep.** Every row of the mode table under "Owner checks" (T-M), in the session it
    names. Each row is marked ok or problem on the test checklist. This includes the device rows
    carried from earlier betas (the Dynamic Island, the outer screen, the hinge strip, haptics, the
@@ -42,6 +44,7 @@ simulator. The paths are given in each feature's **Try it** line.
 
 The roadmap gives beta.7 the experiments 24 to 28, "tried on the real device", and moves the Race
 Table (idea 12) here because "it needs the real hardware". The earlier specs leave these to beta.7:
+
 - **Beta.2:** more than about four live feeds is "the beta.7 experiment on the Duo"; how many feeds
   the hardware handles is measured on the real device (beta.2 O3).
 - **Beta.4:** voice questions "stay a beta.7 experiment"; transcripts on a real iPhone (O4); the
@@ -120,6 +123,7 @@ was marked beta.7" below.
 ## Constraints
 
 Beta.6's constraints still hold:
+
 - Swift 6 strict concurrency, iOS 27.1, XcodeGen, no third-party dependencies;
 - DuoCore Foundation-only, tested on Linux with `cd Packages/DuoCore && /opt/swift/usr/bin/swift test -j 2`;
 - the layout rules (16:9 aspect-fit tiles, 6 pt margins, at least 200 pt wide, nothing in the fold);
@@ -130,6 +134,7 @@ build, so beta.7's builds are 35 to 41, and build 42 is the review fixes. `MARKE
 1.0.
 
 New:
+
 - **Apple frameworks in the app only:**
   - CoreMotion (the board's automatic start: device motion, which needs no permission);
   - AVFAudio's `AVAudioEngine` and `AVAudioApplication` (voice);
@@ -188,7 +193,7 @@ These hold for every feature below.
      this iPhone. The app never listens to you.";
    - the README's Privacy line on Voice questions;
    - `LegacySpeech` in `Transcriber.swift`: the line marked `// E27 word` is `private enum
-     LegacySpeech {` again, and its doc comment's sentence naming `VoiceListener` goes.
+LegacySpeech {` again, and its doc comment's sentence naming `VoiceListener` goes.
 4. Where a revert stops on a line next to another experiment's line in a shared file, keep the
    other line and drop this one. The grep in step 1 lists every such line.
 5. Delete its case from `Experiment`. Its Settings row and stored switch go with it; a stored
@@ -197,6 +202,7 @@ These hold for every feature below.
 7. A line in the CHANGELOG.
 
 The plan lists each experiment's files and commits. The shared commits stay:
+
 - the switchboard;
 - the Experiments section;
 - the one that makes `LayoutEngine`'s shape helpers visible inside the Multiview module.
@@ -224,13 +230,14 @@ Each feature gives: **Sees**, **Logic**, **Reuses**, **Copy**, **Off means**, **
 - **The stops** reuse layouts that already exist **(controller's call; cost if wrong: a different
   layout per stop)**:
 
-  | Posture | Picture | Picture and data | Data |
-  |---|---|---|---|
-  | Book | `book.perScreen` (two or more feeds), `book.across` (one) | `book.dataScreen` | `book.logbook` |
-  | Laptop | the posture's first layout without timing | `laptop.scrubDeck` | `laptop.raceEngineer` |
+  | Posture | Picture                                                   | Picture and data   | Data                  |
+  | ------- | --------------------------------------------------------- | ------------------ | --------------------- |
+  | Book    | `book.perScreen` (two or more feeds), `book.across` (one) | `book.dataScreen`  | `book.logbook`        |
+  | Laptop  | the posture's first layout without timing                 | `laptop.scrubDeck` | `laptop.raceEngineer` |
 
   A stop whose layout doesn't fit the screen leaves the layout as it is. Without timing, the dial
   is idle.
+
 - **Logic:** the hinge mixer's angle handling, unchanged. A `HingeMixer` takes every reading (its
   smoothing, 5° dead zone and `settle()` timer). Its "commentary" share is the openness: 0 at 70°,
   1 at 160°. The dial turns that share into a stop:
@@ -260,16 +267,17 @@ Each feature gives: **Sees**, **Logic**, **Reuses**, **Copy**, **Off means**, **
   and presets take nine. Layouts for five to nine feeds **(controller's call: nine, a 3 × 3 grid
   on the flat screen; cost if wrong: one constant)**:
 
-  | Posture | Layouts, default first |
-  |---|---|
-  | Flat | 5–6 feeds: "Main and five" (`flat.wide.mainCorner`: the main tile takes 2 × 2 cells of a 3 × 3 grid, the others the remaining cells), "Grid" (`flat.wide.grid`: 3 × 2). 7–9: "Grid" (3 × 3). |
-  | Book | "Grid on each screen" (`book.wide.gridEach`: the feeds split between the screens, left first, each a two-column grid of up to three rows). Up to 7 feeds also "Main left" (`book.wide.mainLeft`: the main tile alone on the left, the rest in a two-column grid on the right). |
-  | Laptop | "Main up, grid down" (`laptop.wide.mainUpGridDown`: the main tile in the top half, the rest in a grid of three columns and up to three rows below: the laptop screen is 669 pt wide, so a fourth column would be under 200 pt). |
-  | Closed | Unchanged: two stacked, the rest hidden. |
+  | Posture | Layouts, default first                                                                                                                                                                                                                                                         |
+  | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+  | Flat    | 5–6 feeds: "Main and five" (`flat.wide.mainCorner`: the main tile takes 2 × 2 cells of a 3 × 3 grid, the others the remaining cells), "Grid" (`flat.wide.grid`: 3 × 2). 7–9: "Grid" (3 × 3).                                                                                   |
+  | Book    | "Grid on each screen" (`book.wide.gridEach`: the feeds split between the screens, left first, each a two-column grid of up to three rows). Up to 7 feeds also "Main left" (`book.wide.mainLeft`: the main tile alone on the left, the rest in a two-column grid on the right). |
+  | Laptop  | "Main up, grid down" (`laptop.wide.mainUpGridDown`: the main tile in the top half, the rest in a grid of three columns and up to three rows below: the laptop screen is 669 pt wide, so a fourth column would be under 200 pt).                                                |
+  | Closed  | Unchanged: two stacked, the rest hidden.                                                                                                                                                                                                                                       |
 
   Every tile is at least 200 pt wide, measured for this spec on the 951 × 669 pt flat screen: a
   3 × 3 cell is 309 × 174 pt. Book and laptop without a usable fold lay out as flat, as today.
   With more than four feeds, ⟳ offers only these layouts.
+
 - **The heat guard:**
   - At iOS's "serious" thermal state or above, feeds 5 to 9 stop showing pictures. It uses the
     same freeze as beta.2's "only the main feed keeps its picture", applied to slots 4 and up.
@@ -516,22 +524,22 @@ Each feature gives: **Sees**, **Logic**, **Reuses**, **Copy**, **Off means**, **
 Every place an earlier spec, plan, note or the roadmap points at beta.7 or "experiment", and what
 this beta does with it:
 
-| Item | Where | Here |
-|---|---|---|
-| More than about four live feeds | beta.2 non-goals | Built: experiment 25 |
-| How many feeds the hardware handles | beta.2 O3 | Checked: T-E2, with 25's heat guard |
-| The ring layout | beta.2 non-goals | Left out: the owner dropped it |
-| Race Table | beta.2, beta.6 non-goals, roadmap idea 12 | Built: feature 6 |
-| Voice questions | beta.4 non-goals | Built: experiment 27 |
-| Transcripts on a real iPhone | beta.4 O4 | Checked: T-M |
-| Hinge mixer, "experiment-grade until the Duo" | beta.4 Q6 | Checked and kept or dropped: T-E8; not moved |
-| Haptics' feel, the outer screen, a real unfold | beta.4 rulings | Checked: T-M |
-| Mirror Lap's hinge strip on the real hinge | beta.5 Q3 | Checked: T-M |
-| The Kitchen Board's automatic start | beta.6 Q4 | Built: feature 7 |
-| Burn-in, heat, battery with the board on | beta.6 O7 | Checked: T-M |
-| Island Flag Ring, Director's Desk, Then and Now "need device test" | roadmap ideas 10, 11, 18 | Checked: T-M |
-| Real-device checks of betas 1 and 2 | beta.1 and beta.2 constraints | Checked: T-M |
-| Automated device checks | roadmap | Left out of the build (Non-goals) |
+| Item                                                               | Where                                     | Here                                         |
+| ------------------------------------------------------------------ | ----------------------------------------- | -------------------------------------------- |
+| More than about four live feeds                                    | beta.2 non-goals                          | Built: experiment 25                         |
+| How many feeds the hardware handles                                | beta.2 O3                                 | Checked: T-E2, with 25's heat guard          |
+| The ring layout                                                    | beta.2 non-goals                          | Left out: the owner dropped it               |
+| Race Table                                                         | beta.2, beta.6 non-goals, roadmap idea 12 | Built: feature 6                             |
+| Voice questions                                                    | beta.4 non-goals                          | Built: experiment 27                         |
+| Transcripts on a real iPhone                                       | beta.4 O4                                 | Checked: T-M                                 |
+| Hinge mixer, "experiment-grade until the Duo"                      | beta.4 Q6                                 | Checked and kept or dropped: T-E8; not moved |
+| Haptics' feel, the outer screen, a real unfold                     | beta.4 rulings                            | Checked: T-M                                 |
+| Mirror Lap's hinge strip on the real hinge                         | beta.5 Q3                                 | Checked: T-M                                 |
+| The Kitchen Board's automatic start                                | beta.6 Q4                                 | Built: feature 7                             |
+| Burn-in, heat, battery with the board on                           | beta.6 O7                                 | Checked: T-M                                 |
+| Island Flag Ring, Director's Desk, Then and Now "need device test" | roadmap ideas 10, 11, 18                  | Checked: T-M                                 |
+| Real-device checks of betas 1 and 2                                | beta.1 and beta.2 constraints             | Checked: T-M                                 |
+| Automated device checks                                            | roadmap                                   | Left out of the build (Non-goals)            |
 
 ## Logic library (DuoCore, tested on Linux)
 
@@ -632,16 +640,16 @@ build.
 - **T-M, the mode sweep (one live weekend):** each row ok or problem. Practice is enough for the
   rows marked P; qualifying (Q) and the race (R) for the rest.
 
-  | Pose | Modes |
-  |---|---|
-  | All | Sign-in; play, close and resume (beta.1); fold and unfold keep feeds and position (beta.2); haptics on flags (beta.4, R); the Dynamic Island and Lock Screen (beta.6, R) |
-  | Flat | Every flat layout with four feeds (P); Director's Desk (P); Strategy Lab (R); Then and Now (R); Archive Atlas |
-  | Book | Every book layout (P); Onboard and Logbook, Ear-Matched Rivals (R); Mirror Lap and its hinge strip on the real hinge (R); the hinge mixer (R) |
-  | Laptop | Race Engineer, Scrub Deck (P); Prediction Pad (R) |
-  | Closed | Picture, Radio Scanner, Gap Thermometer, Unfold to See (R); the recap after the flag (R); the outer screen with the screen off (beta.4 O6) |
-  | Standing | Kitchen Board (Q, R); Countdown Lamp; heat, battery and burn-in over the race (beta.6 O7) |
-  | Between | Calendar, a real reminder, Up next, Driver of the Day (R) |
-  | Radio | Clips by lap, transcripts on the Duo (beta.4 O4) |
+  | Pose     | Modes                                                                                                                                                                    |
+  | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+  | All      | Sign-in; play, close and resume (beta.1); fold and unfold keep feeds and position (beta.2); haptics on flags (beta.4, R); the Dynamic Island and Lock Screen (beta.6, R) |
+  | Flat     | Every flat layout with four feeds (P); Director's Desk (P); Strategy Lab (R); Then and Now (R); Archive Atlas                                                            |
+  | Book     | Every book layout (P); Onboard and Logbook, Ear-Matched Rivals (R); Mirror Lap and its hinge strip on the real hinge (R); the hinge mixer (R)                            |
+  | Laptop   | Race Engineer, Scrub Deck (P); Prediction Pad (R)                                                                                                                        |
+  | Closed   | Picture, Radio Scanner, Gap Thermometer, Unfold to See (R); the recap after the flag (R); the outer screen with the screen off (beta.4 O6)                               |
+  | Standing | Kitchen Board (Q, R); Countdown Lamp; heat, battery and burn-in over the race (beta.6 O7)                                                                                |
+  | Between  | Calendar, a real reminder, Up next, Driver of the Day (R)                                                                                                                |
+  | Radio    | Clips by lap, transcripts on the Duo (beta.4 O4)                                                                                                                         |
 
 - **T-E, the experiments:** each tried, then marked keep or drop.
   - **T-E1, Hinge dial:** in book, then laptop, open and close slowly through the three stops, then

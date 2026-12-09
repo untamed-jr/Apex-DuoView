@@ -48,13 +48,16 @@
 ---
 
 ### Task 1: Multiview request check and fixtures in the stream check
+
 **Model:** standard tier
 
 **Files:**
+
 - Modify: `spike/stream_check.py`
 - Modify: `spike/.gitignore` (add `multiview-fixtures/`, `multiview-fixtures.zip`)
 
 **Interfaces:**
+
 - Produces: a `--dump-multiview <content URL or id>` flag. Files (fixed names; Task 2 reads the first): `multiview-fixtures/play-1000010431-multiview-WEB_DASH.json`, `play-1000010431-multiview-WEB_HLS.json`, `play-<oldId>-multiview-WEB_DASH.json`, zipped to `multiview-fixtures.zip`.
 
 - [ ] **Step 1:** Add `dump_multiview(content_id, token)`: sign in as `--dump-catalogue` does, then send `CONTENT/PLAY?contentId=<id>&player=player_tm&channelId=<default channel>` on `WEB_DASH` and on `WEB_HLS`, with the Safari device info and `p=true`. The default channel is the stream with `default: true` in `CONTENT/VIDEO`.
@@ -66,14 +69,17 @@
 ---
 
 ### Task 2: Multiview PLAY in the F1TV library
+
 **Model:** standard tier
 **Needs:** O-A's `play-1000010431-multiview-WEB_DASH.json` copied into `Packages/DuoCore/Tests/F1TVTests/Fixtures/`.
 
 **Files:**
+
 - Modify: `Packages/DuoCore/Sources/F1TV/Models.swift`, `Parsers.swift`, `F1TVError.swift`, `Session.swift`, `PlayCoordinator.swift`
 - Test: `Packages/DuoCore/Tests/F1TVTests/MultiPlayTests.swift`
 
 **Interfaces:**
+
 - Produces:
   - `public struct MultiPlayInfo: Sendable, Equatable { public var feeds: [Int: URL]; public var licenseURL: URL?; public var streamType: String }` (key = channel id).
   - `Parsers.multiPlay(_ json: JSONValue) throws -> MultiPlayInfo`: reads `resultObj.tme.feeds[].metadata.channel_id` and `.url`; throws `.badResponse` when there are no usable feeds; throws `.multiviewUnavailable` when `streamType` is not `HLS` or any feed URL path ends in `.mpd`; throws `.protectedContent` when `laURL` is present.
@@ -94,15 +100,18 @@
 ---
 
 ### Task 3: Multiview target, feed identity and slot resolution
+
 **Model:** standard tier
 
 **Files:**
+
 - Modify: `Packages/DuoCore/Package.swift` (new target `Multiview` depending on `F1TV` and `Library`; product `Multiview`; test target `MultiviewTests` with `resources: [.copy("Fixtures")]`)
 - Modify: `project.yml` (DuoApp depends on product `Multiview`)
 - Create: `Packages/DuoCore/Sources/Multiview/FeedPick.swift`
 - Test: `Packages/DuoCore/Tests/MultiviewTests/FeedPickTests.swift`
 
 **Interfaces:**
+
 - Produces:
   - `public enum FeedPick: Codable, Hashable, Sendable { case worldFeed, f1Live, tracker, data, onboard(lastName: String), other(title: String) }`
   - `FeedPick.init(_ channel: Channel)`: title (trimmed, uppercased) `INTERNATIONAL` → `.worldFeed`, `F1 LIVE` → `.f1Live`, `TRACKER` → `.tracker`, `DATA` → `.data`; `isOnboard` with a last name → `.onboard(lastName:)`; else `.other(title:)`.
@@ -124,14 +133,17 @@
 ---
 
 ### Task 4: Layout engine
+
 **Model:** standard tier
 
 **Files:**
+
 - Create: `Packages/DuoCore/Sources/Multiview/LayoutEngine.swift`
 - Test: `Packages/DuoCore/Tests/MultiviewTests/LayoutEngineTests.swift`
 - Fixture (already committed): `Packages/DuoCore/Tests/MultiviewTests/Fixtures/layouts-reference.json`; generator `spike/layout_search.py`.
 
 **Interfaces:**
+
 - Produces:
   - `public enum Posture: String, Codable, Sendable, CaseIterable { case closed, flat, book, laptop, unknown }` (the app maps its own `Posture` to this one).
   - `public struct TileFrame: Equatable, Sendable { public var rect: CGRect; public var visible: Bool }`
@@ -157,13 +169,16 @@
 ---
 
 ### Task 5: Picks, presets and preferences store
+
 **Model:** standard tier
 
 **Files:**
+
 - Create: `Packages/DuoCore/Sources/Multiview/MultiviewStore.swift`
 - Test: `Packages/DuoCore/Tests/MultiviewTests/MultiviewStoreTests.swift`
 
 **Interfaces:**
+
 - Consumes: `FeedPick` (Task 3), `Posture` (Task 4), `KeyValueStore`/`MemoryStore` (Library).
 - Produces:
   - `public struct Preset: Codable, Equatable, Sendable, Identifiable { public let id: UUID; public var name: String; public var picks: [FeedPick?]; public var layouts: [String: String] }` (`layouts` key = `LayoutKey.string`, value = layout option id).
@@ -182,13 +197,16 @@
 ---
 
 ### Task 6: Sync and struggle rules
+
 **Model:** fast tier
 
 **Files:**
+
 - Create: `Packages/DuoCore/Sources/Multiview/SyncPolicy.swift`
 - Test: `Packages/DuoCore/Tests/MultiviewTests/SyncPolicyTests.swift`
 
 **Interfaces:**
+
 - Produces:
   - `public enum SyncAction: Equatable, Sendable { case none, nudge(rate: Double), seek(by: Double) }`
   - `public enum SyncPolicy` with `tolerance = 0.1`, `seekThreshold = 1.0`, `nudgeFraction = 0.03`, `speeds: [Double] = [0.5, 0.75, 1, 1.25, 1.5, 2]`, and `static func action(offset: Double?, baseRate: Double) -> SyncAction`. `offset` = this feed's time minus the main feed's (seconds; positive = ahead); nil (no comparable time) → `.none`; `|offset| <= 0.1` → `.none`; `0.1 < |offset| <= 1.0` → `.nudge(rate: baseRate * (1 ∓ 0.03))` (slower when ahead); `> 1.0` → `.seek(by: -offset)`.
@@ -203,13 +221,16 @@
 ---
 
 ### Task 7: Multiview player (fixed flat layout)
+
 **Model:** most capable tier
 
 **Files:**
+
 - Create: `DuoApp/Multiview/MultiviewController.swift`, `DuoApp/Multiview/MultiviewView.swift`, `DuoApp/Multiview/FeedTile.swift`
 - Modify: `DuoApp/Support/AppModel.swift` (own a `MultiviewController`; sign-out and `expire` also close it), `DuoApp/Rooms/RootView.swift` (a full-screen cover for multiview beside the single-feed one), `DuoApp/Rooms/DetailView.swift` (the entry), `Config/Version.xcconfig` (`BETA_LABEL = beta.2`, build number +1)
 
 **Interfaces:**
+
 - Consumes: `PlayCoordinator.playMultiview` (Task 2), `FeedPick`, `MultiviewStore` (Tasks 3 and 5), `SyncPolicy`, `StruggleMonitor` (Task 6).
 - Produces (`@MainActor @Observable final class MultiviewController`):
   - `init(coordinator: PlayCoordinator, store: MultiviewStore, recents: RecentsStore, history: WatchHistory)`
@@ -238,13 +259,16 @@
 ---
 
 ### Task 8: Fold-driven layouts, switching and gestures
+
 **Model:** most capable tier
 
 **Files:**
+
 - Modify: `DuoApp/Multiview/MultiviewView.swift`, `DuoApp/Multiview/MultiviewController.swift`
 - Create: `DuoApp/Multiview/ReservedArea.swift`
 
 **Interfaces:**
+
 - Consumes: `LayoutEngine` (Task 4), `MultiviewStore.layoutChoice` (Task 5), beta.1's `FoldState` from the environment.
 - Produces: `MultiviewController.layoutOption(for: Multiview.Posture, feedCount: Int) -> String` and `cycleLayout(posture:feedCount:)` (stores the choice).
 
@@ -259,13 +283,16 @@
 ---
 
 ### Task 9: Feeds editor, presets and the fewer-feeds prompt
+
 **Model:** standard tier
 
 **Files:**
+
 - Create: `DuoApp/Multiview/FeedsEditor.swift`, `DuoApp/Multiview/PresetsView.swift`, `DuoApp/Multiview/FewerFeedsPrompt.swift`
 - Modify: `DuoApp/Multiview/MultiviewController.swift`, `DuoApp/Multiview/MultiviewView.swift`, `DuoApp/Support/SettingsView.swift` (a "Multiview" section)
 
 **Interfaces:**
+
 - Consumes: `MultiviewStore`, `FeedPick`, controller slot methods.
 - Produces: `MultiviewController.clearAll()`, `resetToDefault()`, `apply(_ preset: Preset)`, `saveAsPreset(name: String) throws`; `MultiviewController.effectiveFeedCount: Int` (4 when `keepSpots`, else filled slots).
 
@@ -279,9 +306,11 @@
 ---
 
 ### Task 10: Controls, speed and audio
+
 **Model:** standard tier
 
 **Files:**
+
 - Create: `DuoApp/Multiview/MultiviewControls.swift`
 - Modify: `DuoApp/Multiview/MultiviewView.swift`, `MultiviewController.swift`
 
@@ -293,9 +322,11 @@
 ---
 
 ### Task 11: Picture in picture
+
 **Model:** most capable tier
 
 **Files:**
+
 - Modify: `DuoApp/Multiview/MultiviewController.swift`, `DuoApp/Multiview/FeedTile.swift`, `DuoApp/Player/PlayerView.swift`, `DuoApp/Player/PlayerController.swift`
 
 - [ ] **Step 1:** Multiview: an `AVPictureInPictureController` on slot 0's `AVPlayerLayer`, `canStartPictureInPictureAutomaticallyFromInline = true`; on start, pause the other players; on stop or restore (`restoreUserInterfaceForPictureInPictureStop`), re-present the multiview cover, resume the others and seek them to slot 0's date, then call the completion handler with `true`. Making another feed main moves the PiP controller to its layer.
@@ -305,9 +336,11 @@
 ---
 
 ### Task 12: Resume and the live start choice
+
 **Model:** standard tier
 
 **Files:**
+
 - Modify: `Packages/DuoCore/Sources/Library/WatchBookmark.swift` (add `public var multiview: Bool`, decoded as `false` when absent)
 - Test: `Packages/DuoCore/Tests/LibraryTests/RecentsStoreTests.swift`
 - Modify: `DuoApp/Multiview/MultiviewController.swift`, `DuoApp/Player/ResumeBanner.swift`, `DuoApp/Rooms/DetailView.swift`
@@ -321,9 +354,11 @@
 ---
 
 ### Task 13: Clean-up and release notes
+
 **Model:** fast tier
 
 **Files:**
+
 - Delete: `DuoApp/Debug/MultiviewProbeView.swift` and its Settings › Debug link
 - Modify: `CHANGELOG.md` (Unreleased: beta.2 bullets), `README.md` (status), `docs/roadmap.md` (Android 0.95–0.99.9 rows that landed)
 

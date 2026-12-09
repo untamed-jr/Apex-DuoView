@@ -102,12 +102,12 @@ arrangement of 1–4 whole 16:9 tiles on each screen shape and keeping those tha
 screen, with no tile narrower than 200 pt. The first listed is the default; ⟳ cycles the rest.
 Percentages are the share of the whole screen showing video.
 
-| Feeds | Open flat | Half-open book | Half-open laptop (screen turned, hinge across) |
-|---|---|---|---|
-| 1 | Full screen · 78% | **Across the fold** · 78% (owner's pick); ⟳ one screen · 17% | Main above the hinge · 38% (beta.3 timing and map below) |
-| 2 | Main full width + one below · 82%; ⟳ two equal, stacked · 59% | One per screen · 35%; ⟳ across the fold · 78% | Main above, one below, both full width · 76% |
-| 3 | Main full width + two below · 86%; ⟳ three equal (two over one) · 58% | Main alone on the left, two stacked on the right · 52%; ⟳ one per screen (the other feed out of sight) · 35%; ⟳ across the fold · 78% | Main above, two stacked below · 65%; ⟳ two side by side below · 57% |
-| 4 | Main full width + three below · 91%; ⟳ main + one beside + two below · 86%; ⟳ 2 × 2 grid · 77% | Two per screen · 70%; ⟳ one per screen (the other two out of sight) · 35%; ⟳ across the fold · 78% | Main above, three below (two over one) · 66% |
+| Feeds | Open flat                                                                                      | Half-open book                                                                                                                        | Half-open laptop (screen turned, hinge across)                      |
+| ----- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| 1     | Full screen · 78%                                                                              | **Across the fold** · 78% (owner's pick); ⟳ one screen · 17%                                                                          | Main above the hinge · 38% (beta.3 timing and map below)            |
+| 2     | Main full width + one below · 82%; ⟳ two equal, stacked · 59%                                  | One per screen · 35%; ⟳ across the fold · 78%                                                                                         | Main above, one below, both full width · 76%                        |
+| 3     | Main full width + two below · 86%; ⟳ three equal (two over one) · 58%                          | Main alone on the left, two stacked on the right · 52%; ⟳ one per screen (the other feed out of sight) · 35%; ⟳ across the fold · 78% | Main above, two stacked below · 65%; ⟳ two side by side below · 57% |
+| 4     | Main full width + three below · 91%; ⟳ main + one beside + two below · 86%; ⟳ 2 × 2 grid · 77% | Two per screen · 70%; ⟳ one per screen (the other two out of sight) · 35%; ⟳ across the fold · 78%                                    | Main above, three below (two over one) · 66%                        |
 
 - **Closed (outer screen):** the main feed fills the screen whatever the count; swipe left/right
   to make another feed the main one. The others keep playing silently, out of sight.

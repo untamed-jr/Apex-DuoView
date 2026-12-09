@@ -25,7 +25,7 @@ The app is shared through Apple's **TestFlight**, as an internal test (no App St
 2. You get an email from Apple inviting you to the team. Accept it.
 3. You get a second email: "You're invited to test Apex DuoView". Open it **on your iPhone Duo**
    and tap **View in TestFlight**.
-   - *Placeholder: a public TestFlight link will go here if the test ever opens to more people.*
+   - _Placeholder: a public TestFlight link will go here if the test ever opens to more people._
 4. In TestFlight, tap **Accept**, then **Install**.
 5. TestFlight updates the app when a new build comes out. Each build works for 90 days.
 

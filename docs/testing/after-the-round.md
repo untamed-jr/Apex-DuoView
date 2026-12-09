@@ -6,13 +6,13 @@ finds. None of it is built yet. v1.0-rc.1 is fixes only (see [the roadmap](../ro
 
 ## Answers the round gives, and what each one decides
 
-| Check in the round | What it decides |
-| --- | --- |
-| The Mac build (0 errors, 0 warnings) | Any fix the compiler asks for. Build 43's watch list in the CHANGELOG names the likely places and their fixes. |
-| "Transcribe a test clip" on the Duo (O4, O7) | Whether radio text works on the phone. Once answered, the Debug probe (`DuoApp/Radio/TranscribeProbe.swift` and its Settings rows) comes out. |
-| T-R1: which audio track carries team radio | Whether the hinge mixer mixes the onboard's own radio track or the clips. |
-| Each experiment's keep-or-drop mark | Dropped experiments come out by the CHANGELOG's removal recipe, and the decision goes in [the keep-or-drop note](../superpowers/notes/2026-12-02-beta7-keep-or-drop.md). Kept ones stay off by default. |
-| Taps and drags in laptop pose | The Apple design pass's held parts, q8 (touch areas) and q9 (VoiceOver for the map and the pit circle), and the Scrub Deck tip. |
+| Check in the round                           | What it decides                                                                                                                                                                                         |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The Mac build (0 errors, 0 warnings)         | Any fix the compiler asks for. Build 43's watch list in the CHANGELOG names the likely places and their fixes.                                                                                          |
+| "Transcribe a test clip" on the Duo (O4, O7) | Whether radio text works on the phone. Once answered, the Debug probe (`DuoApp/Radio/TranscribeProbe.swift` and its Settings rows) comes out.                                                           |
+| T-R1: which audio track carries team radio   | Whether the hinge mixer mixes the onboard's own radio track or the clips.                                                                                                                               |
+| Each experiment's keep-or-drop mark          | Dropped experiments come out by the CHANGELOG's removal recipe, and the decision goes in [the keep-or-drop note](../superpowers/notes/2026-12-02-beta7-keep-or-drop.md). Kept ones stay off by default. |
+| Taps and drags in laptop pose                | The Apple design pass's held parts, q8 (touch areas) and q9 (VoiceOver for the map and the pit circle), and the Scrub Deck tip.                                                                         |
 
 ## Known gaps parked for rc.1
 

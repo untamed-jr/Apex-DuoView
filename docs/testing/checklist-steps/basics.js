@@ -1,7 +1,7 @@
 // "Before you start": the first-time guide shown above the checklist. One HTML string.
 window.BASICS =
   "<h3>What this page is, and how to use it</h3>" +
-  "<p>This is the test list for Apex DuoView betas 4 to 7. Each row is one thing to try. Under most rows, <b>Step by step</b> opens numbered steps, then <b>What you should see</b>, then <b>If it's different</b>. When a row says \"see Before you start\", it means this section.</p>" +
+  '<p>This is the test list for Apex DuoView betas 4 to 7. Each row is one thing to try. Under most rows, <b>Step by step</b> opens numbered steps, then <b>What you should see</b>, then <b>If it\'s different</b>. When a row says "see Before you start", it means this section.</p>' +
   "<ul>" +
   "<li><b>The tick box</b> on the left of a row: tick it once you have tried the row, whether it worked or not.</li>" +
   "<li><b>Problem</b> on the right of a row: press it if something went wrong. A box called <b>What went wrong?</b> opens under the row: write what you did and what you saw. Press <b>Problem</b> again to take the mark off.</li>" +
@@ -11,7 +11,6 @@ window.BASICS =
   "<li>At the bottom of the page, <b>Copy problems as text</b> copies every row marked Problem with its note, ready to paste to Claude. <b>Copy keep or drop as text</b> copies the experiments' table.</li>" +
   "<li>Your marks are saved <b>in this browser only</b>, on this computer. The top bar says <b>Saved in this browser</b>. If you open the page in another browser or on another device, it starts empty, and clearing the browser's data wipes it. Copy your problems before you do either.</li>" +
   "</ul>" +
-
   "<h3>The four stages</h3>" +
   "<ol>" +
   "<li><b>On the Mac (the build)</b>: the MacBook only. You build the app and read its warnings.</li>" +
@@ -19,7 +18,6 @@ window.BASICS =
   "<li><b>On the phone (the real Duo)</b>: the iPhone Duo, plugged into the MacBook to put the app on it. <b>Simulate fold</b> stays off.</li>" +
   "<li><b>On a live race weekend</b>: the iPhone Duo during practice, qualifying and the race, watched live on F1 TV. Each row says which session to use.</li>" +
   "</ol>" +
-
   "<h3>On the MacBook</h3>" +
   "<ol>" +
   "<li>Open Terminal: press Command (⌘) + Space, type <code>Terminal</code> and press Return. A window with a text prompt opens.</li>" +
@@ -30,7 +28,6 @@ window.BASICS =
   "<li>Open it in Xcode: type <code>open DuoApp.xcodeproj</code> and press Return. Xcode opens <code>DuoApp.xcodeproj</code>. The first time, wait until the bar at the top stops saying it is loading packages.</li>" +
   "</ol>" +
   "<p>Run <code>xcodegen generate</code> again after every <code>git pull</code>, before building in Xcode.</p>" +
-
   "<h3>The simulator</h3>" +
   "<ol>" +
   "<li>At the top of the Xcode window, beside <b>DuoApp</b>, click the device name and choose <b>iPhone Duo</b> from the list of simulators.</li>" +
@@ -50,7 +47,6 @@ window.BASICS =
   "</ol>" +
   "<p>While Simulate fold is on, a small chip floats over every screen, the videos included: <b>Fold:</b>, then the posture and the hinge angle (for example <b>Fold: Book 95°</b>). Tap it to change the posture or the hinge angle without opening Settings, even while a multiview plays; the ✕ at its top right folds it back. Press on it and drag to move it out of the way. It goes when Simulate fold is turned off.</p>" +
   "<p>Higher up, the <b>Fold</b> section also has a <b>Posture</b> line: that one only shows what the app thinks, and its <b>Source</b> line says <b>Simulated</b> while Simulate fold is on and <b>Device</b> when it is off.</p>" +
-
   "<h3>The phone</h3>" +
   "<p>Once, before the first time:</p>" +
   "<ul>" +
@@ -67,7 +63,6 @@ window.BASICS =
   "<li>If it ends with <code>Stopped:</code>, copy the lines above it and send them to Claude. They hide your team and app id, so they are safe to share.</li>" +
   "</ol>" +
   "<p>With a free Apple ID the app stops opening after 7 days: run the script again. On the phone, <b>Simulate fold</b> stays <b>off</b>: in the app's Settings, the <b>Fold</b> section's <b>Source</b> must read <b>Device</b>.</p>" +
-
   "<h3>The poses</h3>" +
   "<p>The app knows four poses. You can see which one it thinks you are in at Settings › <b>Fold</b> › <b>Posture</b>.</p>" +
   "<ul>" +
@@ -82,7 +77,6 @@ window.BASICS =
   "<li><b>Standing</b>: half-open like a book and stood on its edges on a table, left still. The app shows <b>Book</b>. Used by the <b>Kitchen Board</b> and <b>Kitchen Board starts by itself</b>.</li>" +
   "</ul>" +
   "<p>In the simulator you choose the pose in Settings › <b>Debug</b> › <b>Posture</b> (Closed, Flat, Book or Laptop). There is no tent or standing there. The list also has <b>Unknown</b>, and the Fold section can read Unknown before you pick a pose (the simulator has no hinge): that is normal, but don't use it for a test.</p>" +
-
   "<h3>Signing in to F1 TV, and finding the São Paulo replay</h3>" +
   "<ol>" +
   "<li>Open the app. While you are signed out, a <b>Sign in</b> button shows at the top right of each room. Tap it.</li>" +
@@ -100,7 +94,6 @@ window.BASICS =
   "<li>On the race's page, tap <b>Watch multiview</b> for several feeds at once, or one feed's row (or <b>Play</b>) for one feed.</li>" +
   "</ol>" +
   "<p>A live session: tap <b>Race Weekend</b> at the bottom, then the session's tile under <b>Live now</b>, then <b>Watch multiview</b>. If it asks, tap <b>Watch live</b> (or <b>From the start</b>).</p>" +
-
   "<h3>Taking a screenshot</h3>" +
   "<ul>" +
   "<li><b>In the simulator</b>: click the simulator window and press Command (⌘) + S. The picture is saved on the Mac's Desktop.</li>" +
@@ -108,7 +101,6 @@ window.BASICS =
   "<li><b>On the phone</b>, with Touch ID (a Home button): press the Home button and the side (or top) button together, then let go.</li>" +
   "<li>On the phone a small picture shows at the bottom left; the screenshot is saved in Photos. Send it to the Mac with AirDrop to attach it for Claude.</li>" +
   "</ul>" +
-
   "<h3>Sending a problem to Claude</h3>" +
   "<ol>" +
   "<li>Mark the row <b>Problem</b> and write in its box what you did and what you saw.</li>" +

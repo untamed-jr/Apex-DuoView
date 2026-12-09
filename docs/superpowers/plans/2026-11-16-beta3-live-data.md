@@ -3,17 +3,20 @@
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Show F1's timing data next to the video, kept in step with it:
+
 - track map, tower, flags, driver cards and pit circle;
 - tap a car to open its onboard;
 - Director's Desk, the book data screen, Race Engineer and Scrub Deck;
 - live timing with recording.
 
 **Architecture:**
+
 - **Logic in DuoCore.** A new Foundation-only DuoCore target, `LiveTiming`, holds all decoding, parsing, time series and race calculations, tested on Linux against trimmed real archive fixtures.
 - **App.** A `@MainActor` `TimingController` per watched session loads the archive or connects live and publishes snapshots at picture time. SwiftUI views (map `Canvas`, tower, cards, console, Scrub Deck) read those snapshots.
 - **Layouts.** `LayoutEngine` gains data layouts that return data regions beside the feed tiles.
 
 **Tech Stack:**
+
 - Swift 6 with strict concurrency, SwiftUI and UIKit;
 - AVFoundation (`AVPlayerItem.currentDate()`);
 - `URLSessionWebSocketTask`;
@@ -25,16 +28,19 @@
 ## Global Constraints
 
 **Platform and language**
+
 - iOS 27.1 deployment target.
 - Swift 6 language mode with `SWIFT_STRICT_CONCURRENCY: complete`.
 - App types that touch UI or AVFoundation are `@MainActor`.
 - Callbacks from AVFoundation, URLSession or background work are `@Sendable` and hop to the main actor with plain values.
 
 **DuoCore**
+
 - Imports Foundation only; the existing conditional `import CoreGraphics` in `LayoutEngine.swift` stays.
 - No third-party dependencies anywhere.
 
 **Network and auth**
+
 - Hosts:
   - `https://livetiming.formula1.com/signalrcore` (live);
   - `https://livetiming.formula1.com/static/` (archive);
@@ -43,10 +49,12 @@
 - **Timing refusals (401/403) never sign the user out.** They mark that piece unavailable or retry.
 
 **Formats**
+
 - `.z` topics are base64, then raw deflate (no zlib header), then JSON.
 - Archive stream lines are `HH:MM:SS.mmm` + JSON, with the BOM stripped.
 
 **Picture time and live timing**
+
 - Picture time = the main feed's program date-time + offset.
   - The offset defaults to **−7 s** (`-7000` ms), is global, and nudges in ±1 s steps. Settings has "Reset to −7 s".
   - With no program date-time: session start + player position, flagged as estimated. The panel then shows "Timing estimated — nudge until the cars match".
@@ -56,16 +64,19 @@
   - One shared connection, reference-counted.
 
 **Timing rules**
+
 - Archive start time = the median UTC of the first 50 Heartbeat beats. If Position disagrees with it by more than 60 s, Position wins.
 - Interpolation gap limit 5 s.
 - Readouts grey after 5 s stale.
 - Driver card lap time shows for 6 s after the line.
 
 **Pit circle**
+
 - Reference lap = the average of the leader's last 5 green laps, then the typical lap, then the last lap.
 - Pit loss = the session median, else the stored per-circuit value, else 22 s.
 
 **Retries, recording and the next-live check**
+
 - Map load retries at 3 s, 10 s, 30 s and 60 s, then every 60 s.
 - Live recording:
   - every topic except CarData.z and Heartbeat;
@@ -76,6 +87,7 @@
 - The next-live check runs every 60 s, only while a live session is watched.
 
 **Flags, tap-a-car, battle and copy**
+
 - Flag colours: yellow `#FFD60A`, red `#FF3B30`.
 - Tap-a-car ranking: pits or knocked out, then out-lap or cool-down, then flying lap. Ties go to the one placed longest ago.
   - Never replace the audible feed or a non-onboard feed.
@@ -99,6 +111,7 @@
   - Beta.1 and beta.2 copy stays as it is.
 
 **Build, privacy, fixtures and commits**
+
 - `Config/Version.xcconfig`: `BETA_LABEL = beta.3`. `CURRENT_PROJECT_VERSION` goes to 11, 12, 13, 14, 15 at the five owner builds (Tasks 7, 9, 11, 13, 15).
 - Tokens, cookies and signed URLs are never logged, printed, put in errors or files, or committed.
 - Fixtures are timing data trimmed from the owner's T-A download (`beta3-fixtures.zip`).
@@ -115,6 +128,7 @@
    - a session with fewer than 20 cars.
 
    No crash; "No onboard for car N in this session."; retired cars leave the map. Tests in Tasks 3 and 8.
+
 4. **Live reconnect mid-session:** the new snapshot replaces state (no doubled laps or stops), and the recording is appended without duplicating the snapshot's history. Tests in Tasks 2 and 14.
 5. **Car data cut short** (a truncated last line, a partial range, a gap in the data): the window parser drops the broken line, and readouts grey after 5 s instead of freezing a value. Test in Task 3.
 
@@ -125,6 +139,7 @@
 Tasks 1, 2, 5 and 6 need no real data. Tasks 3 and 4 need the owner's `beta3-fixtures.zip`, from `pbpaste | python3 spike/timing_recorder.py --fixtures` (the script was updated separately).
 
 The controller unpacks it to `Packages/DuoCore/Tests/LiveTimingTests/Fixtures/raw/`, which is git-ignored and never committed. Task 3 trims it into committed fixtures:
+
 - `sp26-race/` and `sp26-quali/`: from 2 min before lights out to 12 min after (races), or Q1's first 12 min (qualifying), per topic file;
 - `DriverList.json` and `SessionInfo.json` whole;
 - `Index-2026.json`, trimmed to the São Paulo meeting plus one other;
@@ -136,6 +151,7 @@ Until T-A arrives, run Tasks 1, 2, 5 and 6, in that order.
 ### Task 1: LiveTiming target, raw inflate, `.z` payloads, stream lines
 
 **Files:**
+
 - Modify: `Packages/DuoCore/Package.swift`. Add product `LiveTiming`, target `LiveTiming` (dependencies `F1TV`, `Library`), and test target `LiveTimingTests` with `resources: [.copy("Fixtures")]`. Exclude `Fixtures/raw` via `.gitignore`.
 - Create:
   - `Packages/DuoCore/Sources/LiveTiming/Inflate.swift`
@@ -148,6 +164,7 @@ Until T-A arrives, run Tasks 1, 2, 5 and 6, in that order.
   - `Packages/DuoCore/Tests/LiveTimingTests/Fixtures/README.md` (one line: what lives here, and that `raw/` is ignored)
 
 **Interfaces:**
+
 - Produces:
   - `public typealias UTCms = Int64`: milliseconds since 1970 UTC, used everywhere in LiveTiming.
   - `public enum Inflate { public static func raw(_ data: Data) throws -> Data }`: RFC 1951 stored, fixed and dynamic blocks. Throws `InflateError.corrupt` on bad input and never traps.
@@ -165,6 +182,7 @@ Until T-A arrives, run Tasks 1, 2, 5 and 6, in that order.
     - a back-reference that crosses 32 KB.
 
     Assert byte-for-byte output. `corruptInputThrows` feeds `[0xFF, 0xFF]` and expects a throw.
+
   - `zPayloadDecodesJSON`: a base64 raw-deflate of `{"Position":[]}` decodes to that JSON.
   - In `StreamLineTests`:
     - `"00:01:02.345{\"a\":1}"` gives offset `62345` and `a == 1`;
@@ -179,6 +197,7 @@ Until T-A arrives, run Tasks 1, 2, 5 and 6, in that order.
 ### Task 2: Topic merging and SignalR framing
 
 **Files:**
+
 - Create:
   - `Packages/DuoCore/Sources/LiveTiming/TopicMerge.swift`
   - `Packages/DuoCore/Sources/LiveTiming/SignalR.swift`
@@ -187,6 +206,7 @@ Until T-A arrives, run Tasks 1, 2, 5 and 6, in that order.
   - `Packages/DuoCore/Tests/LiveTimingTests/SignalRTests.swift`
 
 **Interfaces:**
+
 - Produces:
   - `public enum TopicMerge { public static func merge(_ base: JSONValue, _ delta: JSONValue) -> JSONValue }`:
     - objects deep-merge;
@@ -226,6 +246,7 @@ Until T-A arrives, run Tasks 1, 2, 5 and 6, in that order.
 ### Task 3: Topic parsers and time series (needs T-A)
 
 **Files:**
+
 - Create in `Packages/DuoCore/Sources/LiveTiming/`:
   - `Drivers.swift` (DriverList and SessionInfo)
   - `Positions.swift`
@@ -243,6 +264,7 @@ Until T-A arrives, run Tasks 1, 2, 5 and 6, in that order.
   - `CarDataTests.swift`
 
 **Interfaces:**
+
 - Produces:
   - `public struct DriverInfo: Sendable, Equatable { number: String; tla: String; firstName: String; lastName: String; teamName: String; teamColour: String /* "RRGGBB" */ }`
   - `public enum Drivers { public static func parse(_ json: JSONValue) -> [String: DriverInfo] }`: keyed by racing number string.
@@ -302,6 +324,7 @@ Until T-A arrives, run Tasks 1, 2, 5 and 6, in that order.
 ### Task 4: Session lookup and the archive loader (needs T-A)
 
 **Files:**
+
 - Modify:
   - `Packages/DuoCore/Sources/F1TV/Models.swift`: add `public var timingRef: TimingRef?` to `CatalogItem`, with a default of nil in the init.
   - `Packages/DuoCore/Sources/F1TV/Parsers.swift`: fill it from `emfAttributes`.
@@ -316,6 +339,7 @@ Until T-A arrives, run Tasks 1, 2, 5 and 6, in that order.
   - `Tests/LiveTimingTests/TimingArchiveTests.swift`
 
 **Interfaces:**
+
 - Produces:
   - `public struct TimingRef: Sendable, Hashable { year: Int; meetingKey: String; sessionKey: String?; circuitKey: Int?; meetingName: String; title: String; start: Date? }`. Fields come from `emfAttributes`: `MeetingKey`, `MeetingSessionKey`, `CircuitKey`, `Meeting_Name`, `sessionStartDate`, and `year`.
   - `public struct ArchiveSession: Sendable, Equatable { key: Int; name: String; type: String; path: String; start: UTCms; gmtOffsetSeconds: Int }`
@@ -351,6 +375,7 @@ Until T-A arrives, run Tasks 1, 2, 5 and 6, in that order.
 ### Task 5: Circuit outline and track geometry
 
 **Files:**
+
 - Create:
   - `Packages/DuoCore/Sources/LiveTiming/Circuit.swift`
   - `Packages/DuoCore/Sources/LiveTiming/TrackGeometry.swift`
@@ -360,6 +385,7 @@ Until T-A arrives, run Tasks 1, 2, 5 and 6, in that order.
   - Before T-A, use a small hand-made circuit JSON fixture, `circuit-square.json`: a 1000 × 1000 square with 4 corners. Add `circuit-14-2026.json` assertions after T-A.
 
 **Interfaces:**
+
 - Produces:
   - `public struct Circuit: Sendable, Equatable { outline: [TrackPoint]; corners: [Corner]; marshalSectors: [TrackPoint]; rotationDegrees: Double }`
   - `public struct Corner: Sendable, Equatable { number: Int; letter: String; at: TrackPoint }`
@@ -391,6 +417,7 @@ Until T-A arrives, run Tasks 1, 2, 5 and 6, in that order.
 ### Task 6: Picture time and timing settings
 
 **Files:**
+
 - Create:
   - `Packages/DuoCore/Sources/LiveTiming/PictureClock.swift`
   - `Packages/DuoCore/Sources/LiveTiming/TimingSettings.swift`
@@ -399,6 +426,7 @@ Until T-A arrives, run Tasks 1, 2, 5 and 6, in that order.
   - `Tests/LiveTimingTests/TimingSettingsTests.swift`
 
 **Interfaces:**
+
 - Produces:
   - `public struct PictureClock: Sendable { public var offsetMs: Int64; public init(offsetMs: Int64 = PictureClock.defaultOffsetMs); public static let defaultOffsetMs: Int64 = -7000; public func time(programDate: Date?, sessionStart: UTCms?, playerSeconds: Double) -> (t: UTCms, estimated: Bool)? }`:
     - with a program date: `programDate + offset`, not estimated;
@@ -434,6 +462,7 @@ Until T-A arrives, run Tasks 1, 2, 5 and 6, in that order.
 ### Task 7: App, build 11 — data on replays: map panel, floating panels, timeline marks
 
 **Files:**
+
 - Modify `project.yml`: link the `LiveTiming` product.
 - Create in `DuoApp/Timing/`:
   - `TimingController.swift`
@@ -450,6 +479,7 @@ Until T-A arrives, run Tasks 1, 2, 5 and 6, in that order.
   - `.gitignore` if needed.
 
 **Interfaces:**
+
 - Consumes:
   - Tasks 1–6;
   - `MultiviewController.player(for:)`, `slots`, `seek(toSeconds:)`, `timeline` and `position`;
@@ -498,6 +528,7 @@ Until T-A arrives, run Tasks 1, 2, 5 and 6, in that order.
 ### Task 8: Tower, cards, lap states, battle, tap-a-car (DuoCore)
 
 **Files:**
+
 - Create in `Packages/DuoCore/Sources/LiveTiming/`:
   - `LapStates.swift`
   - `Tower.swift`
@@ -511,6 +542,7 @@ Until T-A arrives, run Tasks 1, 2, 5 and 6, in that order.
   - `Tests/MultiviewTests/OnboardPlacementTests.swift`
 
 **Interfaces:**
+
 - Produces:
   - `public enum LapState: Sendable { case unknown, pit, outLap, push, coolDown, knockedOut }`, and `LapStates.at(_ t:, timing:, …) -> [String: LapState]`, following Android's rules.
   - `public struct TowerRow: Sendable, Equatable { number; tla; teamColour; position: Int?; lastLap: String /* "1:32.456" or "PIT" */; lastLapPace: SectorPace; gap: String; interval: String; tyre: (compound: Character, laps: Int)?; dimmed: Bool; inKnockoutZone: Bool; battle: Bool }`
@@ -554,6 +586,7 @@ Until T-A arrives, run Tasks 1, 2, 5 and 6, in that order.
 ### Task 9: App, build 12 — tower, driver cards and speed, tap a car, header, battle
 
 **Files:**
+
 - Create in `DuoApp/Timing/`:
   - `TowerView.swift`
   - `DriverCardView.swift`
@@ -569,6 +602,7 @@ Until T-A arrives, run Tasks 1, 2, 5 and 6, in that order.
   - `Config/Version.xcconfig` (build 12).
 
 **Interfaces:**
+
 - Consumes: Task 8.
 - Produces:
   - `MultiviewController.showOnboard(racingNumber:) -> String?`: returns the notice text for `.noFreeSpot` or `.noOnboard`.
@@ -591,10 +625,12 @@ Until T-A arrives, run Tasks 1, 2, 5 and 6, in that order.
 ### Task 10: Data layouts in the layout engine
 
 **Files:**
+
 - Modify: `Packages/DuoCore/Sources/Multiview/LayoutEngine.swift`.
 - Test: `Tests/MultiviewTests/LayoutEngineTests.swift`, with new tests against the reference screens already in `Fixtures/layouts-reference.json` (flat 951×669 with fold x 456–496; book; laptop 669×951 with fold y 456–496).
 
 **Interfaces:**
+
 - Produces:
   - `public static func optionIDs(posture: Posture, feedCount: Int, hasTiming: Bool) -> [String]`. The existing two-argument form stays and means `hasTiming: false`. Data options are appended after the existing ones:
     - flat: `flat.director`;
@@ -627,6 +663,7 @@ Until T-A arrives, run Tasks 1, 2, 5 and 6, in that order.
 ### Task 11: App, build 13 — Duo data layouts and the tracker delay
 
 **Files:**
+
 - Modify:
   - `DuoApp/Multiview/MultiviewView.swift`: draw the data regions with `MapPanel`, `TowerView`, and placeholder console or deck views labelled "Race Engineer — next build" and "Scrub Deck — next build" (drawn and labelled, per the beta.2 rule).
   - `DuoApp/Multiview/MultiviewController.swift`: `layoutOption` and `cycleLayout` pass `hasTiming`. The sync holds TRACKER and DATA tiles `trackerDelayHalfSeconds × 0.5 s` behind the main feed's moment.
@@ -645,6 +682,7 @@ Until T-A arrives, run Tasks 1, 2, 5 and 6, in that order.
 ### Task 12: Race calculations: pit circle maths, race lines, lap chart, events, readouts (DuoCore)
 
 **Files:**
+
 - Create in `Packages/DuoCore/Sources/LiveTiming/`:
   - `PitCircle.swift`
   - `RaceLines.swift`
@@ -659,6 +697,7 @@ Until T-A arrives, run Tasks 1, 2, 5 and 6, in that order.
   - `ReadoutsTests.swift`
 
 **Interfaces:**
+
 - Produces:
   - `public enum PitCircle`:
     - `static func referenceLapMs(leaderGreenLaps: [Int], typicalLapMs: Int?, lastLapMs: Int?) -> Int?`: the average of the last 5 green laps, else typical, else last.
@@ -697,6 +736,7 @@ Until T-A arrives, run Tasks 1, 2, 5 and 6, in that order.
 ### Task 13: App, build 14 — Race Engineer and Scrub Deck
 
 **Files:**
+
 - Create:
   - `DuoApp/Timing/RaceEngineerConsole.swift`
   - `DuoApp/Timing/ScrubDeck.swift`
@@ -713,6 +753,7 @@ Until T-A arrives, run Tasks 1, 2, 5 and 6, in that order.
   - the drawn and labelled "Saved for beta.4: team radio" spot.
 
   Tapping the ahead or behind line calls `showOnboard`, and that car becomes the top onboard.
+
 - [ ] **Step 2: ScrubDeck**, the event strip and the lap chart (races and sprints only; other sessions show the strip by time):
   - Your driver is highlighted; the future is drawn as an empty "fog" unless `showWholeRace` is on.
   - Dragging calls `controller.seek(toSeconds:)` with a time readout.
@@ -720,12 +761,14 @@ Until T-A arrives, run Tasks 1, 2, 5 and 6, in that order.
   - Tapping a line highlights it and offers "Open onboard".
 
   Map times to player seconds with the inverse of picture time, as the timeline marks do.
+
 - [ ] **Step 3: Self-check, build 14, commit** "Race Engineer and Scrub Deck (build 14)".
 - [ ] **Owner check T-B4:** the exit test's laptop part.
 
 ### Task 14: Live: recording format, live feed assembly, archive top-up, next-live rule (DuoCore)
 
 **Files:**
+
 - Create in `Packages/DuoCore/Sources/LiveTiming/`:
   - `LiveRecording.swift`
   - `LiveFeed.swift`
@@ -738,6 +781,7 @@ Until T-A arrives, run Tasks 1, 2, 5 and 6, in that order.
   - `Tests/F1TVTests/NextLiveTests.swift`
 
 **Interfaces:**
+
 - Produces:
   - `public struct RecordedMessage: Equatable, Sendable { topic: String; utc: UTCms; opening: Bool; json: JSONValue }`
   - `public enum LiveRecording { static let excluded: Set<String> = ["CarData.z", "Heartbeat"]; static func line(_ m: RecordedMessage) -> String /* topic\tutc\t0|1\tjson\n */; static func header(sessionPath: String) -> String /* "#session\t<path>\n" */; static func read(_ data: Data) -> (sessionPath: String?, messages: [RecordedMessage]) }`
@@ -767,6 +811,7 @@ Until T-A arrives, run Tasks 1, 2, 5 and 6, in that order.
 ### Task 15: App, build 15 — live connection, recorder, top-up, next-live prompt, pit circle view
 
 **Files:**
+
 - Create in `DuoApp/Timing/`:
   - `LiveConnection.swift`
   - `LiveRecorder.swift`
@@ -780,6 +825,7 @@ Until T-A arrives, run Tasks 1, 2, 5 and 6, in that order.
   - `Config/Version.xcconfig` (build 15).
 
 **Interfaces:**
+
 - Produces:
   - `actor LiveConnection`, shared and reference-counted:
     - `func listen() -> AsyncStream<RecordedMessage>`, which replays the current session's recording first;

@@ -9,17 +9,17 @@ subscription. No paid services or servers beyond Apple's developer fee.
 **1.0.** Before launch, every release is a numbered beta of 1.0, then one release candidate, then
 the launch. Adding a beta needs the owner's written yes.
 
-| Release | Title | Exit test (checked by the owner) |
-|---|---|---|
-| v1.0-beta.1 | Foundation | In the simulator: sign in, play the São Paulo race replay, close the app, reopen it and it resumes at the same moment |
-| v1.0-beta.2 | Multiview and fold | Four São Paulo feeds play together for 10 minutes without stalling; in the Duo simulator, folding and unfolding keeps the same feeds and position |
-| v1.0-beta.3 | Live data | On a replay, the track map and timing match the picture; tapping a car brings up its onboard; laptop pose shows Race Engineer and Scrub Deck |
-| v1.0-beta.4 | Radio and the closed phone | Team radio plays by lap with transcripts; the closed-phone modes work in the simulator; haptics fire on flags |
-| v1.0-beta.5 | Showpieces | In Mirror Lap, two onboards reach the same corner together on a replay; Strategy Lab, Then and Now and Prediction Pad work |
-| v1.0-beta.6 | Between races | Calendar shows local times and a reminder fires; Kitchen Board, Countdown Lamp, Archive Atlas, recap and Dynamic Island work |
-| v1.0-beta.7 | Real device | Every mode checked on the Duo across one live race weekend; experiments 24 to 28 tried, then kept or dropped |
-| v1.0-rc.1 | Release candidate | Fixes only; launch check is a full live race weekend with no blocking bug |
-| v1.0 | Public launch | |
+| Release     | Title                      | Exit test (checked by the owner)                                                                                                                  |
+| ----------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| v1.0-beta.1 | Foundation                 | In the simulator: sign in, play the São Paulo race replay, close the app, reopen it and it resumes at the same moment                             |
+| v1.0-beta.2 | Multiview and fold         | Four São Paulo feeds play together for 10 minutes without stalling; in the Duo simulator, folding and unfolding keeps the same feeds and position |
+| v1.0-beta.3 | Live data                  | On a replay, the track map and timing match the picture; tapping a car brings up its onboard; laptop pose shows Race Engineer and Scrub Deck      |
+| v1.0-beta.4 | Radio and the closed phone | Team radio plays by lap with transcripts; the closed-phone modes work in the simulator; haptics fire on flags                                     |
+| v1.0-beta.5 | Showpieces                 | In Mirror Lap, two onboards reach the same corner together on a replay; Strategy Lab, Then and Now and Prediction Pad work                        |
+| v1.0-beta.6 | Between races              | Calendar shows local times and a reminder fires; Kitchen Board, Countdown Lamp, Archive Atlas, recap and Dynamic Island work                      |
+| v1.0-beta.7 | Real device                | Every mode checked on the Duo across one live race weekend; experiments 24 to 28 tried, then kept or dropped                                      |
+| v1.0-rc.1   | Release candidate          | Fixes only; launch check is a full live race weekend with no blocking bug                                                                         |
+| v1.0        | Public launch              |                                                                                                                                                   |
 
 **Owner decision (2026-11-20): build everything first, then test.** Every planned beta (4, 5, 6
 and 7's experiments) is built before the testing round; each is still released as its numbered
@@ -54,36 +54,36 @@ built too (builds 35 to 42), with 12 and 24 to 28 each built, behind a switch, w
 Board's automatic start (beta.6 Q4). Each switch is off until turned on, and each is kept or
 dropped in the test round.
 
-| # | Idea | Pose | Beta |
-|---|---|---|---|
-| 1 | Folding is the interface: unfold zooms in, fold zooms out, never lose your place | All | 2 |
-| 2 | Close equals bookmark: shutting pauses and marks; opening resumes or offers "while you were away" live | All | 1 |
-| 3 | Three rooms: Race Weekend, Paddock, Archive | All | 1 |
-| 4 | Haptic vocabulary: yellow flag, safety car, your driver pits, purple sector | All | 4 (landed in beta.4) |
-| 5 | Fold-shut recap: 60-second summary on the outer screen after a session | All | 6 (landed in beta.6) |
-| 6 | Hinge as an audio mixer: angle crossfades commentary and driver radio | All | 4 (landed in beta.4) |
-| 7 | Radio Scanner: one driver's radio with scrolling transcript, swipe to change | Closed | 4 (landed in beta.4) |
-| 8 | Unfold to See: event card; opening jumps to that moment, rewound a few seconds | Closed | 4 (landed in beta.4) |
-| 9 | Gap Thermometer: two cars, colour shifts as the gap closes | Closed | 4 (landed in beta.4) |
-| 10 | Island Flag Ring: flag, lap and position in the Dynamic Island (needs device test) | Closed | 6 (landed in beta.6) |
-| 11 | Director's Desk: big picture, thumbnail feeds, tower and map (needs device test) | Open | 3 (landed in beta.3) |
-| 12 | Race Table: flat between two people, each half faces its viewer | Open | 7 (moved from 2 on 2026-11-13: needs the real hardware; built, behind a switch, waits for the test round) |
-| 13 | Strategy Lab: tyre stints and a "pit now?" rejoin estimate | Open | 5 (landed in beta.5) |
-| 14 | Archive Atlas: pick a circuit, every race there since 1981 | Open | 6 (landed in beta.6) |
-| 15 | Mirror Lap: two onboards synced by track position, gap on the hinge (replays first) | Book | 5 (landed in beta.5) |
-| 16 | Onboard and Logbook: onboard plus that driver's radio, sectors and stops | Book | 4 (landed in beta.4) |
-| 17 | Ear-Matched Rivals: each rival's radio in one AirPod | Book | 4 (landed in beta.4) |
-| 18 | Then and Now: today's race beside a classic at the same circuit (needs test) | Book | 5 (landed in beta.5) |
-| 19 | Race Engineer: onboard upright, engineer's console below | Laptop | 3 (landed in beta.3) |
-| 20 | Scrub Deck: video upright, touch timeline of race events below | Laptop | 3 (landed in beta.3) |
-| 21 | Prediction Pad: tap your calls, scored privately | Laptop | 5 (landed in beta.5) |
-| 22 | Kitchen Board: large-type timing board, screen turns yellow or red on a flag | Standing | 6 (landed in beta.6; its automatic start, beta.6 Q4, is in 7: built, behind a switch, waits for the test round) |
-| 23 | Countdown Lamp: next circuit and countdown between races | Standing | 6 (landed in beta.6) |
-| 24 | Hinge as a picture/data dial | Experiment | 7 (built, behind a switch, waits for the test round) |
-| 25 | Multiview beyond about four feeds | Experiment | 7 (built, behind a switch, waits for the test round) |
-| 26 | Watch This Corner: cut to each car's onboard as it reaches a corner | Experiment | 7 (built, behind a switch, waits for the test round) |
-| 27 | Voice questions | Experiment | 7 (built, behind a switch, waits for the test round) |
-| 28 | Two-audience tent: both screens active at once | Experiment | 7 (built, behind a switch, waits for the test round) |
+| #   | Idea                                                                                                   | Pose       | Beta                                                                                                            |
+| --- | ------------------------------------------------------------------------------------------------------ | ---------- | --------------------------------------------------------------------------------------------------------------- |
+| 1   | Folding is the interface: unfold zooms in, fold zooms out, never lose your place                       | All        | 2                                                                                                               |
+| 2   | Close equals bookmark: shutting pauses and marks; opening resumes or offers "while you were away" live | All        | 1                                                                                                               |
+| 3   | Three rooms: Race Weekend, Paddock, Archive                                                            | All        | 1                                                                                                               |
+| 4   | Haptic vocabulary: yellow flag, safety car, your driver pits, purple sector                            | All        | 4 (landed in beta.4)                                                                                            |
+| 5   | Fold-shut recap: 60-second summary on the outer screen after a session                                 | All        | 6 (landed in beta.6)                                                                                            |
+| 6   | Hinge as an audio mixer: angle crossfades commentary and driver radio                                  | All        | 4 (landed in beta.4)                                                                                            |
+| 7   | Radio Scanner: one driver's radio with scrolling transcript, swipe to change                           | Closed     | 4 (landed in beta.4)                                                                                            |
+| 8   | Unfold to See: event card; opening jumps to that moment, rewound a few seconds                         | Closed     | 4 (landed in beta.4)                                                                                            |
+| 9   | Gap Thermometer: two cars, colour shifts as the gap closes                                             | Closed     | 4 (landed in beta.4)                                                                                            |
+| 10  | Island Flag Ring: flag, lap and position in the Dynamic Island (needs device test)                     | Closed     | 6 (landed in beta.6)                                                                                            |
+| 11  | Director's Desk: big picture, thumbnail feeds, tower and map (needs device test)                       | Open       | 3 (landed in beta.3)                                                                                            |
+| 12  | Race Table: flat between two people, each half faces its viewer                                        | Open       | 7 (moved from 2 on 2026-11-13: needs the real hardware; built, behind a switch, waits for the test round)       |
+| 13  | Strategy Lab: tyre stints and a "pit now?" rejoin estimate                                             | Open       | 5 (landed in beta.5)                                                                                            |
+| 14  | Archive Atlas: pick a circuit, every race there since 1981                                             | Open       | 6 (landed in beta.6)                                                                                            |
+| 15  | Mirror Lap: two onboards synced by track position, gap on the hinge (replays first)                    | Book       | 5 (landed in beta.5)                                                                                            |
+| 16  | Onboard and Logbook: onboard plus that driver's radio, sectors and stops                               | Book       | 4 (landed in beta.4)                                                                                            |
+| 17  | Ear-Matched Rivals: each rival's radio in one AirPod                                                   | Book       | 4 (landed in beta.4)                                                                                            |
+| 18  | Then and Now: today's race beside a classic at the same circuit (needs test)                           | Book       | 5 (landed in beta.5)                                                                                            |
+| 19  | Race Engineer: onboard upright, engineer's console below                                               | Laptop     | 3 (landed in beta.3)                                                                                            |
+| 20  | Scrub Deck: video upright, touch timeline of race events below                                         | Laptop     | 3 (landed in beta.3)                                                                                            |
+| 21  | Prediction Pad: tap your calls, scored privately                                                       | Laptop     | 5 (landed in beta.5)                                                                                            |
+| 22  | Kitchen Board: large-type timing board, screen turns yellow or red on a flag                           | Standing   | 6 (landed in beta.6; its automatic start, beta.6 Q4, is in 7: built, behind a switch, waits for the test round) |
+| 23  | Countdown Lamp: next circuit and countdown between races                                               | Standing   | 6 (landed in beta.6)                                                                                            |
+| 24  | Hinge as a picture/data dial                                                                           | Experiment | 7 (built, behind a switch, waits for the test round)                                                            |
+| 25  | Multiview beyond about four feeds                                                                      | Experiment | 7 (built, behind a switch, waits for the test round)                                                            |
+| 26  | Watch This Corner: cut to each car's onboard as it reaches a corner                                    | Experiment | 7 (built, behind a switch, waits for the test round)                                                            |
+| 27  | Voice questions                                                                                        | Experiment | 7 (built, behind a switch, waits for the test round)                                                            |
+| 28  | Two-audience tent: both screens active at once                                                         | Experiment | 7 (built, behind a switch, waits for the test round)                                                            |
 
 The Android app's own features (multiview, track map, flags, timing cards, team radio, resume,
 picture in picture, Driver of the Day, what to watch next, catalogue, calendar and reminders) are
@@ -201,7 +201,7 @@ be designed with the owner before it is built:
     `Design/OpeningArtwork.png`;
   - "APEX" wordmark: job `5056dcae-d508-4e2e-b577-533a5d5683ca` (16:9), to be saved as
     `Design/Wordmark-APEX.png`.
-  The owner saves both from the Higgsfield gallery; they are not in the repo yet.
+    The owner saves both from the Higgsfield gallery; they are not in the repo yet.
 - Outer screen measured (owner, 2026-11-18, Settings › Fold "Screen" with the phone closed):
   **466 × 678 pt**, portrait.
 
@@ -209,6 +209,7 @@ be designed with the owner before it is built:
 
 Someone new should learn the app's views and options without being told. Proposed shape (to be
 designed with the owner before it is built; nothing decided yet beyond "there should be one"):
+
 - **A short welcome tour** on first launch, after the opening screen: 4–5 swipeable cards, each one
   picture and one line, skippable at any time. Proposed cards: what the app is (and that it needs F1
   TV); **fold it, the view changes** (flat, book, laptop, closed, each with its layout); multiview
@@ -236,6 +237,7 @@ The ten changes on `docs/design/apple-design-pass.html` (Liquid Glass for floati
 monochrome tab bar, text that grows with the text size, 44 × 44 pt touch areas, VoiceOver for the
 map and pit circle) are **approved as recommended**: "it's only right since it's an iPhone Duo
 app that it meets iPhone design rules". How it is built:
+
 - When: the polish build after beta.4, with the opening screen (q10). **Moved forward (owner,
   2026-11-19):** built now with the opening screen, phone install after the race. The parts of
   q8 and q9 that change touch areas or gestures in the tower, map, floating panels, Scrub Deck and
@@ -251,6 +253,7 @@ app that it meets iPhone design rules". How it is built:
 
 The owner wants as many phone checks as possible run without him. Shape, built in beta.4 week
 (it changes the app, so not before the Las Vegas race is over):
+
 - **A Claude session on the owner's Mac** (the Claude desktop app's Remote Control, folder
   `~/apexview-duo`) runs Xcode's tools against the plugged-in Duo, as `scripts/install-on-duo.sh`
   does.
@@ -272,6 +275,7 @@ The owner wants as many phone checks as possible run without him. Shape, built i
 ## Test records
 
 Where every check that ran is kept (so nothing is tested twice or forgotten):
+
 - **The checklist page** (`docs/testing/beta3-test-checklist.html`, published as an artifact):
   one row per check, with ok / problem and a note; Claude marks rows from the owner's messages.
 - **`CHANGELOG.md`**: each build's "Untested — check later" list; checked items are struck through
@@ -303,13 +307,13 @@ change between 0.94 and 0.99.9, so the beta.1 work built from it is unaffected.
 
 What 0.95 to 0.99.9 added, and where it lands here:
 
-| Android | What it does | Here |
-|---|---|---|
-| 0.95 | While watching live, offers the next live programme when one starts | landed in beta.3 ("Switch" or "Not now"; checked only while a live session is watched, hidden in picture in picture; still to test on a live weekend) |
-| 0.96–0.98 | Before a live session plays, the feed picker asks "From the start" or "Watch live"; from the start really starts at the beginning; the pit circle works when joining live | the live choice and from the start landed in beta.2; the pit circle landed in beta.3, with the map (it starts once the leader has finished a lap, and keeps the pit loss it measures per circuit) |
-| 0.99.4 | Records live timing to disk from the moment a session starts, so the map has the whole session even when joined late | landed in beta.3, adapted: iOS can't start a recording by alarm in the background, so it records while the app is open or playing, tops up the minutes before you joined from F1, and uses F1's archive once the session ends; recordings older than 7 days are deleted |
-| 0.99.5 | Playback speed 0.5× to 2× for every feed together | landed in beta.2 (multiview; the single feed keeps Apple's own speed menu) |
-| 0.99.9 | Sped-up multiview stays smooth; when the phone can't keep up, only the main feed keeps its picture | landed in beta.2 (the speed that struggled is remembered; Android's frame thinning isn't needed on iOS) |
+| Android   | What it does                                                                                                                                                              | Here                                                                                                                                                                                                                                                                    |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0.95      | While watching live, offers the next live programme when one starts                                                                                                       | landed in beta.3 ("Switch" or "Not now"; checked only while a live session is watched, hidden in picture in picture; still to test on a live weekend)                                                                                                                   |
+| 0.96–0.98 | Before a live session plays, the feed picker asks "From the start" or "Watch live"; from the start really starts at the beginning; the pit circle works when joining live | the live choice and from the start landed in beta.2; the pit circle landed in beta.3, with the map (it starts once the leader has finished a lap, and keeps the pit loss it measures per circuit)                                                                       |
+| 0.99.4    | Records live timing to disk from the moment a session starts, so the map has the whole session even when joined late                                                      | landed in beta.3, adapted: iOS can't start a recording by alarm in the background, so it records while the app is open or playing, tops up the minutes before you joined from F1, and uses F1's archive once the session ends; recordings older than 7 days are deleted |
+| 0.99.5    | Playback speed 0.5× to 2× for every feed together                                                                                                                         | landed in beta.2 (multiview; the single feed keeps Apple's own speed menu)                                                                                                                                                                                              |
+| 0.99.9    | Sped-up multiview stays smooth; when the phone can't keep up, only the main feed keeps its picture                                                                        | landed in beta.2 (the speed that struggled is remembered; Android's frame thinning isn't needed on iOS)                                                                                                                                                                 |
 
 ## Ideas from other open-source F1 projects
 

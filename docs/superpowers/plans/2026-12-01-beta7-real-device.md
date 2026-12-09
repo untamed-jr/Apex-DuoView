@@ -3,6 +3,7 @@
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Build beta.7's experiments. Each is behind its own switch in Settings › Experiments, off by default, and removable on its own:
+
 - **E24 Hinge dial:** the hinge angle steps the layout between picture and data;
 - **E25 More than four feeds:** up to nine feeds, with a heat guard;
 - **E26 Watch This Corner:** the main tile cuts to each car's onboard as it reaches a corner;
@@ -14,6 +15,7 @@
 The device checks are the owner's single test round at the end. They are not tasks.
 
 **Architecture:**
+
 - **Logic in DuoCore**, Foundation only, tested on Linux:
   - the switchboard, `ExperimentSettings`, is the only shared store;
   - each experiment has its own source file, test file and text enum.
@@ -26,6 +28,7 @@ The device checks are the owner's single test round at the end. They are not tas
 - **Commits.** Every experiment commit's title starts with its tag (`E24 `, `E25 `, `E26 `, `E27 `, `E28 `, `E12 `, `EKB `), so `git log --grep '^E25 '` lists exactly its commits.
 
 **Tech Stack:**
+
 - Swift 6 with strict concurrency, SwiftUI and UIKit;
 - CoreMotion (EKB);
 - AVFAudio and Speech (E27);
@@ -38,6 +41,7 @@ The device checks are the owner's single test round at the end. They are not tas
 ## Beta.5 and beta.6 land first
 
 Their app tasks are being built in the same files now, and `Config/Version.xcconfig` still reads build 22. Those files are the top bars, `MultiviewController`, `MultiviewView`, `MultiviewControls`, `SettingsView`, `AppModel`, `Version.xcconfig` and `CHANGELOG.md`.
+
 - This plan names beta.5 and beta.6 app types only from their plans' Interfaces blocks. Examples:
   - `StandingController.openBoardWithVideo()`, `close()`, `mode`;
   - `CalendarService.snapshot`;
@@ -62,6 +66,7 @@ Their app tasks are being built in the same files now, and `Config/Version.xccon
 ## File Structure
 
 DuoCore (Foundation only):
+
 - Shared:
   - `Packages/DuoCore/Sources/Multiview/Experiments.swift`: `Experiment`, `ExperimentSettings`, `ExperimentText` (Task 1);
   - `Packages/DuoCore/Sources/Multiview/LayoutEngine.swift`: shape helpers from `private` to `internal`, no other change (Task 2, step 1).
@@ -77,6 +82,7 @@ DuoCore (Foundation only):
   - `CornerWatchTests`, `VoiceQuestionsTests` (LiveTimingTests).
 
 App:
+
 - Shared: `DuoApp/Experiments/ExperimentGate.swift`, `ExperimentsSettingsSection.swift` (Task 5).
 - `DuoApp/Experiments/HingeDial/`: `HingeDialOverlay.swift` (Task 5, build 35).
 - `DuoApp/Experiments/MoreFeeds/`: `MoreFeedsController.swift`, `HeatNote.swift` (Task 6, build 36).
@@ -95,23 +101,27 @@ App:
 ## Global Constraints
 
 **Platform and language**
+
 - iOS 27.1 deployment target; Swift 6 language mode with `SWIFT_STRICT_CONCURRENCY: complete`.
 - App types that touch UI, AVFoundation, Speech, CoreMotion or UIKit scenes are `@MainActor`.
 - Callbacks from Speech, `AVAudioEngine` taps, CoreMotion's handler and scene delegates are `nonisolated`. They copy plain values (strings, doubles) out of the system object, then hop to the main actor.
 
 **DuoCore and dependencies**
+
 - DuoCore imports Foundation only. Geometry files keep `LayoutEngine.swift`'s `#if canImport(CoreGraphics)` import.
 - No third-party dependencies. New Apple frameworks only in the app: CoreMotion, Speech's live-audio request, AVFAudio's `AVAudioEngine` and `AVAudioApplication`, and the UIKit scene API.
 - Every existing test passes unchanged, including `LayoutEngineTests` and `MirrorLapTests`.
 - Run the tests with `cd Packages/DuoCore && /opt/swift/usr/bin/swift test -j 2`: 0 failures, 0 warnings.
 
 **Fixtures**
+
 - Committed fixtures or synthetic values only. `spike/beta3-fixtures/` is never read, listed or touched. A task that needs raw data stops and reports BLOCKED.
 - Timing: `sp26-race`, `sp26-race-long`. Circuits: `circuit-14-2026.json` (Interlagos) and `circuit-square.json`. Load them as `MirrorLapTests` does, and read its helpers at execution.
   - If its `square` and `steady` helpers are private to that file, move them unchanged to `LiveTimingTests/SquareTrack.swift`.
 - Assert against the fixture's own values, never a number from the spec or from memory. Write the measured values in the task report.
 
 **The experiments' rules** (spec, "The experiments' rules")
+
 - `Experiment` has all seven cases from Task 1; every switch is off by default.
 - An experiment is off: none of its code runs, and the app behaves exactly as beta.6.
 - Hooks in shared files read the switch when the thing they change starts:
@@ -125,10 +135,12 @@ App:
 - An experiment's words come from its DuoCore text enum.
 
 **Picture time and spoilers** (beta.3–beta.6 rules hold)
+
 - The dial, cuts, answers, tent and Race Table follow picture time.
 - DuoCore functions that take `at t: UTCms` read nothing after `t`. `DistanceSeries.distance(at:)` interpolates to the first sample after `t` (at most 5 s on), as Mirror Lap accepts.
 
 **Hosts and privacy**
+
 - No new host. Nothing in beta.7 opens a network connection.
 - The microphone:
   - runs only while Ask is held, with E27 on;
@@ -141,6 +153,7 @@ App:
 - No model names in code, docs, CHANGELOG or commit messages.
 
 **Numbers**
+
 - Hinge dial:
   - the share is `HingeMixer.levels(angle:).commentary`: 0 at 70°, 1 at 160°;
   - Picture at share ≥ 2/3, Data at ≤ 1/3, Picture and data between;
@@ -173,6 +186,7 @@ App:
   - motion at 10 Hz.
 
 **Copy** (verbatim from the spec; `ExperimentText` and each experiment's text enum)
+
 - The section:
   - "Experiments";
   - footer "Experiments are off until you turn them on. Each is tried on the Duo, then kept or dropped.";
@@ -217,6 +231,7 @@ App:
   - E12: "Change car"; "Sound here"; and the strip without timing, which shows the feed's own name.
 
 **Screens** (reference sizes for tests)
+
 - Flat: 951 × 669 pt, no fold frame; when one is given, `CGRect(x: 456, y: 0, width: 40, height: 669)`.
 - Book: 951 × 669 pt, fold `CGRect(x: 456, y: 0, width: 40, height: 669)`.
 - Laptop: 669 × 951 pt, fold `CGRect(x: 0, y: 456, width: 669, height: 40)`.
@@ -224,6 +239,7 @@ App:
 - Tiles are 16:9 and at least 200 pt wide, with 6 pt margins and gaps. Nothing is in the fold in book or laptop. Tap targets are at least 44 pt.
 
 **Build, commits**
+
 - `Config/Version.xcconfig`:
   - `BETA_LABEL = beta.7` from Task 5;
   - `CURRENT_PROJECT_VERSION` goes 35, 36, 37, 38, 39, 40, 41 at Tasks 5 to 11;
@@ -236,6 +252,7 @@ App:
 - Each app build adds a CHANGELOG section `### v1.0-beta.7, build N — …` with an **"Untested — check later"** list. Everything in an app build is untested until the owner's single round.
 
 **Checking app code** (no iOS compiler here)
+
 - `/opt/swift/usr/bin/swiftc -parse` on every new or changed `.swift` file.
 - `python3 -I -c "import plistlib,sys; plistlib.load(open(sys.argv[1],'rb'))" DuoApp/Info.plist` after a plist change.
 - A careful read against the Interfaces blocks, for names, isolation and optionals, and for the off path: with the switch off, nothing runs.
@@ -320,10 +337,12 @@ Run them in order: Task 1, then Task 2, then Task 3, then Task 4. Tasks 3 and 4 
 ### Task 1: The switchboard, the hinge dial (E24) and the standing detector (EKB)
 
 **Files:**
+
 - Create: `Packages/DuoCore/Sources/Multiview/Experiments.swift`, `HingeDial.swift`, `BoardAutoStart.swift`
 - Test: `Packages/DuoCore/Tests/MultiviewTests/ExperimentsTests.swift`, `HingeDialTests.swift`, `BoardAutoStartTests.swift`
 
 **Interfaces:**
+
 - Consumes:
   - `KeyValueStore`, and `CompanionSettings`' locking and corrupt-value rules;
   - `HingeMixer` (`init()`, `update(angle:)`, `settle()`, `isSettled`, `levels(angle:)`);
@@ -420,11 +439,13 @@ Run them in order: Task 1, then Task 2, then Task 3, then Task 4. Tasks 3 and 4 
 ### Task 2: Wide layouts and the heat guard (E25); the Race Table layout (E12)
 
 **Files:**
+
 - Modify: `Packages/DuoCore/Sources/Multiview/LayoutEngine.swift`: visibility only.
 - Create: `Packages/DuoCore/Sources/Multiview/WideLayouts.swift`, `RaceTableLayout.swift`
 - Test: `Packages/DuoCore/Tests/MultiviewTests/WideLayoutsTests.swift`, `RaceTableLayoutTests.swift`
 
 **Interfaces:**
+
 - Consumes:
   - `LayoutEngine`'s `Region`, `Layout`, `margin`, `gap`, `minWidth`, `aspect`, `minStripHeight`;
   - its helpers once internal: `fit`, `tile`, `one`, `column`, `row`, `gridCells`, `wholeRegion`, `clamp`, `sides`, `halves`, `middleSplit`, `resolve`, `fits`, `compute`;
@@ -541,10 +562,12 @@ Run them in order: Task 1, then Task 2, then Task 3, then Task 4. Tasks 3 and 4 
 ### Task 3: Watch This Corner (E26)
 
 **Files:**
+
 - Create: `Packages/DuoCore/Sources/LiveTiming/CornerWatch.swift`, `Packages/DuoCore/Sources/Multiview/CornerSettings.swift`
 - Test: `Packages/DuoCore/Tests/LiveTimingTests/CornerWatchTests.swift`, `Packages/DuoCore/Tests/MultiviewTests/CornerSettingsTests.swift`
 
 **Interfaces:**
+
 - Consumes:
   - `Corner` (`number`, `letter`, `at`) and `Circuit.corners`;
   - `LapGeometry` (`fraction(of:)`, `length`, `make(outline:session:)`);
@@ -586,7 +609,8 @@ Run them in order: Task 1, then Task 2, then Task 3, then Task 4. Tasks 3 and 4 
       - `into(tla: String, corner: CornerChoice) -> String`;
       - `waiting(_ c: CornerChoice) -> String`;
       - constants `pickCorner`, `onboardsOnly`, `stop`, `notAvailable`.
-  - `CornerSettings.swift`: `extension ExperimentSettings { func corner(circuitKey: Int) -> CornerChoice?; func setCorner(_ c: CornerChoice?, circuitKey: Int) }`, with keys `corner.<circuitKey>`.
+
+- `CornerSettings.swift`: `extension ExperimentSettings { func corner(circuitKey: Int) -> CornerChoice?; func setCorner(_ c: CornerChoice?, circuitKey: Int) }`, with keys `corner.<circuitKey>`.
 
 - [ ] **Step 1: Write the failing tests:**
   - `CornerWatchTests`, synthetic, on `circuit-square.json` with the `square`/`steady` helpers:
@@ -613,10 +637,12 @@ Run them in order: Task 1, then Task 2, then Task 3, then Task 4. Tasks 3 and 4 
 ### Task 4: Voice questions (E27) and the tent plan (E28)
 
 **Files:**
+
 - Create: `Packages/DuoCore/Sources/LiveTiming/VoiceQuestions.swift`, `Packages/DuoCore/Sources/Multiview/TentPlan.swift`
 - Test: `Packages/DuoCore/Tests/LiveTimingTests/VoiceQuestionsTests.swift`, `Packages/DuoCore/Tests/MultiviewTests/TentPlanTests.swift`
 
 **Interfaces:**
+
 - Consumes:
   - `LoadedSession` (`drivers: [String: DriverInfo]`, `info.isRace`, `timing`, `stints`, `header`);
   - `TimingTimeline.at(_:)`, `state(of:at:)` (`position`, `interval`, `inPit`, `retired`, `stopped`, `bestLapMs`);
@@ -740,6 +766,7 @@ Run them in order: Task 1, then Task 2, then Task 3, then Task 4. Tasks 3 and 4 
 ## App tasks (one build each; checked by `swiftc -parse` and a read)
 
 Each app build ends with these shared steps:
+
 - `/opt/swift/usr/bin/swiftc -parse` on every new or changed file;
 - `grep` the changed files for `print(`, "token", "licence", "license" and "bundleIdentifier". None may log a question, an answer, a URL or an identifier;
 - `grep -n "// E[0-9KB]* hook"` on the changed shared files: every addition is marked;
@@ -749,6 +776,7 @@ Each app build ends with these shared steps:
 ### Task 5: App, build 35 — Experiments and the hinge dial (E24)
 
 **Files:**
+
 - Create: `DuoApp/Experiments/ExperimentGate.swift`, `DuoApp/Experiments/ExperimentsSettingsSection.swift`, `DuoApp/Experiments/HingeDial/HingeDialOverlay.swift`
 - Modify:
   - `DuoApp/Support/AppModel.swift`: owns `ExperimentSettings` and `ExperimentGate`;
@@ -757,6 +785,7 @@ Each app build ends with these shared steps:
   - `Config/Version.xcconfig`, `CHANGELOG.md`, `README.md`.
 
 **Interfaces:**
+
 - Consumes: Task 1 (`Experiment`, `ExperimentSettings`, `ExperimentText`, `HingeDial`, `DialStop`, `HingeDialLayouts`, `HingeDialText`); `UserDefaultsStore`; `FoldState` (`posture`, `hingeAngle`); `CompanionSettings.hingeMixer`; `MultiviewController`: its feed count, whether timing is in, and the layout setter ⟳ calls (read it at execution); `LayoutEngine.usableOptionIDs(...hasTiming:)`; `HingeMixerOverlay`'s structure, the model to follow.
 - Produces:
   - `@MainActor @Observable final class ExperimentGate`:
@@ -801,6 +830,7 @@ Each app build ends with these shared steps:
 ### Task 6: App, build 36 — More than four feeds (E25)
 
 **Files:**
+
 - Create: `DuoApp/Experiments/MoreFeeds/MoreFeedsController.swift`, `HeatNote.swift`
 - Modify, every change marked E25:
   - `DuoApp/Multiview/MultiviewController.swift`: the slot count per multiview;
@@ -811,6 +841,7 @@ Each app build ends with these shared steps:
   - `Config/Version.xcconfig`, `CHANGELOG.md`.
 
 **Interfaces:**
+
 - Consumes: Task 2 (`wideOptionIDs`, `wideUsableOptionIDs`, `wideFrames`, `wideMaxFeeds`, `DeviceHeat`, `WideFeedGuard`, `WideText`); Task 5 (`ExperimentGate`); `MultiviewController`'s `slots`, `picks`, `slotCount`, its open path, and its "freeze the others" path (read its name at execution; beta.2's struggle freeze).
 - Produces:
   - `MultiviewController`:
@@ -852,6 +883,7 @@ Each app build ends with these shared steps:
 ### Task 7: App, build 37 — Watch This Corner (E26)
 
 **Files:**
+
 - Create: `DuoApp/Experiments/WatchThisCorner/CornerController.swift`, `CornerPicker.swift`, `CornerChip.swift`
 - Modify, marked E26:
   - `MultiviewController.swift`: `cornerCut(toChannel:)` and `cornerRestore(_:)`;
@@ -861,6 +893,7 @@ Each app build ends with these shared steps:
   - `Config/Version.xcconfig`, `CHANGELOG.md`.
 
 **Interfaces:**
+
 - Consumes:
   - Task 3 (`CornerWatch`, `CornerDirector`, `CornerChoice`, `CornerText`, `ExperimentSettings.corner/setCorner`);
   - `LapGeometry.make`, `DistanceSeries` built and extended per car as beta.5's Mirror Lap controller does (read it at execution);
@@ -904,6 +937,7 @@ Each app build ends with these shared steps:
 ### Task 8: App, build 38 — Voice questions (E27)
 
 **Files:**
+
 - Create: `DuoApp/Experiments/VoiceQuestions/VoiceController.swift`, `VoiceListener.swift`, `AskButton.swift`, `AnswerCard.swift`, `VoiceMorePage.swift`
 - Modify, marked E27 (in the plist, the changes are listed in the commit message):
   - `DuoApp/Info.plist`: `NSMicrophoneUsageDescription` and the new `NSSpeechRecognitionUsageDescription`;
@@ -915,6 +949,7 @@ Each app build ends with these shared steps:
   - `Config/Version.xcconfig`, `CHANGELOG.md`.
 
 **Interfaces:**
+
 - Consumes:
   - Task 4 (`VoiceQuestion`, `VoiceAnswer`, `VoiceText`);
   - beta.4's `LegacySpeech.askPermission() async -> Permission` and `LegacySpeech.onDeviceLocale(_:) -> Locale?` (`DuoApp/Radio/Transcriber.swift`; `private` today, made internal in Step 1; read `Permission`'s cases at execution);
@@ -973,6 +1008,7 @@ Each app build ends with these shared steps:
 ### Task 9: App, build 39 — Two-audience tent (E28)
 
 **Files:**
+
 - Create: `DuoApp/Experiments/Tent/TentController.swift`, `TentAppDelegate.swift`, `TentSceneDelegate.swift`, `TentOuterView.swift`, `PlayerLayerView.swift`, `TentPanel.swift`
 - Modify, marked E28:
   - `DuoApp/DuoApp.swift`: `@UIApplicationDelegateAdaptor(TentAppDelegate.self)`;
@@ -981,6 +1017,7 @@ Each app build ends with these shared steps:
   - `Config/Version.xcconfig`, `CHANGELOG.md`.
 
 **Interfaces:**
+
 - Consumes:
   - Task 4 (`TentPlan`, `TentState`, `TentText`, `tentState`, `tentOuterSeen`);
   - `FoldState.posture`;
@@ -1021,6 +1058,7 @@ Each app build ends with these shared steps:
 ### Task 10: App, build 40 — Race Table (E12)
 
 **Files:**
+
 - Create: `DuoApp/Experiments/RaceTable/RaceTableController.swift`, `RaceTableHalfOverlay.swift`
 - Modify, marked E12:
   - `MultiviewLayout.swift`: `raceTableID` frames and ⟳'s extra option in flat;
@@ -1029,6 +1067,7 @@ Each app build ends with these shared steps:
   - `Config/Version.xcconfig`, `CHANGELOG.md`.
 
 **Interfaces:**
+
 - Consumes:
   - Task 2 (`raceTable`, `raceTableFrames`, `raceTableTurns`, `raceTableID`, `TableHalf`, `RaceTableText`, `raceTablePair`);
   - `GapPair.reading`, `Tower.rows`;
@@ -1066,10 +1105,12 @@ Each app build ends with these shared steps:
 ### Task 11: App, build 41 — The Kitchen Board starts by itself (EKB)
 
 **Files:**
+
 - Create: `DuoApp/Experiments/BoardAutoStart/BoardAutoStartController.swift`, `BoardAutoMorePage.swift`
 - Modify, marked EKB: `AppModel.swift`, `Config/Version.xcconfig`, `CHANGELOG.md`.
 
 **Interfaces:**
+
 - Consumes:
   - Task 1 (`StandingDetector`, `MotionSample`, `StandingEvent`, `BoardAutoText`);
   - beta.6's `StandingController` (`mode`, `openBoardWithVideo()`, `close()`);

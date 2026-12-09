@@ -16,6 +16,7 @@ logbook, or two rivals, one in each ear.
 the simulator; haptics fire on flags".
 
 **As steps (owner, iPhone Duo simulator, São Paulo 2026 race replay unless stated):**
+
 1. **Radio by lap.** Open the Radio panel and play from lap 17 to lap 23. Only clips the picture
    has reached are listed, under their lap. ANT (8 clips in this race), NOR (5) and RUS (5) have the most.
    Tapping a clip plays it while the feeds go quiet; its transcript shows under it (O4 covers a
@@ -241,15 +242,15 @@ jump. The single-feed player gets the Radio panel and haptics, not the pager.
 
 ### 5. The haptic vocabulary
 
-| Event | Feel | When |
-|---|---|---|
-| Yellow flag | two short soft taps | the track turns yellow; at most once a minute |
-| Safety car | three firm pulses | SC deployed |
-| Virtual safety car **(added)** | three soft pulses | VSC deployed |
-| Red flag **(added)** | one long strong buzz (0.8 s) | red flag |
-| Your driver pits | a rising ramp | your driver enters the pit lane |
-| Purple sector | one crisp tick | your driver sets an overall fastest sector |
-| Chequered flag **(added)** | a slow triple | the leader takes the flag |
+| Event                          | Feel                         | When                                          |
+| ------------------------------ | ---------------------------- | --------------------------------------------- |
+| Yellow flag                    | two short soft taps          | the track turns yellow; at most once a minute |
+| Safety car                     | three firm pulses            | SC deployed                                   |
+| Virtual safety car **(added)** | three soft pulses            | VSC deployed                                  |
+| Red flag **(added)**           | one long strong buzz (0.8 s) | red flag                                      |
+| Your driver pits               | a rising ramp                | your driver enters the pit lane               |
+| Purple sector                  | one crisp tick               | your driver sets an overall fastest sector    |
+| Chequered flag **(added)**     | a slow triple                | the leader takes the flag                     |
 
 - **Sees (feels):** one haptic at most every 2 s; a stronger event replaces a weaker one waiting
   (red, SC, VSC, yellow, pits, purple). Your driver's events are off with no driver picked.

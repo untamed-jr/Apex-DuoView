@@ -275,11 +275,11 @@ comes from a `BETA_LABEL` build setting in the same file.
 
 ## Work split
 
-| Task | Model |
-|---|---|
-| Plan for this beta, fold adapter, review before release | most capable tier |
-| F1TV and Library port with tests, XcodeGen project, sign-in, rooms, player | standard tier |
-| Fixture recording option in the stream check, ScheduleTest port, CI file, changelog | fast tier |
+| Task                                                                                | Model             |
+| ----------------------------------------------------------------------------------- | ----------------- |
+| Plan for this beta, fold adapter, review before release                             | most capable tier |
+| F1TV and Library port with tests, XcodeGen project, sign-in, rooms, player          | standard tier     |
+| Fixture recording option in the stream check, ScheduleTest port, CI file, changelog | fast tier         |
 
 ## Open items
 
@@ -295,13 +295,13 @@ comes from a `BETA_LABEL` build setting in the same file.
   **Answered 2026-11-12** from the owner's Xcode (iPhoneOS 27.2 SDK; everything below is
   available from iOS 27.1). In SwiftUI the types live in the SwiftUICore module:
   - `View.onHingeChange(isEnabled: Bool = true, _ action: (_ oldContext: DeviceHingeContext,
-    _ newContext: DeviceHingeContext) -> Void)`.
+_ newContext: DeviceHingeContext) -> Void)`.
   - `DeviceHingeContext { var hinge: DeviceHinge? }` (Equatable, Sendable). `nil` means no hinge.
   - `DeviceHinge { var status: DeviceHinge.Status; var angle: Angle }` (Hashable, Sendable);
     `Status` has `.closed`, `.partiallyOpen`, `.fullyOpen`. So SwiftUI alone gives both the
     status and the angle, and `UIHingeInteraction` isn't needed.
   - `GeometryProxy.reservedRegions(kind: ReservedRegion.Kind, options: ReservedRegion.QueryOptions
-    = [], layoutDirectionBehavior: LayoutDirectionBehavior = .mirrors) -> [ReservedRegion]`.
+= [], layoutDirectionBehavior: LayoutDirectionBehavior = .mirrors) -> [ReservedRegion]`.
     `ReservedRegion` (Sendable) has `id`, `kind` (`.occlusion`, `.division`), `frame: CGRect`,
     `margins: EdgeInsets` and `isActive: Bool`. `QueryOptions.includeInactive`.
   - `ArrangementView<Primary, Secondary>` with `.arrangementViewStyle(_:)` and the styles

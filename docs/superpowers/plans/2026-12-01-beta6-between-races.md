@@ -3,6 +3,7 @@
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Build the beta for the days without a race, and for the phone when it isn't in your hands:
+
 - a **Calendar** in your own time, with **reminders** that fire;
 - the phone stood on a table as a **Kitchen Board** that turns yellow or red with the track, or as a **Countdown Lamp**;
 - an **Archive Atlas** of every race at a circuit since 1981;
@@ -11,6 +12,7 @@
 - the last Android carry-overs: **Driver of the Day** and **Up next**.
 
 **Architecture:**
+
 - **Logic in DuoCore**, Foundation only, tested on Linux:
   - the season calendar, the reminder plan, the countdown and the next-sessions snapshot (`F1TV`, so the widget extension needs only `F1TV` and `LiveTiming`);
   - the Kitchen Board, the recap script, the Flag Ring state, Up next, Driver of the Day and the Atlas (`LiveTiming`);
@@ -29,6 +31,7 @@
   - Its commits are isolated (Task 9). The app builds and runs without them, and reverting them drops the extension.
 
 **Tech Stack:**
+
 - Swift 6 with strict concurrency, SwiftUI and UIKit;
 - UserNotifications (reminders, local only);
 - ActivityKit and WidgetKit (the Flag Ring and the countdown widget);
@@ -37,12 +40,14 @@
 - Swift Testing in DuoCore (`/opt/swift/usr/bin/swift test` from `Packages/DuoCore`).
 
 **Spec:** `docs/superpowers/specs/2026-11-20-beta6-between-races-design.md`. It is the authority, and every "Recommendation" in it is adopted. Read it with:
+
 - `docs/superpowers/notes/2026-12-01-beta5-beta6-adopted-choices.md`;
 - the beta.5 plan, `docs/superpowers/plans/2026-12-01-beta5-showpieces.md`. Its Task 4 defines `RaceHistory`, `HistoryCircuit`, `HistoryRace`, `HistoryLayout`, `ClassicMatch` and `ClassicText`, and its Task 10 defines `RaceHistoryLoad.bundled()`. The Atlas uses those names exactly.
 
 ## Beta.5 lands first
 
 Beta.5 is being built in the same files right now: the top bars, `MultiviewView`, `SettingsView`, `AppModel`, `TimingController`, `Version.xcconfig` and `CHANGELOG.md`.
+
 - This plan names beta.5 types only from that plan's Interfaces blocks.
 - Where beta.5 leaves a name open, this plan says "read it at execution". For example:
   - the `AppModel` property that keeps the loaded `RaceHistory?`;
@@ -87,6 +92,7 @@ Beta.5 is being built in the same files right now: the top bars, `MultiviewView`
 ## File Structure
 
 DuoCore (Foundation only):
+
 - `Packages/DuoCore/Sources/F1TV/SeasonCalendar.swift`: months, Upcoming, the focus weekend, `CalendarText` (Task 1).
 - `Packages/DuoCore/Sources/F1TV/ReminderPlan.swift`: which sessions, lead, identifiers, the test reminder, `ReminderText` (Task 1).
 - `Packages/DuoCore/Sources/F1TV/Countdown.swift`: the countdown text, the five lights, `LampText` (Task 1).
@@ -98,6 +104,7 @@ DuoCore (Foundation only):
 - `Packages/DuoCore/Sources/LiveTiming/UpNext.swift`, `DriverOfTheDay.swift`, `Atlas.swift` (Task 4).
 
 App:
+
 - `DuoApp/Calendar/`: `CalendarService.swift`, `ReminderService.swift`, `CalendarView.swift`, `RemindersSheet.swift`, `CalendarSettingsSection.swift` (Task 5, build 28).
 - `DuoApp/Standing/`: `StandingController.swift`, `StandingCover.swift`, `KitchenBoardView.swift`, `CountdownLampView.swift`, `ScreenProbe.swift`, `StandingSettingsSection.swift` (Task 6, build 29).
 - `DuoApp/Atlas/`: `AtlasController.swift`, `AtlasView.swift`, `CircuitGrid.swift`, `AtlasRaceList.swift`, `CircuitDrawing.swift` (Task 7, build 30).
@@ -115,12 +122,14 @@ App:
 ## Global Constraints
 
 **Platform and language**
+
 - iOS 27.1 deployment target; Swift 6 language mode with `SWIFT_STRICT_CONCURRENCY: complete`.
 - App types that touch UI, ActivityKit or UserNotifications are `@MainActor`.
 - Callbacks from AVFoundation, URLSession and `UNUserNotificationCenterDelegate` are `nonisolated`. They copy plain values (strings, ints) out of the system object, then hop to the main actor.
 - Heavy work (the recap script, Up next's inputs, the Atlas's season checks) runs off the main actor on plain `Sendable` values.
 
 **DuoCore and dependencies**
+
 - DuoCore imports Foundation only.
 - No third-party dependencies anywhere.
 - New Apple frameworks, in the app only:
@@ -130,6 +139,7 @@ App:
 - Run tests with `cd Packages/DuoCore && /opt/swift/usr/bin/swift test -j 2`, with 0 warnings.
 
 **Fixtures**
+
 - Tests use committed fixtures or synthetic values only. The raw folder `spike/beta3-fixtures/` is never read, listed or touched. A task that needs raw data stops and reports BLOCKED.
 - F1 TV fixtures: `F1TVTests/Fixtures/calendar-2026.json`, `weekend-saopaulo.json`, `home.json`, `archive-races.json`, `livenow.json`.
 - Timing fixtures:
@@ -140,12 +150,14 @@ App:
 - Dates in tests are built from ISO strings with explicit time zones (`America/Los_Angeles`, `Europe/London`, `America/Sao_Paulo`, `Asia/Tokyo`), never `TimeZone.current`.
 
 **Picture time and spoilers** (beta.3–beta.5 rules hold)
+
 - The Kitchen Board, recap, Flag Ring, Lock Screen and Driver of the Day note follow picture time, never the timing as it arrives.
 - DuoCore functions that take `at t: UTCms` read nothing after `t`.
   - The one exception is `SessionFlag.time(_:)`, which reads the whole session for its shape. Callers compare it with `t` and never show it before `t` reaches it.
 - The Atlas hides results until "Show results" is on. Up next never names a result.
 
 **Hosts and privacy**
+
 - No new host for data. The only new address is `https://www.formula1.com/en/page/vote`, opened in an in-app Safari sheet only when "Vote" is tapped. The app sends it nothing and reads nothing from it.
 - Notifications are local only: no push service, no server.
 - The Live Activity and widget show race data only (flag, lap, codes, positions), never the account.
@@ -155,6 +167,7 @@ App:
 - No real bundle identifier anywhere. The repository's fallback stays `com.example.apexduoview`.
 
 **Numbers**
+
 - Calendar:
   - a weekend is "under way" from its `start` until `end` + 1 day;
   - the focus weekend is the one under way, else the next to start.
@@ -193,6 +206,7 @@ App:
 - Atlas: races since 1981 with `date ≤ today`, newest first.
 
 **Copy** (verbatim from the spec; beta.1–beta.5 copy stays)
+
 - Calendar:
   - "Calendar"; "Upcoming"; "Your time";
   - "{weekday} {day} {month} · {time}" ("Fri 21 Nov · 9:30 PM");
@@ -244,11 +258,13 @@ App:
   - Implementers invent no other strings.
 
 **Screens**
+
 - Inner screen 951 × 669 pt flat, fold at x 456–496; the outer screen is 466 × 678 pt (measured, never hard-coded).
 - Nothing crosses the fold: the board's tower is on the left screen and its facts on the right (Q6). Other iPhones split the screen's longer side at the middle.
 - Tap targets at least 44 pt.
 
 **Build, commits**
+
 - `Config/Version.xcconfig`: `BETA_LABEL = beta.6` from Task 5. `CURRENT_PROJECT_VERSION` goes 28, 29, 30, 31, 32, 33 at Tasks 5, 6, 7, 9, 10, 11. Build 34 is the controller's fixes. `MARKETING_VERSION` stays 1.0.
 - DuoCore tasks: one commit each. App tasks: **one commit per change**, as each task's steps list them.
 - Every commit message ends with the line `Claude-Session: https://claude.ai/code/session_01VKN68QhkDTQ8vJwPcED3CM`. No other attribution line.
@@ -258,6 +274,7 @@ App:
 - **Task 9's files are frozen after Task 9:** `DuoWidgets/`, `DuoApp/DuoApp.entitlements`, and the `DuoWidgets` target block plus the app target's `DUO_APP_GROUP`, `CODE_SIGN_ENTITLEMENTS` and `- target: DuoWidgets` lines in `project.yml`. No later task edits them or uses a type defined only there.
 
 **Checking app code** (no iOS compiler here)
+
 - `/opt/swift/usr/bin/swiftc -parse` on every new or changed `.swift` file, extension files included: syntax only.
 - `python3 -I -c "import yaml,sys; yaml.safe_load(open('project.yml'))"` after any `project.yml` change.
 - `python3 -I -c "import plistlib,sys; plistlib.load(open(sys.argv[1],'rb'))" <file>` on every changed plist and entitlements file.
@@ -331,10 +348,12 @@ Run them in order: Task 1, then Task 2 (its settings read `ReminderPlan.leads`),
 ### Task 1: Calendar, reminder plan, countdown and next sessions
 
 **Files:**
+
 - Create in `Packages/DuoCore/Sources/F1TV/`: `SeasonCalendar.swift`, `ReminderPlan.swift`, `Countdown.swift`, `NextSessions.swift`
 - Test in `Packages/DuoCore/Tests/F1TVTests/`: `SeasonCalendarTests.swift`, `ReminderPlanTests.swift`, `CountdownTests.swift`, `NextSessionsTests.swift`
 
 **Interfaces:**
+
 - Consumes: `Meeting` (`key`, `round`, `name`, `place`, `start`, `end`), `WeekendContent.sessions`, `CatalogItem` (`contentId`, `title`, `start`, `isLive`, `isUpcoming(now:)`), `Parsers.calendar`, `Parsers.weekend`.
 - Produces:
   - `NextSessions.swift`:
@@ -433,10 +452,12 @@ Run them in order: Task 1, then Task 2 (its settings read `ReminderPlan.leads`),
 ### Task 2: Beta.6 settings and the Kitchen Board
 
 **Files:**
+
 - Create: `Packages/DuoCore/Sources/Multiview/BetweenRacesSettings.swift`, `Packages/DuoCore/Sources/LiveTiming/KitchenBoard.swift`
 - Test: `Packages/DuoCore/Tests/MultiviewTests/BetweenRacesSettingsTests.swift`, `Packages/DuoCore/Tests/LiveTimingTests/KitchenBoardTests.swift`
 
 **Interfaces:**
+
 - Consumes:
   - `KeyValueStore`, and `CompanionSettings`' locking and corrupt-value rules;
   - `Tower.rows(at:session:favourite:)` (`TowerRow`: `number`, `tla`, `teamColour`, `position`, `gap`, `tyre`);
@@ -512,10 +533,12 @@ Run them in order: Task 1, then Task 2 (its settings read `ReminderPlan.leads`),
 ### Task 3: Recap script and the Flag Ring state
 
 **Files:**
+
 - Create: `Packages/DuoCore/Sources/LiveTiming/Recap.swift`, `Packages/DuoCore/Sources/LiveTiming/FlagRing.swift`
 - Test: `Packages/DuoCore/Tests/LiveTimingTests/RecapTests.swift`, `Packages/DuoCore/Tests/LiveTimingTests/FlagRingTests.swift`
 
 **Interfaces:**
+
 - Consumes:
   - `SessionFlag.time`, `KitchenBoard.flag(at:session:)`, `BoardFlag.word` (Task 2);
   - `Tower.rows`, `TimingTimeline.state(of:at:)`;
@@ -624,10 +647,12 @@ Run them in order: Task 1, then Task 2 (its settings read `ReminderPlan.leads`),
 ### Task 4: Up next, Driver of the Day and the Atlas
 
 **Files:**
+
 - Create in `Packages/DuoCore/Sources/LiveTiming/`: `UpNext.swift`, `DriverOfTheDay.swift`, `Atlas.swift`
 - Test in `Packages/DuoCore/Tests/LiveTimingTests/`: `UpNextTests.swift`, `DriverOfTheDayTests.swift`, `AtlasTests.swift`
 
 **Interfaces:**
+
 - Consumes:
   - `CatalogItem`, `Meeting`, `WeekendContent`, `HomePage.featured`;
   - `WatchBookmark` (`contentId`, `live`, `savedAt`);
@@ -726,6 +751,7 @@ Run them in order: Task 1, then Task 2 (its settings read `ReminderPlan.leads`),
 ## App tasks (one build each; checked by `swiftc -parse` and a read)
 
 Each app build ends with these shared steps:
+
 - `/opt/swift/usr/bin/swiftc -parse` on every new or changed file;
 - `grep` the changed files for `print(`, "token", "license", "licence", "bundleIdentifier", "DuoAppGroup" and "URL(" in log or error strings. None may carry a signed or licence URL, a bundle ID or the group ID;
 - the version bump, a CHANGELOG build section with its "Untested — check later" list, and a commit for that.
@@ -733,6 +759,7 @@ Each app build ends with these shared steps:
 ### Task 5: App, build 28 — Calendar and reminders
 
 **Files:**
+
 - Create in `DuoApp/Calendar/`: `CalendarService.swift`, `ReminderService.swift`, `CalendarView.swift`, `RemindersSheet.swift`, `CalendarSettingsSection.swift`.
 - Modify:
   - `DuoApp/Support/AppModel.swift`: owns `BetweenRacesSettings`, `CalendarService` and `ReminderService`; `func openFromReminder(weekendKey: String, contentId: Int)`;
@@ -744,6 +771,7 @@ Each app build ends with these shared steps:
   - `Config/Version.xcconfig`, `CHANGELOG.md`, `README.md`.
 
 **Interfaces:**
+
 - Consumes: Task 1 (all); Task 2 (`BetweenRacesSettings`); `Catalogue.calendar(season:)`, `weekend(_:)`, `liveNow()`; `UserDefaultsStore`; `SeasonView(season:context:)`; `WeekendView(meeting:context:)`.
 - Produces:
   - `@MainActor @Observable final class CalendarService`:
@@ -804,6 +832,7 @@ Each app build ends with these shared steps:
 ### Task 6: App, build 29 — Kitchen Board and Countdown Lamp
 
 **Files:**
+
 - Create in `DuoApp/Standing/`: `StandingController.swift`, `StandingCover.swift`, `KitchenBoardView.swift`, `CountdownLampView.swift`, `ScreenProbe.swift`, `StandingSettingsSection.swift`.
 - Modify:
   - `DuoApp/Timing/TimingController.swift`: `func setExtraReader(_ name: String, _ reading: Bool)`, so a reader keeps the tick and the live rebuild going (`needsTicking`); `var liveDelaySeconds: Int?`;
@@ -816,6 +845,7 @@ Each app build ends with these shared steps:
   - `Config/Version.xcconfig`, `CHANGELOG.md`.
 
 **Interfaces:**
+
 - Consumes:
   - Task 1 (`Countdown`, `LampText`, `NextSessionsSnapshot.next(after:)`);
   - Task 2 (`KitchenBoard`, `BoardClock`, `BoardText`, `BetweenRacesSettings`);
@@ -877,10 +907,12 @@ Each app build ends with these shared steps:
 ### Task 7: App, build 30 — Archive Atlas
 
 **Files:**
+
 - Create in `DuoApp/Atlas/`: `AtlasController.swift`, `AtlasView.swift`, `CircuitGrid.swift`, `AtlasRaceList.swift`, `CircuitDrawing.swift`.
 - Modify: `DuoApp/Rooms/RoomContext.swift` (`Route.atlas`), `DuoApp/Rooms/ArchiveRoom.swift` (an "Atlas" row above "Popular races from the archive"), `DuoApp/Support/AppModel.swift`, `Config/Version.xcconfig`, `CHANGELOG.md`.
 
 **Interfaces:**
+
 - Consumes:
   - Task 4 (`Atlas`, `AtlasCountry`, `AtlasCircuit`, `AtlasRow`, `AtlasText`);
   - Task 2 (`atlasCircuit`, `atlasShowResults`);
@@ -930,6 +962,7 @@ Each app build ends with these shared steps:
 Everything here compiles and runs with no `DuoWidgets` target. Without the extension the Live Activity has no views, and the snapshot is written nowhere (no App Group). Nothing breaks.
 
 **Files:**
+
 - Create in `DuoApp/Island/`: `FlagRingAttributes.swift`, `IslandController.swift`, `WidgetShare.swift`, `IslandSettingsSection.swift`.
 - Modify:
   - `DuoApp/Info.plist`: `NSSupportsLiveActivities` true; `DuoAppGroup` `$(DUO_APP_GROUP)` (empty until Task 9 sets the setting);
@@ -937,6 +970,7 @@ Everything here compiles and runs with no `DuoWidgets` target. Without the exten
   - `DuoApp/Support/SettingsView.swift` (the section).
 
 **Interfaces:**
+
 - Consumes: Task 3 (`FlagRing`, `FlagRingState`, `IslandThrottle`, `IslandAlert`, `IslandText`); Task 1 (`NextSessionsSnapshot`); Task 5 (`CalendarService.onRefresh`, `snapshot`); Task 6 (`TimingController.setExtraReader`); `PlayerController.isPresented`, `MultiviewController.isPresented`; `TimingController.pictureMoving`.
 - Produces:
   - `FlagRingAttributes.swift` (imports ActivityKit and LiveTiming; compiled into both targets):
@@ -972,6 +1006,7 @@ Everything here compiles and runs with no `DuoWidgets` target. Without the exten
 ### Task 9: Widget extension, build 31 (the droppable set)
 
 **Files:**
+
 - Create:
   - `DuoWidgets/DuoWidgetsBundle.swift`, `FlagRingLiveActivity.swift`, `CountdownWidget.swift`;
   - `DuoWidgets/Info.plist`: `NSExtension` → `NSExtensionPointIdentifier` `com.apple.widgetkit-extension`; `DuoAppGroup` `$(DUO_APP_GROUP)`;
@@ -979,40 +1014,42 @@ Everything here compiles and runs with no `DuoWidgets` target. Without the exten
 - Modify: `project.yml` (the target, and the app target's three lines), then `Config/Version.xcconfig` and `CHANGELOG.md` in a separate commit.
 
 **Interfaces:**
+
 - Consumes: Task 8 (`FlagRingAttributes`, `WidgetShare.read()`, `WidgetShare.countdownKind`); Task 3 (`IslandText`, `RingColour`); Task 1 (`NextSessionsSnapshot`, `NextSession`, `LampText`, `CalendarText.when`).
 - Produces: `project.yml`:
 
 ```yaml
-  DuoWidgets:
-    type: app-extension
-    platform: iOS
-    configFiles:
-      Debug: Config/Signing.xcconfig
-      Release: Config/Signing.xcconfig
-    sources:
-      - path: DuoWidgets
-        excludes:
-          - Info.plist
-          - DuoWidgets.entitlements
-      - path: DuoApp/Island/FlagRingAttributes.swift
-      - path: DuoApp/Island/WidgetShare.swift
-    dependencies:
-      - package: DuoCore
-        product: F1TV
-      - package: DuoCore
-        product: LiveTiming
-    settings:
-      base:
-        PRODUCT_NAME: DuoWidgets
-        PRODUCT_BUNDLE_IDENTIFIER: "$(inherited).widgets"
-        INFOPLIST_FILE: DuoWidgets/Info.plist
-        GENERATE_INFOPLIST_FILE: YES
-        INFOPLIST_KEY_CFBundleDisplayName: Apex DuoView
-        TARGETED_DEVICE_FAMILY: "1"
-        SKIP_INSTALL: YES
+DuoWidgets:
+  type: app-extension
+  platform: iOS
+  configFiles:
+    Debug: Config/Signing.xcconfig
+    Release: Config/Signing.xcconfig
+  sources:
+    - path: DuoWidgets
+      excludes:
+        - Info.plist
+        - DuoWidgets.entitlements
+    - path: DuoApp/Island/FlagRingAttributes.swift
+    - path: DuoApp/Island/WidgetShare.swift
+  dependencies:
+    - package: DuoCore
+      product: F1TV
+    - package: DuoCore
+      product: LiveTiming
+  settings:
+    base:
+      PRODUCT_NAME: DuoWidgets
+      PRODUCT_BUNDLE_IDENTIFIER: "$(inherited).widgets"
+      INFOPLIST_FILE: DuoWidgets/Info.plist
+      GENERATE_INFOPLIST_FILE: YES
+      INFOPLIST_KEY_CFBundleDisplayName: Apex DuoView
+      TARGETED_DEVICE_FAMILY: "1"
+      SKIP_INSTALL: YES
 ```
 
 Step 3 adds the App Group:
+
 - the extension's `settings.base` gains `DUO_APP_GROUP: "group.$(PRODUCT_BUNDLE_IDENTIFIER)"` and `CODE_SIGN_ENTITLEMENTS: DuoWidgets/DuoWidgets.entitlements`;
 - the app target gains `DUO_APP_GROUP: "group.$(PRODUCT_BUNDLE_IDENTIFIER).widgets"` and `CODE_SIGN_ENTITLEMENTS: DuoApp/DuoApp.entitlements` under `settings.base`.
 
@@ -1062,6 +1099,7 @@ Expanded by hand, both targets give `group.<app id>.widgets`. `WidgetShare.swift
 ### Task 10: App, build 32 — The recap
 
 **Files:**
+
 - Create in `DuoApp/Recap/`: `RecapController.swift`, `RecapView.swift`.
 - Modify:
   - `DuoApp/Multiview/MultiviewView.swift`: the recap over the closed layout;
@@ -1072,6 +1110,7 @@ Expanded by hand, both targets give `group.<app id>.widgets`. `WidgetShare.swift
 - Never edit a Task 9 file.
 
 **Interfaces:**
+
 - Consumes: Task 3 (`Recap`, `RecapCard`, `RecapGate`, `RecapText`); Task 2 (`SessionFlag`, `recapAfterFlag`, `recapShown`); `FoldState.posture`; `TimingController.loadedSession`, `pictureTime`, `favouriteDriverName`; the radio transcripts (`RadioController`'s transcript lookup by clip; read the name at execution) for `hasTranscript` and the text.
 - Produces:
   - `@MainActor @Observable final class RecapController`:
@@ -1100,6 +1139,7 @@ Expanded by hand, both targets give `group.<app id>.widgets`. `WidgetShare.swift
 ### Task 11: App, build 33 — Driver of the Day and Up next
 
 **Files:**
+
 - Create: `DuoApp/Vote/VoteController.swift`, `VoteNote.swift`, `VoteSheet.swift`; `DuoApp/UpNext/UpNextController.swift`, `UpNextRow.swift`.
 - Modify:
   - `PlayerView.swift`, `MultiviewView.swift`: the note and the sheet;
@@ -1109,6 +1149,7 @@ Expanded by hand, both targets give `group.<app id>.widgets`. `WidgetShare.swift
 - Never edit a Task 9 file.
 
 **Interfaces:**
+
 - Consumes:
   - Task 4 (`DriverOfTheDay`, `VoteText`, `UpNext`, `UpNextInput`, `UpNextPick`, `UpNextText`);
   - Task 2 (`voteReminder`, `voteAskedFor`, `voteSeen`, `SessionFlag`);

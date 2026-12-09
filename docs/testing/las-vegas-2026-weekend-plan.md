@@ -6,13 +6,13 @@ This plan covers the checks marked "Live" on the beta 3 checklist (`beta3-test-c
 
 Las Vegas time is PST (UTC-8). Note that the late sessions fall on the next calendar day in UTC.
 
-| Session | Las Vegas time (PST) | UTC |
-|---|---|---|
-| FP1 | Thu 19 Nov, 16:30-17:30 | Fri 20 Nov, 00:30-01:30 |
-| FP2 | Thu 19 Nov, 20:00-21:00 | Fri 20 Nov, 04:00-05:00 |
-| FP3 | Fri 20 Nov, 16:30-17:30 | Sat 21 Nov, 00:30-01:30 |
-| Qualifying | Fri 20 Nov, 20:00-21:00 | Sat 21 Nov, 04:00-05:00 |
-| Race (50 laps) | Sat 21 Nov, 20:00 | Sun 22 Nov, 04:00 |
+| Session        | Las Vegas time (PST)    | UTC                     |
+| -------------- | ----------------------- | ----------------------- |
+| FP1            | Thu 19 Nov, 16:30-17:30 | Fri 20 Nov, 00:30-01:30 |
+| FP2            | Thu 19 Nov, 20:00-21:00 | Fri 20 Nov, 04:00-05:00 |
+| FP3            | Fri 20 Nov, 16:30-17:30 | Sat 21 Nov, 00:30-01:30 |
+| Qualifying     | Fri 20 Nov, 20:00-21:00 | Sat 21 Nov, 04:00-05:00 |
+| Race (50 laps) | Sat 21 Nov, 20:00       | Sun 22 Nov, 04:00       |
 
 - This is **not** a sprint weekend: three practice sessions, qualifying and the race.
 - F1 TV pre- and post-session shows: **I could not confirm any times.** Look in the "Race Weekend" tab or the F1 TV schedule on the day. Where a check below needs a show, it says what to do if there is none.

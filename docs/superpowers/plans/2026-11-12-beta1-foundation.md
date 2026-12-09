@@ -47,13 +47,16 @@ These are done by the owner, guided by Claude. Tasks that need them say so.
 ---
 
 ### Task 1: Fixture recording option in the stream check
+
 **Model:** standard tier
 
 **Files:**
+
 - Modify: `spike/stream_check.py`
 - Modify: `spike/.gitignore` (add `fixtures/`, `fixtures.zip`)
 
 **Interfaces:**
+
 - Produces: a `--dump-catalogue` flag writing sanitised JSON files into `spike/fixtures/` and zipping them to `spike/fixtures.zip`. File names are fixed, because Task 4 reads them: `config.json`, `location.json`, `home.json`, `livenow.json`, `calendar-2026.json`, `weekend-saopaulo.json` (the meeting's PAGE response for the 2026 São Paulo meeting, found through the calendar), `archive-races.json`, `season-1998.json`, `video-1000010431-WEB_HLS.json`, `video-1000010431-WEB_DASH.json`, `play-1000010431-WEB_HLS.json`, `play-1000010431-onboard-WEB_HLS.json` (channelId 1016), `play-1000010431-iosheader-WEB_HLS.json` (device header with `os=ios;browser=safari;browserVersion=27;osVersion=27.2`), `play-1000009999-WEB_HLS.json`.
 
 - [ ] **Step 1:** Add `sanitize(obj)`. It is recursive and returns a copy. It replaces values whose key matches `/token|ascendon|entitlement|subscriber|email|session/i` with `"<removed>"`, and replaces query strings and token path segments in URL strings using the existing `mask_url`. It truncates every list longer than 6 to its first 6 items, recursively, so each file stays small. Sanitise the location response by keeping only `entitlement`, `groupId` and the country codes.
@@ -62,15 +65,18 @@ These are done by the owner, guided by Claude. Tasks that need them say so.
 - [ ] **Step 4:** Commit `spike/stream_check.py` and `spike/.gitignore`, then push.
 
 ### Task 2: DuoCore package, HTTP layer and URL building
+
 **Model:** standard tier
 
 **Files:**
+
 - Create: `Packages/DuoCore/Package.swift` with library products `F1TV` and `Library` and test targets `F1TVTests` and `LibraryTests`.
 - Create: `Packages/DuoCore/Sources/F1TV/HTTP.swift`, `Endpoints.swift`, `F1TVError.swift`
 - Test: `Packages/DuoCore/Tests/F1TVTests/EndpointsTests.swift`, `Packages/DuoCore/Tests/F1TVTests/Support/FakeHTTPClient.swift`
 - Create: `.github/workflows/ci.yml`
 
 **Interfaces:**
+
 - Produces:
   - `HTTP.swift`:
     - `public struct HTTPRequest: Sendable, Equatable { public var method: String; public var url: URL; public var headers: [String: String] }`
@@ -100,13 +106,16 @@ These are done by the owner, guided by Claude. Tasks that need them say so.
 - [ ] **Step 6:** Commit and push. Then confirm the CI run is green with the GitHub MCP tool `actions_list` (`list_workflow_runs`, branch `ios`). If Actions is disabled on the fork, report it to the orchestrator; don't work around it.
 
 ### Task 3: Sign-in exchange, account and cookie decoding
+
 **Model:** standard tier
 
 **Files:**
+
 - Create: `Packages/DuoCore/Sources/F1TV/LoginCookie.swift`, `Session.swift`, `JSON.swift`
 - Test: `Packages/DuoCore/Tests/F1TVTests/LoginCookieTests.swift`, `SessionTests.swift`
 
 **Interfaces:**
+
 - Consumes: Task 2's `HTTPClient`, `Endpoints`, `F1TVError` and `FakeHTTPClient`.
 - Produces:
   - `public enum LoginCookie { public static let loginURL: URL; public static func token(from raw: String) -> String? }`. It applies the same rules as `decode_signin` in `spike/stream_check.py`.
@@ -143,14 +152,17 @@ These are done by the owner, guided by Claude. Tasks that need them say so.
 - [ ] **Step 5:** Commit and push.
 
 ### Task 4: Catalogue models and parsers (needs O-A fixtures)
+
 **Model:** standard tier
 
 **Files:**
+
 - Create: `Packages/DuoCore/Sources/F1TV/Models.swift`, `Parsers.swift`, `Schedule.swift`
 - Create: `Packages/DuoCore/Tests/F1TVTests/Fixtures/*.json`, unzipped from the owner's `fixtures.zip`. Declare them as resources in `Package.swift`.
 - Test: `Packages/DuoCore/Tests/F1TVTests/ParsersTests.swift`, `ScheduleTests.swift`
 
 **Interfaces:**
+
 - Consumes: `JSONValue` (Task 3), `Endpoints.image` (Task 2).
 - Produces:
   - `CatalogItem`, `Sendable, Equatable, Identifiable`. Fields: `contentId: Int`, `title: String`, `subtype: String`, `contentType: String`, `genre: String`, `picturePath: String?`, `durationSeconds: Int?`, `year: Int?`, `meeting: String`, `start: Date?`, `pageId: Int?`.
@@ -193,13 +205,16 @@ These are done by the owner, guided by Claude. Tasks that need them say so.
 - [ ] **Step 5:** Commit and push.
 
 ### Task 5: Catalogue calls and the play coordinator
+
 **Model:** standard tier
 
 **Files:**
+
 - Create: `Packages/DuoCore/Sources/F1TV/Catalogue.swift`, `PlayCoordinator.swift`
 - Test: `Packages/DuoCore/Tests/F1TVTests/CatalogueTests.swift`, `PlayCoordinatorTests.swift`
 
 **Interfaces:**
+
 - Consumes: `F1TVSession.getJSON` (Task 3), `Parsers` (Task 4).
 - Produces:
   - `public struct Catalogue: Sendable`, with `init(session: F1TVSession)` and these `async throws` calls:
@@ -231,13 +246,16 @@ These are done by the owner, guided by Claude. Tasks that need them say so.
 - [ ] **Step 5:** Commit and push.
 
 ### Task 6: Library: bookmarks, recents and watch history
+
 **Model:** fast tier
 
 **Files:**
+
 - Create: `Packages/DuoCore/Sources/Library/WatchBookmark.swift`, `RecentsStore.swift`, `WatchHistory.swift`, `KeyValueStore.swift`
 - Test: `Packages/DuoCore/Tests/LibraryTests/RecentsStoreTests.swift`, `WatchHistoryTests.swift`
 
 **Interfaces:**
+
 - Produces:
   - `public struct WatchBookmark: Codable, Sendable, Equatable`. Fields: `contentId: Int`, `title: String`, `picturePath: String?`, `channelId: Int?`, `positionMs: Int64`, `durationMs: Int64`, `live: Bool`, `savedAt: Date`.
   - `public protocol KeyValueStore: Sendable { func data(forKey: String) -> Data?; func set(_ data: Data?, forKey: String) }`, plus a `public final class MemoryStore: KeyValueStore` for tests.
@@ -269,13 +287,16 @@ These are done by the owner, guided by Claude. Tasks that need them say so.
 - [ ] **Step 5:** Commit and push.
 
 ### Task 7: Resume decision
+
 **Model:** standard tier
 
 **Files:**
+
 - Create: `Packages/DuoCore/Sources/Library/ResumePlan.swift`
 - Test: `Packages/DuoCore/Tests/LibraryTests/ResumePlanTests.swift`
 
 **Interfaces:**
+
 - Consumes: `WatchBookmark` (Task 6). It takes the feed list as plain values so that `Library` doesn't depend on `F1TV`.
 - Produces:
   - `public struct ResumePlan: Equatable, Sendable { public let channelId: Int?; public let start: Start }`
@@ -294,9 +315,11 @@ These are done by the owner, guided by Claude. Tasks that need them say so.
 - [ ] **Step 5:** Commit and push.
 
 ### Task 8: App project, configuration and networking (needs O-B)
+
 **Model:** standard tier. Verification is by the owner's local Mac session.
 
 **Files:**
+
 - Create: `project.yml`
 - Create: `Config/Version.xcconfig`, `Config/Signing.xcconfig`, `Config/Signing.local.xcconfig.example`
 - Create: `DuoApp/DuoApp.swift`, `DuoApp/Support/URLSessionHTTPClient.swift`, `DuoApp/Support/Keychain.swift`, `DuoApp/Support/AppModel.swift`, `DuoApp/Support/UserDefaultsStore.swift`
@@ -304,6 +327,7 @@ These are done by the owner, guided by Claude. Tasks that need them say so.
 - Modify: `.gitignore`
 
 **Interfaces:**
+
 - Consumes:
   - `HTTPClient` (Task 2)
   - `F1TVSession`, `Catalogue`, `PlayCoordinator` (Tasks 3 and 5)
@@ -336,12 +360,15 @@ These are done by the owner, guided by Claude. Tasks that need them say so.
 - [ ] **Step 5:** Commit and push. Do not commit `Signing.local.xcconfig`.
 
 ### Task 9: Sign-in screens
+
 **Model:** standard tier
 
 **Files:**
+
 - Create: `DuoApp/SignIn/SignInView.swift`, `WebSignInView.swift`, `TokenPasteView.swift`, `PlanSheet.swift`
 
 **Interfaces:**
+
 - Consumes: `AppModel.signIn(token:)` and `signOut()` (Task 8); `LoginCookie.token(from:)` and `loginURL` (Task 3).
 
 - [ ] **Step 1:** Build `WebSignInView`: a `WKWebView` on `LoginCookie.loginURL` with `customUserAgent = Endpoints.userAgent`.
@@ -355,9 +382,11 @@ These are done by the owner, guided by Claude. Tasks that need them say so.
 - [ ] **Step 6:** Commit and push.
 
 ### Task 10: Rooms
+
 **Model:** standard tier
 
 **Files:**
+
 - Create:
   - `DuoApp/Rooms/RootView.swift`
   - `RaceWeekendRoom.swift`, `PaddockRoom.swift`, `ArchiveRoom.swift`
@@ -365,6 +394,7 @@ These are done by the owner, guided by Claude. Tasks that need them say so.
   - `Components/TileView.swift`, `Components/RowView.swift`, `Components/LoadState.swift`
 
 **Interfaces:**
+
 - Consumes: `Catalogue`, `CatalogItem`, `CatalogRow`, `WeekendContent.scheduleOver` and `scheduleDayToOpen` (Tasks 4 and 5); `AppModel` (Task 8).
 - Produces: `DetailView(item: CatalogItem)`, which calls `onPlay(contentId: Int, channel: Channel)`. Task 11 handles that call.
 
@@ -385,12 +415,15 @@ These are done by the owner, guided by Claude. Tasks that need them say so.
 - [ ] **Step 8:** Commit and push.
 
 ### Task 11: Player and resume
+
 **Model:** standard tier
 
 **Files:**
+
 - Create: `DuoApp/Player/PlayerView.swift`, `PlayerController.swift`, `ResumeBanner.swift`
 
 **Interfaces:**
+
 - Consumes:
   - `PlayCoordinator.play` and `stop` (Task 5)
   - `RecentsStore`, `WatchHistory` (Task 6)
@@ -425,16 +458,19 @@ These are done by the owner, guided by Claude. Tasks that need them say so.
   3. Seeks.
   4. Swipes the app away.
   5. Reopens it and taps Resume.
-  Expected: it resumes within a few seconds of where it was.
+     Expected: it resumes within a few seconds of where it was.
 - [ ] **Step 6:** Commit and push.
 
 ### Task 12: Fold adapter and Settings (needs O-C)
+
 **Model:** most capable tier
 
 **Files:**
+
 - Create: `DuoApp/Fold/FoldState.swift`, `SystemFoldProvider.swift`, `FakeFoldProvider.swift`, `DuoApp/Support/SettingsView.swift`
 
 **Interfaces:**
+
 - Produces:
   - `enum Posture: String, Sendable { case closed, flat, book, laptop, unknown }`
   - `@MainActor @Observable final class FoldState`, with:
@@ -466,9 +502,11 @@ SDK=$(xcrun --sdk iphoneos --show-sdk-path); for m in SwiftUI UIKit; do f=$(find
 - [ ] **Step 6:** Commit and push.
 
 ### Task 12b: Style (added 2026-11-13, owner approved)
+
 **Model:** standard tier
 
 **Files:**
+
 - Create: `DuoApp/Style/Theme.swift` (colours, fonts, shared modifiers such as `liveBadge()` and `sectionLabel()`)
 - Create: colour assets `AccentColor` (racing red) and `LaunchBackground` (near-black) in `Assets.xcassets`, and an image asset `Logo` made from `Design/AppIcon-1024.png`
 - Modify: `project.yml` (`ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor`), `DuoApp/Info.plist` (`UILaunchScreen` → `UIColorName = LaunchBackground`), and the existing views in `DuoApp/Rooms`, `DuoApp/Components`, `DuoApp/SignIn`, `DuoApp/Support/SettingsView.swift` and `DuoApp/Player/ResumeBanner.swift`
@@ -480,12 +518,15 @@ SDK=$(xcrun --sdk iphoneos --show-sdk-path); for m in SwiftUI UIKit; do f=$(find
 - [ ] **Step 5:** Commit and push.
 
 ### Task 13: Multiview probe (debug)
+
 **Model:** standard tier
 
 **Files:**
+
 - Create: `DuoApp/Debug/MultiviewProbeView.swift`
 
 **Interfaces:**
+
 - Consumes:
   - `Catalogue.video`
   - `F1TVSession` (it makes its own PLAY requests; the probe bypasses `PlayCoordinator` and calls `Parsers.play` on `getJSON` results)
@@ -500,6 +541,7 @@ SDK=$(xcrun --sdk iphoneos --show-sdk-path); for m in SwiftUI UIKit; do f=$(find
 - [ ] **Step 3:** Commit and push.
 
 ### Task 14: Review and release v1.0-beta.1
+
 **Model:** most capable tier reviews. fast tier writes the changelog.
 
 - [ ] **Step 1:** The most capable tier reviews the whole branch against the spec and this plan's Review Focus, and fixes what it finds.
@@ -512,5 +554,6 @@ git tag -a v1.0-beta.1 -m "v1.0-beta.1 — Foundation"
 git push origin v1.0-beta.1
 ```
 
-  Create a GitHub Release from that tag with the title "v1.0-beta.1 — Foundation", marked as a pre-release and not "Latest". Its notes are the changelog section. If this session can't create a release, the owner creates it on GitHub with those exact settings.
+Create a GitHub Release from that tag with the title "v1.0-beta.1 — Foundation", marked as a pre-release and not "Latest". Its notes are the changelog section. If this session can't create a release, the owner creates it on GitHub with those exact settings.
+
 - [ ] **Step 5:** Raise `CURRENT_PROJECT_VERSION` for the next build, then commit and push.

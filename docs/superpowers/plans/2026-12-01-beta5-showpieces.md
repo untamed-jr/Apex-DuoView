@@ -3,12 +3,14 @@
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Build the four set pieces only a folding phone does well:
+
 - **Mirror Lap** (book): two onboards held level by track position, the gap on the hinge;
 - **Strategy Lab** (open flat): every car's stints, a pace trend and "Pit now?";
 - **Then and Now** (book): today's session beside a classic race at the same circuit;
 - **Prediction Pad** (laptop): your calls for the race, scored on the phone as the picture reaches each answer.
 
 **Architecture:**
+
 - **Logic in DuoCore**, Foundation only, tested on Linux:
   - Mirror Lap's race-distance series, gap and pause rules (`LiveTiming`), and its rate-based sync (`Multiview`);
   - Strategy Lab's stints, clean laps, pace fit and rejoin projections (`LiveTiming`);
@@ -25,6 +27,7 @@
 - **The F1DB subset** is built once in this container by `scripts/f1db-subset.py` from a pinned F1DB commit. It is committed as one JSON resource. The app never contacts F1DB.
 
 **Tech Stack:**
+
 - Swift 6 with strict concurrency, SwiftUI and UIKit;
 - AVFoundation (a second `AVPlayer` for the classic race);
 - XcodeGen;
@@ -32,6 +35,7 @@
 - Python 3 with PyYAML for the subset script (PyYAML 6.0.3 is installed here; checked with `python3 -I -c "import yaml"`).
 
 **Spec:** `docs/superpowers/specs/2026-11-20-beta5-showpieces-design.md`. It is the authority, and every "Recommendation" in it is adopted. Read it with:
+
 - `docs/superpowers/notes/2026-12-01-beta5-beta6-adopted-choices.md` (the choices and the runtime fallbacks);
 - the rulings in `docs/superpowers/notes/2026-11-21-beta4-rulings.md` (they still hold).
 
@@ -60,6 +64,7 @@
 ## File Structure
 
 DuoCore (Foundation only):
+
 - `Packages/DuoCore/Sources/LiveTiming/MirrorLap.swift`: lap geometry, distance series, racing and lap-against-lap readings, roles, text (Task 1).
 - `Packages/DuoCore/Sources/Multiview/MirrorSync.swift`: lag smoother, rate-based sync action, gap trend (Task 1).
 - `Packages/DuoCore/Sources/LiveTiming/Strategy.swift`: stints, clean laps, pace, pit now, pit loss, text (Task 2).
@@ -70,11 +75,13 @@ DuoCore (Foundation only):
 - `Packages/DuoCore/Sources/Multiview/ShowpieceSettings.swift`, `BesideCheck.swift`; `Packages/DuoCore/Sources/F1TV/PlayCoordinator.swift` (Task 7).
 
 Script and data:
+
 - `scripts/f1db-subset.py`, `scripts/test_f1db_subset.py` (Task 3).
 - `DuoApp/Resources/RaceHistory.json`: the bundled subset (Task 3).
 - `Packages/DuoCore/Tests/LiveTimingTests/Fixtures/race-history-sample.json`: three circuits (Task 3).
 
 App (one folder per showpiece; `xcodegen generate` picks up new folders):
+
 - `DuoApp/Mirror/`: `MirrorLapController.swift`, `MirrorHingeStrip.swift`, `MirrorHeader.swift`, `MirrorPickers.swift` (Task 8, build 23).
 - `DuoApp/Strategy/`: `StrategyController.swift`, `StrategyLabView.swift`, `StintRowsCanvas.swift` (Task 9, build 24).
 - `DuoApp/ThenAndNow/`: `ThenAndNowController.swift`, `ClassicPlayer.swift`, `ThenAndNowPane.swift`, `ClassicListView.swift`, `ClassicCard.swift` (Task 10, build 25).
@@ -84,17 +91,20 @@ App (one folder per showpiece; `xcodegen generate` picks up new folders):
 ## Global Constraints
 
 **Platform and language**
+
 - iOS 27.1 deployment target; Swift 6 language mode with `SWIFT_STRICT_CONCURRENCY: complete`.
 - App types that touch UI or AVFoundation are `@MainActor`. Callbacks from AVFoundation or URLSession are `@Sendable` and hop to the main actor with plain values.
 - Heavy work (distance series, Strategy's stop measurement, the race-history load) runs off the main actor on plain `Sendable` values, as `TimingController` builds the console and deck.
 
 **DuoCore and dependencies**
+
 - DuoCore imports Foundation only. The existing conditional `import CoreGraphics` in `LayoutEngine.swift` stays.
 - No third-party dependencies anywhere. No new Apple framework.
 - All 706 existing tests keep passing. The only existing tests that change are the `LayoutEngineTests` named in Task 6.
 - Run tests with `cd Packages/DuoCore && /opt/swift/usr/bin/swift test -j 2`, with 0 warnings.
 
 **Fixtures**
+
 - Tests use committed fixtures or synthetic lines only. The raw folder `spike/beta3-fixtures/` is never read, listed or touched. A task that needs raw data stops and reports BLOCKED.
 - What each slice holds (per `Packages/DuoCore/Tests/LiveTimingTests/Fixtures/README.md`):
   - `sp26-race`: 2 min before lights out to 12 min after, with positions, lap times and stints. Use it for Mirror Lap, clean laps and pace.
@@ -104,6 +114,7 @@ App (one folder per showpiece; `xcodegen generate` picks up new folders):
 - Synthetic `.z` lines use the existing `zLine(_:_:)` helper; the session with positions is built as `RaceFixture.load` builds it, plus `positions:`.
 
 **Picture time and spoilers** (beta.3 and beta.4 rules hold)
+
 - Nothing shows what the picture hasn't reached. That covers:
   - a stint bar, a pace dot, a pit estimate;
   - a prediction's tick or cross, and its score;
@@ -114,12 +125,14 @@ App (one folder per showpiece; `xcodegen generate` picks up new folders):
 - Prediction results are a pure function of picture time, so rewinding hides them again. Locks never undo. Points settled at picture time are kept for the season total.
 
 **Hosts and privacy**
+
 - No new hosts. Then and Now plays both videos from F1 TV. The race history is a file in the app, never fetched.
 - Calls stay in the app's own storage (`KeyValueStore`, keys `predictions.`), cleared by "Clear my calls".
 - Tokens, cookies, signed URLs and licence URLs are never logged, printed, put in errors or files, or committed. The classic's PLAY answer is never written down.
 - Never touch `spike/beta3-fixtures/`, `stream_urls_PRIVATE.txt` or `Config/Signing.local.xcconfig`.
 
 **Numbers**
+
 - Mirror Lap:
   - the lag is smoothed with a 1 s time constant;
   - a seek is used only for the first alignment or an error over 1 s; otherwise the rate is corrected within ±10 %, closing the error over 2 s;
@@ -146,6 +159,7 @@ App (one folder per showpiece; `xcodegen generate` picks up new folders):
 - Race history: since 1981. A session's circuit comes from an F1DB race within ±3 days of the session's date, else from its circuit name. The subset file is at most 1 MB.
 
 **Copy** (verbatim from the spec; beta.1–beta.4 copy stays)
+
 - Mirror Lap:
   - "Mirror Lap"; "Racing" · "Lap against lap"; "Pick two cars"; "Pick two laps"; "Fastest laps";
   - "{CODE} is {gap} behind here"; "Mirror paused — {CODE} in the pits"; "{CODE} is out — pick another car";
@@ -179,12 +193,14 @@ App (one folder per showpiece; `xcodegen generate` picks up new folders):
   - Implementers invent no other strings.
 
 **Screens**
+
 - Inner screen 951 × 669 pt flat, fold at x 456–496; 669 × 951 turned for laptop; the outer screen is 466 × 678 pt (measured, never hard-coded).
 - 16:9 aspect-fit tiles, 6 pt margins and gaps, regions at least 200 pt wide.
 - Nothing in the fold, with one exception: Mirror Lap's hinge strip (Q3).
 - Tap targets at least 44 pt.
 
 **Build, commits**
+
 - `Config/Version.xcconfig`: `BETA_LABEL = beta.5` from Task 8. `CURRENT_PROJECT_VERSION` goes 23, 24, 25, 26 at Tasks 8, 9, 10, 11. Build 27 is the controller's fixes. `MARKETING_VERSION` stays 1.0.
 - DuoCore and script tasks: one commit each. App tasks: **one commit per change**, as each task's steps list them.
 - Every commit message ends with the line `Claude-Session: https://claude.ai/code/session_01VKN68QhkDTQ8vJwPcED3CM`. No other attribution line.
@@ -193,6 +209,7 @@ App (one folder per showpiece; `xcodegen generate` picks up new folders):
 - Each app build adds a CHANGELOG section `### v1.0-beta.5, build N — …` with an **"Untested — check later"** list (beta.3's format). Everything in an app build is untested until the owner's single test round after beta.7.
 
 **Checking app code** (no iOS compiler here)
+
 - `/opt/swift/usr/bin/swiftc -parse` on every new or changed app file: syntax only.
 - Then a careful read against the Interfaces blocks, for names, isolation and optionals.
 - Logic and words belong in DuoCore, where tests run. App files hold views, AVFoundation and wiring only.
@@ -234,10 +251,12 @@ Tasks 1, 2, 3, 5 and 6 need nothing from each other and can run in parallel, in 
 ### Task 1: Mirror Lap engine
 
 **Files:**
+
 - Create: `Packages/DuoCore/Sources/LiveTiming/MirrorLap.swift`, `Packages/DuoCore/Sources/Multiview/MirrorSync.swift`
 - Test: `Packages/DuoCore/Tests/LiveTimingTests/MirrorLapTests.swift`, `Packages/DuoCore/Tests/MultiviewTests/MirrorSyncTests.swift`
 
 **Interfaces:**
+
 - Consumes:
   - `CarTrack` (`times`, `at(_:)`, `mapPoint(at:)`, `maxGapMs`), `PositionSeries`;
   - `TrackGeometry(outline:)` and `progress(of:)`, `OutlineTracer.startFinish(outline:crossings:tracks:)`, `OutlineTracer.outline(_:startingAt:)`;
@@ -368,6 +387,7 @@ return .nudge(rate: baseRate * factor)
 ### Task 2: Strategy logic
 
 **Files:**
+
 - Create: `Packages/DuoCore/Sources/LiveTiming/Strategy.swift`
 - Modify:
   - `PitCircle.swift`: extract the body of `rejoin(car:at:session:pitLossMs:)` into an internal `rejoin(car: String, gaps: [String: Int], inPit: Set<String>, leader: String?, pitLossMs: Int) -> Rejoin?`; the public one calls it.
@@ -376,6 +396,7 @@ return .nudge(rate: baseRate * factor)
 - Test: `Packages/DuoCore/Tests/LiveTimingTests/StrategyTests.swift`
 
 **Interfaces:**
+
 - Consumes: `StintTimeline.at(_:)` (`Stint`), `TimingTimeline` (`completedLaps(of:upTo:)`, `at(_:)`), `PitCircle` internals (`gapsToLeader`, `pitStops(of:upTo:timing:)`, `crossings`, `typicalLapMs(of:at:session:)`, `sessionStops(until:session:)`, `pitLossMs(sessionStops:storedMs:)`, `secondsText`), `TrackFlags.spans`, `HeaderTimeline.at(_:).totalLaps`, `Tower.numberOrder`.
 - Produces:
   - `public struct StintBar: Sendable, Equatable { compound: String; isNew: Bool; fromLap: Int; toLap: Int; running: Bool }`. Each stint's laps run are `totalLaps − startLaps`; `fromLap` is 1 + the laps run on earlier stints.
@@ -434,6 +455,7 @@ return .nudge(rate: baseRate * factor)
 ### Task 3: F1DB subset script and the bundled race history
 
 **Files:**
+
 - Create:
   - `scripts/f1db-subset.py`
   - `scripts/test_f1db_subset.py`
@@ -442,6 +464,7 @@ return .nudge(rate: baseRate * factor)
 - Modify: `Packages/DuoCore/Tests/LiveTimingTests/Fixtures/README.md` (one paragraph on the sample).
 
 **Interfaces:**
+
 - Consumes: the F1DB clone at `/tmp/claude-0/-home-user/40221f04-24fc-5e68-a3d0-460899d59c25/scratchpad/f1db-src`.
   - It is a `blob:none` partial clone with a sparse checkout. Its HEAD must be `4e06358bab6493eec219e9479283cced5f40c8e3`.
   - It needs these sparse paths: `src/data/circuits`, `src/data/countries`, `src/data/drivers`, `src/data/constructors`, `src/data/grands-prix`, `src/data/seasons`, `src/assets/circuits/black-outline`. The plan's author added `src/data/countries` and `src/assets/circuits/black-outline` to the checkout; check that all seven are there.
@@ -460,20 +483,47 @@ return .nudge(rate: baseRate * factor)
     - prints `size: <bytes>`, `races: <n>`, `layouts: <n>`, `circuits: <n>`, and refuses over 1 048 576 bytes.
   - **The JSON** (format 1): sorted keys, `separators=(",", ":")`, `ensure_ascii=False`, the same bytes on every run.
     ```json
-    {"format":1,
-     "source":{"name":"F1DB","licence":"CC BY 4.0","url":"https://github.com/f1db/f1db",
-               "commit":"4e06358bab6493eec219e9479283cced5f40c8e3"},
-     "firstSeason":1981,
-     "drivers":{"ayrton-senna":{"name":"Ayrton Senna","code":"SEN"}},
-     "constructors":{"mclaren":"McLaren"},
-     "circuits":[{"id":"interlagos","name":"José Carlos Pace","fullName":"Autódromo José Carlos Pace",
-                  "previousNames":["Autódromo de Interlagos"],"place":"São Paulo","country":"Brazil",
-                  "layouts":[{"id":"interlagos-2","points":[[0.123,0.456]]}]}],
-     "races":[{"season":1991,"round":2,"date":"1991-03-24","grandPrix":"Brazilian Grand Prix",
-               "circuit":"interlagos","layout":"interlagos-2","laps":71,
-               "result":{"podium":[{"driver":"ayrton-senna","constructor":"mclaren"}],
-                         "winnerTime":"1:38:28.128","winnerLaps":71,"pole":"ayrton-senna",
-                         "fastestLap":{"driver":"nigel-mansell","time":"1:20.436"}}}]}
+    {
+      "format": 1,
+      "source": {
+        "name": "F1DB",
+        "licence": "CC BY 4.0",
+        "url": "https://github.com/f1db/f1db",
+        "commit": "4e06358bab6493eec219e9479283cced5f40c8e3"
+      },
+      "firstSeason": 1981,
+      "drivers": { "ayrton-senna": { "name": "Ayrton Senna", "code": "SEN" } },
+      "constructors": { "mclaren": "McLaren" },
+      "circuits": [
+        {
+          "id": "interlagos",
+          "name": "José Carlos Pace",
+          "fullName": "Autódromo José Carlos Pace",
+          "previousNames": ["Autódromo de Interlagos"],
+          "place": "São Paulo",
+          "country": "Brazil",
+          "layouts": [{ "id": "interlagos-2", "points": [[0.123, 0.456]] }]
+        }
+      ],
+      "races": [
+        {
+          "season": 1991,
+          "round": 2,
+          "date": "1991-03-24",
+          "grandPrix": "Brazilian Grand Prix",
+          "circuit": "interlagos",
+          "layout": "interlagos-2",
+          "laps": 71,
+          "result": {
+            "podium": [{ "driver": "ayrton-senna", "constructor": "mclaren" }],
+            "winnerTime": "1:38:28.128",
+            "winnerLaps": 71,
+            "pole": "ayrton-senna",
+            "fastestLap": { "driver": "nigel-mansell", "time": "1:20.436" }
+          }
+        }
+      ]
+    }
     ```
     - `races`: every race from 1981 on, including ones scheduled but not yet run, sorted by season and round. `result` is absent until `race-results.yml` has a winner.
     - `grandPrix` is the grand prix's `fullName`, so "São Paulo Grand Prix" and "Brazilian Grand Prix" stay apart.
@@ -515,10 +565,12 @@ return .nudge(rate: baseRate * factor)
 ### Task 4: Race-history index in DuoCore
 
 **Files:**
+
 - Create: `Packages/DuoCore/Sources/LiveTiming/RaceHistory.swift`
 - Test: `Packages/DuoCore/Tests/LiveTimingTests/RaceHistoryTests.swift`
 
 **Interfaces:**
+
 - Consumes: Task 3's JSON format 1 and its sample fixture; `CatalogItem` (`contentId`, `title`, `year`, `durationSeconds`, `genre`, `subtype`, `timingRef?.circuitKey`); `TrackPoint`.
 - Produces (**the stable interface beta.6's Archive Atlas reuses**):
   - `public enum RaceHistoryError: Error, Sendable { case unreadable, unknownFormat(Int) }`
@@ -574,10 +626,12 @@ return .nudge(rate: baseRate * factor)
 ### Task 5: Prediction card and store
 
 **Files:**
+
 - Create: `Packages/DuoCore/Sources/LiveTiming/Predictions.swift`, `PredictionStore.swift`
 - Test: `Packages/DuoCore/Tests/LiveTimingTests/PredictionsTests.swift`
 
 **Interfaces:**
+
 - Consumes: `SessionStatusTimeline.started` and `changes` (the first `Finished` after lights out), `TimingTimeline.at(_:)` (position, retired, stopped), `RaceEvents.list(until:session:)` (`.pit(car:)`, `.fastestLap(car:)`, lap of an event), `TrackFlags.spans` (`.safetyCar` only), `TimingSessionInfo.isRace`, `year`, `KeyValueStore`.
 - Produces:
   - `public enum CallKind: String, Codable, Sendable, CaseIterable { case winner, podium, fastestLap, safetyCar, myDriverFinish, nextToPit, safetyCarInTen }`: the first five are made before the start, the last two during the race.
@@ -642,11 +696,13 @@ return .nudge(rate: baseRate * factor)
 ### Task 6: Layouts for the showpieces
 
 **Files:**
+
 - Modify: `Packages/DuoCore/Sources/Multiview/LayoutEngine.swift`
 - Create: `Packages/DuoCore/Sources/Multiview/ShowpieceOptions.swift`
 - Test: `Packages/DuoCore/Tests/MultiviewTests/LayoutEngineTests.swift`, `ShowpieceOptionsTests.swift`
 
 **Interfaces:**
+
 - Produces:
   - `DataRegions` gains `hinge`, `leftHeader`, `rightHeader`, `lab`, `classic`, `nowStrip` and `pad` (`CGRect?`, init defaults nil), and `public func offsetBy(dx: CGFloat, dy: CGFloat) -> DataRegions`, which shifts every region.
     - `rects` includes every new region except `hinge`.
@@ -698,11 +754,13 @@ return .nudge(rate: baseRate * factor)
 ### Task 7: Beta.5 settings, and a second video beside the session
 
 **Files:**
+
 - Create: `Packages/DuoCore/Sources/Multiview/ShowpieceSettings.swift`, `Packages/DuoCore/Sources/Multiview/BesideCheck.swift`
 - Modify: `Packages/DuoCore/Sources/F1TV/PlayCoordinator.swift`
 - Test: `Packages/DuoCore/Tests/MultiviewTests/ShowpieceSettingsTests.swift`, `BesideCheckTests.swift`; `Packages/DuoCore/Tests/F1TVTests/PlayCoordinatorTests.swift`
 
 **Interfaces:**
+
 - Consumes: `KeyValueStore`; `MirrorMode`, `LapPick` (Task 1); `FakeHTTPClient`; `Parsers.play`.
 - Produces:
   - `public final class ShowpieceSettings: @unchecked Sendable` over `any KeyValueStore`, with keys prefixed `showpieces.` and `CompanionSettings`' locking and corrupt-value rules:
@@ -729,6 +787,7 @@ return .nudge(rate: baseRate * factor)
 ## App tasks (one build each; checked by `swiftc -parse` and a read)
 
 Each app task ends with these shared steps:
+
 - `/opt/swift/usr/bin/swiftc -parse` on every new or changed file;
 - `grep` the changed files for `print(`, "token", "license", "licence" and "URL(" in log or error strings: none may carry a signed or licence URL;
 - the version bump, a CHANGELOG build section with its "Untested — check later" list, and a commit for that.
@@ -736,6 +795,7 @@ Each app task ends with these shared steps:
 ### Task 8: App, build 23 — Mirror Lap
 
 **Files:**
+
 - Create in `DuoApp/Mirror/`: `MirrorLapController.swift`, `MirrorHingeStrip.swift`, `MirrorHeader.swift`, `MirrorPickers.swift`.
 - Modify:
   - `DuoApp/Multiview/MultiviewController.swift`;
@@ -749,6 +809,7 @@ Each app task ends with these shared steps:
   - `README.md` Status ("v1.0-beta.5 — Showpieces is being built").
 
 **Interfaces:**
+
 - Consumes: Task 1 (`LapGeometry.make`, `DistanceSeries`, `MirrorLap`, `MirrorRoles`, `MirrorText`, `MirrorSmoother`, `MirrorSync`, `MirrorTrend`); Task 6 (`book.mirror`, `hinge`, `leftHeader`, `rightHeader`, `DataRegions.offsetBy`); Task 7 (`ShowpieceSettings`); `TimingController.loadedSession`, `pictureTime`, `map` (`TrackMap.geometry`, `startIndex`, `forward`), `favouriteDriverName`; `Tower.carNumber(forDriver:in:)`; `GapPairPicker`; `CompanionModels.heatColour`; `GapPair.heat(gapMs:)`.
 - Produces:
   - `MultiviewController`, in the places found while planning:
@@ -801,10 +862,12 @@ Each app task ends with these shared steps:
 ### Task 9: App, build 24 — Strategy Lab
 
 **Files:**
+
 - Create in `DuoApp/Strategy/`: `StrategyController.swift`, `StrategyLabView.swift`, `StintRowsCanvas.swift`.
 - Modify: `MultiviewView.swift` (the `lab` region), `FloatingPanels.swift` (a "strategy" panel), `MultiviewControls.swift` and `DuoApp/Player/PlayerControls.swift` (a "Strategy" button beside Map), `DuoApp/Timing/TimingController.swift`, `DuoApp/Timing/TimingSettingsSection.swift` ("Pit loss" with "Reset"), `AppModel.swift`, `Config/Version.xcconfig`, `CHANGELOG.md`.
 
 **Interfaces:**
+
 - Consumes: Task 2 (`Strategy`, `StrategyText`, `StintRow`, `PaceTrend`, `PitNow`, `PitLossInUse`, `TimingSessionInfo.circuitShortName`); Task 6 (`lab`); `TimingSettings.setPitLossMs(_:circuitKey:)`; `FloatingPanel(name:defaultFrame:title:closeLabel:settings:bounds:postureKey:onClose:)`.
 - Produces:
   - `TimingController`:
@@ -839,6 +902,7 @@ Each app task ends with these shared steps:
 ### Task 10: App, build 25 — Then and Now
 
 **Files:**
+
 - Create in `DuoApp/ThenAndNow/`: `ThenAndNowController.swift`, `ClassicPlayer.swift`, `ThenAndNowPane.swift`, `ClassicListView.swift`, `ClassicCard.swift`.
 - Modify:
   - `MultiviewView.swift` (`classic` and `nowStrip`; Then and Now's option overrides the remembered choice while it is on);
@@ -852,6 +916,7 @@ Each app task ends with these shared steps:
   - `Config/Version.xcconfig`, `CHANGELOG.md`.
 
 **Interfaces:**
+
 - Consumes: Task 4 (`RaceHistory`, `ClassicMatch`, `ClassicText`, `HistoryRace`); Task 6 (`thenAndNowOption`, `classic`, `nowStrip`); Task 7 (`PlayCoordinator.playBeside`, `stopBeside`, `BesideCheck`, `ShowpieceSettings`); `Catalogue.raceReplays(season:)` (2018 on), `seasonVideos(season:)` (before 2018), `archiveRaces()`; `CompanionModels.seekSeconds`; `MultiviewController.jump(toPictureTime:)`; `SessionStatusTimeline.started`; `HeaderTimeline.at(_:)`.
 - Produces:
   - `enum RaceHistoryLoad { static func bundled() -> RaceHistory? }`: nil on a missing or unreadable resource, never a crash or an alert.
@@ -900,10 +965,12 @@ Each app task ends with these shared steps:
 ### Task 11: App, build 26 — Prediction Pad
 
 **Files:**
+
 - Create in `DuoApp/Predictions/`: `PredictionController.swift`, `PredictionPadView.swift`, `CallGrid.swift`, `YourCallsView.swift`.
 - Modify: `MultiviewView.swift` (the `pad` region; `ShowpieceOptions.hidden` removed from the usable list it passes on), `MultiviewController.swift` (`layoutOption(for:feedCount:hasTiming:hidden:)` passes `hidden` to `LayoutChoice.option(saved:posture:feedCount:hasTiming:hidden:)`, from Task 8; `cycleLayout` uses the filtered usable list), `MultiviewControls.swift` and `PlayerControls.swift` (a "Predictions" sheet outside laptop), `AppModel.swift` (owns `PredictionStore`), `SettingsView.swift` ("Predictions" switch, "Your calls", "Clear my calls" with a confirmation), `Config/Version.xcconfig`, `CHANGELOG.md`.
 
 **Interfaces:**
+
 - Consumes: Task 5 (`Predictions`, `PredictionCard`, `PredictionStore`, `PredictionText`, `CallKind`, `CallPick`, `CallOutcome`); Task 6 (`pad`, `ShowpieceOptions`); Task 7 (`ShowpieceSettings.predictions`); `Tower.rows` order and team colours; `TimingController.favouriteDriverName`; `CatalogItem.isLive`.
 - Produces:
   - `@MainActor @Observable final class PredictionController`:

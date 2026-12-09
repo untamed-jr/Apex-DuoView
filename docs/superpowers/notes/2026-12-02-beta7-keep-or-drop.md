@@ -10,13 +10,13 @@ A dropped experiment is removed before v1.0-rc.1 by its line in the CHANGELOG's 
 
 ## The list
 
-| Experiment | Test | Keep or drop | Why | Removal commit |
-|---|---|---|---|---|
-| E24, Hinge dial | T-E1 | | | |
-| E25, More than four feeds | T-E2 | | | |
-| E26, Watch This Corner | T-E3 | | | |
-| E27, Voice questions | T-E4 | | | |
-| E28, Two-audience tent | T-E5 | | | |
-| E12, Race Table | T-E6 | | | |
-| EKB, the Kitchen Board starts by itself | T-E7 | | | |
-| Hinge mixer (beta.4) | T-E8 | | | |
+| Experiment                              | Test | Keep or drop | Why | Removal commit |
+| --------------------------------------- | ---- | ------------ | --- | -------------- |
+| E24, Hinge dial                         | T-E1 |              |     |                |
+| E25, More than four feeds               | T-E2 |              |     |                |
+| E26, Watch This Corner                  | T-E3 |              |     |                |
+| E27, Voice questions                    | T-E4 |              |     |                |
+| E28, Two-audience tent                  | T-E5 |              |     |                |
+| E12, Race Table                         | T-E6 |              |     |                |
+| EKB, the Kitchen Board starts by itself | T-E7 |              |     |                |
+| Hinge mixer (beta.4)                    | T-E8 |              |     |                |

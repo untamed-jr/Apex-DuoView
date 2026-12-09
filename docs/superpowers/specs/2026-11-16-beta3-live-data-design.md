@@ -12,6 +12,7 @@ The fold gives the data its own room instead of covering the video: Director's D
 screen half-open like a book, and Race Engineer and Scrub Deck half-open like a laptop.
 
 **Exit test (owner, in the iPhone Duo simulator, on the São Paulo 2026 race replay):**
+
 1. The track map and timing match the picture. A car crossing the line on the world feed crosses
    it on the map within about a second, and the tower's order changes when the overtake happens on
    screen.
@@ -97,6 +98,7 @@ Scrub Deck are the owner's own Duo ideas (roadmap #19, #20), and Director's Desk
 ## Constraints
 
 Everything in beta.2's constraints still holds:
+
 - Swift 6 with strict concurrency, iOS 27.1, `@MainActor` for UI and AVFoundation, no third-party
   dependencies;
 - DuoCore stays Foundation-only, apart from the existing conditional CoreGraphics import;
@@ -106,10 +108,11 @@ Everything in beta.2's constraints still holds:
 - `BETA_LABEL = beta.3`, with the build number continuing from 10.
 
 New for beta.3:
+
 - **Hosts:**
   - `livetiming.formula1.com`: `/signalrcore` for live, `/static/` for the archive;
   - `api.multiviewer.app` for circuit outlines, credited already in Settings.
-  The README's Privacy section is updated to say so.
+    The README's Privacy section is updated to say so.
 - **Auth:** the F1 TV subscription token as `Authorization: Bearer`, the same token as the video
   API, for both the hub and the archive. **Timing refusals never sign the user out (controller's
   call):** F1's archive answers 403 for files it hasn't published yet (Android logs it and retries),
@@ -174,7 +177,7 @@ There was one sensible way: port the Android app's approach. The others were rul
   2. else the meeting plus the session name in the title;
   3. else, for live broadcasts and the replays right after them, the weekend's session that
      started within the watched moment and the 4 h before it.
-  If the index lags, the archive's `SessionInfo.json` is probed in the session's folder.
+     If the index lags, the archive's `SessionInfo.json` is probed in the session's folder.
 - **Replays:** the archive's `DriverList.json`, `SessionInfo.json` and the `.jsonStream` topics:
   - Position.z, Heartbeat, TimingData, TimingAppData, SessionStatus, RaceControlMessages,
     TrackStatus, LapCount (races), ExtrapolatedClock;
@@ -217,6 +220,7 @@ There was one sensible way: port the Android app's approach. The others were rul
 ### Track map
 
 Android's look, in the beta.1 dark style:
+
 - **Outline:** a dark wide stroke under a light thin one, auto-rotated to fill its box, plus a
   user turn in 15° steps with Reset, remembered per circuit.
 - **Markings:** corner numbers, and a chequered start/finish line with START and FINISH labels.
@@ -240,6 +244,7 @@ Android's look, in the beta.1 dark style:
 
 The lap is drawn as a circle in time at the leader's pace, with the finish at the top and the pit
 lane as an inner arc.
+
 - **Reference lap:** the average of the leader's last 5 green laps.
   - A lap is green when it has no stop and the track is clear at its midpoint.
   - Before the leader has 5 green laps: their typical lap, then their last timed lap. This is the
@@ -280,6 +285,7 @@ lane as an inner arc.
 ### Driver cards and speed
 
 Over any onboard tile, in multiview or a single feed, as on Android:
+
 - **Main line:** a position box, then the number and surname in the team colour, then a running
   lap clock. It shows "PIT" in the pits.
 - **After crossing the line:** the lap time for 6 s, coloured purple, green or white.
@@ -294,6 +300,7 @@ Over any onboard tile, in multiview or a single feed, as on Android:
 ### Tap a car to open its onboard
 
 Matching uses the onboard channel's `racingNumber`, against the timing data's car numbers.
+
 - **In multiview:**
   1. A car already showing is made the main feed.
   2. Otherwise it fills an empty spot.
@@ -336,6 +343,7 @@ follows beta.2's rules and is computed from the screen and fold, never hard-code
   - three or four in a 2 × 2 grid (on the simulator these tiles are about 219 pt wide).
 
   The right screen holds the map on top and the tower below it. Nothing crosses the fold.
+
 - **Laptop.** The top screen keeps the video. The bottom screen (669 × 455 on the simulator)
   holds the data.
   - **One feed:** Scrub Deck is the default in the bottom half, replacing beta.2's labelled
@@ -352,6 +360,7 @@ follows beta.2's rules and is computed from the screen and fold, never hard-code
 ### Race Engineer (laptop, owner option C)
 
 **The top screen shows an onboard.** The first one available:
+
 1. the main feed, if it's an onboard;
 2. otherwise your driver's onboard;
 3. otherwise the first onboard among the feeds.
@@ -359,6 +368,7 @@ follows beta.2's rules and is computed from the screen and fold, never hard-code
 If none is available, it shows "Tap a car to pick an onboard" over the main feed.
 
 **The bottom screen is the console:**
+
 ```
 ┌──────────────── console ──────────────────┐
 │ 287 km/h  7th   ▮▮▮▮▮▯ throttle   DRS ●   │
@@ -369,6 +379,7 @@ If none is available, it shows "Tap a car to pick an onboard" over the main feed
 │ [ Saved for beta.4: team radio ]          │
 └───────────────────────────────────────────┘
 ```
+
 - **Readouts** from `CarData.z`:
   - speed (channel 2), gear (3) and revs (0);
   - throttle (4) and brake (5) bars;
@@ -378,6 +389,7 @@ If none is available, it shows "Tap a car to pick an onboard" over the main feed
     left out. It is never shown with a meaning the data doesn't carry.
 
   They update with picture time and hold the last value if data pauses, greying after 5 s.
+
 - **A mini map** with only this car highlighted.
 - **Race lines:**
   - position;
@@ -394,6 +406,7 @@ If none is available, it shows "Tap a car to pick an onboard" over the main feed
 **The top screen shows the main feed.**
 
 **The bottom screen has two parts:**
+
 - **An event strip**, laid out by lap. It shows:
   - lights out;
   - pit stops: small ticks for all drivers, prominent ones for your driver;
@@ -405,12 +418,14 @@ If none is available, it shows "Tap a car to pick an onboard" over the main feed
   highlighted. Qualifying and practice show only the event strip, with time instead of laps.
 
 **Controls:**
+
 - **Dragging** anywhere scrubs every feed together, through the multiview controller's seek. While
   dragging, the time is shown.
 - **Tapping a marker** jumps to 5 s before it.
 - **Tapping a line** highlights that driver and offers "Open onboard".
 
 **No spoilers (controller's call):**
+
 - The chart and the markers are drawn only up to picture time. The future is an empty "fog" that
   fills in as the race plays or as you drag.
 - Settings › Track map has "Show the whole race on the Scrub Deck", off by default, for rewatching.
@@ -431,6 +446,7 @@ If none is available, it shows "Tap a car to pick an onboard" over the main feed
 ## Logic library (DuoCore, tested on Linux)
 
 A new target, `LiveTiming`, Foundation only:
+
 - **Raw-deflate decoder and `.z` decoding.**
 - **Stream lines:** parsing `.jsonStream` lines (`HH:MM:SS.mmm` + JSON, BOM stripped).
 - **SignalR Core:**
@@ -463,6 +479,7 @@ A new target, `LiveTiming`, Foundation only:
 - **Picture-time arithmetic:** the offset, the estimate fallback, and the tracker delay.
 
 **Store additions** (in MultiviewStore, or a new `TimingSettings` store; builder's call):
+
 - the timing offset;
 - the map turn per circuit;
 - pit loss per circuit;
@@ -472,6 +489,7 @@ A new target, `LiveTiming`, Foundation only:
 - the "Hide card" choice per tile.
 
 The layout engine gains the data options:
+
 - `flat.director`;
 - `book.dataScreen`;
 - `laptop.raceEngineer`;
@@ -516,7 +534,7 @@ check every region against beta.2's rules.
   - the tap-a-car ranking;
   - recorder round trips;
   - the inflater on real lines.
-  The tests must run with zero warnings.
+    The tests must run with zero warnings.
 - **Layouts:** the new option IDs, against the reference screens of beta.2.
 - **App:** each build is checked by the owner (below). Anything not yet checked goes into the
   CHANGELOG's "Untested — check later" list, as in beta.2.
@@ -527,7 +545,7 @@ check every region against beta.2's rules.
    - session lookup, archive loading, picture time and the offset;
    - map with flags, as a floating panel in any fold;
    - timeline marks.
-   The owner check includes reading the tracker lag.
+     The owner check includes reading the tracker lag.
 2. **Tower, driver cards and speed readout, tap a car to open its onboard, the session header,
    and the battle highlight.**
 3. **The Duo data layouts:** Director's Desk, book data screen, and the laptop one-feed Scrub Deck
@@ -547,6 +565,7 @@ Each build is pushed as it lands, tested or not (owner's standing instruction).
 
   The cloud session can't reach these hosts, and the archive needs the F1 TV token, which stays on
   the Mac.
+
 - **T-B:** each build's zero-warnings build and a short simulator check. Build 1's check reads how
   many seconds the tracker feed runs ahead.
 - **T-C:** the first live weekend after build 5. Check live timing, recording, rewinding, and the

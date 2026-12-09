@@ -16,6 +16,7 @@ private pad of your calls for the race, scored as the picture reaches each answe
 Strategy Lab, Then and Now and Prediction Pad work".
 
 **As steps (owner, iPhone Duo simulator, São Paulo 2026 race replay unless stated):**
+
 1. **Mirror Lap.** Open multiview, fold to book (or Settings › Debug › Simulate fold › Book) and
    pick ⟳ "Mirror Lap". Choose the pair the builder names from the fixture (two cars running within
    about 2 s of each other for several laps; chosen in build 23, written in its CHANGELOG entry).
@@ -155,6 +156,7 @@ Then and Now needs "every race held at this circuit, and which of them F1 TV has
 alone can't say which races were at a circuit: Grands Prix change names (the Brazilian GP is now
 the São Paulo GP) and some names moved between circuits over the years, and `circuitKey` is
 only known where F1 TV gives `emfAttributes` (O4). Options:
+
 - **F1 TV only:** match by Grand Prix name; misses renamed races and can't list races F1 TV lacks.
 - **F1DB, bundled (recommended):** a subset (circuits, races, winners, pole, fastest lap, pit stop
   counts, Driver of the Day where F1DB has it) built from F1DB's release on the Mac by a script in
@@ -264,7 +266,7 @@ Each feature gives: **Sees**, **Data** (with picture time), **Copy**, **Replay /
     tap: the classic race's result is a spoiler too) **(controller's call)**, and, if O6 allows, the
     circuit as it was drawn beside today's outline **(added)**.
   - "Line up the starts" (Q8).
-  One sound at a time: each side's speaker button moves it.
+    One sound at a time: each side's speaker button moves it.
 - **Line up the starts (recommended in Q8):** Now's lights-out time comes from timing. The classic
   has no timing, so the first time, the owner scrubs Then to the start and taps "Mark lights out";
   the mark is remembered per video. "Line up the starts" seeks both to their lights out; from then
@@ -291,9 +293,9 @@ Each feature gives: **Sees**, **Data** (with picture time), **Copy**, **Replay /
   - **During the race:** "Next to pit" (pick a car any time; locks on tap, resolves at the next pit
     entry) and "Safety car in the next 10 laps?" (yes / no; resolves after 10 laps or at a safety
     car).
-  Calls are big tap targets: a grid of driver codes in team colours, as the tower orders them.
-  Each call shows "Locked" once locked, then a tick or a cross when the picture reaches its answer,
-  and the points.
+    Calls are big tap targets: a grid of driver codes in team colours, as the tower orders them.
+    Each call shows "Locked" once locked, then a tick or a cross when the picture reaches its answer,
+    and the points.
 - **Scoring (Q11, recommended):** winner 5; each podium place exact 3, on the podium but wrong
   place 1; fastest lap 3; safety car 2; your driver exact 3, within two places 1; next to pit 2;
   safety car in 10 laps 2 **(controller's call: the values)**. A season page sums your races:
