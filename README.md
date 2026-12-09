@@ -98,6 +98,7 @@ for foldables, designed and built for Apple's foldable from the ground up by
 
 | Release | Name | Highlights |
 |---|---|---|
+| v1.0-beta.7.1 | First Mac build | Beta 7 fixed so it builds (0 warnings), licence texts in the app |
 | v1.0-beta.7 | Real device | Seven experiments behind switches |
 | v1.0-beta.6 | Between races | Calendar and reminders, Kitchen Board, Archive Atlas, recap, Island and widget |
 | v1.0-beta.5 | Showpieces | Mirror Lap, Strategy Lab, Then and Now, Prediction Pad |
