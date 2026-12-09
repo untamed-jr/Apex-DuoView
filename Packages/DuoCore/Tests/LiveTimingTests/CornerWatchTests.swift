@@ -221,6 +221,7 @@ import F1TV
         #expect(CornerText.onboardsOnly == "Only cars with an onboard playing")
         #expect(CornerText.stop == "Stop")
         #expect(CornerText.notAvailable == "Watch This Corner needs the circuit map and two onboards \u{2014} not available for this session")
+        #expect(CornerText.needs == "Needs a multiview with the circuit map and two onboards playing")
     }
 
     // MARK: The race slice

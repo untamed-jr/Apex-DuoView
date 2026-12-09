@@ -91,12 +91,12 @@ final class CornerController {
         buildTask?.cancel()
     }
 
-    /// Made in `AppModel`: "Watch This Corner" in Settings › Experiments, whose row says why it
-    /// isn't offered for the open multiview.
+    /// Made in `AppModel`: "Watch This Corner" in Settings › Experiments, whose row says what the
+    /// cuts need (`settingsNote`).
     static func registered(gate: ExperimentGate, timing: TimingController,
                            multiview: MultiviewController) -> CornerController {
         let corner = CornerController(gate: gate, timing: timing, multiview: multiview)
-        gate.register(.watchThisCorner, note: { [weak corner] in corner?.unavailableNote })
+        gate.register(.watchThisCorner, note: { [weak corner] in corner?.settingsNote })
         return corner
     }
 
@@ -121,11 +121,13 @@ final class CornerController {
         return Self.onboards(in: multiview.slots).count >= 2
     }
 
-    /// Settings' row line while a multiview is open without the map or the onboards the cuts
-    /// need. None while only a layout that places its own onboards hides the button: the line
-    /// would give the wrong reason.
-    var unavailableNote: String? {
-        guard gate.isOn(.watchThisCorner), multiview?.isPresented == true, !hasWhatCutsNeed else { return nil }
+    /// Settings' row line. Settings never opens over a multiview, so with none open (on or off)
+    /// it says what the cuts need (`CornerText.needs`). With one open without the map or the
+    /// onboards the cuts need, the spec's "not available for this session" line. None while only a
+    /// layout that places its own onboards hides the button: the line would give the wrong reason.
+    var settingsNote: String? {
+        guard multiview?.isPresented == true else { return CornerText.needs }
+        guard gate.isOn(.watchThisCorner), !hasWhatCutsNeed else { return nil }
         return CornerText.notAvailable
     }
 

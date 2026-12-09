@@ -120,6 +120,9 @@ public enum CornerText {
     public static let onboardsOnly = "Only cars with an onboard playing"
     public static let stop = "Stop"
     public static let notAvailable = "Watch This Corner needs the circuit map and two onboards \u{2014} not available for this session"
+    /// Settings' row line while no multiview is open (Settings never opens over one): what the
+    /// cuts need, since `notAvailable` can only show with a multiview open.
+    public static let needs = "Needs a multiview with the circuit map and two onboards playing"
 
     /// "Turn 6A".
     public static func turn(_ c: CornerChoice) -> String {
