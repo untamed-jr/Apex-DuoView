@@ -1525,8 +1525,10 @@ final class MultiviewController {
         var target = max(seconds, 0)
         let duration = main.item.duration
         if duration.isNumeric, !duration.isIndefinite { target = min(target, max(duration.seconds, 0)) }
-        let now = main.player.currentTime()
-        let shift = now.isNumeric ? target - now.seconds : 0
+        // Each feed's base is where it is, or where a seek still in flight sends it: two seeks in
+        // quick succession then move every feed by the same total, so a frozen feed can't land
+        // ahead of the main one.
+        let shift = placeOrTarget(main).map { target - $0 } ?? 0
         for feed in feeds.values {
             feed.ended = false
             feed.parked = false
@@ -1538,9 +1540,8 @@ final class MultiviewController {
         // Moving a paused feed changes none of the freeze's own state: its 30 s, its bring-back
         // and the feed with the sound stay as they were.
         for feed in otherFeeds where feed.positioned && (!isFrozen(feed) || shift < 0) {
-            let time = feed.player.currentTime()
-            guard time.isNumeric else { continue }
-            seek(feed, toSeconds: time.seconds + shift, purpose: .move)
+            guard let base = placeOrTarget(feed) else { continue }
+            seek(feed, toSeconds: base + shift, purpose: .move)
         }
         steadySince = Date()
         // The scrubber stays where it was let go, not where the main feed was a moment ago.
@@ -1642,9 +1643,18 @@ final class MultiviewController {
         guard feed.positioned else { return }
         feed.seekToken += 1
         feed.seekStartedAt = nil
+        feed.seekTarget = nil
         feed.positioned = false
         feed.parked = false
         place(feed)
+    }
+
+    /// Where the feed is, or is going: a seek's target while one is in flight (`currentTime()`
+    /// may still read the old place then). nil without a time.
+    private func placeOrTarget(_ feed: MultiviewFeed) -> Double? {
+        if feed.seekStartedAt != nil, let target = feed.seekTarget { return target }
+        let time = feed.player.currentTime()
+        return time.isNumeric ? time.seconds : nil
     }
 
     /// A tile's size on screen in pixels (points × screen scale): the most a non-main feed
@@ -2135,6 +2145,7 @@ final class MultiviewController {
         let token = feed.seekToken
         feed.seekPurpose = purpose
         feed.seekStartedAt = Date()
+        feed.seekTarget = max(seconds, 0)
         feed.measureLead = false
         let channelId = feed.channelId
         let itemID = feed.itemID
@@ -2156,6 +2167,7 @@ final class MultiviewController {
 
     private func finishSeek(_ feed: MultiviewFeed) {
         feed.seekStartedAt = nil
+        feed.seekTarget = nil
         switch feed.seekPurpose {
         case .start, .join:
             placed(feed)
@@ -2975,6 +2987,7 @@ final class MultiviewController {
             // Any seek still pending from before no longer counts.
             feed.seekToken += 1
             feed.seekStartedAt = nil
+            feed.seekTarget = nil
             feed.positioned = false
             feed.parked = false
             feed.measureLead = false
@@ -3140,6 +3153,8 @@ private final class MultiviewFeed {
     var seekToken = 0
     var seekPurpose: SeekPurpose = .start
     var seekStartedAt: Date?
+    /// Where the seek in flight goes, in seconds of the feed's own timeline (`placeOrTarget`).
+    var seekTarget: Double?
     /// How far ahead a sync seek aims, in seconds of wall time.
     var lead: Double
     /// The next sync check measures where the last seek landed.
