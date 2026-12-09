@@ -17,7 +17,9 @@ weekend) and only the fixes it turns up.
   for the app's run. It is a window of its own above the app's window, on the app's own scene: a
   SwiftUI overlay on the root sits under a full-screen cover, a window above covers them all.
   Touches outside the chip go through to the app, it never becomes the key window, and it leaves
-  the status bar, the home indicator and rotation to the app's own screens. It never shows in the
+  the status bar, the home indicator and rotation to the app's own screens (the last full-screen
+  presentation, so a sheet over a player doesn't bring the status bar back). It stays while a
+  cover is up, even if the root's views leave the window under it. It never shows in the
   E28 tent's outer-screen scene. With Simulate fold off (always, on the phone) there is no extra
   window at all. The checklist's simulator rows that needed a pose or hinge change while a
   multiview plays now use it: the hinge dial and its pause, the dial under Then and Now, the
@@ -35,8 +37,12 @@ weekend) and only the fixes it turns up.
   later than the main one: the anti-spoiler rule holds for them as for the playing tiles. Forward
   seeks are as before (frozen feeds stay put and line up when they come back), and so is the
   freeze's own bookkeeping: its 30 s without a stall, a tap's bring-back and the feed with the
-  sound. This changes the app with every switch off. The seek's line no longer names the heat
-  guard's set, so a revert of E25 stops on it: keep the build 46 line.
+  sound. This changes the app with every switch off. Each feed moves from where it is or, while
+  a seek is still in flight, from that seek's target (`currentTime()` can still read the old place
+  then), so two seeks back in quick succession (two VoiceOver adjusts on the Scrub Deck, two
+  marker taps) move every feed by the same total and leave no paused tile ahead of the picture.
+  The seek's line no longer names the heat guard's set, so a revert of E25 stops on it: keep the
+  build 46 line.
 - Words this build adds: "Fold: {posture} {angle}°" (the chip) and "Needs a multiview with the
   circuit map and two onboards playing". The open chip reuses Settings' "Simulate fold",
   "Posture", "Hinge angle" and the posture names, and VoiceOver's "Close".
@@ -47,12 +53,15 @@ weekend) and only the fixes it turns up.
   written from Apple's documentation: the window's level (`UIWindow.Level(rawValue:)`), the
   `hitTest(_:with:)` and `canBecomeKey` overrides, `didMoveToWindow`, `UIScene.session.role`, and
   the status bar, home indicator and orientation overrides on a `UIHostingController` subclass.
-- In the simulator with Simulate fold on: the chip shows over the rooms, Settings, a sheet, the
-  single player, the multiview, the Kitchen Board and the lamp. Taps, scrubs and drags beside it
+- First, in the simulator with Simulate fold on: the chip stays while the multiview and the
+  single player are open (it must not go as a cover comes up). Then: it shows over the rooms,
+  Settings, a sheet, the single player, the multiview, the Kitchen Board and the lamp. Taps, scrubs and drags beside it
   reach the app. It drags, opens, its Posture choices and slider change the fold at once, and ✕
   folds it back. Turning Simulate fold off removes it; on again, it is where it was left.
 - The status bar, the home indicator and rotation in the players and on the Kitchen Board are as
-  before while the chip shows; typing (sign-in) still works.
+  before while the chip shows, also with a sheet up over a player (Feeds, Then and Now's list),
+  and after a cover opens or closes (is the chip's window asked again?). If not, the fallback is a
+  window only as big as the control, moved on drag. Typing (sign-in) still works.
 - The chip never shows on the tent's outer screen (E28 with an external display).
 - VoiceOver: the chip reads "Fold: Book 95°" and opens with activate; the slider reads its angle.
   Xcode's Accessibility Inspector (the simulator rows for voice questions and the tent use it)
@@ -61,8 +70,9 @@ weekend) and only the fixes it turns up.
   onboards playing", switch on or off.
 - A scrub back while feeds are paused to keep the main feed smooth (and under Then and Now's hold
   or a speed hold): the paused tiles go back too and stay paused; 30 s without a stall or a tap
-  brings them back in step; the sound stays where it was. Scrubbing back and forth quickly several
-  times: no paused tile ends up ahead of the main picture.
+  brings them back in step; the sound stays where it was. Two seeks back in quick succession (two
+  VoiceOver adjusts or two marker taps on the Scrub Deck, two scrubber releases): no tile, paused
+  or playing, ends up ahead of the main picture.
 - On the phone (Simulate fold off): nothing new shows.
 
 ## v1.0-beta.7.1 — First Mac build (pre-release, not tested on the phone yet)
@@ -464,7 +474,8 @@ and footer in `ExperimentText` (its Settings row and stored switch go with it); 
   lines (`wide` among them; since build 42 no other experiment's line reads it); DuoCore's
   `WideLayouts.swift` and its tests. The multiview's unmarked changes for nine slots go with the
   reverts; deleting only the folder and the marked lines leaves them, and with four slots they
-  change nothing.
+  change nothing. A revert stops on `MultiviewController.seek(toSeconds:)`'s filter: keep build
+  46's line, which needs nothing from E25.
 - **E26, Watch This Corner** (build 37, "Build 37: Watch This Corner"):
   `git log --oneline --grep '^E26 '`, plus one commit that grep misses because its tag ends in a
   colon, "E26: spec copy for the two corner lines, slack on the director's exit edge, F4 end to end"
