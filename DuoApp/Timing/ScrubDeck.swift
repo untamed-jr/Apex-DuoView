@@ -166,10 +166,10 @@ private struct ScrubDeckContent: View {
                     .font(.caption)
                     .foregroundStyle(Theme.textTertiary)
                     .lineLimit(1)
-                    // The hint gives way first: the legend keeps every key whole.
-                    .layoutPriority(-1)
             }
             Spacer(minLength: 0)
+            // Every key whole (it is fixed size); the hint, sized before the spacer, keeps its
+            // full width and is cut short only when the legend leaves too little room.
             Legend()
                 .fixedSize()
         }
