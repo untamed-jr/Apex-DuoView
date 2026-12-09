@@ -7,6 +7,42 @@ Versions follow the standard in [docs/roadmap.md](docs/roadmap.md).
 Next is v1.0-rc.1: the single test round for betas 4 to 7 (the simulator, the phone and a live
 weekend) and only the fixes it turns up.
 
+### Build 47 — layout fixes from the phone
+
+- Up next: a picture left out on purpose (no spoilers) no longer looks like one that failed to
+  load. The block is a calm dark gradient with a symbol for the kind of video, chosen from F1 TV's
+  subtype and genre only, never a title (a chequered flag for a session, a microphone for a show,
+  analysis or press conference, a camera for other videos, a calendar for the weekend card) and
+  "Picture hidden · no spoilers". A video page shown plainly has the same
+  block. VoiceOver says once, on Up next's heading, that pictures are hidden to avoid spoilers.
+  Words this build adds: "Picture hidden · no spoilers", "Pictures are hidden to avoid
+  spoilers", "Picture hidden to avoid spoilers".
+- Race Weekend, Paddock and Archive: rows of tiles stop at the edge of the safe area, so on the
+  Duo no tile sits under the tab rail or the bell and gear, and a tap in the strip beside them
+  opens nothing; the last tile still scrolls fully into view.
+- Multiview's top bar: Close is always first and whole (it could be pushed off screen). Every
+  chip shows its name in every pose, Mirror Lap included. When the chips don't fit, they scroll
+  sideways and fade at the edge that has more. A toggle that is on lights its icon red: Mirror
+  Lap, and Then and Now while its pane shows (in every pose; before, only on the closed phone).
+- Scrub Deck: the legend sits further in from the edge and never truncates; the hint beside it
+  keeps its full width where there is room.
+- Team radio panel: its resize handle has a row of its own under the clips, off the newest
+  clip's play button, and each clip's row is at least 44 pt tall.
+
+**Untested — check later (build 47)**
+- Up next on the phone: hidden tiles show the symbol and "Picture hidden · no spoilers", and the
+  line drops out at the largest text sizes; a loading or missing picture is still a plain block.
+- Race Weekend on the closed Duo: no tile under the rail, the bell or the gear; scrolled to the
+  end, the last tile is whole with a 16 pt margin. The same in Paddock and Archive.
+- Multiview closed and in laptop with the Scrub Deck: Close shows, the chips scroll with a fade,
+  Feeds can be reached; flat and book look as before, title included; the Switch layout and Map
+  tips still point at their chips.
+- Team radio panel: the handle resizes from its own row; the newest clip's play button is clear.
+- Scrub Deck: "Radio" in the legend is clear of the edge, and in the laptop pose the hint "Drag to
+  move every feed · tap a marker or a line" is whole beside the legend.
+- Race Weekend on the closed Duo: a tap on the blank strip beside the gear and the rail opens
+  nothing.
+
 ### Build 46 — a floating fold control, and two fixes
 
 - **A floating fold control, for the simulator:** while Settings › Debug › Simulate fold is on, a
