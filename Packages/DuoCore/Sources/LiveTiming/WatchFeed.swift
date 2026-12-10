@@ -41,7 +41,8 @@ public struct WatchFeedInput: Sendable {
 ///   ring) steps back to green in normal play after a flag was sent; your driver's fastest lap,
 ///   from their own laps in the stretch just played (the Scrub Deck's rule in `RaceEvents`).
 /// - **Never past the picture:** an event later than picture time, or more than `staleMs` behind
-///   it, is dropped; nothing goes while paused. A seek (the player's count moved, a step back of
+///   it, is dropped (one less than `EventDetector.backStepMs` after it, after a clock wobble,
+///   waits for the next look); nothing goes while paused. A seek (the player's count moved, a step back of
 ///   `EventDetector.backStepMs` or more, a jump over `EventDetector.jumpMs`) or a new session
 ///   starts a new epoch, which clears the watch's flag, drops what came before it, and sends the
 ///   status at the new picture time at once. A smaller step back clears it too if the flag shown
@@ -66,6 +67,8 @@ public struct WatchFeed: Sendable {
     private var greenWanted = false
     /// Picture time of the last flag sent in this epoch.
     private var lastFlagT: UTCms?
+    /// Events just after the picture, kept for the next look.
+    private var held: [CompanionEvent] = []
 
     public init(run: String) {
         self.run = run
@@ -103,19 +106,28 @@ public struct WatchFeed: Sendable {
         }
         // A seek drops whatever came before it (it may be from after the new picture time), and
         // the paused picture sends nothing.
-        guard !seeked, input.playing, let from = previousT, t >= from else {
+        let candidates = held + input.events
+        held = []
+        guard !seeked, input.playing, let from = previousT else {
             if !seeked, t >= (previousT ?? .min) { previousT = t }
             boardBefore = input.playing ? KitchenBoard.flag(at: t, session: session) : nil
             return out
         }
-        previousT = t
 
-        // Only events from this epoch, at or before the picture, and not old news.
-        for event in input.events
-        where event.t >= quietUntil && event.t <= t && F1Values.sub(t, event.t) <= Self.staleMs {
+        // Only events from this epoch, at or before the picture, and not old news. One just after
+        // the picture (the clock wobbled back a little since the haptics saw it) waits for the
+        // next look.
+        for event in candidates where event.t >= quietUntil && F1Values.sub(t, event.t) <= Self.staleMs {
+            if event.t > t {
+                if F1Values.sub(event.t, t) < EventDetector.backStepMs { held.append(event) }
+                continue
+            }
             guard let flag = Self.flag(event, session: session, at: t, favourite: input.favourite) else { continue }
             out.append(sent(flag, lap: event.lap, driver: driver(flag, session, input.favourite), at: event.t))
         }
+        // A clock wobble back: nothing more in this look.
+        guard t >= from else { return out }
+        previousT = t
         if t > from, t >= quietUntil, let car = input.favourite {
             for at in Self.fastestLaps(car: car, from: max(from, quietUntil), to: t, session: session) {
                 out.append(
@@ -145,6 +157,7 @@ public struct WatchFeed: Sendable {
         boardBefore = nil
         greenWanted = false
         lastFlagT = nil
+        held = []
     }
 
     /// Nothing plays: "nothing playing" once, and the session forgotten (the next one starts a
@@ -153,6 +166,7 @@ public struct WatchFeed: Sendable {
         sessionID = nil
         previousT = nil
         boardBefore = nil
+        held = []
         guard lastStatus != WatchStatus.none else { return [] }
         lastStatus = WatchStatus.none
         return [message(.status(.none))]

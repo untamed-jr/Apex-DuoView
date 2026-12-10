@@ -203,6 +203,20 @@ import Testing
         #expect(feed.step(Self.input(session, 29_800)).map(\.epoch.count) == [2])
     }
 
+    @Test func anEventHandedInOnAWobbleWaitsForThePicture() {
+        var feed = WatchFeed(run: "r")
+        let session = Self.race()
+        _ = feed.step(Self.input(session, 20_000))
+        _ = Self.play(&feed, session, from: 20_000, to: 30_000)
+        // The haptics saw the safety car at 30.0 s; the clock then wobbled back 200 ms.
+        let sc = CompanionEvent(t: Self.s + 30_000, lap: 5, kind: .safetyCar)
+        #expect(Self.flags(feed.step(Self.input(session, 29_800, events: [sc]))).isEmpty)
+        // Not yet at the next look either, still before it; then sent once the picture is there.
+        #expect(Self.flags(feed.step(Self.input(session, 29_900))).isEmpty)
+        #expect(Self.flags(feed.step(Self.input(session, 30_100))) == [.safetyCar])
+        #expect(Self.flags(feed.step(Self.input(session, 30_350))).isEmpty)
+    }
+
     @Test func eventsInsideTheQuietAfterASeekAreDropped() {
         var feed = WatchFeed(run: "r")
         let session = Self.race()
