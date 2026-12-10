@@ -183,6 +183,54 @@
         "With **My moments** off, the race's page has no **MY MOMENTS** heading, and the multiview's top bar has no **Moments** chip. Everything else is as in beta 7. Turned back on (the last steps), the moment you marked is still there.",
       wrong: wrong(SHOT_SIM),
     },
+    "s8-mom-later": {
+      before:
+        BEFORE_SIM +
+        " Use a session you haven't marked yet (or delete its moments first on its page).",
+      steps: S(feature("My moments", true), OPEN_RACE_PAGE, WATCH, [
+        SCRUB + " to about lap 30, and let go. Wait 5 seconds.",
+        CONTROLS,
+        MOMENTS_CHIP,
+        "Tap **Mark this moment**. Swipe the new row to the left, tap **Rename**, type **Secret note**, tap **Save**. Tap **Done**.",
+        CONTROLS,
+        SCRUB + " back to about lap 10, and let go. Wait 5 seconds.",
+        CONTROLS,
+        "Tap **Moments**. Read the row. Touch and hold it, and read the menu. Swipe it left, and read the buttons. Tap **Done**.",
+        CONTROLS,
+        SCRUB +
+          " forward past lap 30 (to about lap 32), let go, and tap **Moments** again. Read the row, then tap **Done**.",
+        CONTROLS,
+        SCRUB + " back to about lap 10 again, let go, and at once tap **Moments**. Read the row.",
+      ]),
+      expect:
+        'With the picture at lap 10, the row shows only "Lap 30 · H:MM:SS": no "Secret note", and its menu and swipe offer **Delete** but no **Rename**. Past lap 30, the row shows **Secret note** over "Lap 30 · H:MM:SS", and Rename is back. After the second rewind to lap 10, the note is hidden again as soon as the sheet shows (within a quarter of a second). Tapping the row still jumps to lap 30 at any time.',
+      wrong: wrong(
+        SHOT_SIM,
+        "Say at which step the words **Secret note** showed when they shouldn't, or didn't when they should.",
+      ),
+    },
+
+    "s8-mom-later-page": {
+      before:
+        BEFORE_SIM +
+        " Do the row **s8-mom-later** first: the race has a moment at lap 30 with the note **Secret note**.",
+      steps: S(OPEN_RACE_PAGE, WATCH, [
+        SCRUB +
+          " to about lap 10, let go, wait 5 seconds, then close the multiview (show its buttons and tap the ✕). The race's page shows again.",
+        "Scroll down to **MY MOMENTS** and read the row.",
+        "Tap **Watch multiview** again (it resumes near lap 10). " +
+          SCRUB.charAt(0).toLowerCase() +
+          SCRUB.slice(1) +
+          " to about lap 35, let go, wait 5 seconds, and close the multiview.",
+        "Read the row under **MY MOMENTS** again.",
+        "Tap **Race Weekend** in the tab bar (tap its back arrow until it goes). Under **Continue watching**, touch and hold the race's tile and tap **Remove from Continue watching**.",
+        "Go to the race's page again (Archive › 2026 › São Paulo Grand Prix › Race) and read the row.",
+      ]),
+      expect:
+        'Left at lap 10, the page shows only "Lap 30 · H:MM:SS" (no note). Left at lap 35, it shows **Secret note** over the label. With no resume place for the race (nothing watched), the note is hidden again. Tapping the row opens the race at lap 30 every time.',
+      wrong: wrong(SHOT_SIM, "Say where you left the race and what the row showed."),
+    },
+
     // ===== B8-AI Siri and Shortcuts (on the phone: the simulator's Siri can't be relied on) =====
 
     "s8-ai-installed": {

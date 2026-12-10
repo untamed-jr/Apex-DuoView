@@ -53,7 +53,10 @@ private struct MomentsSheetModifier: ViewModifier {
 }
 
 /// "Mark this moment" at the top, then the session's moments in the order they happen; a tap jumps
-/// every feed there and closes the sheet. Rename and Delete by swipe or a long press.
+/// every feed there and closes the sheet. Delete by swipe or a long press; Rename only for a moment
+/// the picture has reached. A moment past the picture shows its lap and time only, never its note
+/// (`MomentRules.reached`), redrawn every `MomentRow.redraw` so a backward seek hides a note again
+/// within 250 ms.
 struct MomentsSheet: View {
     let moments: MomentsController
 
@@ -88,18 +91,27 @@ struct MomentsSheet: View {
                         Text(MomentText.none)
                             .foregroundStyle(Theme.textSecondary)
                     }
-                    ForEach(list) { moment in
-                        Button {
-                            if moments.jump(to: moment) { moments.sheetShown = false }
-                        } label: {
-                            MomentRow(moment: moment)
+                    TimelineView(.periodic(from: .now, by: MomentRow.redraw)) { _ in
+                        let watched = moments.watched(contentId: contentId ?? 0, leftOff: nil)
+                        ForEach(list) { moment in
+                            let reached = MomentRules.reached(
+                                moment, pictureT: watched.pictureT, position: watched.position)
+                            Button {
+                                // Not yet in place (the timing loading): it jumps once the clock reads.
+                                if !moments.jump(to: moment) { moments.expect(moment) }
+                                moments.sheetShown = false
+                            } label: {
+                                MomentRow(moment: moment, reached: reached)
+                            }
+                            .buttonStyle(.plain)
+                            .swipeActions {
+                                Button(MomentText.delete, role: .destructive) { moments.delete(moment) }
+                                if reached { Button(MomentText.rename) { startRename(moment) } }
+                            }
+                            .contextMenu {
+                                MomentMenu(moment: moment, reached: reached, moments: moments, rename: startRename)
+                            }
                         }
-                        .buttonStyle(.plain)
-                        .swipeActions {
-                            Button(MomentText.delete, role: .destructive) { moments.delete(moment) }
-                            Button(MomentText.rename) { startRename(moment) }
-                        }
-                        .contextMenu { MomentMenu(moment: moment, moments: moments, rename: startRename) }
                     }
                 }
                 .listRowBackground(Theme.surface)
@@ -134,18 +146,22 @@ struct MomentsSheet: View {
     }
 }
 
-/// One moment: its note (if any) over its label, or the label alone.
+/// One moment: its note over its label once the picture has reached it, else the label alone.
 struct MomentRow: View {
+    /// The lists read how far the picture is this often: a backward seek hides a note again within it.
+    static let redraw: TimeInterval = 0.25
+
     let moment: Moment
+    let reached: Bool
 
     var body: some View {
         HStack(spacing: 12) {
             Image(systemName: "bookmark.fill")
                 .foregroundStyle(Theme.accent)
             VStack(alignment: .leading, spacing: 2) {
-                Text(MomentText.title(moment))
+                Text(MomentText.title(moment, reached: reached))
                     .rowTitle()
-                if !moment.note.isEmpty {
+                if MomentText.showsNote(moment, reached: reached) {
                     Text(MomentText.label(moment))
                         .font(.caption.monospacedDigit())
                         .foregroundStyle(Theme.textSecondary)
@@ -156,22 +172,25 @@ struct MomentRow: View {
         .frame(minHeight: 44)
         .contentShape(Rectangle())
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(MomentText.spoken(moment))
+        .accessibilityLabel(MomentText.spoken(moment, reached: reached))
         .accessibilityAddTraits(.isButton)
     }
 }
 
-/// Rename and Delete, for a long press.
+/// Rename (only for a reached moment: its note is hidden until then) and Delete, for a long press.
 private struct MomentMenu: View {
     let moment: Moment
+    let reached: Bool
     let moments: MomentsController
     let rename: (Moment) -> Void
 
     var body: some View {
-        Button {
-            rename(moment)
-        } label: {
-            Label(MomentText.rename, systemImage: "pencil")
+        if reached {
+            Button {
+                rename(moment)
+            } label: {
+                Label(MomentText.rename, systemImage: "pencil")
+            }
         }
         Button(role: .destructive) {
             moments.delete(moment)
@@ -205,7 +224,9 @@ extension View {
 /// B8-MOM on the session's page: "My moments" under the feeds, when the session has any. A tap
 /// jumps the player that shows this session; with none, the session opens (multiview where the
 /// account has it and the session has two feeds or more, else its main feed) and jumps once its
-/// clock reads. Rename and Delete with a long press.
+/// clock reads. Delete with a long press, Rename only for a reached moment. How far the viewer has
+/// watched: the picture, while a player shows this session; else where they left off (its resume
+/// bookmark in Recents, `MomentRules.leftOff`); with neither, every note stays hidden.
 struct MomentsSection: View {
     let item: CatalogItem
     let detail: VideoDetail
@@ -217,19 +238,27 @@ struct MomentsSection: View {
     var body: some View {
         if let moments = MomentsController.current, moments.isOn {
             let list = moments.moments(contentId: item.contentId)
+            let left = leftOff
             if !list.isEmpty {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(MomentText.title).sectionLabel()
-                    ForEach(list) { moment in
-                        Button {
-                            open(moment, moments: moments)
-                        } label: {
-                            MomentRow(moment: moment)
-                                .padding(.horizontal, 12)
-                                .card()
+                    TimelineView(.periodic(from: .now, by: MomentRow.redraw)) { _ in
+                        let watched = moments.watched(contentId: item.contentId, leftOff: left)
+                        ForEach(list) { moment in
+                            let reached = MomentRules.reached(
+                                moment, pictureT: watched.pictureT, position: watched.position)
+                            Button {
+                                open(moment, moments: moments)
+                            } label: {
+                                MomentRow(moment: moment, reached: reached)
+                                    .padding(.horizontal, 12)
+                                    .card()
+                            }
+                            .buttonStyle(.plain)
+                            .contextMenu {
+                                MomentMenu(moment: moment, reached: reached, moments: moments, rename: startRename)
+                            }
                         }
-                        .buttonStyle(.plain)
-                        .contextMenu { MomentMenu(moment: moment, moments: moments, rename: startRename) }
                     }
                     Text(MomentText.sessionFooter)
                         .font(.footnote)
@@ -241,6 +270,11 @@ struct MomentsSection: View {
         }
     }
 
+    /// Where the viewer left this session: its resume bookmark.
+    private var leftOff: Double? {
+        MomentRules.leftOff(context.model.recents.all().first { $0.contentId == item.contentId })
+    }
+
     private func startRename(_ moment: Moment) {
         draft = moment.note
         renaming = moment
@@ -248,6 +282,12 @@ struct MomentsSection: View {
 
     private func open(_ moment: Moment, moments: MomentsController) {
         if moments.jump(to: moment) { return }
+        // A player already shows this session (an onboard, its timeline not yet known): keep its
+        // feed and jump once its clock reads.
+        if moments.showingContentId == item.contentId {
+            moments.expect(moment)
+            return
+        }
         let model = context.model
         var playing = item
         if playing.title.isEmpty { playing.title = detail.title }

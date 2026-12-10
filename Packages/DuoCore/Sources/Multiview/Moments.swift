@@ -72,6 +72,24 @@ public enum MomentRules {
         return String(trimmed.prefix(noteLimit)).trimmingCharacters(in: .whitespaces)
     }
 
+    /// Whether the picture has reached `m`, so its note may show (controller's ruling: a moment
+    /// later than the picture shows its lap and time only; jumping to it is allowed). Compared by
+    /// picture time when both have one, else by the main feed's position (`position`: the feed's
+    /// seconds now, or where the viewer left off; nil for a live feed, whose position moves with
+    /// its window). With neither, nothing is reached: nothing has been watched.
+    public static func reached(_ m: Moment, pictureT: UTCms?, position: Double?) -> Bool {
+        if let t = m.t, let pictureT { return t <= pictureT }
+        if let position { return m.seconds <= position }
+        return false
+    }
+
+    /// Where the viewer left off a session that isn't playing: its resume bookmark's position, in
+    /// seconds; nil without one, or for a live one (its position moves with the live window).
+    public static func leftOff(_ bookmark: WatchBookmark?) -> Double? {
+        guard let bookmark, !bookmark.live else { return nil }
+        return Double(bookmark.positionMs) / 1000
+    }
+
     /// A session's moments in the order they happen in it.
     public static func sorted(_ moments: [Moment]) -> [Moment] {
         moments.enumerated().sorted { a, b in
@@ -188,13 +206,19 @@ public enum MomentText {
     }
 
     /// The row's title: the note, else the label.
-    public static func title(_ m: Moment) -> String {
-        m.note.isEmpty ? label(m) : m.note
+    /// A moment the picture hasn't reached shows its label only: its note stays hidden.
+    public static func title(_ m: Moment, reached: Bool) -> String {
+        m.note.isEmpty || !reached ? label(m) : m.note
     }
 
-    /// What VoiceOver reads for a row: the note (if any), then the label.
-    public static func spoken(_ m: Moment) -> String {
-        m.note.isEmpty ? label(m) : "\(m.note), \(label(m))"
+    /// What VoiceOver reads for a row: the note (if any, and reached), then the label.
+    public static func spoken(_ m: Moment, reached: Bool) -> String {
+        m.note.isEmpty || !reached ? label(m) : "\(m.note), \(label(m))"
+    }
+
+    /// The note shows under the label, for a reached moment with one.
+    public static func showsNote(_ m: Moment, reached: Bool) -> Bool {
+        reached && !m.note.isEmpty
     }
 
     /// "1:02:03" or "43:10" from milliseconds (never negative).

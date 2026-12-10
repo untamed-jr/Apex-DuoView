@@ -97,6 +97,18 @@ final class MomentsController {
     /// The content ID of the session showing now; nil with none.
     var showingContentId: Int? { showing?.item.contentId }
 
+    /// How far the viewer has watched `contentId`, for `MomentRules.reached`: the picture's time and
+    /// the main feed's position now while a player shows it (one clock reading; no position for a
+    /// live feed), else where the viewer left off (`left`, its resume bookmark; nil: nothing
+    /// watched). Read at each draw: a backward seek hides a note again at the next one.
+    func watched(contentId: Int, leftOff left: Double?) -> (pictureT: UTCms?, position: Double?) {
+        guard let showing, showing.item.contentId == contentId else { return (nil, left) }
+        let reading = timing.attachedToPlayer && timing.hasTiming ? timing.clockReading : nil
+        let isLive = showing.multiview ? (multiview?.isLive ?? false) : (playback?.transport.isLive ?? false)
+        let position = isLive ? nil : (reading?.playerSeconds ?? position(multiview: showing.multiview))
+        return (reading?.t, position.flatMap { $0.isFinite ? $0 : nil })
+    }
+
     // MARK: Moments
 
     func moments(contentId: Int) -> [Moment] {
@@ -152,7 +164,9 @@ final class MomentsController {
         guard isOn, let showing, showing.item.contentId == moment.contentId else { return false }
         pendingTask?.cancel()
         pendingTask = nil
-        return move(to: moment, multiview: showing.multiview, allowSeconds: true)
+        // Seconds only for a moment without picture time, or a session with no timing: while the
+        // timing loads, the feed's seconds can name another picture time (a live window, a swap).
+        return move(to: moment, multiview: showing.multiview, allowSeconds: moment.t == nil || !timing.showsData)
     }
 
     /// The session's page opened `moment`'s session: jump once its clock reads.

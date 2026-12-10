@@ -60,8 +60,50 @@ import Testing
         #expect(MomentRules.cleanNote("  Great\nmove  ") == "Great move")
         #expect(MomentRules.cleanNote(String(repeating: "x", count: 60)).count == MomentRules.noteLimit)
         let m = MomentRules.moment(id: "a", contentId: 7, t: nil, seconds: 1, session: nil, note: "Pass")
-        #expect(MomentText.title(m) == "Pass")
-        #expect(MomentText.spoken(m) == "Pass, 0:01 into the video")
+        #expect(MomentText.title(m, reached: true) == "Pass")
+        #expect(MomentText.spoken(m, reached: true) == "Pass, 0:01 into the video")
+        #expect(MomentText.showsNote(m, reached: true))
+    }
+
+    @Test func aMomentPastThePictureShowsItsLabelOnly() {
+        let m = MomentRules.moment(
+            id: "a", contentId: 7, t: Self.start + 90_000, seconds: 400, session: Self.race(), note: "VER out")
+        #expect(MomentText.title(m, reached: false) == "Lap 2 · 1:30")
+        #expect(MomentText.spoken(m, reached: false) == "Lap 2 · 1:30")
+        #expect(!MomentText.showsNote(m, reached: false))
+        #expect(MomentText.title(m, reached: true) == "VER out")
+    }
+
+    @Test func reachedFollowsThePictureBothWays() {
+        let m = Moment(id: "a", contentId: 7, t: Self.start + 90_000, seconds: 400, lap: 2, intoMs: 90_000)
+        // Before it, at it, past it, then a backward seek un-reaches it.
+        #expect(!MomentRules.reached(m, pictureT: Self.start + 10_000, position: 999))
+        #expect(MomentRules.reached(m, pictureT: Self.start + 90_000, position: nil))
+        #expect(MomentRules.reached(m, pictureT: Self.start + 95_000, position: nil))
+        #expect(!MomentRules.reached(m, pictureT: Self.start + 30_000, position: nil))
+        // No picture time (a page with nothing playing): where the viewer left off, by seconds.
+        #expect(MomentRules.reached(m, pictureT: nil, position: 400))
+        #expect(!MomentRules.reached(m, pictureT: nil, position: 399))
+        // Nothing watched: nothing reached.
+        #expect(!MomentRules.reached(m, pictureT: nil, position: nil))
+    }
+
+    @Test func aMomentWithoutTimingIsReachedByTheFeedsPosition() {
+        let m = Moment(id: "a", contentId: 7, t: nil, seconds: 120, lap: nil, intoMs: nil)
+        #expect(!MomentRules.reached(m, pictureT: Self.start, position: 60))
+        #expect(MomentRules.reached(m, pictureT: Self.start, position: 120))
+        #expect(!MomentRules.reached(m, pictureT: Self.start, position: nil))
+    }
+
+    @Test func whereTheViewerLeftOffIsTheReplaysBookmark() {
+        func mark(live: Bool) -> WatchBookmark {
+            WatchBookmark(
+                contentId: 7, title: "", picturePath: nil, channelId: nil, positionMs: 1_500_000,
+                durationMs: 7_200_000, live: live, savedAt: Date(timeIntervalSince1970: 0))
+        }
+        #expect(MomentRules.leftOff(mark(live: false)) == 1_500)
+        #expect(MomentRules.leftOff(mark(live: true)) == nil)
+        #expect(MomentRules.leftOff(nil) == nil)
     }
 
     @Test func theStoreKeepsRenamesAndDeletesPerSession() {
