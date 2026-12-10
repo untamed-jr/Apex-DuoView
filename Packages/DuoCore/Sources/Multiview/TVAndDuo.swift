@@ -42,35 +42,46 @@ public struct TVHandover: Equatable, Sendable {
 /// each dated reading's offset (program date minus player seconds) is kept per feed, and while the
 /// feed is on the TV an undated reading gets its date from it: the picture's own time, never ahead.
 public struct TVDateKeeper: Equatable, Sendable {
+    /// One feed's offset, and the stream (the player's item) it was read from: a refreshed or
+    /// replayed feed is a new stream, whose seconds may count from another origin (live).
+    private struct Kept: Equatable, Sendable {
+        let stream: ObjectIdentifier?
+        /// Program date (seconds since 1970) minus player seconds.
+        let offset: Double
+    }
+
     /// The video the offsets belong to.
     private var content: Int?
-    /// Channel id to program date (seconds since 1970) minus player seconds.
-    private var offsets: [Int: Double] = [:]
+    /// By channel id.
+    private var offsets: [Int: Kept] = [:]
 
     public init() {}
 
     /// One reading of the main feed: its date (nil: none came), its player seconds, which feed of
-    /// which video it is, and whether it plays on the TV. The date to use: the one read, else one
-    /// filled in from the feed's last dated reading while on the TV, else none.
-    public mutating func date(read: Date?, playerSeconds: Double, channelId: Int, content: Int?, onTV: Bool) -> Date? {
+    /// which video it is (and which stream of it), and whether it plays on the TV. The date to use:
+    /// the one read, else one filled in from the same stream's last dated reading while on the TV,
+    /// else none.
+    public mutating func date(
+        read: Date?, playerSeconds: Double, channelId: Int, stream: ObjectIdentifier? = nil, content: Int?, onTV: Bool
+    ) -> Date? {
         if content != self.content {
             self.content = content
             offsets = [:]
         }
         guard playerSeconds.isFinite else { return read }
         if let read {
-            note(read: read, playerSeconds: playerSeconds, channelId: channelId)
+            note(read: read, playerSeconds: playerSeconds, channelId: channelId, stream: stream)
             return read
         }
-        guard onTV, let offset = offsets[channelId] else { return nil }
-        return Date(timeIntervalSince1970: offset + playerSeconds)
+        guard onTV, let kept = offsets[channelId], kept.stream == stream else { return nil }
+        return Date(timeIntervalSince1970: kept.offset + playerSeconds)
     }
 
     /// Any feed's reading (the TV watch reads every tile's), so a feed swapped into the main spot
     /// while the TV is on already has its offset. Undated or timeless readings change nothing.
-    public mutating func note(read: Date?, playerSeconds: Double, channelId: Int) {
+    public mutating func note(read: Date?, playerSeconds: Double, channelId: Int, stream: ObjectIdentifier? = nil) {
         guard let read, playerSeconds.isFinite else { return }
-        offsets[channelId] = read.timeIntervalSince1970 - playerSeconds
+        offsets[channelId] = Kept(stream: stream, offset: read.timeIntervalSince1970 - playerSeconds)
     }
 
     /// The multiview closed, or the switch went off.

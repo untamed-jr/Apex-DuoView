@@ -60,11 +60,12 @@ final class TVAndDuoController {
     /// The main feed's clock for the timing (the multiview's `timingClock` asks while on): its date
     /// as read, or, while its player plays on the TV (`external`, read there and then) and AirPlay
     /// passes no date, one kept from its last dated reading (`TVDateKeeper`).
-    func clock(date: Date?, seconds: Double, channelId: Int, content: Int?, external: Bool) -> (
-        programDate: Date?, playerSeconds: Double
-    ) {
+    func clock(date: Date?, seconds: Double, channelId: Int, stream: ObjectIdentifier, content: Int?, external: Bool)
+        -> (programDate: Date?, playerSeconds: Double)
+    {
         let filled = dates.date(
-            read: date, playerSeconds: seconds, channelId: channelId, content: content, onTV: external)
+            read: date, playerSeconds: seconds, channelId: channelId, stream: stream, content: content,
+            onTV: external)
         return (programDate: filled, playerSeconds: seconds)
     }
 
@@ -126,7 +127,9 @@ final class TVAndDuoController {
         for id in channelIds {
             guard let player = multiview.player(for: id), let item = player.currentItem else { continue }
             let now = item.currentTime()
-            dates.note(read: item.currentDate(), playerSeconds: now.isNumeric ? now.seconds : .nan, channelId: id)
+            dates.note(
+                read: item.currentDate(), playerSeconds: now.isNumeric ? now.seconds : .nan, channelId: id,
+                stream: ObjectIdentifier(item))
         }
     }
 

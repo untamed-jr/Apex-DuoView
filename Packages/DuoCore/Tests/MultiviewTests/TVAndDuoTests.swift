@@ -108,6 +108,21 @@ import Testing
         #expect(neverDated == nil)
     }
 
+    @Test func aNewStreamOfTheSameFeedDoesNotTakeTheOldOffset() {
+        final class Stream {}
+        let old = Stream()
+        let new = Stream()
+        var keeper = TVDateKeeper()
+        keeper.note(
+            read: Date(timeIntervalSince1970: 1_000), playerSeconds: 40, channelId: 1, stream: ObjectIdentifier(old))
+        let refreshed = keeper.date(
+            read: nil, playerSeconds: 5, channelId: 1, stream: ObjectIdentifier(new), content: nil, onTV: true)
+        let same = keeper.date(
+            read: nil, playerSeconds: 50, channelId: 1, stream: ObjectIdentifier(old), content: nil, onTV: true)
+        #expect(refreshed == nil)
+        #expect(same == Date(timeIntervalSince1970: 1_010))
+    }
+
     @Test func anotherVideoForgetsTheOffsets() {
         var keeper = TVDateKeeper()
         _ = keeper.date(
