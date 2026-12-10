@@ -1,3 +1,4 @@
+import AppIntents
 import F1TV
 import Foundation
 import Library
@@ -63,6 +64,21 @@ final class ShortcutsController {
         return await shortcuts.run(action)
     }
 
+    /// For an intent that starts in the background: with the switch off, `ShortcutText.off` from
+    /// there (read from the store, so a launch in the background needs no model); with it on, the
+    /// app comes forward (`continueInForeground`, which throws if the person declines) and then
+    /// `perform(action)`.
+    static func performInForeground(_ intent: some AppIntent, _ action: Action) async throws -> String {
+        guard switchOn else { return ShortcutText.off }
+        try await intent.continueInForeground(nil, alwaysConfirm: false)
+        return await perform(action)
+    }
+
+    /// The "Siri and Shortcuts" switch, as stored.
+    nonisolated static var switchOn: Bool {
+        FeatureSettings(store: UserDefaultsStore()).isOn(.shortcuts)
+    }
+
     /// The controller once the model has made it; nil if it hasn't within `controllerWait`.
     static func waitForCurrent() async -> ShortcutsController? {
         let clock = ContinuousClock()
@@ -80,9 +96,11 @@ final class ShortcutsController {
         case .showNextSession:
             if model.standing.coversRoot { model.standing.close() }
             // As a tapped test reminder: Race Weekend, Settings closed, the Calendar on the weekend
-            // under way or next.
+            // under way or next. A player's cover stays over it (closing the viewer's video is not
+            // this shortcut's to do): Siri says so.
             model.openFromReminder(weekendKey: "", contentId: 0)
-            return ShortcutText.openingCalendar
+            return model.playback.isPresented || model.multiview.isPresented
+                ? ShortcutText.calendarBehindVideo : ShortcutText.openingCalendar
         case .openBoard:
             return await openBoard(model)
         case .openMultiview:
@@ -117,11 +135,20 @@ final class ShortcutsController {
         let multiview = model.multiview
         if multiview.isPresented || multiview.isInPictureInPicture {
             guard ShortcutPlan.onboard(number, in: multiview.channels) != nil else { return ShortcutText.noOnboard }
-            return multiview.showOnboard(racingNumber: racingNumber) ?? ShortcutText.openingOnboard
+            guard multiview.errorText == nil, !multiview.isLoading else { return ShortcutText.playerBusy }
+            if multiview.onboardNumber(inSlot: 0) == number { return ShortcutText.onboardShowing }
+            // A notice back (no free spot, a stopped onboard): it is shown on screen; Siri says its own.
+            return multiview.showOnboard(racingNumber: racingNumber) == nil
+                ? ShortcutText.openingOnboard : ShortcutText.couldNotPlace
         }
         let playback = model.playback
         if playback.isPresented || playback.isInPictureInPicture {
-            return await playback.showOnboard(racingNumber: racingNumber) ?? ShortcutText.openingOnboard
+            guard playback.errorText == nil, !playback.isLoading, playback.player != nil else {
+                return ShortcutText.playerBusy
+            }
+            if playback.onboard?.number == number { return ShortcutText.onboardShowing }
+            return await playback.showOnboard(racingNumber: racingNumber) == nil
+                ? ShortcutText.openingOnboard : ShortcutText.noOnboard
         }
         guard let (item, detail) = await currentSession(model) else { return ShortcutText.noSession }
         guard let onboard = ShortcutPlan.onboard(number, in: detail.channels) else { return ShortcutText.noOnboard }
@@ -130,8 +157,12 @@ final class ShortcutsController {
     }
 
     /// The Kitchen Board over the player that shows a session; with none, by itself on the live
-    /// session; with nothing live, the Countdown Lamp.
+    /// session; with nothing live, the Countdown Lamp. A player only in picture in picture holds the
+    /// timing: the board waits for it to come back full screen.
     private func openBoard(_ model: AppModel) async -> String {
+        if model.multiview.isInPictureInPicture || model.playback.isInPictureInPicture {
+            return ShortcutText.boardInPictureInPicture
+        }
         if model.multiview.isPresented {
             model.standing.openBoardWithVideo(host: model.multiview)
             return ShortcutText.openingBoard

@@ -28,6 +28,9 @@ import Testing
         #expect(ShortcutPlan.match("hamilton", in: Self.grid).map(\.number) == ["44"])
         #expect(ShortcutPlan.match("VER", in: Self.grid).map(\.number) == ["1"])
         #expect(ShortcutPlan.match("16", in: Self.grid).map(\.number) == ["16"])
+        // An exact number wins over the numbers it starts.
+        #expect(ShortcutPlan.match("1", in: Self.grid).map(\.number) == ["1"])
+        #expect(ShortcutPlan.match("4", in: Self.grid).map(\.number) == ["44"])
         #expect(ShortcutPlan.match("Lecl", in: Self.grid).map(\.number) == ["16"])
         #expect(ShortcutPlan.match("Lewis Hamilton", in: Self.grid).map(\.number) == ["44"])
         #expect(ShortcutPlan.match("  ", in: Self.grid).isEmpty)
@@ -87,6 +90,8 @@ import Testing
         let words = [
             ShortcutText.openingMultiview, ShortcutText.openingFeed, ShortcutText.noSession, ShortcutText.signIn,
             ShortcutText.openingOnboard, ShortcutText.noOnboard, ShortcutText.openingBoard,
+            ShortcutText.onboardShowing, ShortcutText.playerBusy, ShortcutText.couldNotPlace,
+            ShortcutText.boardInPictureInPicture, ShortcutText.calendarBehindVideo,
             ShortcutText.openingLamp, ShortcutText.openingCalendar, ShortcutText.marked, ShortcutText.nothingPlaying,
             ShortcutText.cannotMark, ShortcutText.momentsFull, ShortcutText.momentsOff, ShortcutText.off,
         ]

@@ -7,17 +7,21 @@ import Multiview
 // app's one `AppShortcutsProvider`). Titles, descriptions and phrases are string literals: the
 // build reads them from the source. What each intent does is `ShortcutsController`'s; what it says
 // is `ShortcutText`'s, never a session's title, a position or anything past the picture.
+//
+// The four that open something start in the background (`[.background, .foreground(.dynamic)]`):
+// with the switch off they answer from there and the app never comes forward; with it on they ask
+// to continue in the foreground first (`ShortcutsController.performInForeground`).
 
 /// "Open the multiview": the latest live session, else the latest replay.
 struct OpenMultiviewIntent: AppIntent {
     static let title: LocalizedStringResource = "Open the multiview"
     static let description: IntentDescription? = IntentDescription(
         "Opens the latest live session in multiview, or the latest replay when nothing is live.")
-    static let supportedModes: IntentModes = .foreground
+    static let supportedModes: IntentModes = [.background, .foreground(.dynamic)]
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        let said = await ShortcutsController.perform(.openMultiview)
+        let said = try await ShortcutsController.performInForeground(self, .openMultiview)
         return .result(dialog: "\(said)")
     }
 }
@@ -27,14 +31,14 @@ struct WatchOnboardIntent: AppIntent {
     static let title: LocalizedStringResource = "Watch a driver's onboard"
     static let description: IntentDescription? = IntentDescription(
         "Shows a driver's onboard camera in the session you're watching, or in the latest session.")
-    static let supportedModes: IntentModes = .foreground
+    static let supportedModes: IntentModes = [.background, .foreground(.dynamic)]
 
     @Parameter(title: "Driver", requestValueDialog: "Which driver?")
     var driver: DriverEntity
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        let said = await ShortcutsController.perform(.watchOnboard(driver.id))
+        let said = try await ShortcutsController.performInForeground(self, .watchOnboard(driver.id))
         return .result(dialog: "\(said)")
     }
 }
@@ -44,11 +48,11 @@ struct OpenKitchenBoardIntent: AppIntent {
     static let title: LocalizedStringResource = "Open the Kitchen Board"
     static let description: IntentDescription? = IntentDescription(
         "Opens the Kitchen Board, in step with what you're watching or on the live session.")
-    static let supportedModes: IntentModes = .foreground
+    static let supportedModes: IntentModes = [.background, .foreground(.dynamic)]
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        let said = await ShortcutsController.perform(.openBoard)
+        let said = try await ShortcutsController.performInForeground(self, .openBoard)
         return .result(dialog: "\(said)")
     }
 }
@@ -58,11 +62,11 @@ struct ShowNextSessionIntent: AppIntent {
     static let title: LocalizedStringResource = "Show the next session"
     static let description: IntentDescription? = IntentDescription(
         "Opens the calendar on the weekend under way or the next one.")
-    static let supportedModes: IntentModes = .foreground
+    static let supportedModes: IntentModes = [.background, .foreground(.dynamic)]
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        let said = await ShortcutsController.perform(.showNextSession)
+        let said = try await ShortcutsController.performInForeground(self, .showNextSession)
         return .result(dialog: "\(said)")
     }
 }

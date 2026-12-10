@@ -305,7 +305,7 @@
         feature("Siri and Shortcuts", true),
       ),
       expect:
-        'Siri says "Siri and Shortcuts are off in Apex DuoView\'s Settings, under New in beta 8." and no multiview opens. (The shortcuts stay listed in Siri and the Shortcuts app: iOS gives an app no way to take them away while it runs.)',
+        'Siri says "Siri and Shortcuts are off in Apex DuoView\'s Settings, under New in beta 8.", from the background: the app does not open and no multiview opens. (The shortcuts stay listed in Siri and the Shortcuts app: iOS gives an app no way to take them away while it runs.)',
       wrong: wrong(SHOT_PHONE, "Write down exactly what Siri said, and whether anything opened."),
     },
     "s8-ai-mark": {

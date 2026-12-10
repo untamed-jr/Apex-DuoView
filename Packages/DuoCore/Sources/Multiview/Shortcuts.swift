@@ -48,10 +48,15 @@ public enum ShortcutPlan {
     }
 
     /// The drivers a spoken or typed name matches: the full name, the last name, the code or the
-    /// number, ignoring case and accents; a name's start matches too ("Ham").
+    /// number, ignoring case and accents; a name's start matches too ("Ham"), unless something
+    /// matches exactly ("1" is car 1, not also 16).
     public static func match(_ text: String, in drivers: [ShortcutDriver]) -> [ShortcutDriver] {
         let query = fold(text)
         guard !query.isEmpty else { return [] }
+        let exact = drivers.filter { d in
+            [d.name, d.lastName, d.firstName, d.tla, d.number].map(fold).contains(query)
+        }
+        if !exact.isEmpty { return exact }
         return drivers.filter { d in
             [d.name, d.lastName, d.firstName, d.tla, d.number].map(fold).contains { word in
                 !word.isEmpty && (word == query || word.hasPrefix(query))
@@ -103,9 +108,15 @@ public enum ShortcutText {
     public static let signIn = "Open Apex DuoView and sign in to F1 TV first."
     public static let openingOnboard = "Opening the onboard."
     public static let noOnboard = "That driver has no onboard in this session."
+    public static let onboardShowing = "That onboard is already on screen."
+    public static let playerBusy = "The video can't change feeds right now. Try again in a moment."
+    public static let couldNotPlace = "Couldn't put that onboard on screen. Change a feed with Feeds."
     public static let openingBoard = "Opening the Kitchen Board."
+    public static let boardInPictureInPicture =
+        "Bring the video back from picture in picture to open the Kitchen Board."
     public static let openingLamp = "Nothing is live. Opening the Countdown Lamp."
     public static let openingCalendar = "Opening the calendar."
+    public static let calendarBehindVideo = "The calendar is open behind the video. Close the video to see it."
     public static let marked = "Moment marked."
     public static let nothingPlaying = "Nothing is playing. Mark a moment while you watch."
     public static let cannotMark = "Nothing to mark yet. Try again once the picture plays."
