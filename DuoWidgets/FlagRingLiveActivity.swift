@@ -57,8 +57,9 @@ struct FlagRingLiveActivity: Widget {
                     .font(.callout.bold().monospacedDigit())
             } minimal: {
                 Circle()
-                    .stroke(state.quiet == true ? FlagRingColour.quiet : FlagRingColour.of(state.ring), lineWidth: 3) // B8-FOC hook
+                    .stroke(FlagRingColour.of(state.ring), lineWidth: 3)
                     .padding(2)
+                    .grayscale(state.quiet == true ? 1 : 0) // B8-FOC hook
             }
         }
     }
@@ -74,7 +75,6 @@ enum FlagRingColour {
         case .chequered: .white
         }
     }
-    static let quiet = Color.gray // B8-FOC hook: a Focus holds spoilers
 }
 
 /// The ring in the ring's colour around the car's number, with "SC" or "VSC" beside it in small
@@ -85,7 +85,7 @@ struct FlagRingBadge: View {
     let lineWidth: CGFloat
 
     var body: some View {
-        let colour = state.quiet == true ? FlagRingColour.quiet : FlagRingColour.of(state.ring) // B8-FOC hook
+        let colour = FlagRingColour.of(state.ring)
         HStack(spacing: 3) {
             ZStack {
                 Circle()
@@ -103,6 +103,7 @@ struct FlagRingBadge: View {
                     .foregroundStyle(colour)
             }
         }
+        .grayscale(state.quiet == true ? 1 : 0) // B8-FOC hook: a Focus holds spoilers: the ring grey
     }
 }
 

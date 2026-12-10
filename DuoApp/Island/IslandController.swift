@@ -262,7 +262,7 @@ final class IslandController {
         if let t {
             push = ticker.tick(state: state, t: t, now: ProcessInfo.processInfo.systemUptime, alertsOn: alertsOn)
         }
-        if SpoilerFocusController.holding { push?.alert = nil } // B8-FOC hook: held, not shown
+        if SpoilerFocusController.alertsHeld { push?.alert = nil } // B8-FOC hook: held, not shown
 
         switch command {
         case .request:

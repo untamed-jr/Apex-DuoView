@@ -26,8 +26,21 @@ final class SpoilerFocusController {
     /// A filter `perform()` that came before the model made this (a launch by the Focus).
     private static var early: Bool?
 
+    /// How long the Island's alerts stay held after spoilers stop being held: the ticker's last
+    /// reading was the quiet state (a green ring), so the first real state after it would fire an
+    /// old flag's alert ("Red flag · Lap n"). A step and the push throttle fit in it.
+    static let alertRelease: Duration = .seconds(4)
+
     /// The filter's "Hold spoilers", in a Focus that is on.
-    private(set) var filterOn = false
+    private(set) var filterOn = false {
+        didSet { if oldValue, !filterOn, gate.isOn(.spoilerFocus) { releasedAt = .now } }
+    }
+
+    /// When spoilers last stopped being held (the Focus ended, or the switch went off).
+    @ObservationIgnored private var releasedAt: ContinuousClock.Instant?
+    /// Counts the filter's `perform()`s: the launch's read of `current` is dropped if one came
+    /// while it was out.
+    @ObservationIgnored private var changes = 0
 
     @ObservationIgnored let gate: FeatureGate
 
@@ -44,19 +57,35 @@ final class SpoilerFocusController {
             note: { [weak focus] in focus?.holdingNow == true ? SpoilerFocusText.onNow : nil })
         // The switch changes the notification predicate: the system asks for the filter's context
         // again.
-        gate.onChange(.spoilerFocus) { _ in WatchingReplayFilter.invalidateFocusFilterAppContext() }
+        gate.onChange(.spoilerFocus) { [weak focus] on in
+            WatchingReplayFilter.invalidateFocusFilterAppContext()
+            if !on, focus?.filterOn == true { focus?.releasedAt = .now }
+        }
         current = focus
         if let early {
             focus.filterOn = early
             Self.early = nil
         } else {
+            let asked = focus.changes
             Task { [weak focus] in
                 let on = (try? await WatchingReplayFilter.current)?.holdSpoilers ?? false
-                focus?.filterOn = on
+                // A `perform()` that came meanwhile is newer than this read.
+                guard let focus, focus.changes == asked else { return }
+                focus.filterOn = on
             }
         }
         return focus
     }
+
+    /// The Island's alerts are held: while spoilers are held, and for `alertRelease` after.
+    var alertsHeldNow: Bool {
+        if holdingNow { return true }
+        guard let releasedAt else { return false }
+        return ContinuousClock.now - releasedAt < Self.alertRelease
+    }
+
+    /// For the Island's hook line: false with no controller.
+    static var alertsHeld: Bool { current?.alertsHeldNow ?? false }
 
     /// Spoilers are held now: the filter on and the switch on.
     var holdingNow: Bool {
@@ -69,6 +98,7 @@ final class SpoilerFocusController {
     /// The filter's `perform()`: the Focus started, ended or changed its "Hold spoilers".
     static func filterChanged(holdSpoilers: Bool) {
         if let current {
+            current.changes &+= 1
             current.filterOn = holdSpoilers
         } else {
             early = holdSpoilers
