@@ -116,6 +116,7 @@ final class AppModel {
     @ObservationIgnored private(set) var boardAuto: BoardAutoStartController? // EKB hook
     @ObservationIgnored private(set) var telemetry: TelemetryController? // B8-TEL hook
     @ObservationIgnored private(set) var weather: WeatherController? // B8-WX hook
+    @ObservationIgnored private(set) var director: DirectorController? // B8-DIR hook
     /// The room the tab bar shows.
     var selectedTab: RoomTab = .raceWeekend
     /// A place for Race Weekend to push (a tapped reminder); the room takes it and sets it back to nil.
@@ -254,6 +255,7 @@ final class AppModel {
         boardAuto = BoardAutoStartController.registered(gate: experiments, standing: standing, timing: timing, playback: playback, multiview: multiview) // EKB hook
         telemetry = TelemetryController.registered(gate: features, timing: timing) // B8-TEL hook
         weather = WeatherController.registered(gate: features, timing: timing, companion: companion, haptics: haptics) // B8-WX hook
+        director = DirectorController.registered(gate: features, timing: timing, multiview: multiview) // B8-DIR hook
         playback.thenAndNow = self.thenAndNow
         // The race history is a file in the app (never fetched): read once, off the main actor,
         // and handed to Then and Now, to the lamp (its outline) and to the Atlas; nil leaves Then

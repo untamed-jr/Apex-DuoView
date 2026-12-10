@@ -332,4 +332,130 @@
       wrong: wrong("Say whether the button or the note showed."),
     },
   });
+
+  // ===== B8-DIR Auto director =====
+
+  // The battles F1's timing shows in São Paulo's race (worked out from the app's own test data):
+  // Hadjar and Russell for P4 from about 3 min 10 s after lights out, until about 3 min 35 s;
+  // Albon and Piastri for P7 (and Piastri and Hamilton for P8) from about 4 min 10 s.
+  var BATTLES =
+    "In this race, F1's timing shows Hadjar (HAD) and Russell (RUS) racing for 4th from about 3 minutes 10 seconds after lights out, and Albon (ALB) and Piastri (PIA) for 7th, with Hamilton (HAM) right behind Piastri, from about 4 minutes 10 seconds. The times can be a few seconds off.";
+
+  function myDriver(name) {
+    return OPEN_SETTINGS.concat([
+      "Scroll to the section **Multiview** and tap **My driver**.",
+      "Choose **" + name + "**, then go back (the arrow at the top left).",
+      DONE,
+    ]);
+  }
+
+  var THREE_ONBOARDS = feeds(
+    "Put the main race feed in **Main**, then, in this order: Norris's onboard in **2**, Antonelli's in **3** and Bearman's in **4**.",
+  );
+
+  var TO_LIGHTS_OUT = [
+    "Look just under the scrubber for the small white tick: lights out.",
+    "Drag the scrubber's knob to just before that tick and let go. Don't tap the tiles from here on (a tap makes a tile the main one).",
+  ];
+
+  Object.assign(window.STEPS, {
+    "s8-dir-offer": {
+      before: BEFORE + " " + BATTLES,
+      steps: [].concat(
+        feature("Auto director", true),
+        myDriver("None"),
+        OPEN_RACE_MV,
+        [CONTROLS],
+        THREE_ONBOARDS,
+        TO_LIGHTS_OUT,
+        [
+          "Let it play. Watch the top of the screen, under the bar of buttons, for about 5 minutes, and note the time and the words of each chip that shows.",
+          "Don't touch the first chip. When the second chip shows, tap its words.",
+          "Look at the four tiles.",
+        ],
+      ),
+      expect:
+        "Nothing during the first lap. About 3 minutes 10 seconds after lights out a chip shows with crossed flags: \"Battle for P4: HAD and RUS, 0.7 s. Show onboards?\" (the gap changes as they race) with an ✕ at its end. The video never changes by itself. Left alone, the chip goes when their battle ends (about 25 seconds later). The next chip comes no sooner than a minute after the first: \"Battle for P7: ALB and PIA, … s. Show onboards?\". Tapping it: Albon's onboard takes tile 2 and Piastri's tile 3 (Norris's and Antonelli's were used longest ago); the main race feed and Bearman's stay, and the sound stays where it was. The chip goes.",
+      wrong: wrong(
+        "Note each chip's time after lights out and its words, and which tiles changed. Say if the video changed without a tap.",
+      ),
+    },
+
+    "s8-dir-dismiss": {
+      before: BEFORE + " " + BATTLES,
+      steps: [].concat(
+        feature("Auto director", true),
+        myDriver("None"),
+        OPEN_RACE_MV,
+        [CONTROLS],
+        THREE_ONBOARDS,
+        TO_LIGHTS_OUT,
+        [
+          "Let it play until the second chip shows (Albon and Piastri). Tap the ✕ at its end.",
+          "Keep watching the top for 3 more minutes and note any chip.",
+        ],
+      ),
+      expect:
+        "The ✕ takes the chip away at once and nothing in the tiles changes. Albon and Piastri are not offered again for 5 minutes, though they keep racing; other battles can be offered, at most one new chip a minute and only one at a time.",
+      wrong: wrong(
+        "Say whether Albon and Piastri came back within the 5 minutes, or two chips showed at once.",
+      ),
+    },
+
+    "s8-dir-favourite": {
+      before: BEFORE + " " + BATTLES,
+      steps: [].concat(
+        feature("Auto director", true),
+        myDriver("Hamilton"),
+        OPEN_RACE_MV,
+        [CONTROLS],
+        THREE_ONBOARDS,
+        TO_LIGHTS_OUT,
+        ["Let it play for about 5 minutes and note the words of each chip."],
+        myDriver("None"),
+      ),
+      expect:
+        "The first chip is HAD and RUS, as before. The second, about a minute later, is your driver's battle: \"Battle for P8: PIA and HAM, … s. Show onboards?\" instead of Albon and Piastri's. The last steps set My driver back to None.",
+      wrong: wrong("Say which pair the second chip named."),
+    },
+
+    "s8-dir-seek": {
+      before: BEFORE + " " + BATTLES,
+      steps: [].concat(
+        feature("Auto director", true),
+        myDriver("None"),
+        OPEN_RACE_MV,
+        [CONTROLS],
+        TO_LIGHTS_OUT,
+        [
+          "Let it play until the first chip shows (Hadjar and Russell).",
+          "Straight away, " +
+            SCRUB.toLowerCase() +
+            " back to before the white tick (lights out) and let go.",
+          "Watch the top for 10 seconds.",
+          "Let it play into the first lap and watch for 1 minute.",
+        ],
+      ),
+      expect:
+        "After the scrub back the chip goes at once (within a quarter of a second) and nothing shows before lights out or during the first lap. Played on, the same chip comes again at the same moment of the race.",
+      wrong: wrong(
+        "Say how long the chip stayed after the scrub, or what showed before lights out.",
+      ),
+    },
+
+    "s8-dir-off": {
+      before: BEFORE + " " + BATTLES,
+      steps: [].concat(
+        feature("Auto director", false),
+        OPEN_RACE_MV,
+        [CONTROLS],
+        TO_LIGHTS_OUT,
+        ["Let it play for 5 minutes and watch the top of the screen."],
+        feature("Auto director", true),
+      ),
+      expect:
+        "With **Auto director** off no battle chip ever shows: the multiview is as it was in Beta 7. The last steps turn the switch back on.",
+      wrong: wrong("Say when a chip showed."),
+    },
+  });
 })();

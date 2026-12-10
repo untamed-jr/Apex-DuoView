@@ -1173,6 +1173,7 @@ private struct MultiviewTopStack: View {
             if model.experiments.isOn(.watchThisCorner), let corner = model.corner { CornerChip(corner: corner, topInset: promptShows || chipShows || model.vote.noteVisible ? Self.gap : Self.chipTopInset) } // E26 hook
             if model.experiments.isOn(.voiceQuestions), let voice = model.voice { AnswerCard(voice: voice, topInset: promptShows || chipShows || model.vote.noteVisible ? Self.gap : Self.chipTopInset) } // E27 hook
             if model.features.isOn(.weather), let weather = model.weather { RainNoteLayer(weather: weather, topInset: promptShows || chipShows || model.vote.noteVisible ? Self.gap : Self.chipTopInset) } // B8-WX hook: open and closed
+            if model.features.isOn(.director), let director = model.director { DirectorChip(director: director, topInset: promptShows || chipShows || model.vote.noteVisible ? Self.gap : Self.chipTopInset) } // B8-DIR hook: the offer, open and closed
         }
         .animation(.snappy, value: model.nextLive.offer?.contentId)
         .animation(.snappy, value: model.companionController.backChip?.until)
