@@ -408,6 +408,13 @@ published as a pre-release before testing, and the one test round now covers bet
   Add Filter › Apex DuoView › **Watching a replay**, turn on **Hold spoilers**, tap Add.
 - **For the SharePlay rows:** a friend with an iPhone, their own Apple ID, this build and their own
   F1 TV Premium, on a FaceTime call.
+- **Install once before the test round:** turn on Group Activities first (above), then run
+  `bash scripts/install-on-duo.sh` once, before the round starts. The entitlement is in every build,
+  not only Watch together's: if the App ID lacks Group Activities, signing fails and the whole app
+  doesn't install, and the feature's switch can't help. Fallback if it still fails: delete the
+  entitlement's two lines (`com.apple.developer.group-session` and the `<true/>` under it) from
+  `DuoApp/DuoApp.entitlements` and build again; SharePlay then can't start, but the rest of the app
+  runs.
 
 ### Parked for rc.1
 
@@ -449,8 +456,7 @@ is checked there and fixed in rc.1 if it shows.
 - **Subtitles:** the button on the main tile, in place of a tile menu, is for the owner to approve.
 - **Siri and Shortcuts:** switched off, the shortcuts stay listed (iOS can't hide them). Siri's
   driver list is the last loaded session's, and is empty until a session's timing has loaded once.
-  A cold launch's waits may approach Siri's time limit. The single player has no Mark button
-  (Siri's Mark works under either player).
+  A cold launch's waits may approach Siri's time limit.
 - **Spoiler-safe Focus:** Hold spoilers is off by default (iOS's own on/off for a filter; for the
   owner). There is no App Intents extension, so whether the alerts are held while the app isn't
   running is for the phone. The watch isn't quieted by the Focus. The countdown widget stays as it
@@ -495,6 +501,31 @@ its Settings row goes, and its stored switch is ignored); take its rows off the 
 switched off for v1.0 instead, its default in `FeatureSettings` changes (every switch reads on
 when unset): a small change for rc.1.
 
+Three caveats from the final review, each checked on a scratch clone of `main`:
+
+- **Revert; on a conflict, delete only that tag's lines.** Never take a feature out by deleting its
+  marked lines alone. Two shared lines were changed rather than added: B8-TEL's `cardCars` in
+  `TimingController.swift`, and B8-WX's `return HeaderTimeline(` call in DuoCore's `Timing.swift`.
+  `git revert` gives build 47's lines back; deleting the marked lines by hand removes `cardCars`'
+  body and the call's last argument, and the build breaks.
+- **B8-MOM needs an order.** Revert B8-AI's two Mark commits first, newest first: `23ec752` ("B8-AI:
+  the Shortcuts row counts the Mark a moment tile…") and then `c51e2ca` ("B8-AI: "Mark a moment" for
+  Siri…"). `--grep '^B8-MOM[ :]'` alone leaves `MarkMomentIntent.swift` naming
+  `MomentsController`. The hashes in track C's report are its worktree's and none of them is on
+  `main` (the merge rebased): find commits by their titles, as above, or by these two hashes.
+- **Lines no mark can carry.** B8-SP's `NSSupportsGroupActivities` (two lines in `DuoApp/Info.plist`)
+  and `com.apple.developer.group-session` (two lines in `DuoApp/DuoApp.entitlements`) have no tag.
+  B8-SP's revert takes them out; a removal by hand must delete them too.
+
+Two hook lines from the final fixes name beta 7's Watch This Corner (E26), so dropping E26 at rc.1
+touches them:
+
+- B8-TV's line in `MultiviewController.canCornerCut` sits inside E26's own block ("E26 hook: Watch
+  This Corner's cut and restore") and goes with it, harmlessly.
+- B8-DIR's second line in `AppModel.swift` (`director?.otherDirectorRuns = …`, quiet while Watch
+  This Corner runs) names E26's `corner` and `.watchThisCorner`. Removing E26 must delete that line
+  by hand; `otherDirectorRuns` then stays `false` and nothing else changes.
+
 - **B8-TEL, Car telemetry:** `git log --oneline --grep '^B8-TEL[ :]'`; the folder
   `DuoApp/Features/Telemetry/`; the `// B8-TEL hook` lines in `AppModel`, `MultiviewView`'s tile,
   `PlayerControls`, `PlayerView` and `TimingController` (one of them, `cardCars`, is a changed line:
@@ -504,13 +535,15 @@ when unset): a small change for rc.1.
   (`HeaderTimeline`'s conditions, with one changed argument line: the revert gives the old one
   back); `Weather.swift` and `WeatherTests`.
 - **B8-DIR, Auto director:** `--grep '^B8-DIR[ :]'`; `DuoApp/Features/Director/`; the hook lines in
-  `AppModel` and `MultiviewView`'s top stack; DuoCore's `AutoDirector.swift`,
+  `AppModel` (two: the registration, and `otherDirectorRuns`, which names E26) and `MultiviewView`'s
+  top stack; DuoCore's `AutoDirector.swift`,
   `DirectorPlacement.swift` and their tests.
 - **B8-SUB, Subtitles in multiview:** `--grep '^B8-SUB[ :]'`; `DuoApp/Features/Subtitles/`; the hook
   lines in `MultiviewController`, `MultiviewView`'s tile and `AppModel`; DuoCore's
   `MultiviewSubtitles.swift` and its tests.
 - **B8-TV, TV and Duo:** `--grep '^B8-TV[ :]'`; `DuoApp/Features/TVAndDuo/`; the hook lines in
-  `MultiviewController` (the property, `applyRole` and `timingClock()`), `MultiviewControls`' top
+  `MultiviewController` (the property, `applyRole`, `timingClock()` and `canCornerCut`, inside
+  E26's block), `MultiviewControls`' top
   bar, `MultiviewView`'s tile and `AppModel`; DuoCore's `TVAndDuo.swift` and its tests. The newest,
   "B8-TV: merge fix: one AirPlay chip in the top bar", goes first: it puts back a line a later
   revert takes out.
@@ -518,7 +551,7 @@ when unset): a small change for rc.1.
   in `MultiviewController`, `PlayerController`, `MultiviewControls`, `PlayerControls` and
   `AppModel`; DuoCore's `WatchTogether.swift` and its tests. Also the lines no mark can carry, which
   the revert takes out: `com.apple.developer.group-session` in `DuoApp/DuoApp.entitlements` and
-  `NSSupportsGroupActivities` in `DuoApp/Info.plist`. The Group Activities capability can then come
+  `NSSupportsGroupActivities` in `DuoApp/Info.plist`, two lines each. The Group Activities capability can then come
   off the App ID.
 - **B8-AI, Siri and Shortcuts:** `--grep '^B8-AI[ :]'`; `DuoApp/Features/Shortcuts/`; the hook
   lines in `AppModel`; DuoCore's `Shortcuts.swift` and its tests. It comes out on its own.
@@ -531,7 +564,8 @@ when unset): a small change for rc.1.
   (on its conflict, keep HEAD's `Shortcuts.swift` and its test), then "B8-AI: "Mark a moment" for
   Siri, Shortcuts and the Action button (with B8-MOM; revert this before B8-MOM)". Then
   `--grep '^B8-MOM[ :]'`, newest first; `DuoApp/Features/Moments/`; the hook lines in `AppModel`,
-  `MultiviewView` (three), `MultiviewControls` and `DetailView`; DuoCore's `Moments.swift` and its
+  `MultiviewView` (three), `MultiviewControls`, `PlayerControls` (the single player's Mark) and
+  `DetailView`; DuoCore's `Moments.swift` and its
   tests. Moments already kept stay in the phone's settings under `moments.`: harmless.
 - **B8-WCH, Apple Watch flags:** `--grep '^B8-WCH[ :]'`; the folders `DuoApp/Features/WatchFlags/`
   and `DuoWatch/`, and `project-watch.yml`; the hook lines in `AppModel`, `project.yml` (the
