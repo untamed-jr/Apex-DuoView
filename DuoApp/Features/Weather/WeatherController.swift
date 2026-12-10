@@ -35,6 +35,9 @@ final class WeatherController {
     private(set) var reading: WeatherReading?
     /// The rain note shows: the reading's time of the rain start it is for.
     private(set) var rainNote: UTCms?
+    /// True from a seek's clear until reading starts again: the views then remove without a fade,
+    /// so nothing from before the seek stays readable past the tick that cleared it.
+    private(set) var seekCleared = false
 
     @ObservationIgnored let gate: FeatureGate
     @ObservationIgnored private let timing: TimingController
@@ -164,6 +167,7 @@ final class WeatherController {
         let generation = timing.hostSeekGeneration
         if let lastSeek, lastSeek != generation {
             seekTicksLeft = Self.seekTicks
+            if !seekCleared { seekCleared = true }
             if rainNote != nil { rainNote = nil }
             if reading != nil { reading = nil }
         }
@@ -171,6 +175,7 @@ final class WeatherController {
         guard let t = timing.pictureTime else { return }
         let motion: PictureMotion = seekTicksLeft > 0 ? .seek : .play
         if seekTicksLeft > 0 { seekTicksLeft -= 1 }
+        if motion == .play, seekCleared { seekCleared = false }
         let series = session.header.conditions
         if let start = watch.step(to: t, motion: motion, series: series) {
             rainNote = start

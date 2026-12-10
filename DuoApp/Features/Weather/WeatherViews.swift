@@ -154,11 +154,11 @@ struct RainNoteLayer: View {
                 .videoGlass(in: Capsule())
                 .padding(.horizontal, 16)
                 .padding(.top, topInset)
-                .accessibilityHint("Dismisses this note")
+                .accessibilityHint(WeatherText.dismissNote)
                 .transition(.opacity)
             }
         }
-        .animation(.snappy, value: weather.rainNote)
+        .animation(weather.seekCleared ? nil : .snappy, value: weather.rainNote)
         .task { await weather.watchPicture() }
     }
 }

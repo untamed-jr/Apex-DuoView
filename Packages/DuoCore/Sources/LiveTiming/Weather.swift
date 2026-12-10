@@ -186,6 +186,8 @@ public struct RainWatch: Sendable {
 public enum WeatherText {
     public static let title = "Weather"
     public static let rainNote = "Rain at the track"
+    /// The note's VoiceOver hint.
+    public static let dismissNote = "Dismisses this note"
     public static let air = "Air"
     public static let track = "Track"
     public static let humidity = "Humidity"
