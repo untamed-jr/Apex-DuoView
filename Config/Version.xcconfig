@@ -1,6 +1,6 @@
 // The single source of the app version. Nothing else sets these.
 MARKETING_VERSION = 1.0
-CURRENT_PROJECT_VERSION = 47
-BETA_LABEL = beta.7.1
+CURRENT_PROJECT_VERSION = 48
+BETA_LABEL = beta.8
 // The source code a build came from (scripts/install-on-duo.sh sets it); empty from Xcode.
 DUO_COMMIT =

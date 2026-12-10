@@ -4,8 +4,557 @@ Versions follow the standard in [docs/roadmap.md](docs/roadmap.md).
 
 ## Unreleased
 
-Next is v1.0-rc.1: the single test round for betas 4 to 7 (the simulator, the phone and a live
-weekend) and only the fixes it turns up.
+Next is v1.0-rc.1: the single test round for betas 4 to 8 (the Mac build, the simulator, the phone
+and a live weekend) and only the fixes it turns up.
+
+## v1.0-beta.8 — Before the release (pre-release, not tested yet)
+
+Beta 8 is built (build 48, with builds 46 and 47 from before it) and has not been tried on the
+phone or compiled on a Mac. It adds ten features before v1.0, picked by the owner on 2026-12-10
+("Lets do all of it before the release"): five that keep in step with the picture (car telemetry,
+weather, the auto director, flags on an Apple Watch, my moments), three that reach beyond one phone
+(watch together with SharePlay, the TV and the Duo, the watch) and three that stay out of the way
+(Siri and Shortcuts, a spoiler-safe Focus, subtitles in the multiview). Unlike beta 7's
+experiments, each is **on** until you turn it off in Settings › New in beta 8; with one switched
+off, that part of the app is as in build 47. Nothing in them reaches past the picture: a scrub back
+clears what came later within 250 ms, and nothing is stored before the picture reaches it.
+
+Everything here was checked on a computer only, in four tracks built side by side and each reviewed
+until approved: the syntax of every changed Swift file; the whole app type-checked in Swift 6
+against DuoCore and stand-ins for Apple's frameworks (0 errors; new stand-ins for GroupActivities,
+AppIntents, WatchConnectivity, coordinated playback and the watch app, written from Apple's
+documentation); DuoCore's tests (1,358 on main after the merge, four full runs per track); the
+formatting; a privacy scan of every diff; and the removal recipes, tried for each track on a
+scratch copy. The owner's Mac build is the first real compile of beta 8. Like betas 4 to 7, it is
+published as a pre-release before testing, and the one test round now covers betas 4 to 8.
+
+- **New in beta 8** (Settings, just above Experiments): one switch per feature, each with a line
+  under it: Car telemetry, Weather, Auto director, Watch together, TV and Duo, Subtitles in
+  multiview, Siri and Shortcuts, Spoiler-safe Focus, My moments and Apple Watch flags. All on until
+  turned off, so a feature that misbehaves in the test round can be turned off without a new build.
+  Words this build adds: "New in beta 8", "New features are on. Turn one off here if it gets in the
+  way.", "More", the ten titles above, and their lines: "Speed, gear, throttle and brake under an
+  onboard, in step with the picture." · "Track and air temperature, wind and rain, with a note when
+  rain starts." · "Offers to show a close battle when two cars are within a second. You tap to
+  accept." · "Watch a replay in step with friends on FaceTime, each with their own F1 TV." · "The
+  main feed on your TV with AirPlay; the Duo keeps the map, timing and other feeds." · "F1 TV's
+  subtitles on the main feed of a multiview, where F1 TV has them." · "Ask Siri, use Shortcuts or
+  the Action button to open a feed or a multiview." · "A Focus filter that keeps this app's alerts
+  and the Island quiet while you watch a replay." · "Mark a moment while you watch, then jump back
+  to it later." · "A tap on your wrist for flags and the safety car, timed to the picture."
+- Version: 1.0-beta.8 (build 48).
+
+### B8-TEL Car telemetry
+
+- **Car telemetry:** a slim strip under each onboard, at the bottom right of a multiview tile and
+  under the single player's driver card.
+  - It shows the speed (km/h or mph, following the phone's region as the tower does), the gear,
+    throttle and brake bars, and the DRS light when the data has one. 2026's data has none, so
+    there is no light.
+  - It reads the car's CarData at picture time and never ahead of it, and hides when no sample is
+    within 2 s of the picture.
+  - Each strip follows its own tile's picture: Mirror Lap's held onboard reads its own, later
+    moment, and a frozen tile shows no strip.
+  - A narrow tile shows only the speed and gear.
+  - A hidden driver card keeps its strip.
+  - A scrub back removes the strips at once, with no fade.
+  - The car data still follows "Speed readouts on mobile data".
+  - Off: the tiles and the player are as in build 47, and car data downloads only for the cards
+    that show.
+- Words this build adds: "—" for a channel F1 leaves out, and VoiceOver's
+  "{speed}, gear {n} / neutral, throttle {n} %, brake {n} %, DRS open / closed (Aero on / off)".
+
+**Untested — check later (B8-TEL)**
+
+- The strip's size and place on real tiles (narrow tiles, the closed stack, rotated Race Table
+  tiles), and its compact form.
+- The strip keeping step with the picture by eye, and going at once on a scrub back.
+- A hidden card's strip getting car data.
+- The mobile data setting on the phone.
+
+### B8-WX Weather
+
+- **Weather:** "Weather" in the multiview's top bar, beside Map and Strategy, opens a floating
+  panel.
+  - Rows: air and track temperature, humidity, wind (km/h or mph, with where it blows from), and
+    rain.
+  - Arrows compare picture time with the readings of the 10 minutes before it; nothing later is
+    read.
+- **"Rain at the track":** shows at the top of the multiview (open and closed, every page) and of
+  the single player.
+  - It comes when the picture plays into the first wet reading after a dry one.
+  - With Haptics on, the yellow flag's two soft taps play with it.
+  - It never comes on a scrub that lands in the rain, and goes on a seek back at once (with no
+    fade), on a tap, or 12 s later.
+- The readings come from the same WeatherData as the tower's header, for replays and live alike.
+- Off: no button, no panel and no note, as in build 47.
+- Words this build adds: "Weather", "Air", "Track", "Humidity", "Wind", "Rain", "Raining", "Dry",
+  "{n}°", "{n} %", "{n} km/h from {N/NE/…}" (or mph), "Arrows: the last 10 minutes", "Close
+  Weather", "Rain at the track", VoiceOver's "rising", "falling", "steady", and the note's hint
+  "Dismisses this note".
+
+**Untested — check later (B8-WX)**
+
+- The panel's look, its default place, and moving and resizing it.
+- The note under the top bar on the open and closed phone, and next to the closed pages' event card.
+- The rain haptic on the phone.
+- The panel and note during a live wet session.
+
+### B8-DIR Auto director
+
+- **Auto director:** in a race in the multiview, a chip at the top offers a close battle: "Battle
+  for P4: NOR and PIA, 0.6 s. Show onboards?".
+  - **What counts as a battle:** two cars next to each other within 1.0 s for two laps' worth of
+    picture time, or a gap at the line shrinking by 0.3 s a lap over 3 laps (now within 3 s).
+  - **Tap and ✕:** a tap puts their onboards in the two least-recently-used tiles, never the main
+    tile or the one with the sound. ✕ rests that pair for 5 minutes.
+  - **When offers come:** one offer at a time, at most one new one a minute, none in the first lap
+    or under a red flag, a safety car or a virtual safety car (and after a restart only once a pair
+    has raced close for two green laps), your driver's battles first. An untouched offer goes after
+    30 s. A pass inside the pair is the same battle: the chip follows it, and a dismissed pair stays
+    resting. Opening Rivals or Mirror Lap and coming back keeps the rests and the minute.
+  - It never switches by itself.
+  - Read at picture time only: a scrub back takes the offer away at once, with no fade.
+  - Not offered with Mirror Lap, Rivals, Race Engineer's console or the Logbook, in picture in
+    picture, or for a pair without both onboards.
+- Off: no chip, as in build 47.
+- Words this build adds: "Battle for P{n}: {CODE} and {CODE}, {gap} s. Show onboards?",
+  "Dismiss", and the hint "Puts both onboards in the multiview".
+
+**Untested — check later (B8-DIR)**
+
+- The chip on a narrow, closed screen.
+- Two onboards placed at once, and a laptop data layout after the tap.
+- How often offers come in a full race, and that none come behind a safety car or a VSC (São
+  Paulo's race has neither).
+- That F1 TV has the offered pairs' onboards.
+
+### B8-SUB Subtitles in multiview
+
+- **Subtitles in multiview:** the multiview's main feed now offers F1 TV's subtitles, as the single
+  player does. A small speech-bubble button at the main tile's bottom right opens the menu: Off, or
+  a language. The bubble is filled while subtitles are on.
+  - The choice follows whichever feed is main while the multiview stays open: a swap, a drag or a
+    change in Feeds keeps the language. It is forgotten when the multiview closes, as in the single
+    player.
+  - The other tiles never show subtitles. There is no button when the main feed has none.
+  - The multiview has no tile menu, so the choice is a button on the main tile rather than "an item
+    in the main tile's menu" (a change from the spec, for the owner to approve).
+- Off: no button, and every feed picks its subtitles as in build 47.
+- Words this build adds: "Subtitles on {feed}", "Off", "Subtitles {n}" (an unnamed track), and
+  VoiceOver's "Subtitles, off" and "Subtitles, {language}".
+
+**Untested — check later (B8-SUB)**
+
+- The subtitles drawing in a multiview tile, and which F1 TV sessions carry them, on the phone.
+- The button's place against the bottom panel in each pose.
+
+### B8-TV TV and Duo
+
+- **TV and Duo:** with an AirPlay TV, the multiview's new **AirPlay** button sends the main feed to
+  the TV while the Duo keeps the other feeds, the map, the timing and the radio.
+  - The main tile reads "On your TV" with the feed's name, and still takes taps, swaps and drags.
+  - Swapping the main feed sends the new one to the TV.
+  - The sound goes to the TV with the main feed, once per handover, and the other tiles stay
+    muted. Moving the sound to a tile afterwards is kept, and the TV goes quiet.
+  - The timing keeps the picture's own date while the main feed is on the TV, so the tower stays
+    with the TV's picture.
+  - Using the AirPlay button keeps the top bar up.
+- The single player's AirPlay is unchanged.
+- Off: no button, and every feed may go to AirPlay as in build 47.
+- Words this build adds: "AirPlay" (the multiview's button), "On your TV", and VoiceOver's
+  "{feed}, on your TV".
+
+**Untested — check later (B8-TV)**
+
+- Everything with a real TV.
+- Whether the multiview pauses or freezes its other feeds at the handover.
+- The tower against the TV's picture, before and after a seek back, and whether AirPlay passes the
+  picture's date at all.
+- A live session's main feed on the TV (FairPlay over AirPlay): picture, black or an error.
+- The sound with it moved to a smaller tile, and where radio clips are heard.
+- Picture in picture while on AirPlay.
+- Whether the whole chip answers a tap.
+
+### B8-SP Watch together
+
+- **Watch together:** on a FaceTime call, **Watch together** in the player or the multiview shares
+  the replay with SharePlay.
+  - Everyone plays from their own F1 TV account and their own feeds. Joiners open the same race by
+    themselves and jump to the same moment of the race, even on another feed. A joiner already in
+    a multiview of it stays in the multiview.
+  - Play, pause, seek and speed from anyone apply to all, and someone who falls behind catches up.
+    Coming back to the app follows the group (a friend's pause holds; a playing group plays on),
+    and moving between the single player and the multiview keeps the session.
+  - Only the video's F1 TV id, the moment and the speed are shared: no account, no link, no feed
+    choice, not even the session's name. A speed the app doesn't offer is ignored.
+  - **A timed session's replay only:** never live, highlights or shows. A shared video that isn't
+    one is left, with a note.
+  - Someone whose account can't play it sees "This needs your own F1 TV Premium".
+  - The group's clock is the picture's program date, so people on different feeds stay at the same
+    moment of the race. The single player is coordinated the same way as the multiview, not with
+    its player's own coordinator (a change from the spec, for the owner to approve).
+- Needs the Group Activities capability for the App ID (see "What the owner must do").
+- Off: no button, and a friend's share does nothing.
+- Words this build adds: "Watch together", "Together", "Stop watching together", "Watching
+  together", "Watching with 1 other", "Watching with {n} others", "F1 TV, watched together" (what
+  FaceTime shows), "This needs your own F1 TV Premium", "Watch together only plays a session's
+  replay", "Couldn't open what your friends are watching".
+
+**Untested — check later (B8-SP)**
+
+- All of it, on two iPhones with different Apple IDs on a FaceTime call, each with its own F1 TV
+  Premium. The simulator can't test SharePlay.
+- That a joiner lands at the group's moment, and that the one who shared isn't paused or moved.
+- That F1 TV's replays carry program dates, so people on different feeds are at the same moment.
+- The 1 s tolerance and the 2 s catch-up on real streams.
+- Coming back from FaceTime while together.
+- The Mac build against the real SDK: `GroupSession`'s isolation, its sessions loop and
+  `GroupStateObserver`, and whether the coordinator's completion blocks are `@Sendable`.
+- The button can lag a call by about a second.
+
+### B8-AI Siri and Shortcuts
+
+- **Siri and Shortcuts:** ask Siri, or use Shortcuts, Spotlight or the Action button, to:
+  - open the multiview (the session live now, else the latest);
+  - watch a driver's onboard;
+  - open the Kitchen Board;
+  - show the next session;
+  - mark a moment (with My moments).
+- They work as soon as the app is installed. Nothing Siri says names a result, a position or
+  anything past the picture, and every reply says what really happened (a driver with no onboard,
+  an onboard already on screen, a video that can't change feeds right now).
+- Siri knows the drivers of the last session whose timing loaded.
+- Off: they stay listed, because iOS can't hide them, but they do nothing: Siri says they are off,
+  and the app doesn't open.
+- Words this build adds:
+  - **Intents:** "Open the multiview", "Watch a driver's onboard", "Open the Kitchen Board", "Show
+    the next session", "Mark a moment".
+  - **Descriptions:** "Opens the latest live session in multiview, or the latest replay when
+    nothing is live." · "Shows a driver's onboard camera in the session you're watching, or in the
+    latest session." · "Opens the Kitchen Board, in step with what you're watching or on the live
+    session." · "Opens the calendar on the weekend under way or the next one." · "Keeps the moment
+    you're watching in My moments, to jump back to later."
+  - **Parameter and entity:** "Driver", "Which driver?", "Car {n}".
+  - **Tiles:** "Multiview", "Onboard", "Kitchen Board", "Next session", "Mark a moment".
+  - **Phrases:** "Open the multiview in Apex DuoView", "Watch the multiview in Apex DuoView", "Open
+    Apex DuoView multiview" · "Watch {driver}'s onboard in Apex DuoView", "Show {driver}'s onboard
+    in Apex DuoView", "Watch an onboard in Apex DuoView" · "Open the Kitchen Board in Apex
+    DuoView", "Show the Kitchen Board in Apex DuoView" · "Show the next session in Apex DuoView",
+    "Open the calendar in Apex DuoView" · "Mark a moment in Apex DuoView", "Mark this moment in
+    Apex DuoView".
+  - **Replies:** "Opening the multiview.", "Opening the session.", "Opening the onboard.", "Opening
+    the Kitchen Board.", "Opening the calendar.", "Moment marked." · "There's no session to open
+    yet." · "Open Apex DuoView and sign in to F1 TV first." · "That driver has no onboard in this
+    session." · "That onboard is already on screen." · "The video can't change feeds right now.
+    Try again in a moment." · "Couldn't put that onboard on screen. Change a feed with Feeds." ·
+    "Bring the video back from picture in picture to open the Kitchen Board." · "Nothing is live.
+    Opening the Countdown Lamp." · "The calendar is open behind the video. Close the video to see
+    it." · "Nothing is playing. Mark a moment while you watch." · "Nothing to mark yet. Try again
+    once the picture plays." · "This session has 100 moments. Delete one in the app first." · "My
+    moments is off in Apex DuoView's Settings." · "Siri and Shortcuts are off in Apex DuoView's
+    Settings, under New in beta 8."
+
+**Untested — check later (B8-AI)**
+
+- Every phrase, on the phone; driver names; the Action button.
+- The tiles in Shortcuts and Spotlight before the first launch, and the Mac build's extraction of
+  the titles and phrases.
+- A cold launch, and whether the longer ones stay inside Siri's time limit.
+- Switched off: Siri answers without opening the app.
+- A background Mark while the app plays in picture in picture.
+
+### B8-FOC Spoiler-safe Focus
+
+- **Spoiler-safe Focus:** a Focus filter, **Watching a replay**. Add it to a Focus (Settings ›
+  Focus › Add Filter › Apex DuoView) and turn on **Hold spoilers**. While that Focus is on:
+  - the app's alerts that could name a result are held (none do today; session reminders still
+    come);
+  - the Driver of the Day note doesn't come up;
+  - the Dynamic Island and the Lock Screen show only the session's name and the lap, with a grey
+    ring and no alert. When the Focus ends, no old flag's alert fires.
+- The app can't silence other apps. Settings › New in beta 8 › Spoiler-safe Focus › More says how
+  to add the filter, and suggests adding F1's apps to the same Focus.
+- Hold spoilers is off until turned on in the filter: that is how iOS turns a filter's effect on
+  and off.
+- The countdown widget is unchanged: it shows only the schedule.
+- Off: the Focus changes nothing, as in build 47.
+- Words this build adds:
+  - **The filter:** "Watching a replay", "Hold spoilers", "Spoilers held", "Spoilers not held".
+  - **Its description:** "Keeps Apex DuoView's alerts that could name a result, the Driver of the
+    Day note and the Dynamic Island quiet while this Focus is on."
+  - **The Settings row:** "On now: a Focus is holding spoilers."
+  - **The More page:** "Spoiler-safe Focus", "Add the filter to a Focus", "While that Focus is
+    on", "Other apps" · "Open the iPhone's Settings and tap Focus." · "Pick the Focus you turn on
+    to watch (or tap + to make one)." · "Under Focus Filters, tap Add Filter, then Apex DuoView."
+    · "Choose Watching a replay, turn on Hold spoilers, and tap Add." · "Apex DuoView's alerts that
+    could name a result are held." · "The Driver of the Day note doesn't come up." · "The Dynamic
+    Island and the Lock Screen show only the session's name and the lap." · "Apex DuoView can't
+    silence other apps. In the same Focus, add F1's own apps (and any news or sports app) to the
+    apps it silences."
+
+**Untested — check later (B8-FOC)**
+
+- All of it, on the phone (Focus filters need a real iPhone): the filter in Settings › Focus, the
+  Focus turning on and off, the filter read at launch, a reminder still coming, and the Island
+  turning quiet (within about 3 s of the change).
+- Whether iOS holds the app's alerts while the app isn't running.
+- The widget extension's two lines, checked by parsing only.
+
+### B8-MOM My moments
+
+- **My moments:** mark the picture's moment while you watch, then jump back to it.
+  - In the multiview's top bar, the **Moments** chip has **Mark this moment**. It keeps the
+    picture's time, with the lap and the time into the session, and an optional one-line note.
+  - Tap a moment to jump every feed there. Swipe it, or touch and hold it, to rename or delete it.
+  - The session's page lists its moments under the feeds. A tap opens the session at that moment,
+    or jumps the player that already shows it.
+  - Moments are kept on this iPhone only, at most 100 a session. Labels show the lap and the time
+    into the session, never a result.
+  - **A moment the picture hasn't reached** (one marked later on, then rewound past) shows its lap
+    and time only: its note is hidden and Rename isn't offered until the picture reaches it.
+    Jumping to it is allowed. On the session's page, "reached" means up to where you left off; a
+    moment marked live counts by the picture's time only.
+- Off: no chip, no sheet, no list and no mark. The moments stay stored and come back when it is
+  turned on.
+- Words this build adds: "My moments", "Moments", "Mark this moment", "Moment marked", "No moments
+  yet. Tap Mark while you watch to keep one.", "This session has 100 moments. Delete one to mark
+  another.", "Nothing to mark yet: wait for the picture to start.", "Rename", "Delete", "Note
+  (optional)", "Save", "Cancel", "Done", "Before the start", "Lap {n} · {time}", "{time} in",
+  "{time} into the video", "Tap a moment to watch from there. Kept on this iPhone only."
+
+**Untested — check later (B8-MOM)**
+
+- The chip's place in the top bar, the sheet over the multiview, and Rename's text field.
+- The jump with every tile.
+- Opening a moment from the session's page, and the jump once the timing loads.
+- A note hidden after a rewind and shown again as the picture passes it.
+- A session without timing.
+- The switch off.
+
+### B8-WCH Apple Watch flags
+
+- **Apple Watch flags:** a small Apple Watch app (watchOS 27) comes with the iPhone app.
+  - While a video or the multiview plays, the watch shows the event, the session and the picture's
+    lap. When the picture reaches a yellow, a double yellow, the safety car, the virtual safety car,
+    a red flag, the track clearing or the chequered flag, the watch taps your wrist (a different
+    tap for each) and fills its screen with the flag and the lap for 5 seconds.
+  - Your driver's pit stop and fastest lap too, each with its own switch on the watch (on until
+    turned off). Your driver is the one set in Settings › Multiview › My driver.
+  - In step with the picture: the flags are the ones the haptics already feel, and nothing is sent
+    ahead of the picture or while it is paused. Dragging back clears the watch at once.
+  - Flags reach the watch only while Apex DuoView is open on it (set Return to Clock to After 1
+    hour for it on the watch).
+  - The watch app is in a build made with `--watch` only (`scripts/install-on-duo.sh --watch` or
+    `scripts/check-build.sh --watch`), which needs Xcode › Settings › Components › watchOS 27.
+    Without it the iPhone app builds as before, and Settings › New in beta 8 › Apple Watch flags
+    says how to get it.
+  - No complications in this build.
+- Off: nothing goes to the watch.
+- Words this build adds:
+  - **Settings:** "No Apple Watch is paired with this iPhone." · "Install Apex DuoView on your
+    watch from the Watch app on this iPhone." · "Keep Apex DuoView open on your watch while you
+    watch: flags reach it only then." · "This build has no watch app. Install watchOS 27 in Xcode ›
+    Settings › Components, then build with scripts/install-on-duo.sh --watch."
+  - **Watch:** "Apex DuoView" · "Nothing playing" · "Play a session on your iPhone. Flags show
+    here when the picture reaches them." · "Paused" · "Your driver" · "Pit stops" · "Fastest laps"
+    · "Choose your driver on your iPhone: Settings › Multiview › My driver." · "Lap 23/57" / "Lap
+    23".
+  - **Flag words (big):** "YELLOW" · "DOUBLE YELLOW" · "SAFETY CAR" · "VSC" · "RED FLAG" · "GREEN"
+    · "CHEQUERED" · "PIT STOP" · "FASTEST LAP".
+  - **Flag lines:** "Yellow flag" · "Double yellow flag" · "Safety car" · "Virtual safety car" ·
+    "Red flag" · "Track clear" · "Chequered flag" · "Your driver pits" · "Your driver's fastest
+    lap".
+
+**Untested — check later (B8-WCH)**
+
+- Everything on the watch.
+- The build with the watch app in Xcode: the watchOS 27 platform, the companion ID
+  (`$(PRODUCT_BUNDLE_IDENTIFIER:base)`), the embedding, and Swift 6 against the real
+  WatchConnectivity.
+- Signing the watch app through `install-on-duo.sh --watch`, on a free team especially, and whether
+  the watch gets registered.
+- Installing through the Watch app, and WatchConnectivity between the Duo and the watch.
+- The haptics and colours, and whether flags still arrive with the wrist down.
+- How far the watch lags the picture, and how long after a seek it clears: 125 ms on the phone plus
+  WatchConnectivity's delivery.
+
+### What the owner must do (once)
+
+- **The Mac build:** run `xcodegen generate` first (new folders under `DuoApp/Features`), then the
+  build. Beta 8 has only been type-checked against stand-ins.
+- **Group Activities (Watch together):** in Xcode, DuoApp target › Signing & Capabilities ›
+  **+ Capability › Group Activities**. The entitlement is already in `DuoApp.entitlements`, so Xcode
+  should show it as present, and with automatic signing it adds it to the App ID and the profile.
+  With manual signing, or if the build says the profile lacks `com.apple.developer.group-session`:
+  developer.apple.com › Certificates, Identifiers & Profiles › Identifiers › the app's ID, tick
+  **Group Activities**, save, then download the profile again.
+- **The Apple Watch app:**
+  1. Xcode › Settings › Components › **watchOS 27** › Get.
+  2. On the watch: Settings › Privacy & Security › **Developer Mode** on (it restarts).
+  3. `bash scripts/install-on-duo.sh --watch` (`scripts/check-build.sh --watch` for the simulator;
+     by hand, `DUO_WATCH=YES xcodegen generate`). If signing stops on the watch: open
+     `DuoApp.xcodeproj`, choose the DuoWatch scheme and the watch, run it once, then run the script
+     again.
+  4. On the iPhone: the Watch app › My Watch › Apex DuoView › **Install** (it installs by itself
+     with Automatic App Install).
+  5. On the watch: Settings › General › Return to Clock › Apex DuoView › **After 1 hour**.
+  - A later install without `--watch` takes the watch app off again.
+  - If the watch app never shows under Available Apps, check DuoWatch › Build Settings ›
+    `WKCompanionAppBundleIdentifier`: it must be the phone app's ID. If not, put a line
+    `DUO_PHONE_BUNDLE_ID = <your id>` in the git-ignored `Signing.local.xcconfig` and set the key to
+    `$(DUO_PHONE_BUNDLE_ID)`.
+- **The Focus filter:** on the iPhone, Settings › Focus › the Focus you watch with › Focus Filters ›
+  Add Filter › Apex DuoView › **Watching a replay**, turn on **Hold spoilers**, tap Add.
+- **For the SharePlay rows:** a friend with an iPhone, their own Apple ID, this build and their own
+  F1 TV Premium, on a FaceTime call.
+
+### Parked for rc.1
+
+Every item left open by the reviews and the controller's rulings. None blocks the test round; each
+is checked there and fixed in rc.1 if it shows.
+
+- **Car telemetry:** a tile frozen for a moment by Mirror Lap's own align seek keeps its strip
+  meanwhile. Picture in picture ends the strips.
+- **Weather:** picture in picture ends a showing rain note. "A line on the closed phone's
+  companion" is the rain note at the top of the closed multiview (ruled), not a row inside the
+  companion's pages. The rain rows depend on São Paulo qualifying's video starting before the rain.
+- **Weather and the auto director:** with the rain note and the battle chip (or beta 7's corner
+  chip and answer card) showing at once, they leave a 64 pt gap between them (accepted, to keep
+  each tag removable).
+- **Auto director:** the rules stay as built and are tuned at rc.1: "closing" is a gap shrinking
+  on each of 3 laps and by at least 0.9 s in all, now within 3.0 s; an untouched offer goes after
+  30 s and then rests like a dismissed one; the minute between offers and the 5-minute rest are
+  picture time, so a rewind forgets them.
+- **Watch together:**
+  - The coordinator's contract (m4): completion called before a seek lands, the play command's
+    host time unused, no suspension while a player stalls. Parked until the first two-phone run;
+    if wrong, the group drifts by up to about 2 s, which the catch-up corrects.
+  - A pause the app makes itself (an interruption, the background) isn't told to the group.
+  - Moving from the single player to the multiview leaves the session if F1 TV's stop request
+    takes longer than about 3 s.
+  - The button can lag a call by about a second.
+  - For the owner to approve: replays of a timed session only; the single player coordinated like
+    the multiview, in program-date time; the sound moving to the TV once per handover.
+- **TV and Duo:**
+  - A multiview opened with the TV already chosen has no dated reading for its first main feed: if
+    AirPlay passes no dates, the timing falls back to its estimate, which can run ahead of the TV.
+    A cheap guard is ready: if another tile of the same video has a date, show no picture time
+    rather than the estimate.
+  - N5: a refreshed live main feed on the TV with no dates could take the old stream's date offset
+    if iOS reuses the old item's memory (four rare conditions at once). Fix: hold the item weakly
+    and compare it.
+  - At the handover the multiview may pause itself or freeze its other tiles; picture in picture
+    on AirPlay may be black.
+- **Subtitles:** the button on the main tile, in place of a tile menu, is for the owner to approve.
+- **Siri and Shortcuts:** switched off, the shortcuts stay listed (iOS can't hide them). Siri's
+  driver list is the last loaded session's, and is empty until a session's timing has loaded once.
+  A cold launch's waits may approach Siri's time limit. The single player has no Mark button
+  (Siri's Mark works under either player).
+- **Spoiler-safe Focus:** Hold spoilers is off by default (iOS's own on/off for a filter; for the
+  owner). There is no App Intents extension, so whether the alerts are held while the app isn't
+  running is for the phone. The watch isn't quieted by the Focus. The countdown widget stays as it
+  is: during a delayed replay it can say "Live now" or move on to the next session, which tells the
+  session's state but not its outcome; quieting it needs an App Group flag.
+- **My moments:** without timing, a replay moment marked on an onboard is compared with a main
+  feed's bookmark (and the reverse); the fix is to keep each moment's feed and match it with the
+  bookmark's. Rare: if wrong, one note shows early. A moment marked live always hides its note on
+  the session's page. The page's 0.25 s redraw keeps running under a player's cover (a small read).
+- **Apple Watch flags:**
+  - After a seek back, the watch can clear later than 250 ms by WatchConnectivity's delivery time
+    (the phone checks every 125 ms); it shows a lap, never a result (ruled).
+  - A "Paused" status, and the lap scrubbed to while paused, go to the watch; flags never do
+    (ruled).
+  - Switched off, WatchConnectivity stays activated until the app quits (iOS has no way to
+    deactivate it).
+  - The watch project keeps a `copy:` line XcodeGen may not need.
+  - The companion ID (`:base`) and signing on a free team are unproven until the Mac build.
+  - A double yellow shown while the track is already yellow is never sent.
+  - For the owner: the watch's two switches start on; green follows any flag but the chequered
+    flag; your driver's pit stops and fastest laps go to the watch even with its switches off (it
+    filters them); the fastest lap trusts F1's mark.
+- **Keep or switch off:** each feature is marked in the round. One that doesn't work is switched
+  off for v1.0 or removed by the recipe below, and listed for rc.1.
+
+### Removing a beta 8 feature
+
+A feature that is dropped comes out on its own, as the spec's "Removable" rule says. Its commits
+are found by their titles, never by a hash: `git log --oneline --grep '^<tag>[ :]'` (every beta 8
+commit is the tag and a colon, as in "B8-TEL: …") lists them. Revert them newest first. The shared
+commit "Beta 8: Settings › New in beta 8, one switch per feature, on until turned off" stays, and so
+do the untagged docs and version commits. Where a revert stops on a line in a shared file, keep the
+other features' marked lines and drop this one's: in `AppModel.swift` the features' hook lines sit
+next to each other (as beta 7's do), and each track's step file was created by its first tag and
+added to by the others (`stage5a-beta8.js` by B8-TEL, `stage5b-beta8.js` by B8-SUB,
+`stage5c-beta8.js` by B8-MOM, `stage5d-beta8.js` by B8-WCH), so keep the other tags' rows. Then
+check that the feature's folder under `DuoApp/Features/` is gone and
+`grep -rn "<tag> hook" DuoApp DuoWidgets Packages scripts project.yml` finds nothing; delete its
+case from `Feature`, with its tag, title and footer in `FeatureText` (DuoCore `Multiview/Features.swift`:
+its Settings row goes, and its stored switch is ignored); take its rows off the checklist page; run
+`xcodegen generate`, then the DuoCore tests; and add a line here. To keep a feature in the app but
+switched off for v1.0 instead, its default in `FeatureSettings` changes (every switch reads on
+when unset): a small change for rc.1.
+
+- **B8-TEL, Car telemetry:** `git log --oneline --grep '^B8-TEL[ :]'`; the folder
+  `DuoApp/Features/Telemetry/`; the `// B8-TEL hook` lines in `AppModel`, `MultiviewView`'s tile,
+  `PlayerControls`, `PlayerView` and `TimingController` (one of them, `cardCars`, is a changed line:
+  the revert gives build 47's back); DuoCore's `Telemetry.swift` and `TelemetryTests`.
+- **B8-WX, Weather:** `--grep '^B8-WX[ :]'`; `DuoApp/Features/Weather/`; the hook lines in
+  `AppModel`, `MultiviewControls`, `MultiviewView` and `PlayerView`, and in DuoCore's `Timing.swift`
+  (`HeaderTimeline`'s conditions, with one changed argument line: the revert gives the old one
+  back); `Weather.swift` and `WeatherTests`.
+- **B8-DIR, Auto director:** `--grep '^B8-DIR[ :]'`; `DuoApp/Features/Director/`; the hook lines in
+  `AppModel` and `MultiviewView`'s top stack; DuoCore's `AutoDirector.swift`,
+  `DirectorPlacement.swift` and their tests.
+- **B8-SUB, Subtitles in multiview:** `--grep '^B8-SUB[ :]'`; `DuoApp/Features/Subtitles/`; the hook
+  lines in `MultiviewController`, `MultiviewView`'s tile and `AppModel`; DuoCore's
+  `MultiviewSubtitles.swift` and its tests.
+- **B8-TV, TV and Duo:** `--grep '^B8-TV[ :]'`; `DuoApp/Features/TVAndDuo/`; the hook lines in
+  `MultiviewController` (the property, `applyRole` and `timingClock()`), `MultiviewControls`' top
+  bar, `MultiviewView`'s tile and `AppModel`; DuoCore's `TVAndDuo.swift` and its tests. The newest,
+  "B8-TV: merge fix: one AirPlay chip in the top bar", goes first: it puts back a line the next
+  revert takes out.
+- **B8-SP, Watch together:** `--grep '^B8-SP[ :]'`; `DuoApp/Features/WatchTogether/`; the hook lines
+  in `MultiviewController`, `PlayerController`, `MultiviewControls`, `PlayerControls` and
+  `AppModel`; DuoCore's `WatchTogether.swift` and its tests. Also the lines no mark can carry, which
+  the revert takes out: `com.apple.developer.group-session` in `DuoApp/DuoApp.entitlements` and
+  `NSSupportsGroupActivities` in `DuoApp/Info.plist`. The Group Activities capability can then come
+  off the App ID.
+- **B8-AI, Siri and Shortcuts:** `--grep '^B8-AI[ :]'`; `DuoApp/Features/Shortcuts/`; the hook
+  lines in `AppModel`; DuoCore's `Shortcuts.swift` and its tests. It comes out on its own.
+- **B8-FOC, Spoiler-safe Focus:** `--grep '^B8-FOC[ :]'`; `DuoApp/Features/SpoilerFocus/`; the hook
+  lines in `AppModel`, `IslandController`, `VoteController`, `ReminderService`,
+  `DuoWidgets/FlagRingLiveActivity.swift` (two added `.grayscale` lines) and DuoCore's
+  `FlagRing.swift` (`quiet`); `SpoilerFocus.swift` and its tests. It reverts with no conflict.
+- **B8-MOM, My moments:** first revert B8-AI's two Mark commits, newest first: "B8-AI: the
+  Shortcuts row counts the Mark a moment tile (revert with the Mark commit); drop an unused line"
+  (on its conflict, keep HEAD's `Shortcuts.swift` and its test), then "B8-AI: "Mark a moment" for
+  Siri, Shortcuts and the Action button (with B8-MOM; revert this before B8-MOM)". Then
+  `--grep '^B8-MOM[ :]'`, newest first; `DuoApp/Features/Moments/`; the hook lines in `AppModel`,
+  `MultiviewView` (three), `MultiviewControls` and `DetailView`; DuoCore's `Moments.swift` and its
+  tests. Moments already kept stay in the phone's settings under `moments.`: harmless.
+- **B8-WCH, Apple Watch flags:** `--grep '^B8-WCH[ :]'`; the folders `DuoApp/Features/WatchFlags/`
+  and `DuoWatch/`, and `project-watch.yml`; the hook lines in `AppModel`, `project.yml` (the
+  include line), DuoCore's `Package.swift` (the line that adds watchOS), and
+  `scripts/check-build.sh` and `scripts/install-on-duo.sh` (`# B8-WCH hook`); DuoCore's `WatchLink.swift`, `WatchFeed.swift`
+  and their tests.
+
+**Order notes from the tracks**, each tried with `git revert --no-commit` on a scratch copy:
+
+- Track A: reverting B8-DIR, then B8-WX, then B8-TEL, newest first, gave the tree before beta 8
+  exactly. Reverting B8-TEL alone, with the other two kept, conflicts in `AppModel.swift` and in
+  `stage5a-beta8.js`.
+- Track B: the B8-SP commits, then B8-TV's, then B8-SUB's, newest first, each revert cleanly in
+  turn. Reverting one in the middle alone conflicts only on neighbouring hook lines and the shared
+  step file.
+- Track C: B8-FOC and B8-AI each come out on their own; B8-MOM only after B8-AI's two Mark commits.
+  Each trial type-checked with 0 errors.
+- Track D: B8-WCH's shared lines are all whole hook lines (two in `AppModel.swift`, one each in
+  `project.yml` and `Package.swift`, and the scripts' lines); the review checked that deleting
+  `project.yml`'s line gives the file from before beta 8 exactly.
+- The tracks' trials were run before the merge. On `main` the hook lines of all four tracks sit
+  together in `AppModel.swift`, `MultiviewView.swift`, `MultiviewControls.swift` and
+  `MultiviewController.swift`, so expect the same neighbouring-line conflicts there.
 
 ### Repository — Prettier and swift-format
 
