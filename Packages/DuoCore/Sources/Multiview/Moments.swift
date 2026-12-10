@@ -22,9 +22,14 @@ public struct Moment: Codable, Sendable, Hashable, Identifiable {
     public var intoMs: Int64?
     /// The viewer's short note; "" for none.
     public var note: String
+    /// Marked on a live feed: `seconds` is then a place in the live window, on another base than a
+    /// replay's position or its bookmark, so only picture time says whether the picture reached it.
+    /// nil (moments kept before this existed, and every replay) reads as not live.
+    public var markedLive: Bool?
 
     public init(
-        id: String, contentId: Int, t: UTCms?, seconds: Double, lap: Int?, intoMs: Int64?, note: String = ""
+        id: String, contentId: Int, t: UTCms?, seconds: Double, lap: Int?, intoMs: Int64?, note: String = "",
+        markedLive: Bool? = nil
     ) {
         self.id = id
         self.contentId = contentId
@@ -33,6 +38,7 @@ public struct Moment: Codable, Sendable, Hashable, Identifiable {
         self.lap = lap
         self.intoMs = intoMs
         self.note = note
+        self.markedLive = markedLive
     }
 }
 
@@ -51,8 +57,10 @@ public enum MomentRules {
 
     /// The moment at picture time `t` (nil without timing): the lap and the time into the session
     /// read at `t` only. `sessionStart` is the session's scheduled start, else its stream's start.
+    /// `isLive`: marked on a live feed (kept as `markedLive`).
     public static func moment(
-        id: String, contentId: Int, t: UTCms?, seconds: Double, session: LoadedSession?, note: String = ""
+        id: String, contentId: Int, t: UTCms?, seconds: Double, session: LoadedSession?, note: String = "",
+        isLive: Bool = false
     ) -> Moment {
         var lap: Int?
         var into: Int64?
@@ -62,7 +70,7 @@ public enum MomentRules {
         }
         return Moment(
             id: id, contentId: contentId, t: t, seconds: max(seconds, 0), lap: lap, intoMs: into,
-            note: cleanNote(note))
+            note: cleanNote(note), markedLive: isLive ? true : nil)
     }
 
     /// The note as kept: one line, trimmed, at most `noteLimit` characters.
@@ -76,9 +84,11 @@ public enum MomentRules {
     /// later than the picture shows its lap and time only; jumping to it is allowed). Compared by
     /// picture time when both have one, else by the main feed's position (`position`: the feed's
     /// seconds now, or where the viewer left off; nil for a live feed, whose position moves with
-    /// its window). With neither, nothing is reached: nothing has been watched.
+    /// its window). With neither, nothing is reached: nothing has been watched. A moment marked
+    /// live is reached by picture time only: its seconds are a place in the live window.
     public static func reached(_ m: Moment, pictureT: UTCms?, position: Double?) -> Bool {
         if let t = m.t, let pictureT { return t <= pictureT }
+        if m.markedLive == true { return false }
         if let position { return m.seconds <= position }
         return false
     }

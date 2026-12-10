@@ -95,6 +95,26 @@ import Testing
         #expect(!MomentRules.reached(m, pictureT: Self.start, position: nil))
     }
 
+    @Test func aMomentMarkedLiveIsReachedByPictureTimeOnly() throws {
+        // Its seconds are a place in the live window: no replay position or bookmark reaches it.
+        let m = MomentRules.moment(
+            id: "a", contentId: 7, t: Self.start + 90_000, seconds: 3_600, session: Self.race(),
+            note: "VER out", isLive: true)
+        #expect(m.markedLive == true)
+        for position in [0, 3_600, 4_000, 1_000_000] as [Double] {
+            #expect(!MomentRules.reached(m, pictureT: nil, position: position))
+        }
+        #expect(!MomentRules.reached(m, pictureT: Self.start + 30_000, position: 4_000))
+        #expect(MomentRules.reached(m, pictureT: Self.start + 90_000, position: nil))
+        // A replay's moment keeps no flag; one kept before the flag existed reads as not live.
+        let replay = MomentRules.moment(id: "b", contentId: 7, t: nil, seconds: 120, session: nil)
+        #expect(replay.markedLive == nil)
+        let old = Data(#"[{"id":"c","contentId":7,"seconds":120,"note":""}]"#.utf8)
+        let kept = try JSONDecoder().decode([Moment].self, from: old)
+        #expect(kept.first?.markedLive == nil)
+        #expect(MomentRules.reached(kept[0], pictureT: nil, position: 120))
+    }
+
     @Test func whereTheViewerLeftOffIsTheReplaysBookmark() {
         func mark(live: Bool) -> WatchBookmark {
             WatchBookmark(

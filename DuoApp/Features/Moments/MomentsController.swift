@@ -139,7 +139,7 @@ final class MomentsController {
         guard seconds.isFinite else { return .notYet }
         let moment = MomentRules.moment(
             id: UUID().uuidString, contentId: showing.item.contentId, t: reading?.t, seconds: seconds,
-            session: reading == nil ? nil : timing.loadedSession, note: note)
+            session: reading == nil ? nil : timing.loadedSession, note: note, isLive: isLive)
         guard store.add(moment) else { return .full }
         revision &+= 1
         return .marked(moment)
