@@ -63,10 +63,14 @@ struct MomentsSheet: View {
     @State private var line: String?
     @State private var renaming: Moment?
     @State private var draft = ""
+    /// Bumped every `MomentRow.redraw`: the body reads how far the picture is again.
+    @State private var tick = 0
 
     var body: some View {
+        let _ = tick
         let contentId = moments.showingContentId
         let list = contentId.map { moments.moments(contentId: $0) } ?? []
+        let watched = moments.watched(contentId: contentId ?? 0, leftOff: nil)
         NavigationStack {
             List {
                 Section {
@@ -91,31 +95,30 @@ struct MomentsSheet: View {
                         Text(MomentText.none)
                             .foregroundStyle(Theme.textSecondary)
                     }
-                    TimelineView(.periodic(from: .now, by: MomentRow.redraw)) { _ in
-                        let watched = moments.watched(contentId: contentId ?? 0, leftOff: nil)
-                        ForEach(list) { moment in
-                            let reached = MomentRules.reached(
-                                moment, pictureT: watched.pictureT, position: watched.position)
-                            Button {
-                                // Not yet in place (the timing loading): it jumps once the clock reads.
-                                if !moments.jump(to: moment) { moments.expect(moment) }
-                                moments.sheetShown = false
-                            } label: {
-                                MomentRow(moment: moment, reached: reached)
-                            }
-                            .buttonStyle(.plain)
-                            .swipeActions {
-                                Button(MomentText.delete, role: .destructive) { moments.delete(moment) }
-                                if reached { Button(MomentText.rename) { startRename(moment) } }
-                            }
-                            .contextMenu {
-                                MomentMenu(moment: moment, reached: reached, moments: moments, rename: startRename)
-                            }
+                    // Straight in the Section, so each moment is its own row (swipe, separator).
+                    ForEach(list) { moment in
+                        let reached = MomentRules.reached(
+                            moment, pictureT: watched.pictureT, position: watched.position)
+                        Button {
+                            // Not yet in place (the timing loading): it jumps once the clock reads.
+                            if !moments.jump(to: moment) { moments.expect(moment) }
+                            moments.sheetShown = false
+                        } label: {
+                            MomentRow(moment: moment, reached: reached)
+                        }
+                        .buttonStyle(.plain)
+                        .swipeActions {
+                            Button(MomentText.delete, role: .destructive) { moments.delete(moment) }
+                            if reached { Button(MomentText.rename) { startRename(moment) } }
+                        }
+                        .contextMenu {
+                            MomentMenu(moment: moment, reached: reached, moments: moments, rename: startRename)
                         }
                     }
                 }
                 .listRowBackground(Theme.surface)
             }
+            .task { await MomentRow.everyRedraw { tick &+= 1 } }
             .scrollContentBackground(.hidden)
             .themedBackground()
             .navigationTitle(MomentText.title)
@@ -150,6 +153,18 @@ struct MomentsSheet: View {
 struct MomentRow: View {
     /// The lists read how far the picture is this often: a backward seek hides a note again within it.
     static let redraw: TimeInterval = 0.25
+
+    /// Calls `step` every `redraw` until the task is cancelled (the list goes away).
+    static func everyRedraw(_ step: @MainActor () -> Void) async {
+        while !Task.isCancelled {
+            do {
+                try await Task.sleep(for: .seconds(redraw))
+            } catch {
+                return
+            }
+            step()
+        }
+    }
 
     let moment: Moment
     let reached: Bool
@@ -234,30 +249,31 @@ struct MomentsSection: View {
 
     @State private var renaming: Moment?
     @State private var draft = ""
+    /// Bumped every `MomentRow.redraw`: the body reads the picture and the bookmark again.
+    @State private var tick = 0
 
     var body: some View {
         if let moments = MomentsController.current, moments.isOn {
+            let _ = tick
             let list = moments.moments(contentId: item.contentId)
-            let left = leftOff
             if !list.isEmpty {
+                // Read at every redraw: a rewind in the player moves the bookmark back.
+                let watched = moments.watched(contentId: item.contentId, leftOff: leftOff)
                 VStack(alignment: .leading, spacing: 8) {
                     Text(MomentText.title).sectionLabel()
-                    TimelineView(.periodic(from: .now, by: MomentRow.redraw)) { _ in
-                        let watched = moments.watched(contentId: item.contentId, leftOff: left)
-                        ForEach(list) { moment in
-                            let reached = MomentRules.reached(
-                                moment, pictureT: watched.pictureT, position: watched.position)
-                            Button {
-                                open(moment, moments: moments)
-                            } label: {
-                                MomentRow(moment: moment, reached: reached)
-                                    .padding(.horizontal, 12)
-                                    .card()
-                            }
-                            .buttonStyle(.plain)
-                            .contextMenu {
-                                MomentMenu(moment: moment, reached: reached, moments: moments, rename: startRename)
-                            }
+                    ForEach(list) { moment in
+                        let reached = MomentRules.reached(
+                            moment, pictureT: watched.pictureT, position: watched.position)
+                        Button {
+                            open(moment, moments: moments)
+                        } label: {
+                            MomentRow(moment: moment, reached: reached)
+                                .padding(.horizontal, 12)
+                                .card()
+                        }
+                        .buttonStyle(.plain)
+                        .contextMenu {
+                            MomentMenu(moment: moment, reached: reached, moments: moments, rename: startRename)
                         }
                     }
                     Text(MomentText.sessionFooter)
@@ -265,6 +281,7 @@ struct MomentsSection: View {
                         .foregroundStyle(Theme.textSecondary)
                 }
                 .padding(.top, 8)
+                .task { await MomentRow.everyRedraw { tick &+= 1 } }
                 .momentRenameAlert(renaming: $renaming, draft: $draft, moments: moments)
             }
         }
