@@ -264,6 +264,7 @@ final class AppModel {
         moments = MomentsController.registered(gate: features, store: store, timing: timing, multiview: multiview, playback: playback) // B8-MOM hook
         shortcuts = ShortcutsController.registered(gate: features, model: self) // B8-AI hook
         spoilerFocus = SpoilerFocusController.registered(gate: features) // B8-FOC hook
+        multiview.subtitles = MultiviewSubtitlesController.registered(gate: features, multiview: multiview) // B8-SUB hook
         playback.thenAndNow = self.thenAndNow
         // The race history is a file in the app (never fetched): read once, off the main actor,
         // and handed to Then and Now, to the lamp (its outline) and to the Atlas; nil leaves Then

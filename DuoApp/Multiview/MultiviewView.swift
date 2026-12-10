@@ -827,6 +827,7 @@ struct MultiviewView: View {
                 }
             }
             .overlay(alignment: .bottomTrailing) { if model.features.isOn(.telemetry), visible, let channel = entry.channel, let id = channel.id, channel.isOnboard, let number = channel.racingNumber, controller.feedProblems[id] == nil, !controller.isFrozen(channelId: id), let telemetry = model.telemetry { TelemetryTileStrip(telemetry: telemetry, number: String(number)) } } // B8-TEL hook: the strip under an onboard (none on a frozen tile), over the touch surface but taking no touches
+            .overlay(alignment: .bottomTrailing) { if entry.slot == 0, visible, let subtitles = controller.subtitles, let channel = entry.channel, let id = channel.id, controller.feedProblems[id] == nil { MainTileSubtitlesMenu(subtitles: subtitles, feedTitle: channel.displayTitle) } } // B8-SUB hook
             .rotationEffect(.degrees(90 * Double(placed.turns))) // E12 hook: with its overlays and touch surface, before the drag's offset
             .scaleEffect(dragging ? 1.03 : 1)
             .offset(dragging ? (drag?.translation ?? .zero) : .zero)

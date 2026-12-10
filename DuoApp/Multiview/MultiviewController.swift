@@ -165,6 +165,7 @@ final class MultiviewController {
     @ObservationIgnored var moreFeeds: MoreFeedsController? // E25 hook
     @ObservationIgnored private var cornerCutting = false // E26 hook: a cut leaves the last-used feeds alone
     @ObservationIgnored weak var raceTable: RaceTableController? // E12 hook: set by the Race Table itself; the app model keeps it
+    @ObservationIgnored var subtitles: MultiviewSubtitlesController? // B8-SUB hook
     /// The feed that had the sound when Then and Now's hold moved it to the main feed; it gets it
     /// back when the hold ends. nil: it was already on the main feed.
     @ObservationIgnored private var soundBeforeHold: Int?
@@ -356,6 +357,7 @@ final class MultiviewController {
     func player(for channelId: Int) -> AVPlayer? {
         players[channelId]
     }
+    var subtitlesContentId: Int? { currentItem?.contentId } // B8-SUB hook
 
     /// Where a session starts: a replay with a recent bookmark resumes there, any other replay
     /// starts at 0, and a live session at the live edge.
