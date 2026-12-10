@@ -485,6 +485,7 @@ public struct HeaderTimeline: Sendable {
     let totalTimes: [UTCms], totals: [Int]
     let markTimes: [UTCms], marks: [ClockMark]
     let weatherTimes: [UTCms], weather: [Weather]
+    public internal(set) var conditions = WeatherSeries() // B8-WX hook: every reading, for the Weather panel
 
     public static func build(lapCount: [StreamLine], clock: [StreamLine], weather: [StreamLine], streamStart: UTCms)
         -> HeaderTimeline
@@ -528,8 +529,10 @@ public struct HeaderTimeline: Sendable {
         var weatherTimes: [UTCms] = []
         var readings: [Weather] = []
         var state: JSONValue = .null
+        var conditions = WeatherSeries() // B8-WX hook
         for line in weather {
             state = TopicMerge.merge(state, line.json)
+            conditions.add(state, at: F1Values.add(streamStart, line.offsetMs)) // B8-WX hook
             let reading = Weather(
                 air: F1Values.temperature(state["AirTemp"]), track: F1Values.temperature(state["TrackTemp"]),
                 raining: (Double(state["Rainfall"].string) ?? 0) > 0)
@@ -539,7 +542,8 @@ public struct HeaderTimeline: Sendable {
         }
         return HeaderTimeline(
             lapTimes: lapTimes, laps: laps, totalTimes: totalTimes, totals: totals,
-            markTimes: marks.map(\.utc), marks: marks, weatherTimes: weatherTimes, weather: readings)
+            markTimes: marks.map(\.utc), marks: marks, weatherTimes: weatherTimes, weather: readings, // B8-WX hook
+            conditions: conditions) // B8-WX hook
     }
 
     public func at(_ t: UTCms) -> SessionHeader {

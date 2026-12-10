@@ -191,4 +191,145 @@
       wrong: wrong("Say whether a strip showed with the setting off."),
     },
   });
+
+  // ===== B8-WX Weather =====
+
+  var OPEN_QUALI_MV = [
+    "Tap **Archive** in the tab bar. Under **Seasons**, tap **2026**, then the São Paulo weekend (**São Paulo Grand Prix**).",
+    "Under **Sessions**, tap the **Qualifying** tile.",
+  ].concat(WATCH);
+
+  var WEATHER_PANEL =
+    "Tap **Weather** in the bar at the top (beside **Map** and **Strategy**; if the bar is too narrow, swipe the row of buttons sideways to find it). A panel **Weather** opens over the video.";
+
+  // Simulate fold and the floating fold chip, as in Beta 7's rows.
+  function posture(name) {
+    return OPEN_SETTINGS.concat([
+      "Scroll to the very bottom of Settings, to the section **Debug**.",
+      "Look at the switch **Simulate fold**. If it is off (grey), tap it so it turns on (green).",
+      "Tap **Posture** and choose **" + name + "**.",
+      DONE,
+    ]);
+  }
+
+  // The rain in São Paulo's qualifying, from F1's weather readings: dry until about 6 min 56 s
+  // before Q1's red flag, wet for a minute, dry again, then wet from about 3 min 56 s before it.
+  var RAIN_WHEN =
+    "F1's weather readings for this qualifying say rain started twice before Q1's red flag: about 6 minutes 56 seconds before it (the video may not go back that far), and again about 3 minutes 56 seconds before it, after a dry minute.";
+
+  var TO_BEFORE_RAIN = [
+    "Look just under the scrubber: a red bar marks Q1's red flag (the first red bar).",
+    "Drag the scrubber's knob to the start of that red bar and let go. Read the elapsed time at the left end of the scrubber and write it down.",
+    "Drag the knob back until the elapsed time reads about 5 minutes less than what you wrote down, and let go.",
+  ];
+
+  Object.assign(window.STEPS, {
+    "s8-wx-panel": {
+      before: BEFORE,
+      steps: [].concat(feature("Weather", true), OPEN_RACE_MV, [
+        CONTROLS,
+        WEATHER_PANEL,
+        "Read the panel's rows.",
+        "Watch the panel for 2 minutes (F1 sends a reading about once a minute).",
+        SCRUB + " to near the end of the race, let go, and read the panel again.",
+        SCRUB + " back to near the start, let go, and read the panel again.",
+        "Drag the panel by its title to another place, and make it bigger with its corner handle.",
+        "Tap the ✕ in the panel's header. Tap **Weather** again.",
+      ]),
+      expect:
+        'The panel lists **Air** and **Track** (in °C with one decimal, for example "16.3°"), **Humidity** (for example "88 %"), **Wind** (in km/h, or mph if the Mac\'s region uses miles, with where it blows from, for example "5 km/h from S") and **Rain** ("Dry" or "Raining"), with "Arrows: the last 10 minutes" under them. Air, Track, Humidity and Wind each have an arrow: up, down or flat. A value changes only when the next reading comes (about once a minute), and after each scrub the values are those of the new moment within a second. The panel moves and resizes like the Map panel, and opens again where you left it.',
+      wrong: wrong(
+        "Say which row was missing or showed a value that looked wrong, and whether the values followed the scrub.",
+      ),
+    },
+
+    "s8-wx-rain": {
+      before:
+        BEFORE +
+        " " +
+        RAIN_WHEN +
+        " This row also turns on **Show haptics on screen**, which shows a label when the phone would buzz (the simulator can't buzz).",
+      steps: [].concat(
+        feature("Weather", true),
+        OPEN_SETTINGS,
+        [
+          "Scroll to the section **Haptics** and make sure **Haptics** is on (green).",
+          "Scroll to the very bottom, to **Debug**, and turn on **Show haptics on screen** (green).",
+          DONE,
+        ],
+        OPEN_QUALI_MV,
+        [CONTROLS],
+        TO_BEFORE_RAIN,
+        [
+          WEATHER_PANEL,
+          "Let it play, without touching anything, for 5 minutes. Watch the top of the screen and the panel's **Rain** row.",
+          "When the note **Rain at the track** shows, tap it.",
+        ],
+        OPEN_SETTINGS,
+        ["Scroll to **Debug** and turn **Show haptics on screen** off again.", DONE],
+      ),
+      expect:
+        'At the moment the panel\'s **Rain** row turns from "Dry" to "Raining" (about a minute and a half before Q1\'s clock starts, 4 minutes before the red flag), a capsule **Rain at the track** with a rain cloud appears at the top, never before the row changes. At the same moment the label "Haptic: Yellow flag" shows briefly (the rain uses the yellow flag\'s two soft taps). The note goes when tapped, or by itself about 12 seconds later. If the video reaches the earlier rain (about 7 minutes before the red flag), the note shows there too, and again when the rain comes back after the dry minute.',
+      wrong: wrong(
+        "Say whether the note came before, with or after the panel's Rain row changed, whether the haptic label showed, and the elapsed time.",
+      ),
+    },
+
+    "s8-wx-rain-seek": {
+      before: BEFORE + " " + RAIN_WHEN,
+      steps: [].concat(feature("Weather", true), OPEN_QUALI_MV, [CONTROLS], TO_BEFORE_RAIN, [
+        WEATHER_PANEL,
+        "Let it play until the note **Rain at the track** shows. Write down the elapsed time.",
+        "Straight away, " +
+          SCRUB.toLowerCase() +
+          " back by about 1 minute and let go. Watch the top of the screen.",
+        "Let it play to the same moment again and watch the top.",
+        SCRUB +
+          " forward by about 1 minute (past the rain's start), let go, and watch the top for 15 seconds.",
+      ]),
+      expect:
+        "After the scrub back, the note goes at once (within a quarter of a second) and the panel's Rain row reads \"Dry\". Played to the same moment again, the note comes again with the row's change. After the scrub forward past the start, no note shows: the note only comes when the picture plays into the rain, never when a scrub lands after it.",
+      wrong: wrong(
+        "Say how long the note stayed after the scrub back, or whether a note came after the scrub forward.",
+      ),
+    },
+
+    "s8-wx-closed": {
+      before:
+        BEFORE +
+        " " +
+        RAIN_WHEN +
+        " The closed phone is simulated with Settings › Debug › Simulate fold, and changed while the video plays with the floating chip **Fold: …**.",
+      steps: [].concat(
+        feature("Weather", true),
+        posture("Flat"),
+        OPEN_QUALI_MV,
+        [CONTROLS],
+        TO_BEFORE_RAIN,
+        [
+          "Tap the floating chip **Fold: …**, tap **Closed** in its row of choices, then tap the ✕ at the panel's top right.",
+          "Let it play for 5 minutes and watch the top of the screen. Swipe up once to the Radio page halfway through.",
+          "Tap the floating chip **Fold: …**, tap **Flat**, then the ✕.",
+        ],
+      ),
+      expect:
+        "On the closed phone the note **Rain at the track** shows at the top as the rain starts (at the same moment as in s8-wx-rain), over the Picture page or the Radio page. It goes when tapped or about 12 seconds later.",
+      wrong: wrong("Say which page showed, and whether the note showed or covered something."),
+    },
+
+    "s8-wx-off": {
+      before: BEFORE + " " + RAIN_WHEN,
+      steps: [].concat(
+        feature("Weather", false),
+        OPEN_QUALI_MV,
+        [CONTROLS, "Look along the bar at the top for **Weather**."],
+        TO_BEFORE_RAIN,
+        ["Let it play for 5 minutes and watch the top of the screen."],
+        feature("Weather", true),
+      ),
+      expect:
+        "With **Weather** off there is no **Weather** button and no rain note: the multiview is as it was in Beta 7 (the tower's header still shows the air and track temperature and its rain mark). The last steps turn the switch back on.",
+      wrong: wrong("Say whether the button or the note showed."),
+    },
+  });
 })();

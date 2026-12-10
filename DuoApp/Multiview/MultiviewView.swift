@@ -311,6 +311,7 @@ struct MultiviewView: View {
                             onCar: { number in carTapped(number) })
                     }
                 }
+                .overlay { if model.features.isOn(.weather), controller.errorText == nil, !(pager && page != .picture), let weather = model.weather { WeatherPanelLayer(weather: weather, timing: controller.timing, bounds: Self.safeRect(screen: proxy.size, insets: insets), postureKey: PanelLayout.postureKey(posture: fold.posture.rawValue, size: proxy.size)) } } // B8-WX hook: the Weather panel, a floating panel as Map's
                 .overlay {
                     // With Then and Now's pane, the controls stay over the session's side: in book
                     // they end at the fold, never in it.
@@ -961,6 +962,7 @@ struct MultiviewView: View {
             corner: model.experiments.isOn(.watchThisCorner) ? model.corner : nil, // E26 hook
             voice: model.experiments.isOn(.voiceQuestions) ? model.voice : nil, // E27 hook
             tent: model.experiments.isOn(.tent) ? model.tent : nil, // E28 hook
+            weather: model.features.isOn(.weather) ? model.weather : nil, // B8-WX hook
         )
     }
 
@@ -1170,6 +1172,7 @@ private struct MultiviewTopStack: View {
             if let moreFeeds = model.multiview.moreFeeds, model.multiview.slotCount > MultiviewController.baseSlotCount { HeatNote(moreFeeds: moreFeeds, multiview: model.multiview, topInset: promptShows || chipShows || model.vote.noteVisible ? Self.gap : Self.chipTopInset) } // E25 hook
             if model.experiments.isOn(.watchThisCorner), let corner = model.corner { CornerChip(corner: corner, topInset: promptShows || chipShows || model.vote.noteVisible ? Self.gap : Self.chipTopInset) } // E26 hook
             if model.experiments.isOn(.voiceQuestions), let voice = model.voice { AnswerCard(voice: voice, topInset: promptShows || chipShows || model.vote.noteVisible ? Self.gap : Self.chipTopInset) } // E27 hook
+            if model.features.isOn(.weather), let weather = model.weather { RainNoteLayer(weather: weather, topInset: promptShows || chipShows || model.vote.noteVisible ? Self.gap : Self.chipTopInset) } // B8-WX hook: open and closed
         }
         .animation(.snappy, value: model.nextLive.offer?.contentId)
         .animation(.snappy, value: model.companionController.backChip?.until)

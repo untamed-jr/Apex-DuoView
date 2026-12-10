@@ -75,6 +75,7 @@ struct PlayerCover: View {
                 VoteNoteLayer(vote: model.vote, belowPrompt: promptShows)
                 PlayerNotice(controller: controller)
                 if model.experiments.isOn(.voiceQuestions), let voice = model.voice { AnswerCard(voice: voice) } // E27 hook
+                if model.features.isOn(.weather), let weather = model.weather { RainNoteLayer(weather: weather) } // B8-WX hook
             }
             .animation(.snappy, value: model.nextLive.offer?.contentId)
         }

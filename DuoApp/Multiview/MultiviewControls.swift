@@ -60,6 +60,7 @@ struct MultiviewControls: View {
     var corner: CornerController? // E26 hook
     var voice: VoiceController? // E27 hook
     var tent: TentController? // E28 hook
+    var weather: WeatherController? // B8-WX hook
 
     var body: some View {
         // The error has its own Close, over everything.
@@ -81,6 +82,7 @@ struct MultiviewControls: View {
                         corner: corner, // E26 hook
                         voice: voice, // E27 hook
                         tent: tent, // E28 hook
+                        weather: weather, // B8-WX hook
                     )
                     Spacer(minLength: 0)
                     MultiviewPlaybackBar(controller: controller, scrubbing: $scrubbing, onInteraction: onInteraction)
@@ -149,6 +151,7 @@ struct MultiviewTopBar: View {
     var corner: CornerController? // E26 hook
     var voice: VoiceController? // E27 hook
     var tent: TentController? // E28 hook
+    var weather: WeatherController? // B8-WX hook
 
     /// The title shows only when at least this much of it fits beside every chip.
     static let minimumTitleWidth: CGFloat = 96
@@ -240,6 +243,7 @@ struct MultiviewTopBar: View {
         if let strategy {
             StrategyButton(strategy: strategy, timing: controller.timing, onInteraction: onInteraction)
         }
+        if let weather, weather.gate.isOn(.weather) { WeatherButton(weather: weather, timing: controller.timing, onInteraction: onInteraction) } // B8-WX hook: beside Map and Strategy
         if let thenAndNow {
             ThenAndNowButton(thenAndNow: thenAndNow, host: controller, timing: controller.timing,
                              onInteraction: onInteraction)
