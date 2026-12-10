@@ -69,6 +69,8 @@ final class PlayerController {
     @ObservationIgnored weak var watchTogether: WatchTogetherController? // B8-SP hook
     var sharedContentId: Int? { currentItem?.contentId } // B8-SP hook
     var sharedClock: (programDate: Date?, playerSeconds: Double) { timingClock() } // B8-SP hook
+    var sharedIsSession: Bool { currentItem?.timingRef?.isSession == true } // B8-SP hook
+    var sharedChannelId: Int? { currentChannel?.id } // B8-SP hook
     /// Goes up on every seek (the controls, the lock screen) and on the item's own time jumps (a
     /// seek from anywhere, the system's included): the radio tells a seek from normal play by it.
     @ObservationIgnored private(set) var seekGeneration = 0
@@ -1282,5 +1284,6 @@ extension PlayerController: ThenAndNowHost {
         setRate(1)
         if player.timeControlStatus == .paused { player.play() }
         refreshTransport()
+        watchTogether?.hostChanged(.play, multiview: false) // B8-SP hook
     }
 }

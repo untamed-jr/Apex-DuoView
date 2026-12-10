@@ -7,30 +7,35 @@ import Observation
 /// B8-SP Watch together: SharePlay on a FaceTime call, each person on their own F1 TV account.
 /// Made by `AppModel` (`registered`), which gives it to both players.
 ///
-/// - **Offer.** While a player or the multiview shows a replay (`WatchTogetherAccess.offered`) and
-///   this iPhone is on a FaceTime call (`GroupStateObserver`, read once a second while something
-///   plays), the player's and the multiview's "Watch together" button shows. A tap activates
-///   `WatchTogetherActivity` with the plan: the content id and whether it is a multiview.
+/// - **Offer.** While a player or the multiview shows a timed session's replay
+///   (`WatchTogetherAccess.offered`) and this iPhone is on a FaceTime call (`GroupStateObserver`,
+///   read once a second while something plays), the player's and the multiview's "Watch together"
+///   button shows. A tap activates `WatchTogetherActivity` with the plan: the content id and
+///   whether it is a multiview.
 /// - **Sessions.** Every session (shared here or by someone else) is taken from
 ///   `WatchTogetherActivity.sessions()`: its coordinator is set up, then it is joined. A
-///   participant who isn't showing that video opens it (the single player on its default feed, or
-///   the multiview on their own last-used feeds) once their account can play it
-///   (`WatchTogetherAccess.allowed`); otherwise the app's banner says "This needs your own F1 TV
-///   Premium" and the session is left.
+///   participant already showing that video follows it where it is (a multiview stays a multiview,
+///   with its own feeds, whatever the sharer uses). One who isn't opens it in the plan's player
+///   once their account can play it (`WatchTogetherAccess.allowed`) and it is a session's replay
+///   (the joiner can't see what was shared: FaceTime shows a fixed title); otherwise the app's
+///   banner says why and the session is left.
 /// - **One clock for every feed.** Each person may watch another feed (tap-a-car, their own
 ///   multiview slots), and each feed's own seconds count from its own start. So the group's time is
 ///   the picture's program date (`SharedClock`), and both players are coordinated the same way:
 ///   one `AVDelegatingPlaybackCoordinator` for the session, never an `AVPlayer`'s own coordinator
-///   (which would share the feed's seconds and send its own start seeks and teardown pauses).
+///   (which would share the feed's seconds and send its own start seeks and teardown pauses). A
+///   stream without dates shares its own seconds with the same feed only.
 /// - **Both ways.** The viewer's play, pause, seek and speed (the players' hooks, `hostChanged`)
 ///   go to the group; the group's commands come back through `SharedCommandRelay` and move the
-///   player only where it differs (`WatchTogetherSync`), through the player's own controls. While
-///   a command is applied, the hooks tell nothing back (`applyingRemote`). Between commands, a
-///   player that stays more than 2 s off the group's time is moved back (`DriftWatch`).
+///   player only where it differs (`WatchTogetherSync`; a speed the app doesn't offer is ignored),
+///   through the player's own controls. While a command is applied, the hooks tell nothing back
+///   (`applyingRemote`). Between commands, a player that stays more than 2 s off the group's time
+///   is moved back (`DriftWatch`). Returning to the app takes the group's state, not the
+///   multiview's own resume (`resumesWithGroup`).
 /// - **On the item** once the player has started (`WatchTogetherHost.sharedReady`), so its own
 ///   start or resume seek never moves the group; the one who shared proposes their time and speed.
 ///   A player that reloads (tap-a-car's new feed, a refresh) gets the group's state again when it is
-///   ready.
+///   ready. A live picture is never followed.
 /// - **Leaving.** Closing the player or the multiview, an error, or another video leaves the
 ///   session (`leave()`, never `end()`: the others watch on). So does "Stop watching together".
 ///   Switched off: the session is left and nothing here runs.
@@ -47,6 +52,9 @@ final class WatchTogetherController {
     private(set) var together = false
     /// The other people in the session.
     private(set) var others = 0
+    /// Where this participant follows the session: the multiview (true), the single player (false),
+    /// or nowhere yet.
+    private(set) var followingIn: Bool?
 
     @ObservationIgnored let gate: FeatureGate
     @ObservationIgnored private weak var model: AppModel?
@@ -67,8 +75,9 @@ final class WatchTogetherController {
     @ObservationIgnored private var relay: SharedCommandRelay?
     /// The item the coordinator is on (`WatchTogetherPlan.itemIdentifier`); nil: none.
     @ObservationIgnored private var onItem: String?
-    /// The player was ready at the last tick: one that becomes ready again gets the group's state.
-    @ObservationIgnored private var wasReady = false
+    /// The player that was ready at the last tick (true: the multiview); nil: none. One that
+    /// becomes ready again, or another one, gets the group's state.
+    @ObservationIgnored private var readyIn: Bool?
     @ObservationIgnored private var drift = DriftWatch()
     /// A group command is being applied: the players' hooks report nothing.
     @ObservationIgnored private var applyingRemote = false
@@ -99,10 +108,10 @@ final class WatchTogetherController {
     // MARK: What the buttons read and do
 
     /// The player's (`multiview` false) or the multiview's button shows: switched on, and either
-    /// together, or on a FaceTime call with a replay showing there.
+    /// together in that player, or on a FaceTime call with a session's replay showing there.
     func offers(multiview: Bool) -> Bool {
         guard gate.isOn(.watchTogether) else { return false }
-        if together { return plan?.multiview == multiview }
+        if together { return followingIn == multiview }
         return eligible && currentPlan(multiview: multiview) != nil
     }
 
@@ -121,7 +130,7 @@ final class WatchTogetherController {
         opening = false
         if onItem != nil { coordinator?.transitionToItem(withIdentifier: nil, proposingInitialTimingBasedOn: nil) }
         onItem = nil
-        wasReady = false
+        readyIn = nil
         drift.reset()
         coordinator = nil
         relay = nil
@@ -130,14 +139,15 @@ final class WatchTogetherController {
         plan = nil
         if together { together = false }
         if others != 0 { others = 0 }
+        if followingIn != nil { followingIn = nil }
         updateTicking()
     }
 
     /// The viewer's play, pause, seek or speed in the single player (`multiview` false) or the
     /// multiview (the players' hooks), told to the group in its time.
     func hostChanged(_ change: SharedPlaybackChange, multiview: Bool) {
-        guard !applyingRemote, gate.isOn(.watchTogether), let plan, plan.multiview == multiview, onItem != nil,
-            let coordinator, let host = host(for: plan), host.sharedReady
+        guard !applyingRemote, gate.isOn(.watchTogether), followingIn == multiview, onItem != nil,
+            let coordinator, let host = followedHost(), host.sharedReady, !host.sharedLive
         else { return }
         if case .seek(let seconds) = change {
             guard let time = SharedClock.sharedTime(atPlayerSeconds: seconds, host.sharedReading) else { return }
@@ -148,6 +158,16 @@ final class WatchTogetherController {
         {
             coordinator.coordinateRateChange(to: Float(rate), options: [])
         }
+    }
+
+    /// The multiview coming back to the front would play on by itself (its `resumeOnActive`): while
+    /// together, the group's state is taken instead, so a friend's pause meanwhile holds. True when
+    /// it was (the multiview then doesn't resume itself).
+    func resumesWithGroup(multiview: Bool) -> Bool {
+        guard gate.isOn(.watchTogether), together, followingIn == multiview, onItem != nil, let coordinator
+        else { return false }
+        coordinator.reapplyCurrentItemStateToPlaybackControlDelegate()
+        return true
     }
 
     // MARK: Switch and sessions
@@ -172,7 +192,7 @@ final class WatchTogetherController {
         stateObserver = GroupStateObserver()
         sessionsTask = Task { [weak self] in
             for await session in WatchTogetherActivity.sessions() {
-                guard let self else { return }
+                guard let self, !Task.isCancelled else { return }
                 self.received(session)
             }
         }
@@ -184,6 +204,8 @@ final class WatchTogetherController {
             newSession.leave()
             return
         }
+        // The same session again (a second listener after a switch off and on): already in it.
+        if let session, session.id == newSession.id { return }
         leave()
         let plan = newSession.activity.plan
         session = newSession
@@ -199,10 +221,11 @@ final class WatchTogetherController {
         coordinator.coordinateWithSession(newSession)
         self.relay = relay
         self.coordinator = coordinator
+        followingIn = showingIn(plan)
         coordinate()
         newSession.join()
         together = true
-        if !isShowing(plan) { openForGroup(plan) }
+        if followingIn == nil { openForGroup(plan) }
         updateTicking()
     }
 
@@ -255,8 +278,10 @@ final class WatchTogetherController {
         }
         let count = max(session.activeParticipants.count - 1, 0)
         if others != count { others = count }
+        let showing = showingIn(plan)
+        if followingIn != showing { followingIn = showing }
         // Closed, failed or another video: this participant leaves; the others watch on.
-        if !opening, !isShowing(plan) {
+        if !opening, showing == nil {
             leave()
             return
         }
@@ -265,37 +290,34 @@ final class WatchTogetherController {
 
     // MARK: Opening the shared video
 
-    private func host(for plan: WatchTogetherPlan) -> (any WatchTogetherHost)? {
+    /// Where this plan's video shows (or is on its way to), without an error: the multiview first
+    /// (a participant already in a multiview of it keeps it), else the single player; nil: neither.
+    private func showingIn(_ plan: WatchTogetherPlan) -> Bool? {
         guard let model else { return nil }
-        return plan.multiview ? model.multiview : model.playback
-    }
-
-    /// The player or the multiview shows this plan's video (or is on its way to), without an error.
-    private func isShowing(_ plan: WatchTogetherPlan) -> Bool {
-        guard let model else { return false }
-        if plan.multiview {
-            let multiview = model.multiview
-            return multiview.isPresented && multiview.sharedContentId == plan.contentId && multiview.errorText == nil
+        let multiview = model.multiview
+        if multiview.isPresented, multiview.sharedContentId == plan.contentId, multiview.errorText == nil {
+            return true
         }
         let playback = model.playback
-        return playback.isPresented && playback.sharedContentId == plan.contentId && playback.errorText == nil
+        if playback.isPresented, playback.sharedContentId == plan.contentId, playback.errorText == nil {
+            return false
+        }
+        return nil
     }
 
-    /// What this player shows, as a plan to share: a replay that has started.
+    private func followedHost() -> (any WatchTogetherHost)? {
+        guard let model, let followingIn else { return nil }
+        return followingIn ? model.multiview : model.playback
+    }
+
+    /// What this player shows, as a plan to share: a timed session's replay that has started.
     private func currentPlan(multiview: Bool) -> WatchTogetherPlan? {
         guard let model else { return nil }
-        if multiview {
-            let player = model.multiview
-            guard player.sharedReady, WatchTogetherAccess.offered(isLive: player.isLive),
-                let contentId = player.sharedContentId
-            else { return nil }
-            return WatchTogetherPlan(contentId: contentId, multiview: true)
-        }
-        let player = model.playback
-        guard player.sharedReady, WatchTogetherAccess.offered(isLive: player.transport.isLive),
-            let contentId = player.sharedContentId
+        let host: any WatchTogetherHost = multiview ? model.multiview : model.playback
+        guard host.sharedReady, WatchTogetherAccess.offered(isLive: host.sharedLive, isSession: host.sharedIsSession),
+            let contentId = host.sharedContentId
         else { return nil }
-        return WatchTogetherPlan(contentId: contentId, multiview: false)
+        return WatchTogetherPlan(contentId: contentId, multiview: multiview)
     }
 
     /// A participant who isn't showing the shared video opens it, if their account can play it.
@@ -308,8 +330,7 @@ final class WatchTogetherController {
                 multiview: plan.multiview)
         }
         guard allowed else {
-            model.message = WatchTogetherText.needsPremium
-            leave()
+            leave(saying: WatchTogetherText.needsPremium)
             return
         }
         opening = true
@@ -319,19 +340,30 @@ final class WatchTogetherController {
         }
     }
 
+    private func leave(saying text: String) {
+        model?.message = text
+        leave()
+    }
+
     private func open(_ plan: WatchTogetherPlan) async {
         guard let model, let detail = try? await model.catalogue.video(contentId: plan.contentId) else {
-            if !Task.isCancelled { leave() }
+            if !Task.isCancelled { leave(saying: WatchTogetherText.couldNotOpen) }
             return
         }
         guard !Task.isCancelled, self.plan == plan else { return }
-        let item = CatalogItem(contentId: plan.contentId, title: detail.title, timingRef: detail.timingRef)
+        // Only a session's replay is opened: what was shared can't be seen before joining, and
+        // highlights or a show could carry the result.
+        guard let ref = detail.timingRef, ref.isSession else {
+            leave(saying: WatchTogetherText.notAReplay)
+            return
+        }
+        let item = CatalogItem(contentId: plan.contentId, title: detail.title, timingRef: ref)
         if plan.multiview {
             await model.openMultiview(item: item, detail: detail)
             return
         }
         guard let channel = detail.channels.first(where: \.isDefault) ?? detail.channels.first else {
-            leave()
+            leave(saying: WatchTogetherText.couldNotOpen)
             return
         }
         // The two players share one play session: the multiview's stop lands first.
@@ -347,28 +379,31 @@ final class WatchTogetherController {
     // MARK: Coordinating
 
     /// On the shared item once the player has started; the state again when it is ready after a
-    /// reload; off the item when it no longer shows the video; caught up when it drifts.
+    /// reload or in the other player; off the item when nothing shows the video; caught up when it
+    /// drifts. A live picture is never followed.
     private func coordinate() {
-        guard let session, let plan, let coordinator, let host = host(for: plan) else { return }
-        let ready = isShowing(plan) && host.sharedReady
-        defer { wasReady = ready }
-        guard ready else {
+        guard let session, let plan, let coordinator else { return }
+        let host = followedHost()
+        let ready = host.map { $0.sharedReady && !$0.sharedLive } ?? false
+        let wasReadyIn = readyIn
+        readyIn = ready ? followingIn : nil
+        guard ready, let host else {
             drift.reset()
-            if onItem != nil, !isShowing(plan) {
+            if onItem != nil, followingIn == nil {
                 onItem = nil
                 coordinator.transitionToItem(withIdentifier: nil, proposingInitialTimingBasedOn: nil)
             }
             return
         }
         let reading = host.sharedReading
-        let identifier = plan.itemIdentifier(dated: reading.programDate != nil)
+        let identifier = plan.itemIdentifier(dated: reading.programDate != nil, channelId: host.sharedChannelId)
         if onItem != identifier {
             onItem = identifier
             drift.reset()
             // The one who shared proposes where the group starts; joiners take the group's.
             let proposal = session.isLocallyInitiated ? Self.timebase(host) : nil
             coordinator.transitionToItem(withIdentifier: identifier, proposingInitialTimingBasedOn: proposal)
-        } else if !wasReady {
+        } else if wasReadyIn != followingIn {
             drift.reset()
             coordinator.reapplyCurrentItemStateToPlaybackControlDelegate()
         } else {
@@ -406,8 +441,8 @@ final class WatchTogetherController {
 
     /// A group command, applied where the player differs from it, through its own controls.
     private func apply(_ command: SharedCommand) {
-        guard gate.isOn(.watchTogether), let plan, let identifier = onItem, let host = host(for: plan),
-            host.sharedReady
+        guard gate.isOn(.watchTogether), let identifier = onItem, let host = followedHost(), host.sharedReady,
+            !host.sharedLive
         else { return }
         let reading = host.sharedReading
         guard let now = SharedClock.now(reading) else { return }

@@ -175,7 +175,7 @@ private struct PlayerTopBar: View {
                                            onInteraction: onInteraction)
                     }
                     if let voice, voice.gate.isOn(.voiceQuestions) { AskButton(voice: voice, host: controller, iconOnly: true, onInteraction: onInteraction) } // E27 hook
-                    if let together = controller.watchTogether { WatchTogetherButton(together: together, multiview: false, iconOnly: true, onInteraction: onInteraction) } // B8-SP hook
+                    if let together = controller.watchTogether, together.gate.isOn(.watchTogether) { WatchTogetherButton(together: together, multiview: false, iconOnly: true, onInteraction: onInteraction) } // B8-SP hook
                     PictureInPictureButton(controller: controller, transport: controller.transport)
                     AirPlayButton()
                         .frame(width: 32, height: 32)

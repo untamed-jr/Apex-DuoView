@@ -21,11 +21,18 @@ import Testing
     @Test func everyFeedAndModeOfAVideoIsOneItemPerKindOfClock() {
         let single = WatchTogetherPlan(contentId: 42, multiview: false)
         let multi = WatchTogetherPlan(contentId: 42, multiview: true)
-        #expect(single.itemIdentifier(dated: true) == multi.itemIdentifier(dated: true))
-        #expect(single.itemIdentifier(dated: true) != single.itemIdentifier(dated: false))
+        // Dated: the feed doesn't matter.
+        #expect(single.itemIdentifier(dated: true, channelId: 1) == multi.itemIdentifier(dated: true, channelId: 2))
+        #expect(single.itemIdentifier(dated: true, channelId: 1) != single.itemIdentifier(dated: false, channelId: 1))
         let other = WatchTogetherPlan(contentId: 43, multiview: false)
-        #expect(single.itemIdentifier(dated: true) != other.itemIdentifier(dated: true))
-        #expect(!single.itemIdentifier(dated: true).contains("http"))
+        #expect(single.itemIdentifier(dated: true, channelId: 1) != other.itemIdentifier(dated: true, channelId: 1))
+        #expect(!single.itemIdentifier(dated: true, channelId: nil).contains("http"))
+    }
+
+    @Test func undatedFeedsAreOneItemOnlyOnTheSameFeed() {
+        let plan = WatchTogetherPlan(contentId: 42, multiview: true)
+        #expect(plan.itemIdentifier(dated: false, channelId: 7) == plan.itemIdentifier(dated: false, channelId: 7))
+        #expect(plan.itemIdentifier(dated: false, channelId: 7) != plan.itemIdentifier(dated: false, channelId: 8))
     }
 
     // Two feeds of one session: the main feed's stream starts 15 minutes (900 s) before an onboard's.
@@ -84,9 +91,20 @@ import Testing
             !WatchTogetherAccess.allowed(signedIn: true, hasVideoPlan: false, hasMultiview: false, multiview: false))
     }
 
-    @Test func offeredForReplaysOnly() {
-        #expect(WatchTogetherAccess.offered(isLive: false))
-        #expect(!WatchTogetherAccess.offered(isLive: true))
+    @Test func offeredForASessionsReplayOnly() {
+        #expect(WatchTogetherAccess.offered(isLive: false, isSession: true))
+        #expect(!WatchTogetherAccess.offered(isLive: true, isSession: true))
+        // Highlights, shows, press conferences.
+        #expect(!WatchTogetherAccess.offered(isLive: false, isSession: false))
+    }
+
+    @Test func onlyTheAppsOwnSpeedsAreTaken() {
+        #expect(WatchTogetherSync.allowedRate(1.5) == 1.5)
+        #expect(WatchTogetherSync.allowedRate(8) == nil)
+        #expect(WatchTogetherSync.allowedRate(0.01) == nil)
+        #expect(WatchTogetherSync.allowedRate(.nan) == nil)
+        let steps = WatchTogetherSync.steps(for: .play(item: item, at: 600, rate: 8), item: item, local: paused)
+        #expect(steps == SharedSteps(play: true))
     }
 
     let item = "f1tv-content-42"

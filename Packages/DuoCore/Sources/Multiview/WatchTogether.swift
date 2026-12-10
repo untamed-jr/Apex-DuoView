@@ -19,10 +19,11 @@ public struct WatchTogetherPlan: Codable, Equatable, Hashable, Sendable {
     /// The item every participant's playback coordinator names the video by: the same for every
     /// feed of the video and every account (a stream's own URL is per account and per feed). The
     /// group's time is the picture's program date where the stream has one (`dated`), else the
-    /// feed's own seconds: the two never mix, so a participant whose stream reads the other kind
-    /// stays out of step rather than at another moment.
-    public func itemIdentifier(dated: Bool) -> String {
-        "f1tv-content-\(contentId)-\(dated ? "date" : "seconds")"
+    /// feed's own seconds, which only the same feed shares (`channelId`): a participant on another
+    /// kind of clock, or on another undated feed, stays out of step rather than at another moment.
+    public func itemIdentifier(dated: Bool, channelId: Int?) -> String {
+        if dated { return "f1tv-content-\(contentId)-date" }
+        return "f1tv-content-\(contentId)-seconds-\(channelId.map(String.init) ?? "none")"
     }
 }
 
@@ -101,10 +102,13 @@ public enum WatchTogetherAccess {
         return multiview ? hasMultiview : hasVideoPlan
     }
 
-    /// **(Track B's call)** Replays only: a live session already plays at the same moment for
-    /// everyone at the live edge, and a coordinated seek could pull a viewer behind it.
-    public static func offered(isLive: Bool) -> Bool {
-        !isLive
+    /// **(Track B's call)** A timed session's replay only (`TimingRef.isSession`, not live): a live
+    /// session already plays at the same moment for everyone at the live edge, and a coordinated
+    /// seek could pull a viewer behind it; highlights, shows and press conferences can carry the
+    /// result, and a joiner accepts without seeing what is shared (FaceTime shows a fixed title).
+    /// The receiving side checks the same before opening or following anything.
+    public static func offered(isLive: Bool, isSession: Bool) -> Bool {
+        !isLive && isSession
     }
 }
 
@@ -178,7 +182,7 @@ public enum WatchTogetherSync {
         case .play(_, let at, let rate):
             var steps = SharedSteps()
             if at.isFinite, abs(at - local.position) > tolerance { steps.seek = max(at, 0) }
-            if rate.isFinite, rate > 0, abs(rate - local.rate) > 0.001 { steps.rate = rate }
+            if let speed = allowedRate(rate), abs(speed - local.rate) > 0.001 { steps.rate = speed }
             steps.play = local.paused
             return steps
         case .pause:
@@ -189,6 +193,13 @@ public enum WatchTogetherSync {
         case .buffering:
             return .none
         }
+    }
+
+    /// One of the speeds the app offers (`SyncPolicy.speeds`), else nil: a peer's other rate is
+    /// ignored.
+    public static func allowedRate(_ rate: Double) -> Double? {
+        guard rate.isFinite else { return nil }
+        return SyncPolicy.speeds.first { abs($0 - rate) < 0.001 }
     }
 
     /// The rate to tell the group for a local change; nil for a seek, or a speed change while
@@ -214,6 +225,10 @@ public enum WatchTogetherText {
     public static let activityTitle = "F1 TV, watched together"
     /// A participant whose account can't play the shared video.
     public static let needsPremium = "This needs your own F1 TV Premium"
+    /// What was shared isn't a session's replay (highlights, a show, a live session): not opened.
+    public static let notAReplay = "Watch together only plays a session's replay"
+    /// The shared video couldn't be found or loaded.
+    public static let couldNotOpen = "Couldn't open what your friends are watching"
 
     /// The together button's menu heading: who else is watching.
     public static func watching(others: Int) -> String {

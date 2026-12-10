@@ -260,11 +260,12 @@
           "Tap **Close**, then **Watch multiview**. Wait for the feeds. " + CONTROLS,
           "Look along the top bar for **Watch together** (swipe the row of buttons sideways if they don't all fit).",
           "Tap **Close**. Tap **Race Weekend** and open a session that is live now if there is one (skip this step if nothing is live). Look at the top bar.",
+          "Tap **Close**. In **Archive**, open a video that is not a whole session (a highlights video or a show, for example from the São Paulo weekend's other videos). Tap the picture once and look at the top bar.",
           "End the call.",
         ],
       ),
       expect:
-        "Without a call there is no SharePlay button. On the call, the single player shows a round SharePlay button in its top bar, and the multiview a **Watch together** button with its name. A live session shows neither (watch together is for replays). After the call ends, the button goes within a couple of seconds.",
+        "Without a call there is no SharePlay button. On the call, the single player shows a round SharePlay button in its top bar, and the multiview a **Watch together** button with its name. A live session shows neither, nor does a highlights video or a show (watch together is for a session's replay). After the call ends, the button goes within a couple of seconds.",
       wrong: wrong("Say where the button showed or was missing.", true),
     },
 

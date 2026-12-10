@@ -8,6 +8,12 @@ import Multiview
 protocol WatchTogetherHost: AnyObject {
     /// The video shown (F1 TV's content id).
     var sharedContentId: Int? { get }
+    /// The video is a timed session (`TimingRef.isSession`), not highlights or a show.
+    var sharedIsSession: Bool { get }
+    /// It plays live: never followed (Watch together is for replays).
+    var sharedLive: Bool { get }
+    /// The feed whose seconds count, for a stream without dates (the main feed in the multiview).
+    var sharedChannelId: Int? { get }
     /// Started, without an error: its clock can be read and it can be moved.
     var sharedReady: Bool { get }
     var sharedReading: ClockReading { get }
@@ -21,6 +27,9 @@ protocol WatchTogetherHost: AnyObject {
 }
 
 extension MultiviewController: WatchTogetherHost {
+    var sharedLive: Bool { isLive }
+    var sharedChannelId: Int? { slots.first.flatMap { $0?.id } }
+
     var sharedReady: Bool {
         isPresented && !isLoading && errorText == nil && timeline != nil
     }
@@ -52,6 +61,8 @@ extension MultiviewController: WatchTogetherHost {
 }
 
 extension PlayerController: WatchTogetherHost {
+    var sharedLive: Bool { transport.isLive }
+
     var sharedReady: Bool {
         isPresented && !isLoading && errorText == nil && player != nil && transport.timeline != nil
     }

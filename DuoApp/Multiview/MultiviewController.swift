@@ -362,6 +362,7 @@ final class MultiviewController {
     var subtitlesContentId: Int? { currentItem?.contentId } // B8-SUB hook
     var sharedContentId: Int? { currentItem?.contentId } // B8-SP hook
     var sharedClock: (programDate: Date?, playerSeconds: Double) { timingClock() } // B8-SP hook
+    var sharedIsSession: Bool { currentItem?.timingRef?.isSession == true } // B8-SP hook
 
     /// Where a session starts: a replay with a recent bookmark resumes there, any other replay
     /// starts at 0, and a live session at the live edge.
@@ -2760,6 +2761,7 @@ final class MultiviewController {
         }
         guard resumeOnActive else { return }
         resumeOnActive = false
+        if watchTogether?.resumesWithGroup(multiview: true) == true { return } // B8-SP hook
         play()
     }
 

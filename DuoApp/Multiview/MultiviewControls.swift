@@ -262,7 +262,7 @@ struct MultiviewTopBar: View {
         if let moments = MomentsController.current { MomentsButton(moments: moments, onInteraction: onInteraction) } // B8-MOM hook
         if let tv = controller.tv, tv.gate.isOn(.tvAndDuo) { TVAirPlayChip(tv: tv) } // B8-TV hook
         if let tv = controller.tv, tv.gate.isOn(.tvAndDuo) { TVAirPlayChip(tv: tv, onInteraction: onInteraction) } // B8-TV hook
-        if let together = controller.watchTogether { WatchTogetherButton(together: together, multiview: true, onInteraction: onInteraction) } // B8-SP hook
+        if let together = controller.watchTogether, together.gate.isOn(.watchTogether) { WatchTogetherButton(together: together, multiview: true, onInteraction: onInteraction) } // B8-SP hook
         if !controller.channels.isEmpty {
             Button {
                 onInteraction()
