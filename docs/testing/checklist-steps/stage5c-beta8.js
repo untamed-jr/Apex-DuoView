@@ -85,6 +85,20 @@
     );
   }
 
+  // Sets up a Focus called "Watching a replay" with the app's filter, on the iPhone (once).
+  var FOCUS_SETUP = [
+    "Open the iPhone's **Settings** app (not Apex DuoView's) and tap **Focus**.",
+    "If there is no Focus named **Watching a replay**, tap **+** at the top right, then **Custom**, name it **Watching a replay**, pick any icon and colour, tap **Next**, then **Customise Focus**.",
+    "Open the Focus **Watching a replay**. Under **Allow Notifications**, tap **Apps** and make sure **Apex DuoView** is in the allowed list (add it if not).",
+    "Scroll down to **Focus Filters** and tap **Add Filter**. Tap **Apex DuoView**. (If a filter from Apex DuoView is already there, tap it instead.)",
+    "Choose **Watching a replay**, turn **Hold spoilers** on (green), and tap **Add** (or **Done**).",
+  ];
+
+  var FOCUS_ON =
+    "Swipe down from the top right corner to open Control Centre, tap **Focus**, and tap **Watching a replay** so it turns on. Close Control Centre.";
+  var FOCUS_OFF =
+    "Open Control Centre again, tap **Focus**, and tap **Watching a replay** so it turns off. Close Control Centre.";
+
   // ---------- The rows ----------
 
   Object.assign(window.STEPS, {
@@ -260,6 +274,80 @@
       expect:
         'While the multiview plays, Siri says only "Moment marked." (no lap, no time, no name) and the multiview keeps playing in front. A new row "Lap N · H:MM:SS" is in **My moments**, at the moment you spoke. With nothing playing, Siri says "Nothing is playing. Mark a moment while you watch." and nothing is added.',
       wrong: wrong(SHOT_PHONE, "Write down exactly what Siri said both times."),
+    },
+    // ===== B8-FOC Spoiler-safe Focus (on the phone: Focus filters need a real iPhone) =====
+
+    "s8-foc-settings": {
+      before: BEFORE_PHONE,
+      steps: S(OPEN_SETTINGS, [
+        TO_FEATURES,
+        "Find the row **Spoiler-safe Focus**. Read it, then tap **More** under it.",
+        "Read the page, then go back and tap **Done**.",
+      ]),
+      expect:
+        "The row reads \"A Focus filter that keeps this app's alerts and the Island quiet while you watch a replay.\" with its switch on. **More** opens **Spoiler-safe Focus** with three parts: **ADD THE FILTER TO A FOCUS** (four numbered steps: Settings › Focus, pick a Focus, Add Filter › Apex DuoView, choose Watching a replay, turn on Hold spoilers, Add); **WHILE THAT FOCUS IS ON** (alerts that could name a result are held; the Driver of the Day note doesn't come up; the Dynamic Island and the Lock Screen show only the session's name and the lap); **OTHER APPS** (\"Apex DuoView can't silence other apps…\", suggesting F1's own apps be silenced in the same Focus).",
+      wrong: wrong(SHOT_PHONE, "Copy any words that differ."),
+    },
+
+    "s8-foc-island": {
+      before:
+        BEFORE_PHONE +
+        " In Apex DuoView's Settings, **Dynamic Island** › **Show on the Lock Screen and Dynamic Island** is on.",
+      steps: S(
+        feature("Spoiler-safe Focus", true),
+        FOCUS_SETUP,
+        [FOCUS_ON],
+        OPEN_SETTINGS,
+        [TO_FEATURES, "Under **Spoiler-safe Focus**, read the white line.", DONE],
+        OPEN_RACE_PAGE,
+        WATCH,
+        [
+          "Go to the Home Screen (swipe up from the bottom) while the race plays. Look at the Dynamic Island, then touch and hold it to open it.",
+          "Lock the phone and look at the Lock Screen.",
+          "Unlock the phone. " + FOCUS_OFF,
+          "Wait 5 seconds and look at the Dynamic Island again (touch and hold it).",
+        ],
+      ),
+      expect:
+        'With the Focus on, Settings\' row has a white line "On now: a Focus is holding spoilers." While the race plays, the Island and the Lock Screen show only the session\'s name and the lap ("Lap 23/71" or "L23/71"): a grey ring with no number, no flag word, no position, no gaps. No red-flag or safety-car alert comes. Within about 3 seconds of turning the Focus off, the Island shows the flag colour, the car number, the position and the gaps again, as in beta 7.',
+      wrong: wrong(
+        SHOT_PHONE,
+        "Screenshot the Island or the Lock Screen while the Focus is on, and say what it showed.",
+      ),
+    },
+
+    "s8-foc-reminder": {
+      before: BEFORE_PHONE + " Do the row **s8-foc-island** first (the Focus is set up).",
+      steps: S([FOCUS_ON], OPEN_SETTINGS, [
+        "Scroll to the very bottom of Settings, to **Debug**, and tap **Test reminder in 1 minute**.",
+        DONE,
+        "Lock the phone and wait 1 minute.",
+        "Unlock the phone. " + FOCUS_OFF,
+      ]),
+      expect:
+        "The test reminder (a made-up session's name and start) still arrives while the Focus is on: reminders carry no result, so the filter lets them through. (Alerts that could name a result would be held; the app has none today.)",
+      wrong: wrong(
+        SHOT_PHONE,
+        "Say whether the reminder came, and whether Apex DuoView is in the Focus's allowed apps.",
+      ),
+    },
+
+    "s8-foc-off": {
+      before: BEFORE_PHONE + " Do the row **s8-foc-island** first (the Focus is set up).",
+      steps: S(
+        feature("Spoiler-safe Focus", false),
+        [FOCUS_ON],
+        OPEN_RACE_PAGE,
+        WATCH,
+        [
+          "Go to the Home Screen while the race plays and look at the Dynamic Island (touch and hold it).",
+          FOCUS_OFF,
+        ],
+        feature("Spoiler-safe Focus", true),
+      ),
+      expect:
+        "With the app's **Spoiler-safe Focus** switch off, the Focus changes nothing: the Island shows the flag, the car, the position and the gaps, as in beta 7, while the Focus is on.",
+      wrong: wrong(SHOT_PHONE),
     },
   });
 })();

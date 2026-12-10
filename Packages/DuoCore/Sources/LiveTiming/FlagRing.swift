@@ -27,6 +27,7 @@ public struct FlagRingState: Codable, Sendable, Hashable {
     public var behind: String?
     /// The picture is not moving (so nothing new is coming).
     public var paused: Bool
+    public var quiet: Bool? // B8-FOC hook: a Focus holds spoilers; the views draw the ring grey
 
     public init(
         ring: RingColour, ringLabel: String? = nil, flagWord: String = "GREEN", number: String = "1", tla: String = "",

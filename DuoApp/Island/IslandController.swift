@@ -237,6 +237,7 @@ final class IslandController {
                 revision: timing.sessionRevision)
             state = FlagRing.state(at: t, session: session, favourite: favourite, paused: !timing.pictureMoving)
         }
+        if SpoilerFocusController.holding, let shown = state { state = SpoilerFocus.quiet(shown) } // B8-FOC hook
         // The state at the new time goes out in this step, past the throttle; with none there,
         // the activity ends (nothing from before the seek stays on the Lock Screen). Judged once
         // the player gives a picture time again (it can have none for a moment as it seeks).
@@ -261,6 +262,7 @@ final class IslandController {
         if let t {
             push = ticker.tick(state: state, t: t, now: ProcessInfo.processInfo.systemUptime, alertsOn: alertsOn)
         }
+        if SpoilerFocusController.holding { push?.alert = nil } // B8-FOC hook: held, not shown
 
         switch command {
         case .request:

@@ -118,6 +118,7 @@ final class ReminderService: NSObject, UNUserNotificationCenterDelegate {
         content.body = reminder.body
         content.sound = .default
         content.userInfo = ["weekendKey": reminder.weekendKey, "contentId": reminder.contentId]
+        content.filterCriteria = SpoilerFocus.criteria(.reminder) // B8-FOC hook
         let calendar = CalendarService.gregorian
         var when = calendar.dateComponents([.year, .month, .day, .hour, .minute, .second], from: reminder.fireAt)
         // The components are Gregorian: without their calendar, a phone set to the Japanese or

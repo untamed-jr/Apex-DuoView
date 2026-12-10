@@ -108,6 +108,7 @@ final class VoteController {
             let session = timing.loadedSession, let t = timing.pictureTime,
             offered(item: item, session: session, at: t, noteOpen: false, askedFor: settings.voteAskedFor)
         else { return }
+        if SpoilerFocusController.holding { return } // B8-FOC hook: a Focus holds spoilers
         show(for: item.contentId, generation: generation)
     }
 
