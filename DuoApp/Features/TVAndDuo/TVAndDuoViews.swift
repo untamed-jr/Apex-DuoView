@@ -8,12 +8,15 @@ import UIKit
 /// tap, so the system's AirPlay list opens from anywhere on the chip.
 struct TVAirPlayChip: View {
     let tv: TVAndDuoController
+    /// The top bar's touch: keeps the controls showing while the AirPlay list is used.
+    let onInteraction: @MainActor () -> Void
 
     var body: some View {
         MultiviewChromeLabel(title: TVText.chip, systemImage: "airplayvideo", lit: tv.onTV)
             .overlay {
                 ClearRoutePicker()
             }
+            .simultaneousGesture(TapGesture().onEnded { onInteraction() })
             .fixedSize()
             .accessibilityElement(children: .contain)
     }

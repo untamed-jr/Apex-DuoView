@@ -1878,7 +1878,7 @@ final class MultiviewController {
         // Then and Now's silence multiplies it while the classic has the sound.
         let volume = muted ? 1 : feedVolume * classicSilence
         if feed.player.volume != volume { feed.player.volume = volume }
-        if let tv, tv.gate.isOn(.tvAndDuo) { feed.player.allowsExternalPlayback = tv.allowsExternal(channelId: feed.channelId) } // B8-TV hook
+        if let tv, tv.gate.isOn(.tvAndDuo), feed.player.allowsExternalPlayback != tv.allowsExternal(channelId: feed.channelId) { feed.player.allowsExternalPlayback = tv.allowsExternal(channelId: feed.channelId) } // B8-TV hook
         if isMain(feed) {
             feed.item.preferredMaximumResolution = .zero
             feed.item.preferredPeakBitRate = 0
@@ -2256,6 +2256,7 @@ final class MultiviewController {
     private func timingClock() -> (programDate: Date?, playerSeconds: Double) {
         guard let main = mainFeed, main.ready else { return (programDate: nil, playerSeconds: .nan) }
         let now = main.item.currentTime()
+        if let tv, tv.gate.isOn(.tvAndDuo) { return tv.clock(date: main.item.currentDate(), seconds: now.isNumeric ? now.seconds : .nan, channelId: main.channelId, content: currentItem?.contentId) } // B8-TV hook
         return (programDate: main.item.currentDate(), playerSeconds: now.isNumeric ? now.seconds : .nan)
     }
 

@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 
 @testable import Multiview
@@ -65,6 +66,44 @@ import Testing
         _ = tv.read(main: 1, onTV: true, audio: 1)
         tv.reset()
         #expect(tv == TVHandover())
+    }
+
+    @Test func aDatedReadingIsKeptAsItIs() {
+        var keeper = TVDateKeeper()
+        let date = Date(timeIntervalSince1970: 1_000)
+        let kept = keeper.date(read: date, playerSeconds: 40, channelId: 1, content: 9, onTV: true)
+        #expect(kept == date)
+    }
+
+    @Test func onTheTVAnUndatedReadingTakesTheFeedsLastOffset() {
+        var keeper = TVDateKeeper()
+        _ = keeper.date(
+            read: Date(timeIntervalSince1970: 1_000), playerSeconds: 40, channelId: 1, content: 9, onTV: false)
+        // 960 + 100: the picture's own time, not an estimate.
+        let filled = keeper.date(read: nil, playerSeconds: 100, channelId: 1, content: 9, onTV: true)
+        #expect(filled == Date(timeIntervalSince1970: 1_060))
+    }
+
+    @Test func offTheTVOrWithoutAnOffsetNoDateIsMadeUp() {
+        var keeper = TVDateKeeper()
+        _ = keeper.date(
+            read: Date(timeIntervalSince1970: 1_000), playerSeconds: 40, channelId: 1, content: 9, onTV: false)
+        let offTV = keeper.date(read: nil, playerSeconds: 100, channelId: 1, content: 9, onTV: false)
+        let otherFeed = keeper.date(read: nil, playerSeconds: 100, channelId: 2, content: 9, onTV: true)
+        let noTime = keeper.date(read: nil, playerSeconds: .nan, channelId: 1, content: 9, onTV: true)
+        #expect(offTV == nil)
+        #expect(otherFeed == nil)
+        #expect(noTime == nil)
+    }
+
+    @Test func anotherVideoForgetsTheOffsets() {
+        var keeper = TVDateKeeper()
+        _ = keeper.date(
+            read: Date(timeIntervalSince1970: 1_000), playerSeconds: 40, channelId: 1, content: 9, onTV: true)
+        let next = keeper.date(read: nil, playerSeconds: 100, channelId: 1, content: 10, onTV: true)
+        #expect(next == nil)
+        keeper.reset()
+        #expect(keeper == TVDateKeeper())
     }
 
     @Test func words() {

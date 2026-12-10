@@ -36,6 +36,42 @@ public struct TVHandover: Equatable, Sendable {
     }
 }
 
+/// The main feed's program date while it plays on the TV. AirPlay may not pass the stream's dates
+/// on (`currentDate()` reads nil), and the picture clock's fallback (the session's start plus the
+/// player's seconds) can run ahead of the picture when the stream starts before the session. So
+/// each dated reading's offset (program date minus player seconds) is kept per feed, and while the
+/// feed is on the TV an undated reading gets its date from it: the picture's own time, never ahead.
+public struct TVDateKeeper: Equatable, Sendable {
+    /// The video the offsets belong to.
+    private var content: Int?
+    /// Channel id to program date (seconds since 1970) minus player seconds.
+    private var offsets: [Int: Double] = [:]
+
+    public init() {}
+
+    /// One reading of the main feed: its date (nil: none came), its player seconds, which feed of
+    /// which video it is, and whether it plays on the TV. The date to use: the one read, else one
+    /// filled in from the feed's last dated reading while on the TV, else none.
+    public mutating func date(read: Date?, playerSeconds: Double, channelId: Int, content: Int?, onTV: Bool) -> Date? {
+        if content != self.content {
+            self.content = content
+            offsets = [:]
+        }
+        guard playerSeconds.isFinite else { return read }
+        if let read {
+            offsets[channelId] = read.timeIntervalSince1970 - playerSeconds
+            return read
+        }
+        guard onTV, let offset = offsets[channelId] else { return nil }
+        return Date(timeIntervalSince1970: offset + playerSeconds)
+    }
+
+    /// The multiview closed, or the switch went off.
+    public mutating func reset() {
+        self = TVDateKeeper()
+    }
+}
+
 /// The words of TV and Duo.
 public enum TVText {
     /// The top bar's AirPlay chip.

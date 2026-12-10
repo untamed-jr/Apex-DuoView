@@ -12,6 +12,9 @@ import Observation
 ///   main tile's "On your TV" note and the AirPlay chip's lit icon.
 /// - When the TV takes a main feed that isn't the one heard, the sound moves to it once
 ///   (`TVHandover`), so the TV plays the main feed's sound; the other tiles stay muted as today.
+/// - While the main feed is on the TV and AirPlay passes no program date, the timing's clock takes
+///   one kept from the feed's last dated reading (`clock`, `TVDateKeeper`), so the tower, the radio
+///   and the Island stay with the TV's picture.
 /// - Switched off: every feed's player may go to the TV again, as in beta 7 (AVPlayer's default),
 ///   and nothing here runs.
 @MainActor
@@ -25,6 +28,7 @@ final class TVAndDuoController {
     @ObservationIgnored let gate: FeatureGate
     @ObservationIgnored private weak var multiview: MultiviewController?
     @ObservationIgnored private var handover = TVHandover()
+    @ObservationIgnored private var dates = TVDateKeeper()
     @ObservationIgnored private var tickTask: Task<Void, Never>?
     /// Bumped by every observation pass, so a stale one's `onChange` does nothing.
     @ObservationIgnored private var watchToken = 0
@@ -51,6 +55,16 @@ final class TVAndDuoController {
     /// Whether a feed's player may play on the TV (the multiview's `applyRole` asks while on).
     func allowsExternal(channelId: Int) -> Bool {
         TVRoute.allowsExternal(channelId: channelId, main: multiview?.slots.first.flatMap { $0?.id })
+    }
+
+    /// The main feed's clock for the timing (the multiview's `timingClock` asks while on): its date
+    /// as read, or, while it plays on the TV and AirPlay passes no date, one kept from its last dated
+    /// reading (`TVDateKeeper`).
+    func clock(date: Date?, seconds: Double, channelId: Int, content: Int?) -> (
+        programDate: Date?, playerSeconds: Double
+    ) {
+        let filled = dates.date(read: date, playerSeconds: seconds, channelId: channelId, content: content, onTV: onTV)
+        return (programDate: filled, playerSeconds: seconds)
     }
 
     private func switched(on: Bool) {
@@ -95,6 +109,7 @@ final class TVAndDuoController {
         tickTask?.cancel()
         tickTask = nil
         handover.reset()
+        dates.reset()
         if onTV { onTV = false }
     }
 
