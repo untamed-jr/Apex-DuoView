@@ -245,7 +245,6 @@ public struct DirectorCoach: Sendable {
 
 /// The chip's words.
 public enum DirectorText {
-    public static let show = "Show onboards"
     public static let dismiss = "Dismiss"
     public static let hint = "Puts both onboards in the multiview"
 
