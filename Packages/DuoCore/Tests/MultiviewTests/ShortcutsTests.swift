@@ -86,7 +86,7 @@ import Testing
     @Test func noWordNamesAResult() {
         let words = [
             ShortcutText.openingMultiview, ShortcutText.openingFeed, ShortcutText.noSession, ShortcutText.signIn,
-            ShortcutText.openingOnboard, ShortcutText.noOnboard, ShortcutText.noDrivers, ShortcutText.openingBoard,
+            ShortcutText.openingOnboard, ShortcutText.noOnboard, ShortcutText.openingBoard,
             ShortcutText.openingLamp, ShortcutText.openingCalendar, ShortcutText.marked, ShortcutText.nothingPlaying,
             ShortcutText.cannotMark, ShortcutText.momentsFull, ShortcutText.momentsOff, ShortcutText.off,
         ]

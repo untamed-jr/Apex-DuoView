@@ -196,7 +196,7 @@
         "Go to the Home Screen and swipe down in its middle to open Search. Type **multiview**.",
       ],
       expect:
-        "Under Apex DuoView, the Shortcuts app shows four tiles: **Multiview**, **Onboard**, **Kitchen Board** and **Next session** (red tiles). Search shows Apex DuoView's **Multiview** shortcut. Nothing needed the app to be opened first.",
+        "Under Apex DuoView, the Shortcuts app shows five tiles: **Multiview**, **Onboard**, **Kitchen Board**, **Next session** and **Mark a moment** (red tiles). Search shows Apex DuoView's **Multiview** shortcut. Nothing needed the app to be opened first.",
       wrong: wrong(SHOT_PHONE, "Say which tiles are missing or named differently."),
     },
 

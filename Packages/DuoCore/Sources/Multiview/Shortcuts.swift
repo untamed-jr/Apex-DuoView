@@ -103,7 +103,6 @@ public enum ShortcutText {
     public static let signIn = "Open Apex DuoView and sign in to F1 TV first."
     public static let openingOnboard = "Opening the onboard."
     public static let noOnboard = "That driver has no onboard in this session."
-    public static let noDrivers = "Watch a session first, so Apex DuoView knows its drivers."
     public static let openingBoard = "Opening the Kitchen Board."
     public static let openingLamp = "Nothing is live. Opening the Countdown Lamp."
     public static let openingCalendar = "Opening the calendar."
