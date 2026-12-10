@@ -64,17 +64,36 @@ public struct WatchStatus: Codable, Sendable, Equatable {
     public var totalLaps: Int?
     /// The picture moves.
     public var playing: Bool
+    /// When the phone sent it (its clock), stamped as it goes; the phone sends it again every
+    /// `refreshSeconds` while a session is in hand.
+    public var sentAt: Date?
 
-    public init(event: String?, session: String?, lap: Int? = nil, totalLaps: Int? = nil, playing: Bool) {
+    /// How often the phone sends the status again while a session is in hand.
+    public static let refreshSeconds: TimeInterval = 30
+    /// A status older than this is from a phone app that stopped without saying so: the watch
+    /// shows nothing playing.
+    public static let staleSeconds: TimeInterval = 75
+
+    public init(
+        event: String?, session: String?, lap: Int? = nil, totalLaps: Int? = nil, playing: Bool, sentAt: Date? = nil
+    ) {
         self.event = event
         self.session = session
         self.lap = lap
         self.totalLaps = totalLaps
         self.playing = playing
+        self.sentAt = sentAt
     }
 
     /// Nothing plays.
     public static let none = WatchStatus(event: nil, session: nil, playing: false)
+
+    /// What to show at `now`: this, or nothing playing once it is `staleSeconds` old (either way
+    /// of the clock, as the two clocks can differ). Unstamped is never stale.
+    public func shown(at now: Date) -> WatchStatus {
+        guard session != nil, let sentAt, abs(now.timeIntervalSince(sentAt)) >= Self.staleSeconds else { return self }
+        return .none
+    }
 }
 
 /// Which stretch of the picture a message belongs to: `run` is the phone app's launch, `count`
@@ -288,6 +307,9 @@ public enum WatchText {
 
     // MARK: The phone (Settings › New in beta 8)
 
+    /// The build has no watch app in it: only a build made with `--watch` does.
+    public static let notInBuild =
+        "This build has no watch app. Install watchOS 27 in Xcode › Settings › Components, then build with scripts/install-on-duo.sh --watch."
     public static let notPaired = "No Apple Watch is paired with this iPhone."
     public static let notInstalled = "Install Apex DuoView on your watch from the Watch app on this iPhone."
     public static let openOnWatch = "Keep Apex DuoView open on your watch while you watch: flags reach it only then."

@@ -112,6 +112,21 @@ import Testing
 
     // MARK: The watch's switches
 
+    @Test func aStatusFromAPhoneThatWentQuietGoesStale() {
+        let sent = Date(timeIntervalSince1970: 1_000_000)
+        let status = WatchStatus(event: "E", session: "Race", lap: 3, playing: true, sentAt: sent)
+        #expect(status.shown(at: sent.addingTimeInterval(60)) == status)
+        #expect(status.shown(at: sent.addingTimeInterval(WatchStatus.staleSeconds)) == .none)
+        // A watch clock behind the phone's by as much: stale too.
+        #expect(status.shown(at: sent.addingTimeInterval(-WatchStatus.staleSeconds)) == .none)
+        // Unstamped, or nothing playing: as it is.
+        var plain = status
+        plain.sentAt = nil
+        #expect(plain.shown(at: sent.addingTimeInterval(3_600)) == plain)
+        #expect(WatchStatus.none.shown(at: sent) == .none)
+        #expect(WatchStatus.refreshSeconds * 2 < WatchStatus.staleSeconds)
+    }
+
     @Test func switchesStartOnAndKeepTheirValue() {
         let store = MemoryStore()
         let options = WatchOptions(store: store)

@@ -89,7 +89,7 @@ struct StatusList: View {
 
     @ViewBuilder
     private var status: some View {
-        let s = model.screen.status
+        let s = model.status
         if let session = s.session {
             VStack(alignment: .leading, spacing: 2) {
                 if let event = s.event {

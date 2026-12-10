@@ -16,10 +16,12 @@ public struct WatchFeedInput: Sendable {
     public var favourite: String?
     /// The haptics' events that came since the last look, oldest first.
     public var events: [CompanionEvent]
+    /// The watch app is on the watch's screen, so a flag can reach it now.
+    public var reachable: Bool
 
     public init(
         session: LoadedSession?, t: UTCms?, generation: Int?, playing: Bool, favourite: String?,
-        events: [CompanionEvent] = []
+        events: [CompanionEvent] = [], reachable: Bool = true
     ) {
         self.session = session
         self.t = t
@@ -27,6 +29,7 @@ public struct WatchFeedInput: Sendable {
         self.playing = playing
         self.favourite = favourite
         self.events = events
+        self.reachable = reachable
     }
 }
 
@@ -69,6 +72,9 @@ public struct WatchFeed: Sendable {
     private var lastFlagT: UTCms?
     /// Events just after the picture, kept for the next look.
     private var held: [CompanionEvent] = []
+    /// The seek count moved while the player had no picture time: the watch was cleared, and
+    /// the landing starts the epoch afresh.
+    private var seekPending = false
 
     public init(run: String) {
         self.run = run
@@ -79,11 +85,13 @@ public struct WatchFeed: Sendable {
     /// One look. The messages to send, in order.
     public mutating func step(_ input: WatchFeedInput) -> [WatchMessage] {
         guard let session = input.session else { return idle() }
-        // The player has no picture time for a moment (it seeks, it loads): wait for it.
-        guard let t = input.t else { return [] }
-        var out: [WatchMessage] = []
         let id = "\(session.info.key.map { String($0) } ?? "")|\(session.info.path)"
-        var seeked = false
+        // The player has no picture time for a moment (it seeks, it loads): wait for it. A seek
+        // seen meanwhile clears the watch at once (the last status in a new epoch).
+        guard let t = input.t else { return seekWithoutPicture(id: id, generation: input.generation) }
+        var out: [WatchMessage] = []
+        var seeked = seekPending
+        seekPending = false
         if id != sessionID {
             sessionID = id
             seeked = true
@@ -105,10 +113,11 @@ public struct WatchFeed: Sendable {
             out.append(message(.status(status)))
         }
         // A seek drops whatever came before it (it may be from after the new picture time), and
-        // the paused picture sends nothing.
+        // the paused picture sends nothing. Nor does a watch whose app isn't on screen: what it
+        // can't receive is not counted as sent (no green for a flag it never showed).
         let candidates = held + input.events
         held = []
-        guard !seeked, input.playing, let from = previousT else {
+        guard !seeked, input.playing, input.reachable, let from = previousT else {
             if !seeked, t >= (previousT ?? .min) { previousT = t }
             boardBefore = input.playing ? KitchenBoard.flag(at: t, session: session) : nil
             return out
@@ -150,6 +159,20 @@ public struct WatchFeed: Sendable {
 
     // MARK: Pieces
 
+    /// No picture time: a moved seek count (same session) clears the watch now; otherwise wait.
+    private mutating func seekWithoutPicture(id: String, generation: Int?) -> [WatchMessage] {
+        guard id == sessionID, let last = lastGeneration, let now = generation, last != now else { return [] }
+        lastGeneration = now
+        epoch += 1
+        seekPending = true
+        greenWanted = false
+        lastFlagT = nil
+        held = []
+        boardBefore = nil
+        guard let status = lastStatus else { return [] }
+        return [message(.status(status))]
+    }
+
     private mutating func newEpoch(at t: UTCms) {
         epoch += 1
         previousT = t
@@ -167,6 +190,7 @@ public struct WatchFeed: Sendable {
         previousT = nil
         boardBefore = nil
         held = []
+        seekPending = false
         guard lastStatus != WatchStatus.none else { return [] }
         lastStatus = WatchStatus.none
         return [message(.status(.none))]

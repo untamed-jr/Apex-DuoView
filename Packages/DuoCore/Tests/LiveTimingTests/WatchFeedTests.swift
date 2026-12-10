@@ -117,14 +117,44 @@ import Testing
         #expect(again.first?.epoch.count == 2)
     }
 
-    @Test func noPictureTimeWaits() {
+    @Test func noPictureTimeWaitsButASeekClearsTheWatchAtOnce() {
         var feed = WatchFeed(run: "r")
-        _ = feed.step(Self.input(Self.race(), 10_000))
+        let first = feed.step(Self.input(Self.race(), 10_000))
+        // No picture time, same seek count: nothing.
+        #expect(
+            feed.step(WatchFeedInput(session: Self.race(), t: nil, generation: 0, playing: true, favourite: "12"))
+                .isEmpty)
+        // The count moved: the last status again, in a new epoch, which clears the watch.
         let out = feed.step(
             WatchFeedInput(session: Self.race(), t: nil, generation: 1, playing: true, favourite: "12"))
-        #expect(out.isEmpty)
-        // The seek is seen when picture time is back.
-        #expect(feed.step(Self.input(Self.race(), 5_000, generation: 1)).first?.epoch.count == 2)
+        #expect(out.map(\.epoch.count) == [2])
+        #expect(Self.statuses(out) == Self.statuses(first))
+        #expect(
+            feed.step(WatchFeedInput(session: Self.race(), t: nil, generation: 1, playing: true, favourite: "12"))
+                .isEmpty)
+        // The landing starts the epoch afresh, with the status at the new picture time.
+        #expect(feed.step(Self.input(Self.race(), 5_000, generation: 1)).map(\.epoch.count) == [3])
+    }
+
+    @Test func nothingCountsAsSentWhileTheWatchAppIsOffScreen() {
+        var feed = WatchFeed(run: "r")
+        let session = Self.race()
+        _ = feed.step(Self.input(session, 20_000))
+        let sc = CompanionEvent(t: Self.s + 30_000, lap: 5, kind: .safetyCar)
+        var out: [WatchMessage] = []
+        var t: Int64 = 20_000
+        while t < 45_000 {
+            t += 250
+            let due = sc.t <= Self.s + t && sc.t > Self.s + t - 250 ? [sc] : []
+            out += feed.step(
+                WatchFeedInput(
+                    session: session, t: Self.s + t, generation: 0, playing: true, favourite: nil, events: due,
+                    reachable: false))
+        }
+        #expect(Self.flags(out).isEmpty)
+        // The app comes on screen during the safety car: no green when the track clears, for a
+        // flag it never showed.
+        #expect(Self.flags(Self.play(&feed, session, from: 45_000, to: 65_000, favourite: nil)).isEmpty)
     }
 
     // MARK: The haptics' events

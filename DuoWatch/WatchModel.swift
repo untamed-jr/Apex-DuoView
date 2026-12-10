@@ -14,12 +14,16 @@ final class WatchModel {
     /// The clock the screen was last read at (seconds, monotonic): moves on with each message and
     /// when a flag's 5 seconds are over, so the view redraws then.
     private(set) var now: TimeInterval = ProcessInfo.processInfo.systemUptime
+    /// The wall clock, moved on with each message and every 15 s: a status the phone stopped
+    /// refreshing goes stale against it (`WatchStatus.shown(at:)`).
+    private(set) var wallNow = Date()
     private(set) var pitOn: Bool
     private(set) var fastestLapOn: Bool
 
     @ObservationIgnored private let options: WatchOptions
     @ObservationIgnored private var receiver: WatchReceiver?
     @ObservationIgnored private var expiry: Task<Void, Never>?
+    @ObservationIgnored private var clock: Task<Void, Never>?
 
     init() {
         let options = WatchOptions(store: WatchDefaultsStore())
@@ -31,11 +35,27 @@ final class WatchModel {
     /// The flag on screen now, if any.
     var flag: WatchShownFlag? { screen.flag(at: now) }
 
-    /// Starts listening to the phone (once).
+    /// What plays, or nothing once the phone has stopped refreshing it.
+    var status: WatchStatus { screen.status.shown(at: wallNow) }
+
+    /// Starts listening to the phone (once). Messages are taken on the main queue in the order
+    /// WatchConnectivity delivered them.
     func start() {
         guard receiver == nil, WCSession.isSupported() else { return }
         receiver = WatchReceiver { [weak self] message in
-            Task { @MainActor in self?.receive(message) }
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated { self?.receive(message) }
+            }
+        }
+        clock = Task { [weak self] in
+            while !Task.isCancelled {
+                do {
+                    try await Task.sleep(for: .seconds(15))
+                } catch {
+                    return
+                }
+                self?.wallNow = Date()
+            }
         }
     }
 
@@ -53,6 +73,7 @@ final class WatchModel {
     func receive(_ message: WatchMessage) {
         let t = ProcessInfo.processInfo.systemUptime
         now = t
+        wallNow = Date()
         let values = WatchOptions.Values(pit: pitOn, fastestLap: fastestLapOn)
         guard let haptic = screen.receive(message, now: t, options: values) else { return }
         WKInterfaceDevice.current().play(Self.hapticType(haptic))
