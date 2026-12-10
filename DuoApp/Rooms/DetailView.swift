@@ -68,6 +68,7 @@ struct DetailView: View {
                     if context.isSignedIn {
                         multiviewEntry(detail)
                         feeds(detail)
+                        MomentsSection(item: item, detail: detail, context: context) // B8-MOM hook
                     }
                 }
             }

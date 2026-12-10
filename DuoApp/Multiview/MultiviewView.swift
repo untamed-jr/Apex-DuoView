@@ -371,6 +371,7 @@ struct MultiviewView: View {
         .predictionsSheet(model.predictions, timing: controller.timing)
         .cornerPickerSheet(model.experiments.isOn(.watchThisCorner) ? model.corner : nil) // E26 hook
         .tentPanel(model.experiments.isOn(.tent) ? model.tent : nil, fold: fold) // E28 hook
+        .momentsSheet(model.moments) // B8-MOM hook
         .fewerFeedsPrompt(controller, enabled: !editorShowing)
         .task(id: HideTimer(touch: controlsTouch, shown: controlsShown, pinned: controlsPinned)) {
             await hideControlsLater()
@@ -405,6 +406,7 @@ struct MultiviewView: View {
             // Then and Now closes with the cover (the classic stops).
             model.thenAndNow.detach(host: controller)
             if model.experiments.isOn(.watchThisCorner) { model.corner?.stop() } // E26 hook
+            model.moments?.sheetShown = false // B8-MOM hook
         }
         // Driver of the Day's ticks and F1's vote page in a sheet (the race plays on behind it).
         // No note is offered, and no recap played or marked, while one of this multiview's
@@ -414,6 +416,7 @@ struct MultiviewView: View {
             covered: editor != nil || editorShowing || controller.asksFewerFeeds || model.predictions.sheetShown
                 || model.thenAndNow.sheetShown(for: controller, paneAsSheet: thenAndNowAsSheet)
                 || (model.experiments.isOn(.watchThisCorner) && model.corner?.picking == true) // E26 hook: the corner picker
+                || model.moments?.sheetShown == true // B8-MOM hook: the moments sheet
                 || pickersShown > 0)
         // The cover reads the fold too: the root's reader sits under the cover, and may not see
         // a change while the cover is up. Both write the same full-screen values; `FoldState`

@@ -259,6 +259,7 @@ struct MultiviewTopBar: View {
         if let corner, corner.gate.isOn(.watchThisCorner) { CornerButton(corner: corner, iconOnly: false, onInteraction: onInteraction) } // E26 hook
         if let voice, voice.gate.isOn(.voiceQuestions) { AskButton(voice: voice, host: controller, onInteraction: onInteraction) } // E27 hook
         if let tent, tent.isEnabled { TentButton(tent: tent, iconOnly: false, onInteraction: onInteraction) } // E28 hook
+        if let moments = MomentsController.current { MomentsButton(moments: moments, onInteraction: onInteraction) } // B8-MOM hook
         if !controller.channels.isEmpty {
             Button {
                 onInteraction()
