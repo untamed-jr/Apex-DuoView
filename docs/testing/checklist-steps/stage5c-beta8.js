@@ -184,11 +184,12 @@
         [
           CONTROLS,
           "Look along the bar at the top of the multiview (swipe it sideways if it scrolls).",
+          "Tap **Close** (the ✕ at the top left). On the race's page, tap the first feed in the list of feeds (not **Watch multiview**). Wait 10 seconds; if the buttons have gone, tap the picture once. Look along the bar at the top of the single player, then tap **Close**.",
         ],
         feature("My moments", true),
       ),
       expect:
-        "With **My moments** off, the race's page has no **MY MOMENTS** heading, and the multiview's top bar has no **Moments** chip. Everything else is as in beta 7. Turned back on (the last steps), the moment you marked is still there.",
+        "With **My moments** off, the race's page has no **MY MOMENTS** heading, the multiview's top bar has no **Moments** chip, and the single player's top bar has no bookmark button. Everything else is as in beta 7. Turned back on (the last steps), the moment you marked is still there.",
       wrong: wrong(SHOT_SIM),
     },
     "s8-mom-later": {
