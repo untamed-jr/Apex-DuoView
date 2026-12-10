@@ -41,7 +41,7 @@ v1.0-beta.8 section. In short:
   app makes itself aren't told to the group; a move from the single player to the multiview leaves
   the session if F1 TV's stop request takes over 3 s.
 - **TV and Duo:** a multiview opened with the TV already chosen can fall back to the timing's
-  estimate (a cheap guard is ready); a refreshed live feed could take an old date offset (N5:
+  estimate (a cheap guard was proposed, not built); a refreshed live feed could take an old date offset (N5:
   compare the item weakly); a pause, a freeze or a black picture in picture at the handover.
 - **Siri and Shortcuts:** the driver list is the last loaded session's; a Mark button in the
   single player; a cold launch against Siri's time limit.

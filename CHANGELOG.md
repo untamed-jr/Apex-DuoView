@@ -12,9 +12,9 @@ and a live weekend) and only the fixes it turns up.
 Beta 8 is built (build 48, with builds 46 and 47 from before it) and has not been tried on the
 phone or compiled on a Mac. It adds ten features before v1.0, picked by the owner on 2026-12-10
 ("Lets do all of it before the release"): five that keep in step with the picture (car telemetry,
-weather, the auto director, flags on an Apple Watch, my moments), three that reach beyond one phone
-(watch together with SharePlay, the TV and the Duo, the watch) and three that stay out of the way
-(Siri and Shortcuts, a spoiler-safe Focus, subtitles in the multiview). Unlike beta 7's
+weather, the auto director, flags on an Apple Watch, my moments), two that reach beyond one phone
+(watch together with SharePlay, the TV and the Duo) and three that stay out of the way (Siri and
+Shortcuts, a spoiler-safe Focus, subtitles in the multiview). Unlike beta 7's
 experiments, each is **on** until you turn it off in Settings › New in beta 8; with one switched
 off, that part of the app is as in build 47. Nothing in them reaches past the picture: a scrub back
 clears what came later within 250 ms, and nothing is stored before the picture reaches it.
@@ -53,7 +53,7 @@ published as a pre-release before testing, and the one test round now covers bet
     there is no light.
   - It reads the car's CarData at picture time and never ahead of it, and hides when no sample is
     within 2 s of the picture.
-  - Each strip follows its own tile's picture: Mirror Lap's held onboard reads its own, later
+  - Each strip follows its own tile's picture: Mirror Lap's held onboard reads its own, earlier
     moment, and a frozen tile shows no strip.
   - A narrow tile shows only the speed and gear.
   - A hidden driver card keeps its strip.
@@ -439,8 +439,8 @@ is checked there and fixed in rc.1 if it shows.
 - **TV and Duo:**
   - A multiview opened with the TV already chosen has no dated reading for its first main feed: if
     AirPlay passes no dates, the timing falls back to its estimate, which can run ahead of the TV.
-    A cheap guard is ready: if another tile of the same video has a date, show no picture time
-    rather than the estimate.
+    A cheap guard was proposed, not built: if another tile of the same video has a date, show no
+    picture time rather than the estimate.
   - N5: a refreshed live main feed on the TV with no dates could take the old stream's date offset
     if iOS reuses the old item's memory (four rare conditions at once). Fix: hold the item weakly
     and compare it.
@@ -512,7 +512,7 @@ when unset): a small change for rc.1.
 - **B8-TV, TV and Duo:** `--grep '^B8-TV[ :]'`; `DuoApp/Features/TVAndDuo/`; the hook lines in
   `MultiviewController` (the property, `applyRole` and `timingClock()`), `MultiviewControls`' top
   bar, `MultiviewView`'s tile and `AppModel`; DuoCore's `TVAndDuo.swift` and its tests. The newest,
-  "B8-TV: merge fix: one AirPlay chip in the top bar", goes first: it puts back a line the next
+  "B8-TV: merge fix: one AirPlay chip in the top bar", goes first: it puts back a line a later
   revert takes out.
 - **B8-SP, Watch together:** `--grep '^B8-SP[ :]'`; `DuoApp/Features/WatchTogether/`; the hook lines
   in `MultiviewController`, `PlayerController`, `MultiviewControls`, `PlayerControls` and
