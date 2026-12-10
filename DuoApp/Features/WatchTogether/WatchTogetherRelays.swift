@@ -2,27 +2,10 @@ import AVFoundation
 import Foundation
 import Multiview
 
-/// B8-SP: the single player's coordinator names its item by the video (`WatchTogetherPlan
-/// .itemIdentifier`), not by its stream's URL, which differs for every account and feed. Called on
-/// AVFoundation's own queue: it holds only the identifier.
-final class SharedItemIdentity: NSObject, AVPlayerPlaybackCoordinatorDelegate, Sendable {
-    let identifier: String
-
-    init(identifier: String) {
-        self.identifier = identifier
-    }
-
-    func playbackCoordinator(_ coordinator: AVPlayerPlaybackCoordinator, identifierFor playerItem: AVPlayerItem)
-        -> String
-    {
-        identifier
-    }
-}
-
-/// B8-SP: the multiview's coordinator's commands, on AVFoundation's own queue, read into plain
-/// values (`SharedCommand`) and handed to the main actor, where the controller applies them and
-/// then lets the coordinator know.
-final class MultiviewCommandRelay: NSObject, AVPlaybackCoordinatorPlaybackControlDelegate, Sendable {
+/// B8-SP: the session's coordinator's commands, on AVFoundation's own queue, read into plain
+/// values (`SharedCommand`, in the group's time) and handed to the main actor, where the
+/// controller applies them and then lets the coordinator know.
+final class SharedCommandRelay: NSObject, AVPlaybackCoordinatorPlaybackControlDelegate, Sendable {
     private let deliver: @Sendable (SharedCommand, CompletionBox) -> Void
 
     init(deliver: @escaping @Sendable (SharedCommand, CompletionBox) -> Void) {

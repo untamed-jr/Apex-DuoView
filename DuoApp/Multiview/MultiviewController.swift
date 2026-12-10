@@ -361,6 +361,7 @@ final class MultiviewController {
     }
     var subtitlesContentId: Int? { currentItem?.contentId } // B8-SUB hook
     var sharedContentId: Int? { currentItem?.contentId } // B8-SP hook
+    var sharedClock: (programDate: Date?, playerSeconds: Double) { timingClock() } // B8-SP hook
 
     /// Where a session starts: a replay with a recent bookmark resumes there, any other replay
     /// starts at 0, and a live session at the live edge.
@@ -1511,7 +1512,7 @@ final class MultiviewController {
         resumeOnActive = false
         steadySince = Date()
         for feed in feeds.values { updatePlayback(feed) }
-        watchTogether?.multiviewChanged(.play) // B8-SP hook
+        watchTogether?.hostChanged(.play, multiview: true) // B8-SP hook
     }
 
     func pause() {
@@ -1522,7 +1523,7 @@ final class MultiviewController {
             feed.measureLead = false
             updatePlayback(feed)
         }
-        watchTogether?.multiviewChanged(.pause) // B8-SP hook
+        watchTogether?.hostChanged(.pause, multiview: true) // B8-SP hook
     }
 
     /// Moves every feed by the same amount as the main one, so they stay in step.
@@ -1554,7 +1555,7 @@ final class MultiviewController {
         // The scrubber stays where it was let go, not where the main feed was a moment ago.
         position = target
         refreshLiveDistance()
-        watchTogether?.multiviewChanged(.seek(target)) // B8-SP hook
+        watchTogether?.hostChanged(.seek(target), multiview: true) // B8-SP hook
     }
 
     /// Unfold to See: every feed to picture time `t`, through the Scrub Deck's seek (the main
@@ -1619,7 +1620,7 @@ final class MultiviewController {
         }
         steadySince = Date()
         updateSpeedHold()
-        watchTogether?.multiviewChanged(.rate(newRate)) // B8-SP hook
+        watchTogether?.hostChanged(.rate(newRate), multiview: true) // B8-SP hook
     }
 
     /// The tap on a tile: brings frozen feeds back in step with the main feed. Not while they are

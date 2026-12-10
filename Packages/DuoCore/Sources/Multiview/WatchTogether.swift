@@ -17,8 +17,80 @@ public struct WatchTogetherPlan: Codable, Equatable, Hashable, Sendable {
     }
 
     /// The item every participant's playback coordinator names the video by: the same for every
-    /// feed of the video and every account (a stream's own URL is per account and per feed).
-    public var itemIdentifier: String { "f1tv-content-\(contentId)" }
+    /// feed of the video and every account (a stream's own URL is per account and per feed). The
+    /// group's time is the picture's program date where the stream has one (`dated`), else the
+    /// feed's own seconds: the two never mix, so a participant whose stream reads the other kind
+    /// stays out of step rather than at another moment.
+    public func itemIdentifier(dated: Bool) -> String {
+        "f1tv-content-\(contentId)-\(dated ? "date" : "seconds")"
+    }
+}
+
+/// One reading of a player's clock: the picture's program date (when the stream carries one) and
+/// the player's own seconds at the same instant.
+public struct ClockReading: Equatable, Sendable {
+    public var programDate: Date?
+    public var playerSeconds: Double
+
+    public init(programDate: Date?, playerSeconds: Double) {
+        self.programDate = programDate
+        self.playerSeconds = playerSeconds
+    }
+}
+
+/// The group's clock. Every feed of an F1 TV session shows the same moment at the same program
+/// date (the multiview lines its tiles up by it, tap-a-car seeks by it), but each feed's own
+/// seconds count from its own start. So the time the group shares is the program date, in seconds
+/// since 1970, whatever feed each person has; a stream without dates shares its own seconds.
+public enum SharedClock {
+    /// The group's time for a place on this player's timeline (`playerSeconds`), from a reading.
+    public static func sharedTime(atPlayerSeconds seconds: Double, _ reading: ClockReading) -> Double? {
+        guard seconds.isFinite else { return nil }
+        guard let date = reading.programDate else { return seconds }
+        guard reading.playerSeconds.isFinite else { return nil }
+        return date.timeIntervalSince1970 + (seconds - reading.playerSeconds)
+    }
+
+    /// The group's time now.
+    public static func now(_ reading: ClockReading) -> Double? {
+        sharedTime(atPlayerSeconds: reading.playerSeconds, reading)
+    }
+
+    /// The place on this player's timeline for a group time.
+    public static func playerSeconds(atShared time: Double, _ reading: ClockReading) -> Double? {
+        guard time.isFinite else { return nil }
+        guard let date = reading.programDate else { return time }
+        guard reading.playerSeconds.isFinite else { return nil }
+        return reading.playerSeconds + (time - date.timeIntervalSince1970)
+    }
+}
+
+/// Between commands, a player that has fallen behind or run ahead of the group (a stall, a slow
+/// start) is moved back to the group's time: only when it stays more than `tolerance` off for
+/// `reads` reads in a row, so a moment's buffering isn't chased.
+public struct DriftWatch: Equatable, Sendable {
+    public static let tolerance: Double = 2
+    public static let reads = 3
+
+    private var count = 0
+
+    public init() {}
+
+    /// One read while playing: the group's time to seek to, or nil.
+    public mutating func read(local: Double, group: Double) -> Double? {
+        guard local.isFinite, group.isFinite, abs(local - group) > Self.tolerance else {
+            count = 0
+            return nil
+        }
+        count += 1
+        guard count >= Self.reads else { return nil }
+        count = 0
+        return group
+    }
+
+    public mutating func reset() {
+        count = 0
+    }
 }
 
 public enum WatchTogetherAccess {
@@ -36,9 +108,10 @@ public enum WatchTogetherAccess {
     }
 }
 
-/// A command from the group's playback coordinator for the multiview's main feed, as plain values.
+/// A command from the group's playback coordinator, as plain values, in the group's time
+/// (`SharedClock`).
 public enum SharedCommand: Equatable, Sendable {
-    /// Play at `rate` from `at` seconds on the main feed's timeline.
+    /// Play at `rate` from `at` (the group's time).
     case play(item: String, at: Double, rate: Double)
     case pause(item: String)
     case seek(item: String, to: Double)
@@ -52,7 +125,7 @@ public enum SharedCommand: Equatable, Sendable {
     }
 }
 
-/// Where the multiview is when a command comes.
+/// Where the player or the multiview is when a command comes, in the group's time.
 public struct LocalPlayback: Equatable, Sendable {
     public var position: Double
     public var paused: Bool
@@ -65,7 +138,8 @@ public struct LocalPlayback: Equatable, Sendable {
     }
 }
 
-/// What the multiview does for one command: each nil or false is left alone.
+/// What the player or the multiview does for one command (a seek in the group's time): each nil
+/// or false is left alone.
 public struct SharedSteps: Equatable, Sendable {
     public var seek: Double?
     public var rate: Double?
@@ -82,7 +156,8 @@ public struct SharedSteps: Equatable, Sendable {
     public static let none = SharedSteps()
 }
 
-/// A local change of the multiview, reported to the group.
+/// A local change of the player or the multiview, reported to the group (a seek in the player's
+/// own seconds).
 public enum SharedPlaybackChange: Equatable, Sendable {
     case play
     case pause
@@ -91,12 +166,12 @@ public enum SharedPlaybackChange: Equatable, Sendable {
 }
 
 public enum WatchTogetherSync {
-    /// Closer than this to the group's time, the multiview isn't moved (its own sync keeps its
+    /// Closer than this to the group's time, nothing is moved (the multiview's own sync keeps its
     /// tiles within about a second of the main feed).
     public static let tolerance: Double = 1.0
 
-    /// The steps for a command: nothing for another video's command (the multiview shows another
-    /// video, or none yet), else only what differs from `local`.
+    /// The steps for a command: nothing for another item's command (another video, or the other
+    /// kind of clock), else only what differs from `local`.
     public static func steps(for command: SharedCommand, item: String, local: LocalPlayback) -> SharedSteps {
         guard command.item == item else { return .none }
         switch command {

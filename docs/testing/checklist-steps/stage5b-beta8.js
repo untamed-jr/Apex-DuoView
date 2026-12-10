@@ -260,25 +260,29 @@
     },
 
     "s8-sp-player": {
-      before: "Your phone (the Duo) and the friend's phone. " + FRIEND,
+      before:
+        "Your phone (the Duo) and the friend's phone. " +
+        FRIEND +
+        " Compare the two phones by the race, not by the scrubbers' times: each feed counts its own time from its own start, so two feeds at the same moment can show different times. Open **Map** or the timing tower on both phones and compare the lap, or watch for the same moment on screen (a car crossing the line).",
       steps: [].concat(setSwitch("Watch together", true), CALL, TO_RACE, [
         "On the race's page, tap the first feed in the list of feeds. The race plays in the single player. Drag the scrubber to about 20 minutes in.",
         "If the buttons have gone, tap the picture once. Tap the round SharePlay button in the top bar.",
         "If iOS asks whether to share with the call, choose to share (**SharePlay**).",
         "On the friend's phone: tap the SharePlay notice that appears (or **Open** in the FaceTime controls) to join. Wait up to 20 seconds.",
-        "Look at both phones' pictures and times (tap the picture to show the scrubber).",
+        "Compare both phones: the same moment of the race?",
         "On your phone, tap pause. Wait 5 seconds. On the friend's phone, tap play.",
         "On the friend's phone, drag the scrubber back about 5 minutes and let go.",
         "On your phone, choose the speed **1.5×** (the speed button right of the scrubber's controls). Then **1×** again.",
         "On your phone, tap a car on the map (**Map**, then a car's dot) to switch to its onboard, if the race has onboards. Watch both phones for 20 seconds.",
+        "On the friend's phone, tap pause, then play. Watch your phone.",
         "On your phone, tap the SharePlay button (now red) and tap **Stop watching together**.",
         "On your phone, pause. Look at the friend's phone.",
         "End the call. Close the player on both phones.",
       ]),
       expect:
-        "The friend's phone opens the same race in its single player by itself and jumps to your time (within about a second). Pause, play, the seek back and the speed change on either phone happen on both. Each phone plays from its own F1 TV account. After tap-a-car, your phone shows the onboard and both stay at the same moment. While together the SharePlay button is red, and its menu reads **Watching with 1 other**. After **Stop watching together**, your pause no longer pauses the friend.",
+        "The friend's phone opens the same race in its single player by itself and jumps to your moment (within about a second). Pause, play, the seek back and the speed change on either phone happen on both. Each phone plays from its own F1 TV account. After tap-a-car, your phone shows the onboard at the same moment as the friend's main feed (its scrubber time may differ), the friend's phone doesn't pause or jump, and the friend's pause and play still reach your onboard. While together the SharePlay button is red, and its menu reads **Watching with 1 other**. After **Stop watching together**, your pause no longer pauses the friend.",
       wrong: wrong(
-        "Say which phone did what, how far apart the two pictures were (in seconds), and any message either phone showed.",
+        "Say which phone did what, how far apart the two pictures were (in seconds of the race), and any message either phone showed.",
         true,
       ),
     },
@@ -287,23 +291,23 @@
       before:
         "Your phone (the Duo) and the friend's phone. " +
         FRIEND +
-        " Before you start, on the friend's phone, open any race's multiview once and use **Feeds** to put different feeds in the slots than you have on yours, so you can see each keeps their own.",
+        " Before you start, on the friend's phone, open any race's multiview once and use **Feeds** to put a driver's onboard in the slot **Main** and other feeds in the other slots, so the two phones' main feeds differ. Compare the phones by the race (the lap in the tower or on the map, a car crossing the line), not by the scrubbers' times, which differ between feeds.",
       steps: [].concat(setSwitch("Watch together", true), CALL, OPEN_RACE_MV, [
         CONTROLS,
         "Drag the scrubber to about 30 minutes in. Tap **Watch together** in the top bar (swipe the row sideways if needed). If iOS asks, choose to share (**SharePlay**).",
         "On the friend's phone: join from the SharePlay notice (or **Open** in the FaceTime controls). Wait up to 30 seconds for its multiview's feeds.",
-        "Compare the two phones: the feeds in each slot, and the time under the scrubber.",
+        "Compare the two phones: the feeds in each slot, and the moment of the race (the lap in the tower or on **Map**).",
         "On the friend's phone, pause. Then on your phone, play.",
-        "On your phone, drag the scrubber forward about 5 minutes and let go. Watch both phones' smaller tiles for 10 seconds.",
+        "On your phone, drag the scrubber forward about 5 minutes and let go. Compare the moment on both phones again, and watch both phones' smaller tiles for 10 seconds.",
         "On the friend's phone, choose speed **1.5×**, then **1×**.",
         "On your phone, tap a smaller tile to swap it into the main spot. Watch both phones for 20 seconds.",
         "On your phone, tap **Together** in the top bar and then **Stop watching together**. Pause on your phone and look at the friend's.",
         "End the call. Close the multiview on both phones.",
       ]),
       expect:
-        "The friend's phone opens the same race's multiview by itself, with the friend's own feeds in the slots (not yours), and jumps to your time. Pause, play, the seek and the speed from either phone happen on both; on each phone the smaller tiles follow its main feed as usual. The swap changes nothing on the friend's phone and both stay at the same moment. **Together** is lit while watching together and its menu reads **Watching with 1 other**. After **Stop watching together**, your pause no longer pauses the friend.",
+        "The friend's phone opens the same race's multiview by itself, with the friend's own feeds in the slots (its onboard stays main, not your main feed), and lands at your moment of the race: the same lap, within about a second, even though the main feeds differ. Pause, play, the seek and the speed from either phone happen on both, and both stay at the same moment; on each phone the smaller tiles follow its main feed as usual. The swap changes nothing on the friend's phone. **Together** is lit while watching together and its menu reads **Watching with 1 other**. After **Stop watching together**, your pause no longer pauses the friend.",
       wrong: wrong(
-        "Say which phone did what, how far apart the two main pictures were (in seconds), and whether any phone jumped to the start or paused by itself.",
+        "Say which phone did what, how far apart the two phones were in the race (in seconds, or the laps shown), and whether any phone jumped to the start or paused by itself.",
         true,
       ),
     },

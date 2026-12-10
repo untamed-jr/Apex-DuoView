@@ -17,28 +17,29 @@ import Observation
 ///   the multiview on their own last-used feeds) once their account can play it
 ///   (`WatchTogetherAccess.allowed`); otherwise the app's banner says "This needs your own F1 TV
 ///   Premium" and the session is left.
-/// - **Single player.** Its `AVPlayer`'s own coordinator, naming the item by the video
-///   (`SharedItemIdentity`). A player is coordinated only once it has settled (ready, and playing or
-///   ready for `settleAfter`), so its own start seek never moves the group; a tap-a-car's new player
-///   is coordinated the same way. The coordinator then carries play, pause, seek and rate both ways,
-///   and a joiner jumps to the group's time.
-/// - **Multiview.** One `AVDelegatingPlaybackCoordinator` for the session: the main feed's time is
-///   the group's, whatever feed each person has there; the other tiles follow the main feed by
-///   the multiview's own sync. The viewer's play, pause, seek and speed (the multiview's hooks)
-///   go to the group (`multiviewChanged`); the group's commands come back through
-///   `MultiviewCommandRelay` and move the multiview only where it differs (`WatchTogetherSync`).
-///   While a command is applied, the multiview's hooks tell nothing back (`applyingRemote`).
-/// - **Leaving.** Closing the player or the multiview, or another video, leaves the session
-///   (`leave()`, never `end()`: the others watch on). The stop button does too. Switched off: the
-///   session is left and nothing here runs.
-/// - Shared: the content id, time, rate, play and pause. Never an account, a token, a URL, a feed
-///   choice, the session's name or anything from the timing.
+/// - **One clock for every feed.** Each person may watch another feed (tap-a-car, their own
+///   multiview slots), and each feed's own seconds count from its own start. So the group's time is
+///   the picture's program date (`SharedClock`), and both players are coordinated the same way:
+///   one `AVDelegatingPlaybackCoordinator` for the session, never an `AVPlayer`'s own coordinator
+///   (which would share the feed's seconds and send its own start seeks and teardown pauses).
+/// - **Both ways.** The viewer's play, pause, seek and speed (the players' hooks, `hostChanged`)
+///   go to the group; the group's commands come back through `SharedCommandRelay` and move the
+///   player only where it differs (`WatchTogetherSync`), through the player's own controls. While
+///   a command is applied, the hooks tell nothing back (`applyingRemote`). Between commands, a
+///   player that stays more than 2 s off the group's time is moved back (`DriftWatch`).
+/// - **On the item** once the player has started (`WatchTogetherHost.sharedReady`), so its own
+///   start or resume seek never moves the group; the one who shared proposes their time and speed.
+///   A player that reloads (tap-a-car's new feed, a refresh) gets the group's state again when it is
+///   ready.
+/// - **Leaving.** Closing the player or the multiview, an error, or another video leaves the
+///   session (`leave()`, never `end()`: the others watch on). So does "Stop watching together".
+///   Switched off: the session is left and nothing here runs.
+/// - Shared: the content id, the time, the rate, play and pause. Never an account, a token, a URL,
+///   a feed choice, the session's name or anything from the timing.
 @MainActor
 @Observable
 final class WatchTogetherController {
     static let tickInterval: Duration = .seconds(1)
-    /// A single player ready this long counts as settled even while paused.
-    static let settleAfter: TimeInterval = 3
 
     /// On a FaceTime call (SharePlay possible).
     private(set) var eligible = false
@@ -61,18 +62,15 @@ final class WatchTogetherController {
     /// Bumped by every observation pass, so a stale one's `onChange` does nothing.
     @ObservationIgnored private var watchToken = 0
 
-    /// Single player: the player coordinated with the session, and the one settling.
-    @ObservationIgnored private weak var coordinatedPlayer: AVPlayer?
-    @ObservationIgnored private weak var settlingPlayer: AVPlayer?
-    @ObservationIgnored private var settlingSince: Date?
-    /// The coordinators hold their delegates weakly: kept here.
-    @ObservationIgnored private var identity: SharedItemIdentity?
-    @ObservationIgnored private var relay: MultiviewCommandRelay?
-
-    /// Multiview: the session's coordinator, and whether it is on the shared video.
-    @ObservationIgnored private var multiviewCoordinator: AVDelegatingPlaybackCoordinator?
-    @ObservationIgnored private var multiviewOnItem = false
-    /// A group command is being applied to the multiview: its hooks report nothing.
+    /// The session's coordinator, and its delegate (held weakly by it).
+    @ObservationIgnored private var coordinator: AVDelegatingPlaybackCoordinator?
+    @ObservationIgnored private var relay: SharedCommandRelay?
+    /// The item the coordinator is on (`WatchTogetherPlan.itemIdentifier`); nil: none.
+    @ObservationIgnored private var onItem: String?
+    /// The player was ready at the last tick: one that becomes ready again gets the group's state.
+    @ObservationIgnored private var wasReady = false
+    @ObservationIgnored private var drift = DriftWatch()
+    /// A group command is being applied: the players' hooks report nothing.
     @ObservationIgnored private var applyingRemote = false
 
     private init(gate: FeatureGate, model: AppModel) {
@@ -121,16 +119,12 @@ final class WatchTogetherController {
         openTask?.cancel()
         openTask = nil
         opening = false
-        if multiviewOnItem {
-            multiviewCoordinator?.transitionToItem(withIdentifier: nil, proposingInitialTimingBasedOn: nil)
-        }
-        multiviewOnItem = false
-        multiviewCoordinator = nil
+        if onItem != nil { coordinator?.transitionToItem(withIdentifier: nil, proposingInitialTimingBasedOn: nil) }
+        onItem = nil
+        wasReady = false
+        drift.reset()
+        coordinator = nil
         relay = nil
-        coordinatedPlayer = nil
-        settlingPlayer = nil
-        settlingSince = nil
-        identity = nil
         session?.leave()
         session = nil
         plan = nil
@@ -139,15 +133,18 @@ final class WatchTogetherController {
         updateTicking()
     }
 
-    /// The multiview's play, pause, seek or speed (its hooks), told to the group.
-    func multiviewChanged(_ change: SharedPlaybackChange) {
-        guard !applyingRemote, gate.isOn(.watchTogether), multiviewOnItem, let coordinator = multiviewCoordinator,
-            let multiview = model?.multiview
+    /// The viewer's play, pause, seek or speed in the single player (`multiview` false) or the
+    /// multiview (the players' hooks), told to the group in its time.
+    func hostChanged(_ change: SharedPlaybackChange, multiview: Bool) {
+        guard !applyingRemote, gate.isOn(.watchTogether), let plan, plan.multiview == multiview, onItem != nil,
+            let coordinator, let host = host(for: plan), host.sharedReady
         else { return }
         if case .seek(let seconds) = change {
-            coordinator.coordinateSeek(to: CMTime(seconds: seconds, preferredTimescale: 600), options: [])
+            guard let time = SharedClock.sharedTime(atPlayerSeconds: seconds, host.sharedReading) else { return }
+            drift.reset()
+            coordinator.coordinateSeek(to: CMTime(seconds: time, preferredTimescale: 1_000), options: [])
         } else if let rate = WatchTogetherSync.reportedRate(
-            for: change, paused: multiview.isPaused, rate: multiview.rate)
+            for: change, paused: host.sharedPaused, rate: host.sharedRate)
         {
             coordinator.coordinateRateChange(to: Float(rate), options: [])
         }
@@ -191,9 +188,17 @@ final class WatchTogetherController {
         let plan = newSession.activity.plan
         session = newSession
         self.plan = plan
-        identity = SharedItemIdentity(identifier: plan.itemIdentifier)
-        if plan.multiview { makeMultiviewCoordinator(for: newSession) }
         // The coordinator first, then the join (as Apple's sample does).
+        let relay = SharedCommandRelay { [weak self] command, done in
+            onMainActor { [weak self] in
+                self?.apply(command)
+                done()
+            }
+        }
+        let coordinator = AVDelegatingPlaybackCoordinator(playbackControlDelegate: relay)
+        coordinator.coordinateWithSession(newSession)
+        self.relay = relay
+        self.coordinator = coordinator
         coordinate()
         newSession.join()
         together = true
@@ -260,6 +265,11 @@ final class WatchTogetherController {
 
     // MARK: Opening the shared video
 
+    private func host(for plan: WatchTogetherPlan) -> (any WatchTogetherHost)? {
+        guard let model else { return nil }
+        return plan.multiview ? model.multiview : model.playback
+    }
+
     /// The player or the multiview shows this plan's video (or is on its way to), without an error.
     private func isShowing(_ plan: WatchTogetherPlan) -> Bool {
         guard let model else { return false }
@@ -276,15 +286,14 @@ final class WatchTogetherController {
         guard let model else { return nil }
         if multiview {
             let player = model.multiview
-            guard player.isPresented, !player.isLoading, player.errorText == nil,
-                WatchTogetherAccess.offered(isLive: player.isLive),
+            guard player.sharedReady, WatchTogetherAccess.offered(isLive: player.isLive),
                 let contentId = player.sharedContentId
             else { return nil }
             return WatchTogetherPlan(contentId: contentId, multiview: true)
         }
         let player = model.playback
-        guard player.isPresented, !player.isLoading, player.errorText == nil, player.player != nil,
-            WatchTogetherAccess.offered(isLive: player.transport.isLive), let contentId = player.sharedContentId
+        guard player.sharedReady, WatchTogetherAccess.offered(isLive: player.transport.isLive),
+            let contentId = player.sharedContentId
         else { return nil }
         return WatchTogetherPlan(contentId: contentId, multiview: false)
     }
@@ -331,96 +340,87 @@ final class WatchTogetherController {
             await model.multiview.waitForStop()
         }
         guard !Task.isCancelled, self.plan == plan else { return }
-        // From 0: the group's time comes with the coordinator once the player has settled.
+        // From 0: the group's time comes with the coordinator once the player has started.
         await model.playback.start(item: item, channel: channel, startAt: .position(0))
     }
 
     // MARK: Coordinating
 
+    /// On the shared item once the player has started; the state again when it is ready after a
+    /// reload; off the item when it no longer shows the video; caught up when it drifts.
     private func coordinate() {
-        guard let model, let session, let plan else { return }
-        if plan.multiview {
-            coordinateMultiview(model.multiview, session: session, plan: plan)
-        } else {
-            coordinateSingle(model.playback, session: session, plan: plan)
-        }
-    }
-
-    private func coordinateSingle(
-        _ playback: PlayerController, session: GroupSession<WatchTogetherActivity>, plan: WatchTogetherPlan
-    ) {
-        guard let player = playback.player, playback.sharedContentId == plan.contentId, !playback.isLoading,
-            playback.errorText == nil
-        else {
-            settlingPlayer = nil
-            settlingSince = nil
+        guard let session, let plan, let coordinator, let host = host(for: plan) else { return }
+        let ready = isShowing(plan) && host.sharedReady
+        defer { wasReady = ready }
+        guard ready else {
+            drift.reset()
+            if onItem != nil, !isShowing(plan) {
+                onItem = nil
+                coordinator.transitionToItem(withIdentifier: nil, proposingInitialTimingBasedOn: nil)
+            }
             return
         }
-        guard player !== coordinatedPlayer else { return }
-        if settlingPlayer !== player {
-            settlingPlayer = player
-            settlingSince = Date()
+        let reading = host.sharedReading
+        let identifier = plan.itemIdentifier(dated: reading.programDate != nil)
+        if onItem != identifier {
+            onItem = identifier
+            drift.reset()
+            // The one who shared proposes where the group starts; joiners take the group's.
+            let proposal = session.isLocallyInitiated ? Self.timebase(host) : nil
+            coordinator.transitionToItem(withIdentifier: identifier, proposingInitialTimingBasedOn: proposal)
+        } else if !wasReady {
+            drift.reset()
+            coordinator.reapplyCurrentItemStateToPlaybackControlDelegate()
+        } else {
+            keepInStep(host, coordinator: coordinator, reading: reading)
         }
-        let waited = settlingSince.map { Date().timeIntervalSince($0) } ?? 0
-        guard player.rate != 0 || waited >= Self.settleAfter else { return }
-        let coordinator = player.playbackCoordinator
-        coordinator.delegate = identity
-        coordinator.coordinateWithSession(session)
-        coordinatedPlayer = player
     }
 
-    private func makeMultiviewCoordinator(for session: GroupSession<WatchTogetherActivity>) {
-        let relay = MultiviewCommandRelay { [weak self] command, done in
-            onMainActor { [weak self] in
-                self?.apply(command)
-                done()
-            }
-        }
-        let coordinator = AVDelegatingPlaybackCoordinator(playbackControlDelegate: relay)
-        coordinator.coordinateWithSession(session)
-        self.relay = relay
-        multiviewCoordinator = coordinator
-        multiviewOnItem = false
-    }
-
-    /// The multiview goes on the shared video once it has started (its own start seek done), and off
-    /// it when it closes or shows another. The one who shared proposes where the group starts: their
-    /// main feed's time and speed.
-    private func coordinateMultiview(
-        _ multiview: MultiviewController, session: GroupSession<WatchTogetherActivity>, plan: WatchTogetherPlan
+    /// Playing, more than 2 s off the group's expected time for three ticks: back to it.
+    private func keepInStep(
+        _ host: any WatchTogetherHost, coordinator: AVDelegatingPlaybackCoordinator, reading: ClockReading
     ) {
-        guard let coordinator = multiviewCoordinator else { return }
-        let ready =
-            isShowing(plan) && !multiview.isLoading && multiview.timeline != nil
-        if ready, !multiviewOnItem {
-            multiviewOnItem = true
-            let proposal = session.isLocallyInitiated ? Self.timebase(multiview) : nil
-            coordinator.transitionToItem(withIdentifier: plan.itemIdentifier, proposingInitialTimingBasedOn: proposal)
-        } else if !ready, multiviewOnItem {
-            multiviewOnItem = false
-            coordinator.transitionToItem(withIdentifier: nil, proposingInitialTimingBasedOn: nil)
+        guard !host.sharedPaused, let now = SharedClock.now(reading) else {
+            drift.reset()
+            return
         }
+        let expected = coordinator.expectedItemTime(atHostTime: CMClock.hostTimeClock.time)
+        guard expected.isNumeric,
+            let target = drift.read(local: now, group: expected.seconds),
+            let seconds = SharedClock.playerSeconds(atShared: target, reading)
+        else { return }
+        applyingRemote = true
+        defer { applyingRemote = false }
+        host.sharedSeek(toSeconds: seconds)
     }
 
-    /// The multiview's main feed time and speed now, as a timebase on the host clock.
-    private static func timebase(_ multiview: MultiviewController) -> CMTimebase? {
-        guard let timebase = try? CMTimebase(sourceClock: CMClock.hostTimeClock) else { return nil }
-        try? timebase.setTime(CMTime(seconds: multiview.position, preferredTimescale: 600))
-        try? timebase.setRate(multiview.isPaused ? 0 : multiview.rate)
+    /// The player's time and speed now, as a timebase on the host clock, in the group's time.
+    private static func timebase(_ host: any WatchTogetherHost) -> CMTimebase? {
+        guard let now = SharedClock.now(host.sharedReading),
+            let timebase = try? CMTimebase(sourceClock: CMClock.hostTimeClock)
+        else { return nil }
+        try? timebase.setTime(CMTime(seconds: now, preferredTimescale: 1_000))
+        try? timebase.setRate(host.sharedPaused ? 0 : host.sharedRate)
         return timebase
     }
 
-    /// A group command, applied where the multiview differs from it.
+    /// A group command, applied where the player differs from it, through its own controls.
     private func apply(_ command: SharedCommand) {
-        guard gate.isOn(.watchTogether), multiviewOnItem, let plan, plan.multiview, let multiview = model?.multiview
+        guard gate.isOn(.watchTogether), let plan, let identifier = onItem, let host = host(for: plan),
+            host.sharedReady
         else { return }
-        let local = LocalPlayback(position: multiview.position, paused: multiview.isPaused, rate: multiview.rate)
-        let steps = WatchTogetherSync.steps(for: command, item: plan.itemIdentifier, local: local)
+        let reading = host.sharedReading
+        guard let now = SharedClock.now(reading) else { return }
+        let local = LocalPlayback(position: now, paused: host.sharedPaused, rate: host.sharedRate)
+        let steps = WatchTogetherSync.steps(for: command, item: identifier, local: local)
         applyingRemote = true
         defer { applyingRemote = false }
-        if let seconds = steps.seek { multiview.seek(toSeconds: seconds) }
-        if let rate = steps.rate { multiview.setRate(rate, remember: false) }
-        if steps.play { multiview.play() }
-        if steps.pause { multiview.pause() }
+        if let time = steps.seek, let seconds = SharedClock.playerSeconds(atShared: time, reading) {
+            drift.reset()
+            host.sharedSeek(toSeconds: seconds)
+        }
+        if let rate = steps.rate { host.sharedSetRate(rate) }
+        if steps.play { host.sharedPlay() }
+        if steps.pause { host.sharedPause() }
     }
 }

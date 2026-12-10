@@ -18,12 +18,61 @@ import Testing
         #expect(back == plan)
     }
 
-    @Test func everyFeedAndModeOfAVideoIsOneItem() {
+    @Test func everyFeedAndModeOfAVideoIsOneItemPerKindOfClock() {
         let single = WatchTogetherPlan(contentId: 42, multiview: false)
         let multi = WatchTogetherPlan(contentId: 42, multiview: true)
-        #expect(single.itemIdentifier == multi.itemIdentifier)
-        #expect(single.itemIdentifier != WatchTogetherPlan(contentId: 43, multiview: false).itemIdentifier)
-        #expect(!single.itemIdentifier.contains("http"))
+        #expect(single.itemIdentifier(dated: true) == multi.itemIdentifier(dated: true))
+        #expect(single.itemIdentifier(dated: true) != single.itemIdentifier(dated: false))
+        let other = WatchTogetherPlan(contentId: 43, multiview: false)
+        #expect(single.itemIdentifier(dated: true) != other.itemIdentifier(dated: true))
+        #expect(!single.itemIdentifier(dated: true).contains("http"))
+    }
+
+    // Two feeds of one session: the main feed's stream starts 15 minutes (900 s) before an onboard's.
+    let start = Date(timeIntervalSince1970: 1_790_000_000)
+    var mainReading: ClockReading { ClockReading(programDate: start.addingTimeInterval(1_000), playerSeconds: 1_000) }
+    var onboardReading: ClockReading { ClockReading(programDate: start.addingTimeInterval(1_000), playerSeconds: 100) }
+
+    @Test func theGroupsTimeIsTheProgramDateWhateverTheFeed() {
+        let main = SharedClock.now(mainReading)
+        let onboard = SharedClock.now(onboardReading)
+        #expect(main == onboard)
+        #expect(main == start.timeIntervalSince1970 + 1_000)
+    }
+
+    @Test func aSeekOnOneFeedLandsAtTheSameMomentOnAnother() throws {
+        // The main feed seeks back 60 s: the onboard goes to its own seconds for that moment.
+        let shared = try #require(SharedClock.sharedTime(atPlayerSeconds: 940, mainReading))
+        #expect(SharedClock.playerSeconds(atShared: shared, onboardReading) == 40)
+    }
+
+    @Test func aStreamWithoutDatesSharesItsOwnSeconds() {
+        let reading = ClockReading(programDate: nil, playerSeconds: 321)
+        #expect(SharedClock.now(reading) == 321)
+        #expect(SharedClock.sharedTime(atPlayerSeconds: 30, reading) == 30)
+        #expect(SharedClock.playerSeconds(atShared: 30, reading) == 30)
+    }
+
+    @Test func anUnreadableClockGivesNothing() {
+        let reading = ClockReading(programDate: start, playerSeconds: .nan)
+        #expect(SharedClock.now(reading) == nil)
+        #expect(SharedClock.playerSeconds(atShared: 5, reading) == nil)
+        #expect(SharedClock.sharedTime(atPlayerSeconds: .infinity, mainReading) == nil)
+    }
+
+    @Test func driftIsCaughtUpOnlyWhenItLasts() {
+        var watch = DriftWatch()
+        var seeks: [Double?] = []
+        for (local, group) in [(100.0, 103.0), (101, 104), (102, 105)] {
+            seeks.append(watch.read(local: local, group: group))
+        }
+        #expect(seeks == [nil, nil, 105])
+        // A read back in step starts the count again.
+        seeks = []
+        for (local, group) in [(100.0, 103.0), (104, 105), (100, 103), (100, 103), (100, 101.5)] {
+            seeks.append(watch.read(local: local, group: group))
+        }
+        #expect(seeks == [nil, nil, nil, nil, nil])
     }
 
     @Test func accessNeedsTheAccountsOwnPlan() {
