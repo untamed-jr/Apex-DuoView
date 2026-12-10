@@ -121,6 +121,7 @@ final class AppModel {
     @ObservationIgnored private(set) var moments: MomentsController? // B8-MOM hook
     @ObservationIgnored private(set) var shortcuts: ShortcutsController? // B8-AI hook
     @ObservationIgnored private(set) var spoilerFocus: SpoilerFocusController? // B8-FOC hook
+    @ObservationIgnored private(set) var watchTogether: WatchTogetherController? // B8-SP hook
     /// The room the tab bar shows.
     var selectedTab: RoomTab = .raceWeekend
     /// A place for Race Weekend to push (a tapped reminder); the room takes it and sets it back to nil.
@@ -266,6 +267,7 @@ final class AppModel {
         spoilerFocus = SpoilerFocusController.registered(gate: features) // B8-FOC hook
         multiview.subtitles = MultiviewSubtitlesController.registered(gate: features, multiview: multiview) // B8-SUB hook
         multiview.tv = TVAndDuoController.registered(gate: features, multiview: multiview) // B8-TV hook
+        watchTogether = WatchTogetherController.registered(gate: features, model: self) // B8-SP hook
         playback.thenAndNow = self.thenAndNow
         // The race history is a file in the app (never fetched): read once, off the main actor,
         // and handed to Then and Now, to the lamp (its outline) and to the Atlas; nil leaves Then

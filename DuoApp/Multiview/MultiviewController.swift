@@ -167,6 +167,7 @@ final class MultiviewController {
     @ObservationIgnored weak var raceTable: RaceTableController? // E12 hook: set by the Race Table itself; the app model keeps it
     @ObservationIgnored var subtitles: MultiviewSubtitlesController? // B8-SUB hook
     @ObservationIgnored var tv: TVAndDuoController? // B8-TV hook
+    @ObservationIgnored weak var watchTogether: WatchTogetherController? // B8-SP hook
     /// The feed that had the sound when Then and Now's hold moved it to the main feed; it gets it
     /// back when the hold ends. nil: it was already on the main feed.
     @ObservationIgnored private var soundBeforeHold: Int?
@@ -359,6 +360,7 @@ final class MultiviewController {
         players[channelId]
     }
     var subtitlesContentId: Int? { currentItem?.contentId } // B8-SUB hook
+    var sharedContentId: Int? { currentItem?.contentId } // B8-SP hook
 
     /// Where a session starts: a replay with a recent bookmark resumes there, any other replay
     /// starts at 0, and a live session at the live edge.
@@ -1509,6 +1511,7 @@ final class MultiviewController {
         resumeOnActive = false
         steadySince = Date()
         for feed in feeds.values { updatePlayback(feed) }
+        watchTogether?.multiviewChanged(.play) // B8-SP hook
     }
 
     func pause() {
@@ -1519,6 +1522,7 @@ final class MultiviewController {
             feed.measureLead = false
             updatePlayback(feed)
         }
+        watchTogether?.multiviewChanged(.pause) // B8-SP hook
     }
 
     /// Moves every feed by the same amount as the main one, so they stay in step.
@@ -1550,6 +1554,7 @@ final class MultiviewController {
         // The scrubber stays where it was let go, not where the main feed was a moment ago.
         position = target
         refreshLiveDistance()
+        watchTogether?.multiviewChanged(.seek(target)) // B8-SP hook
     }
 
     /// Unfold to See: every feed to picture time `t`, through the Scrub Deck's seek (the main
@@ -1614,6 +1619,7 @@ final class MultiviewController {
         }
         steadySince = Date()
         updateSpeedHold()
+        watchTogether?.multiviewChanged(.rate(newRate)) // B8-SP hook
     }
 
     /// The tap on a tile: brings frozen feeds back in step with the main feed. Not while they are
