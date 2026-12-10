@@ -135,6 +135,8 @@ struct RainNoteLayer: View {
 
     var body: some View {
         VStack(spacing: 0) {
+            // Always there, so the `.task` runs while the player shows, note or not.
+            Color.clear.frame(height: 0).accessibilityHidden(true)
             if weather.rainNote != nil {
                 Button {
                     weather.dismissNote()
