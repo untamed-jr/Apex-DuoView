@@ -18,6 +18,7 @@ the launch. Adding a beta needs the owner's written yes.
 | v1.0-beta.5 | Showpieces                 | In Mirror Lap, two onboards reach the same corner together on a replay; Strategy Lab, Then and Now and Prediction Pad work                        |
 | v1.0-beta.6 | Between races              | Calendar shows local times and a reminder fires; Kitchen Board, Countdown Lamp, Archive Atlas, recap and Dynamic Island work                      |
 | v1.0-beta.7 | Real device                | Every mode checked on the Duo across one live race weekend; experiments 24 to 28 tried, then kept or dropped                                      |
+| v1.0-beta.8 | Before the release         | Every beta 8 feature has a checklist row with steps; each is tried in the round and either works or is switched off and listed for rc.1           |
 | v1.0-rc.1   | Release candidate          | Fixes only; launch check is a full live race weekend with no blocking bug                                                                         |
 | v1.0        | Public launch              |                                                                                                                                                   |
 
@@ -44,6 +45,14 @@ and then when we go live with beta is the bug fixes and tests and all that". So 
 and published as a GitHub pre-release as soon as its features are built, marked as not yet tested
 (beta.4 on `b659707`, beta.5 on `20f7a86`, beta.6 and beta.7 when they are built). The Mac build,
 the phone checks and the bug fixes come together afterwards, in a release of their own.
+
+**Owner decision (2026-12-10): ten more features before the release.** In the owner's words:
+"Lets do all of it before the release" and "dive into all of it". So beta.8 adds all ten ideas from
+the list of 2026-12-10: car telemetry, weather, the auto director, watch together (SharePlay), the
+TV and the Duo, subtitles in multiview, Siri and Shortcuts, a spoiler-safe Focus, my moments and
+Apple Watch flags. Each is on until turned off in Settings › New in beta 8. The test round planned
+for betas 4 to 7 now covers betas 4 to 8. The design and its calls are in
+`docs/superpowers/specs/2026-12-10-beta8-before-the-release-design.md`.
 
 ## Duo ideas and where they land
 
