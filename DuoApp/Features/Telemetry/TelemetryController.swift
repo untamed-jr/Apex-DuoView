@@ -15,7 +15,9 @@ import Observation
 /// - Every 250 ms while a strip's view shows (`read`): each car's strip at picture time
 ///   (`Telemetry.strip`: its latest sample at or before it, hidden when that is over 2 s old).
 /// - A seek, scrub or jump (`PlaybackHost.seekGeneration`): every strip goes at the first tick
-///   that sees it, before anything is read, so nothing from before the seek stays over 250 ms.
+///   that sees it, before anything is read, so nothing from before the seek stays over 250 ms;
+///   nothing is read for one more tick (`seekTicks`, as the companion's), while the picture clock
+///   may still read the moment before.
 ///   Nothing shows while the timing hides itself (`timingHidden`). Nothing is stored.
 /// - Switched off: no tick, no strips, and the timing reads car data only for the cards that
 ///   show, as in beta.7.
@@ -23,6 +25,8 @@ import Observation
 @Observable
 final class TelemetryController {
     static let tickInterval: Duration = .milliseconds(250)
+    /// Ticks after a seek with no strips: the picture clock can lag the seek by a tick.
+    static let seekTicks = 2
 
     /// The strips at picture time, by racing number; a car with none shows nothing.
     private(set) var strips: [String: TelemetryStrip] = [:]
@@ -34,6 +38,7 @@ final class TelemetryController {
     @ObservationIgnored private var tickTask: Task<Void, Never>?
     /// The attached player's seek count at the last tick.
     @ObservationIgnored private var lastSeek: Int?
+    @ObservationIgnored private var seekTicksLeft = 0
     /// Channel 45 was seen moving this session (as the console's light): it stays "Aero".
     @ObservationIgnored private var aeroSeen = false
     @ObservationIgnored private var sessionPath: String?
@@ -99,6 +104,7 @@ final class TelemetryController {
         tickTask?.cancel()
         tickTask = nil
         lastSeek = nil
+        seekTicksLeft = 0
         clear()
     }
 
@@ -115,11 +121,15 @@ final class TelemetryController {
             clear()
             return
         }
-        // A seek, scrub or jump: what was read for the moment before goes now; the next tick reads
-        // the new moment.
+        // A seek, scrub or jump: what was read for the moment before goes now; reading starts
+        // again once the picture clock has caught up.
         let generation = timing.hostSeekGeneration
         if generation != lastSeek {
             lastSeek = generation
+            seekTicksLeft = Self.seekTicks
+        }
+        if seekTicksLeft > 0 {
+            seekTicksLeft -= 1
             clear()
             return
         }
