@@ -13,6 +13,8 @@ struct DirectorChip: View {
 
     var body: some View {
         VStack(spacing: 0) {
+            // Always there, so the `.task` runs while the multiview shows, offer or not.
+            Color.clear.frame(height: 0).accessibilityHidden(true)
             if let line = director.line {
                 HStack(spacing: 0) {
                     Button {
