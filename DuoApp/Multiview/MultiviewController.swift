@@ -1340,6 +1340,7 @@ final class MultiviewController {
         guard !refreshing, errorText == nil, !isInPictureInPicture,
               let slot = slots.firstIndex(where: { $0?.id == id }) else { return false }
         guard slot > 0 else { return true }
+        if let tv, tv.gate.isOn(.tvAndDuo), tv.onTV { return false } // B8-TV hook: the TV keeps its feed
         guard !othersFrozen, canBeMain(channelId: id), !isFrozen(channelId: id), let feed = feeds[id] else { return false }
         return feed.positioned && !feed.parked && feed.seekStartedAt == nil
     }
