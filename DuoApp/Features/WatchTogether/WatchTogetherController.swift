@@ -35,9 +35,12 @@ import Observation
 /// - **On the item** once the player has started (`WatchTogetherHost.sharedReady`), so its own
 ///   start or resume seek never moves the group; the one who shared proposes their time and speed.
 ///   A player that reloads (tap-a-car's new feed, a refresh) gets the group's state again when it is
-///   ready. A live picture is never followed.
+///   ready. A live picture is never followed, and a shared session that turns out to be live is
+///   left with a message.
 /// - **Leaving.** Closing the player or the multiview, an error, or another video leaves the
-///   session (`leave()`, never `end()`: the others watch on). So does "Stop watching together".
+///   session (`leave()`, never `end()`: the others watch on), once nothing has shown the video for
+///   `missingGrace` ticks and no player is loading (moving between the single player and the
+///   multiview closes one before the other opens). So does "Stop watching together".
 ///   Switched off: the session is left and nothing here runs.
 /// - Shared: the content id, the time, the rate, play and pause. Never an account, a token, a URL,
 ///   a feed choice, the session's name or anything from the timing.
@@ -45,6 +48,8 @@ import Observation
 @Observable
 final class WatchTogetherController {
     static let tickInterval: Duration = .seconds(1)
+    /// Ticks the shared video may show nowhere before this participant leaves.
+    static let missingGrace = 3
 
     /// On a FaceTime call (SharePlay possible).
     private(set) var eligible = false
@@ -67,6 +72,9 @@ final class WatchTogetherController {
     /// Opening the shared video for a participant who wasn't showing it.
     @ObservationIgnored private var openTask: Task<Void, Never>?
     @ObservationIgnored private var opening = false
+    /// Ticks in a row with the shared video showing nowhere (`missingGrace` are allowed: moving
+    /// between the single player and the multiview closes one before the other opens).
+    @ObservationIgnored private var missingTicks = 0
     /// Bumped by every observation pass, so a stale one's `onChange` does nothing.
     @ObservationIgnored private var watchToken = 0
 
@@ -140,6 +148,7 @@ final class WatchTogetherController {
         if together { together = false }
         if others != 0 { others = 0 }
         if followingIn != nil { followingIn = nil }
+        missingTicks = 0
         updateTicking()
     }
 
@@ -164,8 +173,15 @@ final class WatchTogetherController {
     /// together, the group's state is taken instead, so a friend's pause meanwhile holds. True when
     /// it was (the multiview then doesn't resume itself).
     func resumesWithGroup(multiview: Bool) -> Bool {
-        guard gate.isOn(.watchTogether), together, followingIn == multiview, onItem != nil, let coordinator
+        guard gate.isOn(.watchTogether), together, followingIn == multiview, onItem != nil, let coordinator,
+            let host = followedHost()
         else { return false }
+        // The system paused the players in the background, but the player still reads as playing:
+        // paused for real first (not told to the group), so a playing group's play command plays it.
+        applyingRemote = true
+        host.sharedPause()
+        applyingRemote = false
+        drift.reset()
         coordinator.reapplyCurrentItemStateToPlaybackControlDelegate()
         return true
     }
@@ -280,9 +296,19 @@ final class WatchTogetherController {
         if others != count { others = count }
         let showing = showingIn(plan)
         if followingIn != showing { followingIn = showing }
-        // Closed, failed or another video: this participant leaves; the others watch on.
-        if !opening, showing == nil {
-            leave()
+        // Closed, failed or another video: this participant leaves; the others watch on. Not while
+        // a player loads, nor for a few ticks: the coordinator keeps the item meanwhile.
+        if showing == nil {
+            guard !opening else { return }
+            if let model, model.multiview.isLoading || model.playback.isLoading { return }
+            missingTicks += 1
+            if missingTicks >= Self.missingGrace { leave() }
+            return
+        }
+        missingTicks = 0
+        // A live picture is never followed: a shared session that turns out to be live is left.
+        if let host = followedHost(), host.sharedReady, host.sharedLive {
+            leave(saying: WatchTogetherText.notAReplay)
             return
         }
         coordinate()

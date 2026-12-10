@@ -311,11 +311,12 @@
         "On your phone, drag the scrubber forward about 5 minutes and let go. Compare the moment on both phones again, and watch both phones' smaller tiles for 10 seconds.",
         "On the friend's phone, choose speed **1.5×**, then **1×**.",
         "On your phone, tap a smaller tile to swap it into the main spot. Watch both phones for 20 seconds.",
+        "On your phone, swipe up from the bottom edge to go to the FaceTime call (or the Home Screen) while the friend's phone keeps playing. After 10 seconds, come back to the app.",
         "On your phone, tap **Together** in the top bar and then **Stop watching together**. Pause on your phone and look at the friend's.",
         "End the call. Close the multiview on both phones.",
       ]),
       expect:
-        "The friend's phone opens the same race's multiview by itself, with the friend's own feeds in the slots (its onboard stays main, not your main feed), and lands at your moment of the race: the same lap, within about a second, even though the main feeds differ. Pause, play, the seek and the speed from either phone happen on both, and both stay at the same moment; on each phone the smaller tiles follow its main feed as usual. The swap changes nothing on the friend's phone. **Together** is lit while watching together and its menu reads **Watching with 1 other**. After **Stop watching together**, your pause no longer pauses the friend.",
+        "The friend's phone opens the same race's multiview by itself, with the friend's own feeds in the slots (its onboard stays main, not your main feed), and lands at your moment of the race: the same lap, within about a second, even though the main feeds differ. Pause, play, the seek and the speed from either phone happen on both, and both stay at the same moment; on each phone the smaller tiles follow its main feed as usual. The swap changes nothing on the friend's phone. Back from FaceTime, your multiview plays on by itself at the friend's moment (within a few seconds), without a tap. **Together** is lit while watching together and its menu reads **Watching with 1 other**. After **Stop watching together**, your pause no longer pauses the friend.",
       wrong: wrong(
         "Say which phone did what, how far apart the two phones were in the race (in seconds, or the laps shown), and whether any phone jumped to the start or paused by itself.",
         true,
