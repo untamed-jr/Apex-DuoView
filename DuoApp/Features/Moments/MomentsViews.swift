@@ -14,11 +14,11 @@ struct MomentsButton: View {
                 onInteraction()
                 moments.sheetShown = true
             } label: {
-                MultiviewChromeLabel(title: MomentText.title, systemImage: "bookmark")
+                MultiviewChromeLabel(title: MomentText.chip, systemImage: "bookmark")
             }
             .buttonStyle(.plain)
             .fixedSize()
-            .accessibilityLabel(MomentText.title)
+            .accessibilityLabel(MomentText.chip)
         }
     }
 }

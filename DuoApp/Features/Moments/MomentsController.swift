@@ -18,7 +18,8 @@ import Observation
 ///   to picture time (every feed of the multiview together), else, without picture time, by
 ///   seconds. From the session's page, with nothing showing that session, the page opens it and
 ///   hands the moment to `expect`: it jumps once the session's clock reads, within
-///   `pendingWindow`, and is dropped if another session shows meanwhile or the switch goes off.
+///   `pendingWindow`, and is dropped if another session shows for `otherSessionGrace` or the
+///   switch goes off.
 /// - With the switch off: no chip, no list, no mark; a pending jump is dropped.
 @MainActor
 @Observable
@@ -26,6 +27,9 @@ final class MomentsController {
     /// How long a moment opened from the session's page waits for its session's clock.
     static let pendingWindow: Duration = .seconds(60)
     static let pendingPoll: Duration = .milliseconds(250)
+    /// Another session showing this long drops a pending moment (the one before can still show for
+    /// a moment, in picture in picture, as the new one opens).
+    static let otherSessionGrace: Duration = .seconds(3)
 
     /// The one the views and the intents reach; set by `registered`.
     private(set) static weak var current: MomentsController?
@@ -157,6 +161,7 @@ final class MomentsController {
         pendingTask = Task { [weak self] in
             let clock = ContinuousClock()
             let deadline = clock.now.advanced(by: MomentsController.pendingWindow)
+            var otherSince: ContinuousClock.Instant?
             while clock.now < deadline {
                 do {
                     try await Task.sleep(for: MomentsController.pendingPoll)
@@ -165,11 +170,17 @@ final class MomentsController {
                 }
                 guard let self, self.isOn else { return }
                 guard let showing = self.showing else { continue }
-                // Another session shows: the moment is no longer wanted.
+                // Another session shows for `otherSessionGrace`: the moment is no longer wanted.
                 guard showing.item.contentId == moment.contentId else {
-                    self.pendingTask = nil
-                    return
+                    let since = otherSince ?? clock.now
+                    otherSince = since
+                    if clock.now - since >= MomentsController.otherSessionGrace {
+                        self.pendingTask = nil
+                        return
+                    }
+                    continue
                 }
+                otherSince = nil
                 // With picture time, wait for the session's clock; seconds only for a moment that
                 // has none, or once the timing said the session has none.
                 let noTiming = !self.timing.showsData

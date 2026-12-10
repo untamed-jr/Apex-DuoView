@@ -163,7 +163,8 @@ public final class MomentStore: @unchecked Sendable {
 /// The words of My moments.
 public enum MomentText {
     public static let title = "My moments"
-    public static let mark = "Mark"
+    /// The multiview's top bar chip.
+    public static let chip = "Moments"
     public static let markLong = "Mark this moment"
     public static let marked = "Moment marked"
     public static let none = "No moments yet. Tap Mark while you watch to keep one."
