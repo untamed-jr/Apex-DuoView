@@ -74,8 +74,6 @@ public enum Telemetry {
 public enum TelemetryText {
     /// A channel F1 left out: never shown as 0.
     public static let absent = "\u{2014}"
-    public static let throttle = "Throttle"
-    public static let brake = "Brake"
 
     /// The gear: "N" for neutral, "—" when absent.
     public static func gear(_ gear: Int?) -> String {
