@@ -822,6 +822,7 @@ struct MultiviewView: View {
                     FeedSpeakerButton(controller: controller, channelId: id, title: channel.displayTitle)
                 }
             }
+            .overlay(alignment: .bottomTrailing) { if model.features.isOn(.telemetry), visible, let channel = entry.channel, let id = channel.id, channel.isOnboard, let number = channel.racingNumber, controller.feedProblems[id] == nil, let telemetry = model.telemetry { TelemetryTileStrip(telemetry: telemetry, number: String(number)) } } // B8-TEL hook: the strip under an onboard, over the touch surface but taking no touches
             .rotationEffect(.degrees(90 * Double(placed.turns))) // E12 hook: with its overlays and touch surface, before the drag's offset
             .scaleEffect(dragging ? 1.03 : 1)
             .offset(dragging ? (drag?.translation ?? .zero) : .zero)

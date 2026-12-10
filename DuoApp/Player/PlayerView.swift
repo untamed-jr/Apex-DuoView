@@ -206,6 +206,7 @@ struct PlayerCover: View {
                 PlayerChrome(controller: controller, fold: fold, strategy: model.strategy, thenAndNow: model.thenAndNow,
                              predictions: model.showpieces.predictions ? model.predictions : nil,
                              voice: model.experiments.isOn(.voiceQuestions) ? model.voice : nil, // E27 hook
+                             telemetry: model.features.isOn(.telemetry) ? model.telemetry : nil, // B8-TEL hook
                              standing: model.standing)
                     .padding(pane.place?.controls ?? EdgeInsets())
             }

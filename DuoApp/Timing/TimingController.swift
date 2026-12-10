@@ -176,6 +176,7 @@ final class TimingController {
     @ObservationIgnored private var cardFeeds: [Int: String] = [:]
     /// The speed readouts' car data, once a card has shown.
     @ObservationIgnored private var carData: CarDataLoader?
+    @ObservationIgnored private var telemetryReading = false // B8-TEL hook: the strips read every onboard's car data
     /// The attached item is a live broadcast: its car data will come from the live connection,
     /// so the archive's is never downloaded.
     @ObservationIgnored private var contentIsLive = false
@@ -760,9 +761,16 @@ final class TimingController {
 
     /// The racing numbers whose cards show.
     private var cardCars: Set<String> {
-        Set(cardFeeds.filter { !hiddenCards.contains($0.key) }.map(\.value))
+        Set(cardFeeds.filter { telemetryReading || !hiddenCards.contains($0.key) }.map(\.value)) // B8-TEL hook
     }
 
+    func setTelemetryReading(_ on: Bool) { // B8-TEL hook: a hidden card's car still has its strip
+        guard telemetryReading != on else { return } // B8-TEL hook
+        telemetryReading = on // B8-TEL hook
+        cardsChanged() // B8-TEL hook
+    } // B8-TEL hook
+    var telemetryFeeds: [Int: String] { cardFeeds } // B8-TEL hook
+    func telemetrySamples(_ car: String, around t: UTCms) -> [CarSample] { carSamples(car, around: t) } // B8-TEL hook
     private func cardsChanged() {
         updateTicking()
         startCarDataIfShown()

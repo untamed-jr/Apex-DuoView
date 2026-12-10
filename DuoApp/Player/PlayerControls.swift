@@ -32,6 +32,7 @@ struct PlayerChrome: View {
     /// The Prediction Pad, for its "Predictions" button (a sheet); nil hides the button.
     var predictions: PredictionController?
     var voice: VoiceController? // E27 hook
+    var telemetry: TelemetryController? // B8-TEL hook
     /// The Kitchen Board, for its button after Radio; nil hides the button.
     var standing: StandingController?
 
@@ -80,6 +81,7 @@ struct PlayerChrome: View {
                     }
                     .padding(.horizontal, 12)
                 }
+                if ready, let telemetry { TelemetryPlayerStrip(telemetry: telemetry, controller: controller) } // B8-TEL hook: under the onboard's driver card
                 Spacer(minLength: 0)
                 if ready {
                     PlayerPlaybackBar(controller: controller, transport: transport, onInteraction: noteUse)
