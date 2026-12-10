@@ -22,6 +22,13 @@ your phone.
   already has.
 - **MultiViewer's circuit data** (`api.multiviewer.app`) for each track's outline, corners and
   marshal sectors, from beta.3. Those requests carry nothing about you or your sign-in.
+- **Watch together** (beta.8, SharePlay) goes through Apple's FaceTime, not a server of ours. It
+  shares only which F1 TV video you're watching (its content ID), where the picture is, and
+  pause, play and speed. Never your sign-in, your account, a stream address or anything you
+  marked. Each person plays the video from their own F1 TV account.
+- **The Apple Watch app** (beta.8) gets its flags from your iPhone over Apple's own phone-to-watch
+  link: the flag, the lap and the session's name, as the picture reaches them. Nothing goes
+  anywhere else.
 - **F1's Driver of the Day page** (`https://www.formula1.com/en/page/vote`), from beta.6: the only
   new address, opened only when you tap "Vote", in an in-app Safari sheet. The app sends it
   nothing and reads nothing from it.
@@ -30,7 +37,8 @@ your phone.
 
 Reminders, the Lock Screen and the Dynamic Island are handled on your phone. The app has no server
 and sends nothing to Apple's push service. The next sessions are saved on your phone for the app's
-own widget, in a space only the app and its widget share. The Lock Screen and the widget show race
+own widget, in a space only the app and its widget share. My moments (beta.8) are kept on
+the phone only. The Lock Screen and the widget show race
 data only (sessions, the flag, laps, codes and positions), never your account. Your reminder
 choices and the Kitchen Board's TV delay are kept on the phone too.
 
