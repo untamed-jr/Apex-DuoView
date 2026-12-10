@@ -379,6 +379,24 @@ published as a pre-release before testing, and the one test round now covers bet
 - How far the watch lags the picture, and how long after a seek it clears: 125 ms on the phone plus
   WatchConnectivity's delivery.
 
+### Final fixes (from the whole-beta review)
+
+- **TV and Duo:** while the TV has the main feed, Watch This Corner (beta 7's experiment) makes no
+  cuts; it waits until the main feed is back on the phone, so the TV keeps a steady picture and
+  the sound stays put.
+- **My moments:** the single player has its own Mark: a bookmark button in its top bar marks with
+  one tap and shows the same line under it for 3 seconds.
+- **Auto director:** no offers while Watch This Corner runs, so the two never move the tiles at
+  once.
+- **Car telemetry:** on the main tile the strip stands clear of the subtitles button's corner.
+
+**Untested — check later (final fixes)**
+
+- Watch This Corner running while the main feed is on the TV.
+- The single player's bookmark button and its line, on the closed phone too (does the top bar
+  still fit?).
+- Watch This Corner started while a battle chip shows.
+
 ### What the owner must do (once)
 
 - **The Mac build:** run `xcodegen generate` first (new folders under `DuoApp/Features`), then the
@@ -1122,7 +1140,9 @@ and footer in `ExperimentText` (its Settings row and stored switch go with it); 
   older commit that made `CornerWatch.swift`); the folder `DuoApp/Experiments/WatchThisCorner/`; the
   `// E26 hook` lines; and the block in `MultiviewController` from `// MARK: E26 hook` to
   `// MARK: E26 end`, deleted whole with both MARK lines; DuoCore's `CornerWatch.swift`,
-  `CornerSettings.swift` and their tests.
+  `CornerSettings.swift` and their tests. Also delete beta 8's auto director line in `AppModel.swift`
+  (`director?.otherDirectorRuns = …`, marked `// B8-DIR hook`): it names Watch This Corner, and
+  the app won't build with it left in.
 - **E27, Voice questions** (build 38, "Build 38: voice questions"):
   `git log --oneline --grep '^E27 '`; the folder `DuoApp/Experiments/VoiceQuestions/`; the
   `// E27 hook` lines; DuoCore's `VoiceQuestions.swift` and its tests. Also the lines no mark can
