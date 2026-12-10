@@ -223,6 +223,17 @@
     "Drag the knob back until the elapsed time reads about 5 minutes less than what you wrote down, and let go.",
   ];
 
+  // The red flag shows under the scrubber ahead of the picture only with "Show the whole race" on
+  // (flag periods otherwise show up to picture time). Set before the multiview opens; off at the end.
+  function wholeRace(on) {
+    return OPEN_SETTINGS.concat([
+      on
+        ? "Scroll to the section **Track map** and turn on **Show the whole race** (green), so Q1's red flag shows under the scrubber."
+        : "Scroll to the section **Track map** and turn **Show the whole race** off again (grey).",
+      DONE,
+    ]);
+  }
+
   Object.assign(window.STEPS, {
     "s8-wx-panel": {
       before: BEFORE,
@@ -255,6 +266,7 @@
         [
           "Scroll to the section **Haptics** and make sure **Haptics** is on (green).",
           "Scroll to the very bottom, to **Debug**, and turn on **Show haptics on screen** (green).",
+          "Scroll to the section **Track map** and turn on **Show the whole race** (green), so Q1's red flag shows under the scrubber.",
           DONE,
         ],
         OPEN_QUALI_MV,
@@ -266,7 +278,11 @@
           "When the note **Rain at the track** shows, tap it.",
         ],
         OPEN_SETTINGS,
-        ["Scroll to **Debug** and turn **Show haptics on screen** off again.", DONE],
+        [
+          "Scroll to **Debug** and turn **Show haptics on screen** off again.",
+          "Scroll to **Track map** and turn **Show the whole race** off again.",
+          DONE,
+        ],
       ),
       expect:
         'At the moment the panel\'s **Rain** row turns from "Dry" to "Raining" (about a minute and a half before Q1\'s clock starts, 4 minutes before the red flag), a capsule **Rain at the track** with a rain cloud appears at the top, never before the row changes. At the same moment the label "Haptic: Yellow flag" shows briefly (the rain uses the yellow flag\'s two soft taps). The note goes when tapped, or by itself about 12 seconds later. If the video reaches the earlier rain (about 7 minutes before the red flag), the note shows there too, and again when the rain comes back after the dry minute.',
@@ -277,16 +293,24 @@
 
     "s8-wx-rain-seek": {
       before: BEFORE + " " + RAIN_WHEN,
-      steps: [].concat(feature("Weather", true), OPEN_QUALI_MV, [CONTROLS], TO_BEFORE_RAIN, [
-        WEATHER_PANEL,
-        "Let it play until the note **Rain at the track** shows. Write down the elapsed time.",
-        "Straight away, " +
-          SCRUB.toLowerCase() +
-          " back by about 1 minute and let go. Watch the top of the screen.",
-        "Let it play to the same moment again and watch the top.",
-        SCRUB +
-          " forward by about 1 minute (past the rain's start), let go, and watch the top for 15 seconds.",
-      ]),
+      steps: [].concat(
+        feature("Weather", true),
+        wholeRace(true),
+        OPEN_QUALI_MV,
+        [CONTROLS],
+        TO_BEFORE_RAIN,
+        [
+          WEATHER_PANEL,
+          "Let it play until the note **Rain at the track** shows. Write down the elapsed time.",
+          "Straight away, " +
+            SCRUB.toLowerCase() +
+            " back by about 1 minute and let go. Watch the top of the screen.",
+          "Let it play to the same moment again and watch the top.",
+          SCRUB +
+            " forward by about 1 minute (past the rain's start), let go, and watch the top for 15 seconds.",
+        ],
+        wholeRace(false),
+      ),
       expect:
         "After the scrub back, the note goes at once (within a quarter of a second) and the panel's Rain row reads \"Dry\". Played to the same moment again, the note comes again with the row's change. After the scrub forward past the start, no note shows: the note only comes when the picture plays into the rain, never when a scrub lands after it.",
       wrong: wrong(
@@ -302,6 +326,7 @@
         " The closed phone is simulated with Settings › Debug › Simulate fold, and changed while the video plays with the floating chip **Fold: …**.",
       steps: [].concat(
         feature("Weather", true),
+        wholeRace(true),
         posture("Flat"),
         OPEN_QUALI_MV,
         [CONTROLS],
@@ -311,6 +336,7 @@
           "Let it play for 5 minutes and watch the top of the screen. Swipe up once to the Radio page halfway through.",
           "Tap the floating chip **Fold: …**, tap **Flat**, then the ✕.",
         ],
+        wholeRace(false),
       ),
       expect:
         "On the closed phone the note **Rain at the track** shows at the top as the rain starts (at the same moment as in s8-wx-rain), over the Picture page or the Radio page. It goes when tapped or about 12 seconds later.",
@@ -321,14 +347,16 @@
       before: BEFORE + " " + RAIN_WHEN,
       steps: [].concat(
         feature("Weather", false),
+        wholeRace(true),
         OPEN_QUALI_MV,
         [CONTROLS, "Look along the bar at the top for **Weather**."],
         TO_BEFORE_RAIN,
         ["Let it play for 5 minutes and watch the top of the screen."],
         feature("Weather", true),
+        wholeRace(false),
       ),
       expect:
-        "With **Weather** off there is no **Weather** button and no rain note: the multiview is as it was in Beta 7 (the tower's header still shows the air and track temperature and its rain mark). The last steps turn the switch back on.",
+        "With **Weather** off there is no **Weather** button and no rain note: the multiview is as it was in Beta 7 (the tower's header still shows the air and track temperature and its rain mark). The last steps turn **Weather** back on and **Show the whole race** off.",
       wrong: wrong("Say whether the button or the note showed."),
     },
   });
