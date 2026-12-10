@@ -261,6 +261,7 @@ final class AppModel {
         telemetry = TelemetryController.registered(gate: features, timing: timing, multiview: multiview) // B8-TEL hook
         weather = WeatherController.registered(gate: features, timing: timing, companion: companion, haptics: haptics) // B8-WX hook
         director = DirectorController.registered(gate: features, timing: timing, multiview: multiview) // B8-DIR hook
+        director?.otherDirectorRuns = { [weak corner] in corner?.gate.isOn(.watchThisCorner) == true && corner?.corner != nil } // B8-DIR hook: quiet while Watch This Corner (E26) runs
         watchFlags = WatchFlagsController.registered(gate: features, timing: timing, companion: companionController) // B8-WCH hook
         moments = MomentsController.registered(gate: features, store: store, timing: timing, multiview: multiview, playback: playback) // B8-MOM hook
         shortcuts = ShortcutsController.registered(gate: features, model: self) // B8-AI hook

@@ -17,9 +17,9 @@ import Observation
 ///   driver's first (Settings › Multiview › My driver), then `DirectorCoach.step` (one offer at a
 ///   time, at most one new offer a minute, none during the first lap or under a safety car, a VSC
 ///   or a red flag).
-/// - Unavailable for a moment (a layout that places its own onboards opened and closed, an error,
-///   live catch-up, picture in picture, the chip's layer gone): the offer goes, but the rests and
-///   the minute's spacing stay. They go with the multiview closing or another session.
+/// - Unavailable for a moment (a layout that places its own onboards opened and closed, Watch This
+///   Corner running (`otherDirectorRuns`), an error, live catch-up, picture in picture, the chip's
+///   layer gone): the offer goes, but the rests and the minute's spacing stay. They go with the multiview closing or another session.
 /// - Offered only in a race, with the timing loaded, in a multiview that isn't in picture in
 ///   picture, has no error, and has no layout placing its own onboards (Mirror Lap, Rivals, Race
 ///   Engineer's console and the Logbook, as Watch This Corner); and only a pair whose onboards
@@ -57,6 +57,9 @@ final class DirectorController {
     @ObservationIgnored private var lastSeek: Int?
     @ObservationIgnored private var seekTicksLeft = 0
     @ObservationIgnored private var sessionPath: String?
+    /// Another director is cutting the multiview (Watch This Corner, set by `AppModel`): no offer
+    /// stands meanwhile, so the two never move the tiles at once. Read at every tick.
+    @ObservationIgnored var otherDirectorRuns: @MainActor () -> Bool = { false }
     /// Each feed's last use, by channel id, and the slots, main feed and sound at the last tick.
     @ObservationIgnored private var lastUsed: [Int: Date] = [:]
     @ObservationIgnored private var seenIDs: Set<Int> = []
@@ -179,14 +182,14 @@ final class DirectorController {
     // MARK: The tick
 
     /// Offers can stand: the switch on, a race in a multiview with its timing, no picture in
-    /// picture or error, and no layout that places its own onboards.
+    /// picture or error, no layout that places its own onboards, and no Watch This Corner running.
     private var available: Bool {
         guard gate.isOn(.director), let multiview, multiview.isPresented, !multiview.isInPictureInPicture,
             multiview.errorText == nil, timing.hasTiming, !timing.timingHidden,
             timing.loadedSession?.info.isRace == true
         else { return false }
         return !multiview.mirrorShown && !multiview.rivalsShown && multiview.mirrorHold == nil
-            && !multiview.onboardOnTop
+            && !multiview.onboardOnTop && !otherDirectorRuns()
     }
 
     private func tick() {
