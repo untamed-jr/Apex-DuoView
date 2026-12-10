@@ -33,6 +33,9 @@ final class TelemetryController {
 
     /// The strips at picture time, by racing number; a car with none shows nothing.
     private(set) var strips: [String: TelemetryStrip] = [:]
+    /// True from a seek's clear until reading starts again: the views then remove without a fade,
+    /// so nothing from before the seek stays readable past the tick that cleared it.
+    private(set) var seekCleared = false
 
     @ObservationIgnored let gate: FeatureGate
     @ObservationIgnored private let timing: TimingController
@@ -135,12 +138,14 @@ final class TelemetryController {
         if generation != lastSeek {
             lastSeek = generation
             seekTicksLeft = Self.seekTicks
+            if !seekCleared { seekCleared = true }
         }
         if seekTicksLeft > 0 {
             seekTicksLeft -= 1
             clear()
             return
         }
+        if seekCleared { seekCleared = false }
         if session.info.path != sessionPath {
             sessionPath = session.info.path
             aeroSeen = false

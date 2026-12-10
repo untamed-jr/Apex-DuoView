@@ -25,7 +25,7 @@ struct TelemetryTileStrip: View {
             }
         }
         .allowsHitTesting(false)
-        .animation(.easeOut(duration: 0.2), value: telemetry.strips[number] == nil)
+        .animation(telemetry.seekCleared ? nil : .easeOut(duration: 0.2), value: telemetry.strips[number] == nil)
         .task { await telemetry.read() }
     }
 }
@@ -48,7 +48,9 @@ struct TelemetryPlayerStrip: View {
             .padding(.horizontal, 12)
             .padding(.top, 4)
             .allowsHitTesting(false)
-            .animation(.easeOut(duration: 0.2), value: telemetry.strips[onboard.number] == nil)
+            .animation(
+                telemetry.seekCleared ? nil : .easeOut(duration: 0.2), value: telemetry.strips[onboard.number] == nil
+            )
             .task(id: onboard.number) { await telemetry.read() }
         }
     }
