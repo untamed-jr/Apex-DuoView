@@ -59,11 +59,18 @@ public struct TVDateKeeper: Equatable, Sendable {
         }
         guard playerSeconds.isFinite else { return read }
         if let read {
-            offsets[channelId] = read.timeIntervalSince1970 - playerSeconds
+            note(read: read, playerSeconds: playerSeconds, channelId: channelId)
             return read
         }
         guard onTV, let offset = offsets[channelId] else { return nil }
         return Date(timeIntervalSince1970: offset + playerSeconds)
+    }
+
+    /// Any feed's reading (the TV watch reads every tile's), so a feed swapped into the main spot
+    /// while the TV is on already has its offset. Undated or timeless readings change nothing.
+    public mutating func note(read: Date?, playerSeconds: Double, channelId: Int) {
+        guard let read, playerSeconds.isFinite else { return }
+        offsets[channelId] = read.timeIntervalSince1970 - playerSeconds
     }
 
     /// The multiview closed, or the switch went off.

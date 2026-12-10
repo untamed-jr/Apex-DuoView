@@ -96,6 +96,18 @@ import Testing
         #expect(noTime == nil)
     }
 
+    @Test func aTileNotedBeforeTheSwapHasItsOffsetOnTheTV() {
+        var keeper = TVDateKeeper()
+        _ = keeper.date(
+            read: Date(timeIntervalSince1970: 1_000), playerSeconds: 40, channelId: 1, content: 9, onTV: false)
+        keeper.note(read: Date(timeIntervalSince1970: 2_000), playerSeconds: 50, channelId: 2)
+        keeper.note(read: nil, playerSeconds: 60, channelId: 3)
+        let swapped = keeper.date(read: nil, playerSeconds: 80, channelId: 2, content: 9, onTV: true)
+        let neverDated = keeper.date(read: nil, playerSeconds: 80, channelId: 3, content: 9, onTV: true)
+        #expect(swapped == Date(timeIntervalSince1970: 2_030))
+        #expect(neverDated == nil)
+    }
+
     @Test func anotherVideoForgetsTheOffsets() {
         var keeper = TVDateKeeper()
         _ = keeper.date(

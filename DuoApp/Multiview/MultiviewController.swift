@@ -2257,7 +2257,7 @@ final class MultiviewController {
     private func timingClock() -> (programDate: Date?, playerSeconds: Double) {
         guard let main = mainFeed, main.ready else { return (programDate: nil, playerSeconds: .nan) }
         let now = main.item.currentTime()
-        if let tv, tv.gate.isOn(.tvAndDuo) { return tv.clock(date: main.item.currentDate(), seconds: now.isNumeric ? now.seconds : .nan, channelId: main.channelId, content: currentItem?.contentId) } // B8-TV hook
+        if let tv, tv.gate.isOn(.tvAndDuo) { return tv.clock(date: main.item.currentDate(), seconds: now.isNumeric ? now.seconds : .nan, channelId: main.channelId, content: currentItem?.contentId, external: main.player.isExternalPlaybackActive) } // B8-TV hook
         return (programDate: main.item.currentDate(), playerSeconds: now.isNumeric ? now.seconds : .nan)
     }
 
