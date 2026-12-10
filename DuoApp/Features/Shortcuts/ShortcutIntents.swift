@@ -139,6 +139,14 @@ struct DuoShortcuts: AppShortcutsProvider {
             ],
             shortTitle: "Next session",
             systemImageName: "calendar")
+        AppShortcut(
+            intent: MarkMomentIntent(),
+            phrases: [
+                "Mark a moment in \(.applicationName)",
+                "Mark this moment in \(.applicationName)",
+            ],
+            shortTitle: "Mark a moment",
+            systemImageName: "bookmark")
     }
 
     static let shortcutTileColor: ShortcutTileColor = .red

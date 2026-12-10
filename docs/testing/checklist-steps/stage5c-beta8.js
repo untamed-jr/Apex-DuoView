@@ -246,5 +246,20 @@
         'Siri says "Siri and Shortcuts are off in Apex DuoView\'s Settings, under New in beta 8." and no multiview opens. (The shortcuts stay listed in Siri and the Shortcuts app: iOS gives an app no way to take them away while it runs.)',
       wrong: wrong(SHOT_PHONE, "Write down exactly what Siri said, and whether anything opened."),
     },
+    "s8-ai-mark": {
+      before:
+        BEFORE_PHONE +
+        " **My moments** and **Siri and Shortcuts** are both on in Settings › New in beta 8.",
+      steps: S(OPEN_RACE_PAGE, WATCH, [
+        'While the multiview plays, hold the side button and say "Mark a moment in Apex DuoView" (or "Hey Siri, mark a moment in Apex DuoView").',
+        "Listen to what Siri says.",
+        CONTROLS,
+        "Tap the chip **Moments** in the top bar and look at the list.",
+        "Tap **Done**. Close the multiview (✕), go to the Home Screen with nothing playing, and say the same again.",
+      ]),
+      expect:
+        'While the multiview plays, Siri says only "Moment marked." (no lap, no time, no name) and the multiview keeps playing in front. A new row "Lap N · H:MM:SS" is in **My moments**, at the moment you spoke. With nothing playing, Siri says "Nothing is playing. Mark a moment while you watch." and nothing is added.',
+      wrong: wrong(SHOT_PHONE, "Write down exactly what Siri said both times."),
+    },
   });
 })();
