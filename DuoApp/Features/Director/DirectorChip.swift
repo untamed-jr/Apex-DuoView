@@ -59,7 +59,7 @@ struct DirectorChip: View {
                 .transition(.opacity)
             }
         }
-        .animation(.snappy, value: director.line == nil)
+        .animation(director.seekCleared ? nil : .snappy, value: director.line == nil)
         .task { await director.watchPicture() }
     }
 }

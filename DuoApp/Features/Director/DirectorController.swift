@@ -43,6 +43,9 @@ final class DirectorController {
 
     /// The chip's line while an offer stands; nil otherwise.
     private(set) var line: String?
+    /// True from a seek's clear until reading starts again: the views then remove without a fade,
+    /// so nothing from before the seek stays readable past the tick that cleared it.
+    private(set) var seekCleared = false
 
     @ObservationIgnored let gate: FeatureGate
     @ObservationIgnored private let timing: TimingController
@@ -204,6 +207,7 @@ final class DirectorController {
         let generation = multiview.seekGeneration
         if let lastSeek, lastSeek != generation {
             seekTicksLeft = Self.seekTicks
+            if !seekCleared { seekCleared = true }
             coach.withdraw()
             publish(nil)
         }
@@ -216,6 +220,7 @@ final class DirectorController {
             wake = 0
             return
         }
+        if seekCleared { seekCleared = false }
         wake &+= 1
         guard wake % Self.readEvery == 1 else { return }
         let favourite = timing.favouriteDriverName.flatMap { Tower.carNumber(forDriver: $0, in: session) }
