@@ -3,7 +3,7 @@ import PackageDescription
 
 let package = Package(
     name: "DuoCore",
-    platforms: [.iOS("27.1"), .macOS(.v14)],
+    platforms: [.iOS("27.1"), .macOS(.v14), .watchOS("27.0")],
     products: [
         .library(name: "F1TV", targets: ["F1TV"]),
         .library(name: "Library", targets: ["Library"]),
