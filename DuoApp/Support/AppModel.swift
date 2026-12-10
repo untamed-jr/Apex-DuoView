@@ -106,6 +106,9 @@ final class AppModel {
     /// Settings › Experiments: the beta.7 experiments' switches (`ExperimentSettings`, all off until
     /// turned on) and the gate each experiment in the build registers with below.
     @ObservationIgnored let experiments: ExperimentGate
+    /// Settings › New in beta 8: the beta.8 features' switches (`FeatureSettings`, all on until
+    /// turned off) and the gate each feature in the build registers with below.
+    @ObservationIgnored let features: FeatureGate
     @ObservationIgnored private(set) var corner: CornerController? // E26 hook
     @ObservationIgnored private(set) var voice: VoiceController? // E27 hook
     @ObservationIgnored private(set) var tent: TentController? // E28 hook
@@ -233,6 +236,7 @@ final class AppModel {
         self.upNext = upNext
         let experiments = ExperimentGate(settings: ExperimentSettings(store: store))
         self.experiments = experiments
+        self.features = FeatureGate(settings: FeatureSettings(store: store))
         experiments.register(.hingeDial, note: { HingeDialRules.note(mixerOn: companion.hingeMixer) }) // E24 hook
         favouriteDriver = multiviewStore.favouriteDriver
         // Your driver's battles glow in the tower.

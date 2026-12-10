@@ -80,6 +80,7 @@ struct SettingsView: View {
                 helpSection.listRowBackground(Theme.surface)
                 aboutSection.listRowBackground(Theme.surface)
                 creditsSection.listRowBackground(Theme.surface)
+                FeaturesSettingsSection(gate: model.features).listRowBackground(Theme.surface)
                 ExperimentsSettingsSection(gate: model.experiments).listRowBackground(Theme.surface)
                 debugSection.listRowBackground(Theme.surface)
             }
