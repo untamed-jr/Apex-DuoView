@@ -108,7 +108,7 @@
         ],
       ),
       expect:
-        "When the picture shows the yellow flag (not before), the watch taps your wrist (one short click) and fills its screen yellow with **YELLOW** (or **DOUBLE YELLOW** if a sector shows a double yellow), **Yellow flag** under it and the lap (**Lap 17**). After about 5 seconds it goes back to the race and lap screen. When the track clears, the watch shows a green screen, **GREEN**, **Track clear**, with a different tap. A safety car, virtual safety car, red flag or the chequered flag, if the picture reaches one, each show their own colour and word with their own tap.",
+        "When the picture shows the yellow flag (not before), the watch taps your wrist (one short click) and fills its screen yellow with **YELLOW** (or **DOUBLE YELLOW** if a sector already shows a double yellow as the track goes yellow; a double yellow shown later, while the track is already yellow, brings no second screen in this build), **Yellow flag** under it and the lap (**Lap 17**). After about 5 seconds it goes back to the race and lap screen. When the track clears, the watch shows a green screen, **GREEN**, **Track clear**, with a different tap. A safety car, virtual safety car, red flag or the chequered flag, if the picture reaches one, each show their own colour and word with their own tap.",
       wrong: wrong(
         "Say whether the watch came before the picture showed the flag, after it (and about how many seconds), or not at all.",
       ),

@@ -95,12 +95,15 @@ targets:
       Release: Config/Signing.xcconfig
     sources:
       - path: DuoWatch
+        excludes:
+          - Info.plist
     dependencies:
       - package: DuoCore
         product: Library
     settings:
       base:
         PRODUCT_NAME: DuoWatch
+        INFOPLIST_FILE: DuoWatch/Info.plist
         PRODUCT_BUNDLE_IDENTIFIER: "$(inherited).watchkitapp"
         INFOPLIST_KEY_WKCompanionAppBundleIdentifier: "$(PRODUCT_BUNDLE_IDENTIFIER:base)"
         INFOPLIST_KEY_WKRunsIndependentlyOfCompanionApp: NO
