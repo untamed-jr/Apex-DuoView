@@ -15,7 +15,11 @@ import Observation
 ///   is read, and that tick and the next count as a seek (`DirectorCoach` forgets what it decided
 ///   at later picture times). Once a second otherwise: `BattleWatch.battles` at picture time, your
 ///   driver's first (Settings › Multiview › My driver), then `DirectorCoach.step` (one offer at a
-///   time, at most one new offer a minute, none during the first lap or under a red flag).
+///   time, at most one new offer a minute, none during the first lap or under a safety car, a VSC
+///   or a red flag).
+/// - Unavailable for a moment (a layout that places its own onboards opened and closed, an error,
+///   live catch-up, picture in picture, the chip's layer gone): the offer goes, but the rests and
+///   the minute's spacing stay. They go with the multiview closing or another session.
 /// - Offered only in a race, with the timing loaded, in a multiview that isn't in picture in
 ///   picture, has no error, and has no layout placing its own onboards (Mirror Lap, Rivals, Race
 ///   Engineer's console and the Logbook, as Watch This Corner); and only a pair whose onboards
@@ -142,11 +146,26 @@ final class DirectorController {
         tickTask?.cancel()
         tickTask = nil
         timing.setShowpieceReader(Self.readerID, reading: false)
-        forget()
-        forgetUse()
+        if multiview?.isPresented == true {
+            pause()
+        } else {
+            forget()
+            forgetUse()
+        }
     }
 
+    /// The offer goes; the coach's rests and the minute's spacing stay.
+    private func pause() {
+        coach.withdraw()
+        lastSeek = nil
+        seekTicksLeft = 0
+        wake = 0
+        publish(nil)
+    }
+
+    /// Everything goes: the multiview closed, or another session.
     private func forget() {
+        sessionPath = nil
         coach.reset()
         lastSeek = nil
         seekTicksLeft = 0
@@ -172,19 +191,22 @@ final class DirectorController {
         noteUse()
         guard available, let session = timing.loadedSession, let multiview else {
             timing.setShowpieceReader(Self.readerID, reading: false)
-            if line != nil || lastSeek != nil { forget() }
-            sessionPath = nil
+            if multiview?.isPresented == true { pause() } else { forget() }
             return
         }
         // Read again each tick: the timing forgets its readers when it detaches.
         timing.setShowpieceReader(Self.readerID, reading: true)
         if session.info.path != sessionPath {
-            sessionPath = session.info.path
             forget()
+            sessionPath = session.info.path
         }
-        // A seek, scrub or jump: the offer goes now.
+        // A seek, scrub or jump: the offer goes now, even while the clock has no time.
         let generation = multiview.seekGeneration
-        if let lastSeek, lastSeek != generation { seekTicksLeft = Self.seekTicks }
+        if let lastSeek, lastSeek != generation {
+            seekTicksLeft = Self.seekTicks
+            coach.withdraw()
+            publish(nil)
+        }
         lastSeek = generation
         guard let t = timing.pictureTime else { return }
         if seekTicksLeft > 0 {

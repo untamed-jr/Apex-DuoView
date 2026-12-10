@@ -85,6 +85,48 @@ import Testing
         #expect(!BattleWatch.quiet(at: 1_010_000, session: red))
     }
 
+    @Test func quietUnderASafetyCarOrAVSC() {
+        // The controller's ruling: as under a red flag, no offers under a safety car (4), a VSC
+        // (6) or a VSC ending (7).
+        let session = RaceFixture.synthetic(
+            timing: [
+                timingLine("00:00:01.000", [("1", #""Position":"1","NumberOfLaps":"3""#)])
+            ],
+            trackStatus: lines(
+                #"00:00:05.000{"Status":"4"}"#, #"00:00:09.000{"Status":"1"}"#, #"00:00:12.000{"Status":"6"}"#,
+                #"00:00:15.000{"Status":"7"}"#, #"00:00:17.000{"Status":"1"}"#))
+        #expect(!BattleWatch.quiet(at: 1_004_000, session: session))
+        #expect(BattleWatch.quiet(at: 1_006_000, session: session))
+        #expect(!BattleWatch.quiet(at: 1_010_000, session: session))
+        #expect(BattleWatch.quiet(at: 1_013_000, session: session))
+        #expect(BattleWatch.quiet(at: 1_016_000, session: session))
+        #expect(!BattleWatch.quiet(at: 1_018_000, session: session))
+    }
+
+    static let closePair = timingLine(
+        "00:00:01.000",
+        [
+            ("1", #""Position":"1","NumberOfLaps":"2""#),
+            ("4", #""Position":"2","IntervalToPositionAhead":{"Value":"+0.800"},"LastLapTime":{"Value":"0:05.000"}"#),
+        ])
+
+    @Test func onlyGreenRunningCounts() {
+        // Laps of 5 s: close for 10 s. Behind a safety car from 2 s to 8 s the pair is within
+        // 1.0 s throughout, but the 2 laps count only from the restart: a battle at 18 s, not 11 s.
+        let session = RaceFixture.synthetic(
+            timing: [Self.closePair],
+            trackStatus: lines(#"00:00:02.000{"Status":"4"}"#, #"00:00:08.000{"Status":"1"}"#))
+        let pair = BattlePair(front: "1", back: "4")
+        #expect(BattleWatch.battles(at: 1_011_000, session: session).isEmpty)
+        #expect(BattleWatch.battles(at: 1_017_999, session: session).isEmpty)
+        #expect(
+            BattleWatch.battles(at: 1_018_000, session: session)
+                == [BattleCandidate(pair: pair, position: 1, gapMs: 800, reason: .close)])
+        // The same timing with no safety car: a battle from 11 s.
+        let green = RaceFixture.synthetic(timing: [Self.closePair])
+        #expect(BattleWatch.battles(at: 1_011_000, session: green).map(\.pair) == [pair])
+    }
+
     @Test func closeNeedsTwoLapsWithoutABreak() {
         // Laps of 5 s: close for 10 s. A gap over 1.0 s at 9 s starts the count again.
         let session = RaceFixture.synthetic(timing: [
@@ -160,6 +202,42 @@ import Testing
             t += 1_000
         }
         #expect(coach.step(at: t0 + 300_000, motion: .play, battles: [Self.a], quiet: false, offerable: yes) == Self.a)
+    }
+
+    @Test func aPassInsideThePairIsTheSameBattle() {
+        let yes: (BattlePair) -> Bool = { _ in true }
+        let t0: UTCms = 10_000_000
+        var passed = Self.a
+        passed.pair = BattlePair(front: "4", back: "1")
+        passed.gapMs = 200
+        // A standing offer follows the pass, its order and gap updated.
+        var follower = DirectorCoach()
+        #expect(follower.step(at: t0, motion: .play, battles: [Self.a], quiet: false, offerable: yes) == Self.a)
+        #expect(follower.step(at: t0 + 1_000, motion: .play, battles: [passed], quiet: false, offerable: yes) == passed)
+        // A dismissed pair stays resting for the 5 minutes after one passes the other.
+        var coach = DirectorCoach()
+        #expect(coach.step(at: t0, motion: .play, battles: [Self.a], quiet: false, offerable: yes) == Self.a)
+        coach.dismiss(at: t0)
+        var t = t0 + 1_000
+        while t < t0 + 300_000 {
+            #expect(coach.step(at: t, motion: .play, battles: [passed], quiet: false, offerable: yes) == nil)
+            t += 1_000
+        }
+        #expect(coach.step(at: t0 + 300_000, motion: .play, battles: [passed], quiet: false, offerable: yes) == passed)
+    }
+
+    @Test func withdrawKeepsTheRestsAndTheMinute() {
+        let yes: (BattlePair) -> Bool = { _ in true }
+        let t0: UTCms = 10_000_000
+        var coach = DirectorCoach()
+        #expect(coach.step(at: t0, motion: .play, battles: [Self.a], quiet: false, offerable: yes) == Self.a)
+        coach.dismiss(at: t0)
+        // Unavailable for a moment (Rivals opened and closed): the rest and the minute stay.
+        coach.withdraw()
+        let both = [Self.a, Self.b]
+        #expect(coach.step(at: t0 + 1_000, motion: .play, battles: both, quiet: false, offerable: yes) == nil)
+        #expect(coach.step(at: t0 + 59_500, motion: .play, battles: both, quiet: false, offerable: yes) == nil)
+        #expect(coach.step(at: t0 + 60_000, motion: .play, battles: both, quiet: false, offerable: yes) == Self.b)
     }
 
     @Test func anUntouchedOfferGoesAfterThirtySeconds() {

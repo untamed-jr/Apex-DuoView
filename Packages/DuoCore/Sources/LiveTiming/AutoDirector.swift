@@ -13,6 +13,10 @@ import Foundation
 ///   by at least 0.3 s a lap in all, and now within 3.0 s (the 3.0 s is the builder's call: a car
 ///   closing from far back isn't a battle yet).
 ///
+/// Only green running counts: a window (the 2 laps, or the 3 laps) that reaches back into a safety
+/// car, a VSC or a red flag is no battle, so the pack a safety car bunched isn't offered the moment
+/// the race restarts.
+///
 /// Everything is read at or before picture time: `battles(at:session:)` is a pure function of the
 /// session and `t`, so a session cut at `t` gives the same answer.
 public struct BattlePair: Sendable, Hashable {
@@ -24,6 +28,9 @@ public struct BattlePair: Sendable, Hashable {
         self.front = front
         self.back = back
     }
+
+    /// The two cars, in either order: the same battle after one passes the other.
+    public var cars: Set<String> { [front, back] }
 }
 
 public struct BattleCandidate: Sendable, Equatable {
@@ -73,10 +80,11 @@ public enum BattleWatch {
             else { continue }
             let pair = BattlePair(front: front.key, back: back.key)
             if gapMs <= withinMs, let lapMs = back.value.lastLapMs ?? front.value.lastLapMs, lapMs > 0,
+                !session.flags.neutralised(from: F1Values.sub(t, Int64(closeLaps) * Int64(lapMs)), to: t),
                 close(pair, for: Int64(closeLaps) * Int64(lapMs), at: t, timing: timing)
             {
                 out.append(BattleCandidate(pair: pair, position: p, gapMs: gapMs, reason: .close))
-            } else if gapMs <= closingWithinMs, closing(pair, at: t, timing: timing) {
+            } else if gapMs <= closingWithinMs, closing(pair, at: t, timing: timing, flags: session.flags) {
                 out.append(BattleCandidate(pair: pair, position: p, gapMs: gapMs, reason: .closing))
             }
         }
@@ -105,13 +113,15 @@ public enum BattleWatch {
 
     /// The gap at the line (the one behind's crossing less the one ahead's, lap for lap) shrank on
     /// each of the last `closingLaps` laps both finished by `t`, by `closingPerLapMs` a lap in all.
-    static func closing(_ pair: BattlePair, at t: UTCms, timing: TimingTimeline) -> Bool {
+    /// With `flags`, those laps (from the first crossing compared, to `t`) are green throughout.
+    static func closing(_ pair: BattlePair, at t: UTCms, timing: TimingTimeline, flags: TrackFlags? = nil) -> Bool {
         let ahead = Dictionary(timing.completedLaps(of: pair.front, upTo: t).map { ($0.lap, $0.crossedAt) }) {
             _, last in last
         }
         let behind = timing.completedLaps(of: pair.back, upTo: t)
         guard let last = behind.last(where: { ahead[$0.lap] != nil })?.lap else { return false }
         let crossings = Dictionary(behind.map { ($0.lap, $0.crossedAt) }) { _, last in last }
+        if let flags, let since = ahead[last - closingLaps], flags.neutralised(from: since, to: t) { return false }
         var gaps: [Int64] = []
         for lap in (last - closingLaps)...last {
             guard let mine = crossings[lap], let theirs = ahead[lap] else { return false }
@@ -134,12 +144,40 @@ public enum BattleWatch {
         }.map(\.element)
     }
 
-    /// No offers now: not a race, before the leader has finished the first lap, or under a red flag.
+    /// No offers now: not a race, before the leader has finished the first lap, or under a safety
+    /// car, a VSC or a red flag.
     public static func quiet(at t: UTCms, session: LoadedSession) -> Bool {
         guard session.info.isRace else { return true }
-        if session.flags.at(t).status == .red { return true }
+        if TrackFlags.neutralising(session.flags.status(at: t)) { return true }
         let leader = session.timing.at(t).values.first { $0.position == 1 }
         return (leader?.numberOfLaps ?? 0) < 1
+    }
+}
+
+extension TrackFlags {
+    /// A safety car, a VSC (ending too) or a red flag: no battles are offered.
+    static func neutralising(_ status: TrackStatusKind) -> Bool {
+        switch status {
+        case .safetyCar, .safetyCarInThisLap, .vsc, .vscEnding, .red: return true
+        case .clear, .yellow: return false
+        }
+    }
+
+    /// Whether any of [`from`, `to`] was under a safety car, a VSC or a red flag: a red flag that
+    /// overlaps it, or a TrackStatus 4, 5, 6 or 7 in force at `from` or set since. Reads nothing
+    /// after `to`.
+    func neutralised(from: UTCms, to: UTCms) -> Bool {
+        if redFlags.contains(where: { $0.start <= to && ($0.end.map { $0 > from } ?? true) }) { return true }
+        var code = 1
+        for (i, time) in statusTimes.enumerated() {
+            if time > to { break }
+            if time <= from {
+                code = statusCodes[i]
+                continue
+            }
+            if [4, 5, 6, 7].contains(statusCodes[i]) { return true }
+        }
+        return [4, 5, 6, 7].contains(code)
     }
 }
 
@@ -148,7 +186,7 @@ public enum BattleWatch {
 /// - an offer stays while its pair still battles, for at most 30 s untouched (`offerLifeMs`, the
 ///   builder's call), then goes and its pair rests as a dismissed one would;
 /// - dismissed (or accepted: their onboards are on screen), a pair isn't offered for 5 minutes
-///   (`restMs`);
+///   (`restMs`), in either order: a pass inside the pair is the same battle;
 /// - a seek, a step back of `EventDetector.backStepMs` or more, or a jump of over
 ///   `EventDetector.jumpMs`: the offer goes at once, and what was decided at a picture time later
 ///   than the new one (a rest, the last offer's time) is forgotten, as the companion forgets a
@@ -161,7 +199,8 @@ public struct DirectorCoach: Sendable {
     public private(set) var offer: BattleCandidate?
     private var offeredAt: UTCms?
     private var lastOfferAt: UTCms?
-    private var rests: [BattlePair: UTCms] = [:]
+    /// By the two cars, in either order (`BattlePair.cars`).
+    private var rests: [Set<String>: UTCms] = [:]
     private var previous: UTCms?
 
     public init() {}
@@ -188,9 +227,10 @@ public struct DirectorCoach: Sendable {
             return nil
         }
         if let current = offer {
-            if let now = battles.first(where: { $0.pair == current.pair }), offerable(current.pair) {
+            // The same two cars, in either order: after a pass the chip follows them.
+            if let now = battles.first(where: { $0.pair.cars == current.pair.cars }), offerable(now.pair) {
                 if let since = offeredAt, F1Values.sub(t, since) > Self.offerLifeMs {
-                    rests[current.pair] = t
+                    rests[current.pair.cars] = t
                     withdraw()
                 } else {
                     offer = now
@@ -212,7 +252,7 @@ public struct DirectorCoach: Sendable {
     /// "Dismiss": the offer goes, and its pair rests for 5 minutes from `t`.
     public mutating func dismiss(at t: UTCms) {
         guard let pair = offer?.pair else { return }
-        rests[pair] = t
+        rests[pair.cars] = t
         withdraw()
     }
 
@@ -221,19 +261,21 @@ public struct DirectorCoach: Sendable {
         dismiss(at: t)
     }
 
+    /// The offer goes, and nothing else: the rests and the minute's spacing stay (the director was
+    /// unavailable for a moment, or its chip left the screen).
+    public mutating func withdraw() {
+        offer = nil
+        offeredAt = nil
+    }
+
     /// Everything goes (another session, the multiview closed).
     public mutating func reset() {
         self = DirectorCoach()
     }
 
     func resting(_ pair: BattlePair, at t: UTCms) -> Bool {
-        guard let from = rests[pair] else { return false }
+        guard let from = rests[pair.cars] else { return false }
         return t >= from && F1Values.sub(t, from) < Self.restMs
-    }
-
-    private mutating func withdraw() {
-        offer = nil
-        offeredAt = nil
     }
 
     private mutating func rebase(at t: UTCms) {
