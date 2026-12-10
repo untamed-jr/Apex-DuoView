@@ -169,5 +169,82 @@
         "With **My moments** off, the race's page has no **MY MOMENTS** heading, and the multiview's top bar has no **Moments** chip. Everything else is as in beta 7. Turned back on (the last steps), the moment you marked is still there.",
       wrong: wrong(SHOT_SIM),
     },
+    // ===== B8-AI Siri and Shortcuts (on the phone: the simulator's Siri can't be relied on) =====
+
+    "s8-ai-installed": {
+      before:
+        BEFORE_PHONE +
+        " Install this build, then do this row before opening the app (if the app was already open, swipe it away in the app switcher first).",
+      steps: [
+        "Without opening Apex DuoView, open the **Shortcuts** app on the iPhone.",
+        "At the bottom, tap **Shortcuts**, then in the list on the left (or under **Apps**) find **Apex DuoView** and tap it.",
+        "Read the tiles.",
+        "Go to the Home Screen and swipe down in its middle to open Search. Type **multiview**.",
+      ],
+      expect:
+        "Under Apex DuoView, the Shortcuts app shows four tiles: **Multiview**, **Onboard**, **Kitchen Board** and **Next session** (red tiles). Search shows Apex DuoView's **Multiview** shortcut. Nothing needed the app to be opened first.",
+      wrong: wrong(SHOT_PHONE, "Say which tiles are missing or named differently."),
+    },
+
+    "s8-ai-multiview": {
+      before:
+        BEFORE_PHONE +
+        " Siri must be on (iPhone Settings › Apple Intelligence & Siri). Watch any race in the app once before this row, so it knows the drivers.",
+      steps: S(feature("Siri and Shortcuts", true), [
+        "Go to the Home Screen.",
+        'Say "Hey Siri, open the multiview in Apex DuoView" (or hold the side button and say "Open the multiview in Apex DuoView").',
+        "Listen to what Siri says and watch the screen for 30 seconds.",
+        "Close the multiview (show its buttons, tap the ✕).",
+        'Say "Hey Siri, watch Hamilton\'s onboard in Apex DuoView" (any driver of the latest race).',
+        "Listen and watch for 30 seconds.",
+      ]),
+      expect:
+        'Siri says "Opening the multiview." and the app opens the multiview on the session that is live now, or, with nothing live, on the latest session (a replay). For the onboard, Siri says "Opening the onboard." and that driver\'s onboard plays in the single player. Siri never says a session\'s title, a winner, a position or a time.',
+      wrong: wrong(
+        SHOT_PHONE,
+        "Write down exactly what Siri said, and which session or feed opened.",
+      ),
+    },
+
+    "s8-ai-onboard-playing": {
+      before: BEFORE_PHONE,
+      steps: S(feature("Siri and Shortcuts", true), OPEN_RACE_PAGE, WATCH, [
+        'While the multiview plays, say "Hey Siri, watch Leclerc\'s onboard in Apex DuoView".',
+        "Watch the tiles for 10 seconds.",
+      ]),
+      expect:
+        "The multiview stays open and plays on. Leclerc's onboard becomes the main tile if it was already showing, otherwise it takes the place of another onboard (never the main feed). The picture's time doesn't move.",
+      wrong: wrong(SHOT_PHONE, "Say which tile changed."),
+    },
+
+    "s8-ai-board-calendar": {
+      before: BEFORE_PHONE,
+      steps: S(feature("Siri and Shortcuts", true), [
+        "Go to the Home Screen.",
+        'Say "Hey Siri, show the next session in Apex DuoView".',
+        "Look at the app for 10 seconds.",
+        'Go to the Home Screen and say "Hey Siri, open the Kitchen Board in Apex DuoView".',
+        "Look at the app for 10 seconds.",
+      ]),
+      expect:
+        'For the next session: Siri says "Opening the calendar." and the app shows **Race Weekend** with the Calendar open on the weekend under way or the next. For the Kitchen Board: with a session live, Siri says "Opening the Kitchen Board." and the board shows by itself; with nothing live, Siri says "Nothing is live. Opening the Countdown Lamp." and the lamp counts to the next session.',
+      wrong: wrong(SHOT_PHONE, "Write down exactly what Siri said."),
+    },
+
+    "s8-ai-off": {
+      before: BEFORE_PHONE,
+      steps: S(
+        feature("Siri and Shortcuts", false),
+        [
+          "Go to the Home Screen.",
+          'Say "Hey Siri, open the multiview in Apex DuoView".',
+          "Listen, and look at the app.",
+        ],
+        feature("Siri and Shortcuts", true),
+      ),
+      expect:
+        'Siri says "Siri and Shortcuts are off in Apex DuoView\'s Settings, under New in beta 8." and no multiview opens. (The shortcuts stay listed in Siri and the Shortcuts app: iOS gives an app no way to take them away while it runs.)',
+      wrong: wrong(SHOT_PHONE, "Write down exactly what Siri said, and whether anything opened."),
+    },
   });
 })();

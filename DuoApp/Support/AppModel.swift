@@ -119,6 +119,7 @@ final class AppModel {
     @ObservationIgnored private(set) var director: DirectorController? // B8-DIR hook
     @ObservationIgnored private(set) var watchFlags: WatchFlagsController? // B8-WCH hook
     @ObservationIgnored private(set) var moments: MomentsController? // B8-MOM hook
+    @ObservationIgnored private(set) var shortcuts: ShortcutsController? // B8-AI hook
     /// The room the tab bar shows.
     var selectedTab: RoomTab = .raceWeekend
     /// A place for Race Weekend to push (a tapped reminder); the room takes it and sets it back to nil.
@@ -260,6 +261,7 @@ final class AppModel {
         director = DirectorController.registered(gate: features, timing: timing, multiview: multiview) // B8-DIR hook
         watchFlags = WatchFlagsController.registered(gate: features, timing: timing, companion: companionController) // B8-WCH hook
         moments = MomentsController.registered(gate: features, store: store, timing: timing, multiview: multiview, playback: playback) // B8-MOM hook
+        shortcuts = ShortcutsController.registered(gate: features, model: self) // B8-AI hook
         playback.thenAndNow = self.thenAndNow
         // The race history is a file in the app (never fetched): read once, off the main actor,
         // and handed to Then and Now, to the lamp (its outline) and to the Atlas; nil leaves Then
