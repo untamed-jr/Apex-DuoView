@@ -9,7 +9,9 @@ struct WatchRootView: View {
         if let flag = model.flag {
             FlagScreen(flag: flag)
         } else {
-            StatusList(model: model)
+            NavigationStack {
+                StatusList(model: model)
+            }
         }
     }
 }
