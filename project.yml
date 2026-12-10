@@ -1,4 +1,5 @@
 name: DuoApp
+include: [{ path: project-watch.yml, enable: "${DUO_WATCH}" }] # B8-WCH hook: the watch app, only with DUO_WATCH=YES
 options:
   deploymentTarget:
     iOS: "27.1"
@@ -35,11 +36,6 @@ targets:
       - package: DuoCore
         product: Multiview
       - target: DuoWidgets
-      - target: DuoWatch # B8-WCH hook
-        embed: true # B8-WCH hook
-        copy: # B8-WCH hook: Xcode's "Embed Watch Content"
-          destination: productsDirectory # B8-WCH hook
-          subpath: "$(CONTENTS_FOLDER_PATH)/Watch" # B8-WCH hook
     settings:
       base:
         PRODUCT_NAME: DuoApp
@@ -83,37 +79,6 @@ targets:
         SKIP_INSTALL: YES
         DUO_APP_GROUP: "group.$(PRODUCT_BUNDLE_IDENTIFIER)"
         CODE_SIGN_ENTITLEMENTS: DuoWidgets/DuoWidgets.entitlements
-  # B8-WCH hook: the Apple Watch app (watchOS 27), to "B8-WCH end". Its bundle ID is the phone
-  # app's with ".watchkitapp" after it; its companion is that ID without the last part, so neither
-  # is written here (the phone's lives in Config/Signing.local.xcconfig).
-  DuoWatch:
-    type: application
-    platform: watchOS
-    deploymentTarget: "27.0"
-    configFiles:
-      Debug: Config/Signing.xcconfig
-      Release: Config/Signing.xcconfig
-    sources:
-      - path: DuoWatch
-        excludes:
-          - Info.plist
-    dependencies:
-      - package: DuoCore
-        product: Library
-    settings:
-      base:
-        PRODUCT_NAME: DuoWatch
-        INFOPLIST_FILE: DuoWatch/Info.plist
-        PRODUCT_BUNDLE_IDENTIFIER: "$(inherited).watchkitapp"
-        INFOPLIST_KEY_WKCompanionAppBundleIdentifier: "$(PRODUCT_BUNDLE_IDENTIFIER:base)"
-        INFOPLIST_KEY_WKRunsIndependentlyOfCompanionApp: NO
-        INFOPLIST_KEY_CFBundleDisplayName: Apex DuoView
-        GENERATE_INFOPLIST_FILE: YES
-        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
-        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
-        TARGETED_DEVICE_FAMILY: "4"
-        SKIP_INSTALL: YES
-  # B8-WCH end
 schemes:
   DuoApp:
     build:
@@ -129,11 +94,3 @@ schemes:
       config: Debug
     archive:
       config: Release
-  # B8-WCH hook: the watch app on its own, to run it on the watch from Xcode (to "B8-WCH end")
-  DuoWatch:
-    build:
-      targets:
-        DuoWatch: all
-    run:
-      config: Debug
-  # B8-WCH end

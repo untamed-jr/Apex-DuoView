@@ -27,7 +27,7 @@
   }
 
   var BEFORE =
-    "You need the iPhone Duo with Apex DuoView installed from Xcode and signed in to F1 TV, and your Apple Watch paired with it, on your wrist and unlocked. Do the row **s8-watch-install** first. The watch only hears the phone while Apex DuoView is open on the watch's screen: with the app closed, or the watch showing its clock, flags are not sent (this is how Apple Watch apps work).";
+    "You need the iPhone Duo with Apex DuoView installed with the watch app (`bash scripts/install-on-duo.sh --watch`, row **s8-watch-install**) and signed in to F1 TV, and your Apple Watch paired with it, on your wrist and unlocked. Do the row **s8-watch-install** first. The watch only hears the phone while Apex DuoView is open on the watch's screen: with the app closed, or the watch showing its clock, flags are not sent (this is how Apple Watch apps work).";
 
   var OPEN_SETTINGS = [
     "Open the Apex DuoView app on the Duo.",
@@ -58,11 +58,12 @@
 
     "s8-watch-install": {
       before:
-        "You need a Mac with Xcode, the iPhone Duo connected to it, and your Apple Watch paired with the Duo. In Xcode › Settings › Components, **watchOS 27** must be installed: the app can't be built without it now that it carries the watch app.",
+        "You need a Mac with Xcode, the iPhone Duo plugged into it (as for `scripts/install-on-duo.sh`), and your Apple Watch paired with the Duo, on your wrist and unlocked. The watch app is only in a build made with `--watch`; a build without it works as before.",
       steps: [
+        "On the Mac, open Xcode › **Settings** › **Components** and install **watchOS 27** (click **Get** next to it and wait). Only needed once; without it the `--watch` build stops and says so.",
         "On the watch, open **Settings** › **Privacy & Security** › **Developer Mode** and turn it on (the watch restarts). Only needed once.",
-        "On the Mac, in the project's folder, run `xcodegen generate` and open **DuoApp.xcodeproj** in Xcode.",
-        "Choose the **DuoApp** scheme and the Duo as the destination, and run it (the ▶ button). The watch app is built and carried inside the iPhone app.",
+        "On the Mac, in the project's folder, run `bash scripts/install-on-duo.sh --watch`. It builds the iPhone app with the watch app inside, installs it on the Duo and opens it. (A plain `bash scripts/install-on-duo.sh` installs the iPhone app without the watch app.)",
+        "If it stops with lines about signing that name the watch: open **DuoApp.xcodeproj** in Xcode, choose the **DuoWatch** scheme and your watch as the destination, run it once (the ▶ button), then run `bash scripts/install-on-duo.sh --watch` again.",
         "On the iPhone, open the **Watch** app (Apple's, not Apex DuoView). Tap **My Watch**, scroll down to **Available Apps** (or **Installed on Apple Watch**), find **Apex DuoView** and tap **Install** if it isn't installed yet. Wait until it says it is installed.",
         "On the watch, set it to stay in the app: open **Settings** › **General** › **Return to Clock**, tap **Apex DuoView** and choose **After 1 hour**.",
       ].concat(OPEN_SETTINGS, [
@@ -71,9 +72,9 @@
         DONE,
       ]),
       expect:
-        'The switch **Apple Watch flags** is on (green), with "A tap on your wrist for flags and the safety car, timed to the picture." under it and, in white, "Keep Apex DuoView open on your watch while you watch: flags reach it only then." (Before the watch app is installed that line reads "Install Apex DuoView on your watch from the Watch app on this iPhone."; with no watch paired, "No Apple Watch is paired with this iPhone.") The watch app opens on **Nothing playing** and "Play a session on your iPhone. Flags show here when the picture reaches them.", and below it **Your driver** with two switches, **Pit stops** and **Fastest laps**, both on.',
+        'The switch **Apple Watch flags** is on (green), with "A tap on your wrist for flags and the safety car, timed to the picture." under it and, in white, "Keep Apex DuoView open on your watch while you watch: flags reach it only then." (Before the watch app is installed that line reads "Install Apex DuoView on your watch from the Watch app on this iPhone."; with no watch paired, "No Apple Watch is paired with this iPhone."; in a build made without `--watch`, "This build has no watch app. Install watchOS 27 in Xcode › Settings › Components, then build with scripts/install-on-duo.sh --watch.") The watch app opens on **Nothing playing** and "Play a session on your iPhone. Flags show here when the picture reaches them.", and below it **Your driver** with two switches, **Pit stops** and **Fastest laps**, both on.',
       wrong: wrong(
-        "If Xcode failed to build, copy its first red error. If the watch app never appeared in the Watch app's list, say so. If the white line says something else, write it down.",
+        "If the script stopped, copy the lines it printed. If the watch app never appeared under Available Apps in the Watch app, say so: the watch app's link to the iPhone app (its companion ID) may be wrong. If the white line says something else, write it down.",
       ),
     },
 

@@ -5,6 +5,8 @@
 # Run:  bash ~/apexview-duo/scripts/check-build.sh
 #       bash ~/apexview-duo/scripts/check-build.sh --shots   (also runs the app in the "iPhone Duo"
 #       simulator and saves screenshots of the opening to build/shots/, flat and laptop shapes)
+#       bash ~/apexview-duo/scripts/check-build.sh --watch   (also builds the Apple Watch app,  # B8-WCH hook
+#       project-watch.yml; needs Xcode > Settings > Components > watchOS 27)  # B8-WCH hook
 #
 # Nothing is installed on the phone and nothing is signed. Output has no personal values in it.
 set -euo pipefail
@@ -17,6 +19,9 @@ say()  { printf '\n==> %s\n' "$*"; }
 fail() { printf '\nStopped: %s\n' "$*" >&2; exit 1; }
 
 command -v xcodegen >/dev/null 2>&1 || fail "XcodeGen isn't installed. Run:  brew install xcodegen  and then this again."
+WATCH=false; ARGS=(); for a in "$@"; do if [ "$a" = "--watch" ]; then WATCH=true; else ARGS+=("$a"); fi; done; set -- ${ARGS[@]+"${ARGS[@]}"}  # B8-WCH hook
+if $WATCH; then xcodebuild -showsdks 2>/dev/null | grep watchsimulator >/dev/null || fail "watchOS isn't installed in Xcode. Xcode > Settings > Components > watchOS 27 > Get, then run this again."; export DUO_WATCH=YES; else unset DUO_WATCH; fi  # B8-WCH hook
+if $WATCH; then say "With the Apple Watch app (--watch)."; fi  # B8-WCH hook
 
 say "Code: $(git rev-parse --short HEAD) ($(git log -1 --format=%s | cut -c1-70))"
 xcodegen generate --quiet

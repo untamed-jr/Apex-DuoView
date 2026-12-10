@@ -3,7 +3,7 @@ import PackageDescription
 
 let package = Package(
     name: "DuoCore",
-    platforms: [.iOS("27.1"), .macOS(.v14), .watchOS("27.0")],
+    platforms: [.iOS("27.1"), .macOS(.v14)],
     products: [
         .library(name: "F1TV", targets: ["F1TV"]),
         .library(name: "Library", targets: ["Library"]),
@@ -24,3 +24,4 @@ let package = Package(
     ],
     swiftLanguageModes: [.v6]
 )
+package.platforms?.append(.watchOS("27.0")) // B8-WCH hook: the watch app links Library

@@ -5,6 +5,9 @@
 #   3. regenerates the Xcode project, builds the app for the phone, installs it and opens it.
 #
 # Run:  bash ~/apexview-duo/scripts/install-on-duo.sh
+#       bash ~/apexview-duo/scripts/install-on-duo.sh --watch   (with the Apple Watch app inside; it  # B8-WCH hook
+#       needs Xcode > Settings > Components > watchOS 27, and the watch paired, unlocked and in  # B8-WCH hook
+#       Developer Mode; then install it from the Watch app on the phone)  # B8-WCH hook
 #
 # Done by hand, once, before the first run:
 #   - Xcode > Settings… > Accounts: your Apple ID is listed (a free "Personal Team" works).
@@ -26,6 +29,8 @@ fail() { printf '\nStopped: %s\n' "$*" >&2; exit 1; }
 command -v xcodegen >/dev/null 2>&1 || fail "XcodeGen isn't installed. Run:  brew install xcodegen  and then this again."
 xcrun --find devicectl >/dev/null 2>&1 || fail "Xcode's device tools weren't found. Open Xcode once (let it finish installing), then run this again."
 xcrun --find xcodebuild >/dev/null 2>&1 || fail "xcodebuild wasn't found. Open Xcode once, then run this again."
+WATCH=false; for a in "$@"; do if [ "$a" = "--watch" ]; then WATCH=true; fi; done  # B8-WCH hook
+if $WATCH; then xcodebuild -showsdks 2>/dev/null | grep -- '-sdk watchos' >/dev/null || fail "watchOS isn't installed in Xcode. Xcode > Settings > Components > watchOS 27 > Get, then run this again."; export DUO_WATCH=YES; else unset DUO_WATCH; fi  # B8-WCH hook
 
 # --- 1. Bundle ID: keep yours; make one if there is none yet. ------------------------------------
 [ -f "$LOCAL" ] || cp Config/Signing.local.xcconfig.example "$LOCAL"
@@ -113,6 +118,7 @@ if ! xcodebuild -project DuoApp.xcodeproj -scheme DuoApp -configuration Debug \
   echo
   grep -E "error:|failed|Provisioning|signing|Signing" "$OUT/build.log" | grep -v "^note:" | sort -u | head -25 \
     | sed -e "s|$TEAM|<team>|g" -e "s|$BUNDLE_ID|<bundle id>|g" -e "s|$UDID|<phone>|g" -e "s|$HOME|~|g"
+  if $WATCH; then printf '\nWith --watch, signing also needs the watch app ID (your bundle ID + .watchkitapp) and the watch\nregistered to your team. If the lines above name the watch: open DuoApp.xcodeproj in Xcode, choose\nthe DuoWatch scheme and your watch, run it once, then run this again.\n'; fi  # B8-WCH hook
   fail "The build failed (lines above; the full log is $OUT/build.log). Copy the lines above to Claude."
 fi
 WARNINGS="$(grep -c ": warning:" "$OUT/build.log" || true)"
@@ -141,3 +147,4 @@ cat <<'TXT'
 Done: Apex DuoView is open on your phone.
 With a free Apple ID it stops opening after 7 days; just run this script again.
 TXT
+if $WATCH; then printf '\nThe watch app is inside it. On the phone, open the Watch app > My Watch > Apex DuoView > Install\n(it installs by itself if Automatic App Install is on), then open it on the watch.\n'; fi  # B8-WCH hook
