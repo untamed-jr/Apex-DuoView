@@ -7,10 +7,16 @@ import SwiftUI
 
 /// Over a multiview onboard tile, at its bottom trailing corner (the feed's name is at the bottom
 /// leading one): the strip, at most 60 % of the tile's width, in its compact form (speed and gear)
-/// when the whole strip doesn't fit. Takes no touches: the tile's tap and hold reach underneath.
+/// when the whole strip doesn't fit. On the main tile (`clearsCorner`) it stands `cornerClearance`
+/// in from the trailing edge, beside the subtitles button that can sit in that corner, never under
+/// it. Takes no touches: the tile's tap and hold reach underneath.
 struct TelemetryTileStrip: View {
+    /// The main tile's subtitles button: a 44 pt square in the bottom trailing corner.
+    static let cornerClearance: CGFloat = 44
+
     let telemetry: TelemetryController
     let number: String
+    var clearsCorner = false
 
     var body: some View {
         GeometryReader { proxy in
@@ -20,6 +26,7 @@ struct TelemetryTileStrip: View {
                     TelemetryStripView(strip: strip)
                         .frame(maxWidth: max(proxy.size.width * 0.6, 0), alignment: .trailing)
                         .padding(6)
+                        .padding(.trailing, clearsCorner ? Self.cornerClearance : 0)
                         .transition(.opacity)
                 }
             }
