@@ -12,8 +12,11 @@ import Observation
 ///   downloads (or, live, keeps) their car data even with every card hidden
 ///   (`TimingController.setTelemetryReading`). The car data follows Settings' "Speed readouts on
 ///   mobile data" as the cards' does: off on an expensive connection, there is none, and no strip.
-/// - Every 250 ms while a strip's view shows (`read`): each car's strip at picture time
-///   (`Telemetry.strip`: its latest sample at or before it, hidden when that is over 2 s old).
+/// - Every 250 ms while a strip's view shows (`read`): each car's strip at its feed's picture time
+///   (`Telemetry.strip`: its latest sample at or before it, hidden when that is over 2 s old). That
+///   is the main feed's time, except for Mirror Lap's held onboard, which runs `lagSeconds` behind
+///   it (`MultiviewController.mirrorHold`): its car is read that much earlier. A frozen tile shows
+///   no strip (the tile's hook).
 /// - A seek, scrub or jump (`PlaybackHost.seekGeneration`): every strip goes at the first tick
 ///   that sees it, before anything is read, so nothing from before the seek stays over 250 ms;
 ///   nothing is read for one more tick (`seekTicks`, as the companion's), while the picture clock
@@ -33,6 +36,8 @@ final class TelemetryController {
 
     @ObservationIgnored let gate: FeatureGate
     @ObservationIgnored private let timing: TimingController
+    /// For Mirror Lap's held feed, which runs behind the main one.
+    @ObservationIgnored private weak var multiview: MultiviewController?
     /// The strip views showing now: the tick runs while there is one.
     @ObservationIgnored private var readers = 0
     @ObservationIgnored private var tickTask: Task<Void, Never>?
@@ -43,9 +48,10 @@ final class TelemetryController {
     @ObservationIgnored private var aeroSeen = false
     @ObservationIgnored private var sessionPath: String?
 
-    init(gate: FeatureGate, timing: TimingController) {
+    init(gate: FeatureGate, timing: TimingController, multiview: MultiviewController?) {
         self.gate = gate
         self.timing = timing
+        self.multiview = multiview
     }
 
     isolated deinit {
@@ -53,8 +59,10 @@ final class TelemetryController {
     }
 
     /// Made in `AppModel`: "Car telemetry" in Settings › New in beta 8.
-    static func registered(gate: FeatureGate, timing: TimingController) -> TelemetryController {
-        let telemetry = TelemetryController(gate: gate, timing: timing)
+    static func registered(gate: FeatureGate, timing: TimingController, multiview: MultiviewController)
+        -> TelemetryController
+    {
+        let telemetry = TelemetryController(gate: gate, timing: timing, multiview: multiview)
         gate.register(.telemetry)
         timing.setTelemetryReading(gate.isOn(.telemetry))
         gate.onChange(.telemetry) { [weak telemetry] on in telemetry?.switched(on) }
@@ -137,13 +145,22 @@ final class TelemetryController {
             sessionPath = session.info.path
             aeroSeen = false
         }
+        let feeds = timing.telemetryFeeds
+        // Mirror Lap's held onboard runs behind the main feed: its car is read at its own picture.
+        var held: (car: String, t: UTCms)?
+        if let multiview, multiview.isPresented, let hold = multiview.mirrorHold, let car = feeds[hold.channelId] {
+            held = (car, t - Int64((min(max(hold.lagSeconds, 0), 3600) * 1000).rounded()))
+        }
         var next: [String: TelemetryStrip] = [:]
-        for car in Set(timing.telemetryFeeds.values) {
-            let samples = timing.telemetrySamples(car, around: t)
-            var meaning = Channel45Meaning.of(year: session.info.year, samples: [car: samples])
+        for car in Set(feeds.values) {
+            let at = held?.car == car ? held?.t ?? t : t
+            let samples = timing.telemetrySamples(car, around: at)
+            // The light's meaning from what has been seen by then, not from the window's later samples.
+            let seen = samples.filter { $0.t <= at }
+            var meaning = Channel45Meaning.of(year: session.info.year, samples: [car: seen])
             if meaning == .activeAero { aeroSeen = true }
             if aeroSeen, meaning == .absent { meaning = .activeAero }
-            if let strip = Telemetry.strip(at: t, samples: samples, channel45: meaning) { next[car] = strip }
+            if let strip = Telemetry.strip(at: at, samples: samples, channel45: meaning) { next[car] = strip }
         }
         if strips != next { strips = next }
     }

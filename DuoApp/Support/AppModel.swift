@@ -253,7 +253,7 @@ final class AppModel {
         tent = TentController.registered(gate: experiments, multiview: multiview, timing: timing, radio: radio, companion: companionController, companionSettings: companion) // E28 hook: before any scene connects
         raceTable = RaceTableController.registered(gate: experiments, timing: timing, multiview: multiview) // E12 hook
         boardAuto = BoardAutoStartController.registered(gate: experiments, standing: standing, timing: timing, playback: playback, multiview: multiview) // EKB hook
-        telemetry = TelemetryController.registered(gate: features, timing: timing) // B8-TEL hook
+        telemetry = TelemetryController.registered(gate: features, timing: timing, multiview: multiview) // B8-TEL hook
         weather = WeatherController.registered(gate: features, timing: timing, companion: companion, haptics: haptics) // B8-WX hook
         director = DirectorController.registered(gate: features, timing: timing, multiview: multiview) // B8-DIR hook
         playback.thenAndNow = self.thenAndNow
