@@ -45,11 +45,10 @@ public enum SpoilerFocus {
     }
 }
 
-/// The words of the Spoiler-safe Focus: the filter (as Settings › Focus shows it) and the app's own
-/// Settings page.
+/// The words of the Spoiler-safe Focus: the filter's summary (as Settings › Focus shows it) and the
+/// app's own Settings page. The filter's title and parameter are literals in the app, where the
+/// build reads them.
 public enum SpoilerFocusText {
-    public static let filterTitle = "Watching a replay"
-    public static let parameter = "Hold spoilers"
     public static let held = "Spoilers held"
     public static let notHeld = "Spoilers not held"
     /// Settings › New in beta 8's row, while a Focus holds spoilers.

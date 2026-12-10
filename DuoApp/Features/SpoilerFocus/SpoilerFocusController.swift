@@ -42,6 +42,9 @@ final class SpoilerFocusController {
         gate.register(
             .spoilerFocus, more: { AnyView(SpoilerFocusMorePage()) },
             note: { [weak focus] in focus?.holdingNow == true ? SpoilerFocusText.onNow : nil })
+        // The switch changes the notification predicate: the system asks for the filter's context
+        // again.
+        gate.onChange(.spoilerFocus) { _ in WatchingReplayFilter.invalidateFocusFilterAppContext() }
         current = focus
         if let early {
             focus.filterOn = early
@@ -95,7 +98,7 @@ struct WatchingReplayFilter: SetFocusFilterIntent {
     var holdSpoilers: Bool
 
     var displayRepresentation: DisplayRepresentation {
-        DisplayRepresentation(title: holdSpoilers ? "Spoilers held" : "Spoilers not held")
+        DisplayRepresentation(title: "\(holdSpoilers ? SpoilerFocusText.held : SpoilerFocusText.notHeld)")
     }
 
     var appContext: FocusFilterAppContext {
