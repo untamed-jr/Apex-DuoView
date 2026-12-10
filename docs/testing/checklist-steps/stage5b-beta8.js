@@ -260,7 +260,7 @@
           "Tap **Close**, then **Watch multiview**. Wait for the feeds. " + CONTROLS,
           "Look along the top bar for **Watch together** (swipe the row of buttons sideways if they don't all fit).",
           "Tap **Close**. Tap **Race Weekend** and open a session that is live now if there is one (skip this step if nothing is live). Look at the top bar.",
-          "Tap **Close**. In **Archive**, open a video that is not a whole session (a highlights video or a show, for example from the São Paulo weekend's other videos). Tap the picture once and look at the top bar.",
+          "Tap **Close**. Go back to the São Paulo weekend's page (Archive, 2026, São Paulo Grand Prix). Under **Highlights and shows**, tap a video. Tap the picture once and look at the top bar.",
           "End the call.",
         ],
       ),
