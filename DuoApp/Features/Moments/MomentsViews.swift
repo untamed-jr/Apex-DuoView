@@ -23,6 +23,67 @@ struct MomentsButton: View {
     }
 }
 
+/// B8-MOM's Mark in the single player's top bar (the multiview marks from its "Moments" sheet): one
+/// tap marks the picture's time, and the outcome line the sheet uses ("Moment marked: Lap 12 ·
+/// 1:02:03", or why it couldn't) shows under the button for `lineShown` and is read out by
+/// VoiceOver. The moments are listed on the session's page. Nothing with the switch off.
+struct PlayerMarkButton: View {
+    static let lineShown: Duration = .seconds(3)
+
+    let moments: MomentsController
+    let onInteraction: @MainActor () -> Void
+
+    @State private var line: String?
+    /// Bumped by every tap: the line's timer starts again.
+    @State private var taps = 0
+
+    var body: some View {
+        if moments.isOn {
+            Button {
+                onInteraction()
+                line = MomentsSheet.line(for: moments.mark())
+                taps &+= 1
+                if let line { AccessibilityNotification.Announcement(line).post() }
+            } label: {
+                Image(systemName: line == nil ? "bookmark" : "bookmark.fill")
+                    .font(.footnote.bold())
+                    .foregroundStyle(.white)
+                    .frame(width: 32, height: 32)
+                    .videoGlass(in: Circle())
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(MomentText.markLong)
+            .overlay(alignment: .topTrailing) {
+                if let line {
+                    Text(line)
+                        .font(.footnote)
+                        .foregroundStyle(.white)
+                        .multilineTextAlignment(.trailing)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 6)
+                        .videoGlass(in: RoundedRectangle(cornerRadius: 10))
+                        .frame(width: 260, alignment: .trailing)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .offset(y: 48)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
+            }
+            .task(id: taps) {
+                guard line != nil else { return }
+                do {
+                    try await Task.sleep(for: Self.lineShown)
+                } catch {
+                    return
+                }
+                line = nil
+            }
+        }
+    }
+}
+
 extension View {
     /// B8-MOM's "My moments" sheet over the multiview, while `moments.sheetShown`; nothing with nil.
     func momentsSheet(_ moments: MomentsController?) -> some View {

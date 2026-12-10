@@ -116,10 +116,18 @@
         "Tap **Done** at the top right of the sheet.",
         CONTROLS,
         "Look at the lap shown in the timing tower's header (or open **Map** and read the lap there).",
+        "Now the single player. Tap **Close** (the ✕ at the top left). On the race's page, tap the first feed in the list of feeds (not **Watch multiview**). The race plays full screen in the single player.",
+        "Wait 10 seconds. If the buttons have gone, tap the picture once. In the bar at the top, find the round button with an outline bookmark (on the right, before the picture-in-picture and AirPlay buttons). Tap it once.",
+        "Read the line that shows under the button (it goes after 3 seconds) and look at the button's bookmark.",
+        "Tap **Close** (the ✕). On the race's page, scroll down below the feeds to **MY MOMENTS** and read the rows.",
+        "Touch and hold the row that has the same words as the single player's line, and tap **Delete** (the next rows expect one moment).",
       ]),
       expect:
-        'The grey line reads "Moment marked: Lap N · H:MM:SS" (for example "Moment marked: Lap 35 · 1:02:10"). The new row shows the same "Lap N · H:MM:SS", with a red bookmark icon. N is the lap the tower showed when you tapped Mark (the same lap, or one less if a lap ended in between). The row shows no driver, position, gap or result. The feeds keep playing behind the sheet.',
-      wrong: wrong(SHOT_SIM, "Copy the exact words of the grey line and of the row."),
+        'The grey line reads "Moment marked: Lap N · H:MM:SS" (for example "Moment marked: Lap 35 · 1:02:10"). The new row shows the same "Lap N · H:MM:SS", with a red bookmark icon. N is the lap the tower showed when you tapped Mark (the same lap, or one less if a lap ended in between). The row shows no driver, position, gap or result. The feeds keep playing behind the sheet. In the single player, the bookmark button marks with one tap: its bookmark fills in, and a line under it reads "Moment marked: …" with the picture\'s lap and time (or "Before the start", or "… into the video" before the timing has loaded), then goes after 3 seconds; the video keeps playing. The race\'s page then lists both moments; after Delete, only the multiview\'s is left.',
+      wrong: wrong(
+        SHOT_SIM,
+        "Copy the exact words of the grey line and of the row. If the single player has no bookmark button, or its line said something else, say so.",
+      ),
     },
 
     "s8-mom-jump": {
