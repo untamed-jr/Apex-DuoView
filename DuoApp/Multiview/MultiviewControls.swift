@@ -260,6 +260,7 @@ struct MultiviewTopBar: View {
         if let voice, voice.gate.isOn(.voiceQuestions) { AskButton(voice: voice, host: controller, onInteraction: onInteraction) } // E27 hook
         if let tent, tent.isEnabled { TentButton(tent: tent, iconOnly: false, onInteraction: onInteraction) } // E28 hook
         if let moments = MomentsController.current { MomentsButton(moments: moments, onInteraction: onInteraction) } // B8-MOM hook
+        if let tv = controller.tv, tv.gate.isOn(.tvAndDuo) { TVAirPlayChip(tv: tv) } // B8-TV hook
         if !controller.channels.isEmpty {
             Button {
                 onInteraction()

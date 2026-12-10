@@ -166,6 +166,7 @@ final class MultiviewController {
     @ObservationIgnored private var cornerCutting = false // E26 hook: a cut leaves the last-used feeds alone
     @ObservationIgnored weak var raceTable: RaceTableController? // E12 hook: set by the Race Table itself; the app model keeps it
     @ObservationIgnored var subtitles: MultiviewSubtitlesController? // B8-SUB hook
+    @ObservationIgnored var tv: TVAndDuoController? // B8-TV hook
     /// The feed that had the sound when Then and Now's hold moved it to the main feed; it gets it
     /// back when the hold ends. nil: it was already on the main feed.
     @ObservationIgnored private var soundBeforeHold: Int?
@@ -1870,6 +1871,7 @@ final class MultiviewController {
         // Then and Now's silence multiplies it while the classic has the sound.
         let volume = muted ? 1 : feedVolume * classicSilence
         if feed.player.volume != volume { feed.player.volume = volume }
+        if let tv, tv.gate.isOn(.tvAndDuo) { feed.player.allowsExternalPlayback = tv.allowsExternal(channelId: feed.channelId) } // B8-TV hook
         if isMain(feed) {
             feed.item.preferredMaximumResolution = .zero
             feed.item.preferredPeakBitRate = 0

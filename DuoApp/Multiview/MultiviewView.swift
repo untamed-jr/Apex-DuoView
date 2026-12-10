@@ -801,6 +801,7 @@ struct MultiviewView: View {
             // above keeps its own action.
             .accessibilityAction { tapped(slot: entry.slot) }
             .frame(width: rect.width, height: rect.height)
+            .overlay { if entry.slot == 0, let tv = controller.tv, let channel = entry.channel { OnYourTVNote(tv: tv, feedTitle: channel.displayTitle) } } // B8-TV hook
             .overlay {
                 TileTouchSurface(
                     isActive: visible,

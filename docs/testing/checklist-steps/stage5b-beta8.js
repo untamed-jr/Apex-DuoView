@@ -154,5 +154,73 @@
         "With **Subtitles in multiview** off, the main tile has no speech-bubble button and the multiview is as in beta 7: no subtitle choice anywhere in it. The last steps turn the switch back on.",
       wrong: wrong("Say where you saw a subtitle button or subtitles."),
     },
+
+    // ===== B8-TV TV and Duo =====
+
+    "s8-tv-chip": {
+      before:
+        "The simulator (or the phone) with the app running and signed in to F1 TV with a Premium account. No TV needed for this row.",
+      steps: [].concat(setSwitch("TV and Duo", true), OPEN_RACE_MV, [
+        CONTROLS,
+        "Look along the buttons at the top for **AirPlay** (a screen with a triangle). If the buttons don't all fit, swipe the row of buttons sideways to see the rest.",
+        "Tap **AirPlay**.",
+        "Close the list that opened (tap outside it, or swipe it down).",
+      ]),
+      expect:
+        "The top bar has a button **AirPlay** with its name, like the other buttons, its icon white. Tapping anywhere on it opens the iPhone's own AirPlay list (in the simulator the list may be empty or say no devices). Nothing else changes in the multiview.",
+      wrong: wrong("Say whether the button was missing, or whether tapping it did nothing."),
+    },
+
+    "s8-tv-main": {
+      before:
+        "On the phone, with an AirPlay TV (or an Apple TV) on the same Wi-Fi and switched on, the app signed in to F1 TV with a Premium account. The simulator can't play to a TV.",
+      steps: [].concat(setSwitch("TV and Duo", true), OPEN_RACE_MV, [
+        MAIN_TILE,
+        CONTROLS,
+        "Tap a smaller tile's speaker button (top right of that tile), so the sound is on a tile that is not the main one. Its tile now shows a red **SOUND**.",
+        "Tap **AirPlay** in the top bar and choose your TV in the list.",
+        "Wait 10 seconds. Look at the TV, then at the phone's main tile, the other tiles, and listen.",
+        CONTROLS,
+        "Tap a smaller tile once (it swaps into the main spot). Wait 10 seconds. Look at the TV and the phone again.",
+        "Tap **Map** in the top bar, then close it. Open and close **Radio** the same way.",
+        "Tap **AirPlay** and choose **iPhone** (or the phone's name) in the list. Wait 10 seconds.",
+      ]),
+      expect:
+        "With the TV chosen, the TV plays the main feed with its sound, and the phone's main tile turns black with a red AirPlay icon, **On your TV** and the feed's name. The **SOUND** badge moves to the main tile (the TV is heard; the phone's other tiles stay silent and keep playing in step). The **AirPlay** icon turns red. After the swap the TV changes to the new main feed (its sound with it), that tile shows **On your TV**, and the tile that left the main spot shows its picture on the phone again. Map and Radio work on the phone as usual. Back to iPhone, the main tile shows its picture again, the AirPlay icon is white, and the multiview keeps playing.",
+      wrong: wrong(
+        "Say what the TV showed (which feed, or nothing), whether the multiview paused by itself at any point, and where the sound came from.",
+        true,
+      ),
+    },
+
+    "s8-tv-player": {
+      before: "On the phone, with the same AirPlay TV as s8-tv-main.",
+      steps: [].concat(setSwitch("TV and Duo", true), TO_RACE, [
+        "On the race's page, tap the first feed in the list of feeds (not **Watch multiview**). The race plays full screen in the single player.",
+        "If the buttons have gone, tap the picture once. Tap the AirPlay button (a screen with a triangle, top right) and choose your TV.",
+        "Wait 10 seconds, then choose **iPhone** again the same way.",
+      ]),
+      expect:
+        "The single player plays to the TV and back exactly as in beta 7 (it has its own AirPlay button, unchanged by this build).",
+      wrong: wrong("Say what the TV and the phone showed.", true),
+    },
+
+    "s8-tv-off": {
+      before: "On the phone, with the same AirPlay TV as s8-tv-main.",
+      steps: [].concat(
+        setSwitch("TV and Duo", false),
+        OPEN_RACE_MV,
+        [
+          CONTROLS,
+          "Look along the top bar for **AirPlay** (swipe the row of buttons sideways if they don't all fit).",
+          "Open Control Centre (swipe down from the top right corner), long-press the music box or tap the screen-mirroring or AirPlay control, and choose your TV if it offers it. Wait 10 seconds and look at the TV and the phone's tiles.",
+          "Choose **iPhone** again and close Control Centre.",
+        ],
+        setSwitch("TV and Duo", true),
+      ),
+      expect:
+        "With **TV and Duo** off there is no **AirPlay** button in the multiview's top bar and no tile ever reads **On your TV**: the multiview behaves as in beta 7 (whatever iOS sends to the TV from Control Centre, the app does nothing special). The last steps turn the switch back on.",
+      wrong: wrong("Say where you saw the AirPlay button or the note.", true),
+    },
   });
 })();
