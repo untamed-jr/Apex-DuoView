@@ -91,6 +91,19 @@ for foldables, designed and built for Apple's foldable from the ground up by
 - **Experiments behind switches:** seven ideas that need the real phone (the hinge as a
   picture/data dial, a two-person Race Table, voice questions and more), all off by default.
 
+**New in beta 8** (each on until turned off in Settings › New in beta 8)
+
+- **Car telemetry:** speed, gear, throttle and brake under each onboard.
+- **Weather:** air and track temperature, wind and rain, and a note when rain starts.
+- **Auto director:** offers to show a close battle's two onboards; you tap to accept.
+- **Watch together:** a replay in step with friends on FaceTime, each on their own F1 TV.
+- **TV and Duo:** the main feed on your TV with AirPlay, the rest on the Duo.
+- **Subtitles in multiview:** F1 TV's subtitles on the main feed.
+- **Siri and Shortcuts:** open the multiview, an onboard, the Kitchen Board or the calendar.
+- **Spoiler-safe Focus:** a Focus filter that keeps the app's alerts and the Island quiet.
+- **My moments:** mark a moment while you watch, and jump back to it later.
+- **Apple Watch flags:** a tap on your wrist for each flag, timed to the picture.
+
 ## Screenshots
 
 _Coming after the device test round._
@@ -99,10 +112,12 @@ _Coming after the device test round._
 
 > [!NOTE]
 > Apex DuoView is in **pre-release**. Betas 1–3 have run in the simulator, and beta 3 on the phone. Betas
-> 4–7 build cleanly on the Mac (0 warnings) and are waiting for one test round on the iPhone Duo.
+> 4–7 build cleanly on the Mac (0 warnings). Beta 8 is checked on a computer only and not yet built on
+> the Mac. Betas 4–8 are waiting for one test round on the iPhone Duo.
 
 | Release       | Name                       | Highlights                                                                     |
 | ------------- | -------------------------- | ------------------------------------------------------------------------------ |
+| v1.0-beta.8   | Before the release         | Ten new features, from car telemetry and SharePlay to Apple Watch flags        |
 | v1.0-beta.7.1 | First Mac build            | Beta 7 fixed so it builds (0 warnings), licence texts in the app               |
 | v1.0-beta.7   | Real device                | Seven experiments behind switches                                              |
 | v1.0-beta.6   | Between races              | Calendar and reminders, Kitchen Board, Archive Atlas, recap, Island and widget |
@@ -112,17 +127,18 @@ _Coming after the device test round._
 | v1.0-beta.2   | Multiview and fold         | Four feeds in step, fitted to every fold                                       |
 | v1.0-beta.1   | Foundation                 | Sign-in, browsing, one feed, resume                                            |
 
-Next is a single test round for betas 4–7, then **v1.0-rc.1** (fixes only) and **v1.0**. Every
+Next is a single test round for betas 4–8, then **v1.0-rc.1** (fixes only) and **v1.0**. Every
 release is on the [Releases](https://github.com/untamed-jr/Apex-DuoView/releases) page, with full
 notes in the [changelog](CHANGELOG.md).
 
 ## Requirements
 
-|              |                                                                                                                                      |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
-| **Phone**    | iPhone running iOS 27.1 or later. The fold features need an iPhone Duo; on other iPhones the app works like the Duo's closed screen. |
-| **F1 TV**    | A plan with video (Pro or Premium). Several feeds at once needs Premium.                                                             |
-| **To build** | A Mac with Xcode 27.1 or later, and [XcodeGen](https://github.com/yonaskolb/XcodeGen).                                               |
+|              |                                                                                                                                                        |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Phone**    | iPhone running iOS 27.1 or later. The fold features need an iPhone Duo; on other iPhones the app works like the Duo's closed screen.                   |
+| **F1 TV**    | A plan with video (Pro or Premium). Several feeds at once needs Premium.                                                                               |
+| **Watch**    | Optional: an Apple Watch with watchOS 27, paired with the phone, for Apple Watch flags.                                                                |
+| **To build** | A Mac with Xcode 27.1 or later, and [XcodeGen](https://github.com/yonaskolb/XcodeGen). For the watch app, watchOS 27 in Xcode › Settings › Components. |
 
 ## Getting started
 
@@ -145,13 +161,16 @@ open DuoApp.xcodeproj
 
 Pick the **iPhone Duo** simulator or your phone in Xcode and press **⌘R**.
 
+Watch together (SharePlay) needs the Group Activities capability: in Xcode, the DuoApp target ›
+Signing & Capabilities › **+ Capability › Group Activities**, once.
+
 ### Scripts
 
-| Script                      | What it does                                                                                                  |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `scripts/check-build.sh`    | Builds for the simulator and reports errors and warnings (`--shots` also saves screenshots).                  |
-| `scripts/install-on-duo.sh` | Builds and installs on an iPhone plugged into the Mac.                                                        |
-| `scripts/format.sh`         | Formats the Swift (swift-format) and the docs, checklist scripts and YAML (Prettier); `--check` only reports. |
+| Script                      | What it does                                                                                                                            |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `scripts/check-build.sh`    | Builds for the simulator and reports errors and warnings (`--shots` also saves screenshots; `--watch` also builds the Apple Watch app). |
+| `scripts/install-on-duo.sh` | Builds and installs on an iPhone plugged into the Mac (`--watch` puts the Apple Watch app inside it).                                   |
+| `scripts/format.sh`         | Formats the Swift (swift-format) and the docs, checklist scripts and YAML (Prettier); `--check` only reports.                           |
 
 ### Run the tests
 
@@ -164,10 +183,10 @@ cd Packages/DuoCore && swift test
 ## Architecture
 
 ```
-DuoApp (SwiftUI app)               DuoWidgets (widget extension)
-  │                                  │
-  └──────────────┬───────────────────┘
-                 ▼
+DuoApp (SwiftUI app)      DuoWidgets (widget extension)      DuoWatch (watch app)
+  │                         │                                  │
+  └─────────────┬───────────┴──────────────────────────────────┘
+                ▼
 DuoCore (Swift package)
   F1TV        sign-in, catalogue, playback, schedule       ← F1 TV
   Library     bookmarks, resume, watch history
@@ -176,8 +195,8 @@ DuoCore (Swift package)
 ```
 
 - **SwiftUI app** with one folder per feature under `DuoApp/`, plus a widget extension for the Live
-  Activity and the countdown widget.
-- **Logic in `DuoCore`**, Foundation only, so it builds and tests on Linux. CI runs its 1,220 tests
+  Activity and the countdown widget, and a small Apple Watch app for flags (built with `--watch`).
+- **Logic in `DuoCore`**, Foundation only, so it builds and tests on Linux. CI runs its 1,358 tests
   on every push to `main`, against recorded race data and synthetic values.
 - **Swift 6** with complete strict concurrency checking. No third-party packages. The Xcode project
   is generated from `project.yml`.
@@ -187,6 +206,7 @@ DuoCore (Swift package)
 ```
 DuoApp/            the iPhone app, one folder per feature
 DuoWidgets/        Live Activity and countdown widget
+DuoWatch/          the Apple Watch app (in a build made with --watch)
 Packages/DuoCore/  the logic, as a Swift package, with its tests
 Config/            build settings (version, signing template)
 Design/            app icon, logo and artwork
@@ -212,7 +232,7 @@ docs/              roadmap, release notes, test checklists, specs and plans
 
 ## Roadmap
 
-Seven betas, one release candidate, then v1.0. The ideas, their order and the versioning standard
+Eight betas, one release candidate, then v1.0. The ideas, their order and the versioning standard
 are in [docs/roadmap.md](docs/roadmap.md); what happens after the test round is in
 [docs/testing/after-the-round.md](docs/testing/after-the-round.md).
 
@@ -221,8 +241,9 @@ are in [docs/roadmap.md](docs/roadmap.md); what happens after the test round is 
 No analytics, no accounts of its own and no servers in between. The app talks only to F1 TV and
 F1's live timing (with your own sign-in), MultiViewer's public circuit data, and F1's Driver of the
 Day page when you tap **Vote**. Your sign-in, history and settings stay on your phone, and team
-radio and voice questions are turned into text on the device. Every detail is in
-[PRIVACY.md](PRIVACY.md).
+radio and voice questions are turned into text on the device. Watch together shares only the
+video's F1 TV id, the moment and the speed through SharePlay, and the Apple Watch gets flags and the
+lap from your iPhone. Every detail is in [PRIVACY.md](PRIVACY.md).
 
 ## Acknowledgements
 
