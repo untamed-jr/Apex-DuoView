@@ -377,8 +377,10 @@
     ]);
   }
 
+  // Emptied first, so each onboard is new to the slots in turn: the director's "used longest ago"
+  // is then Norris's, then Antonelli's.
   var THREE_ONBOARDS = feeds(
-    "Put the main race feed in **Main**, then, in this order: Norris's onboard in **2**, Antonelli's in **3** and Bearman's in **4**.",
+    "Set **2**, **3** and **4** to **Empty**. Then put the main race feed in **Main** and, in this order, a few seconds apart: Norris's onboard in **2**, Antonelli's in **3** and Bearman's in **4**.",
   );
 
   var TO_LIGHTS_OUT = [
@@ -403,7 +405,7 @@
         ],
       ),
       expect:
-        "Nothing during the first lap. About 3 minutes 10 seconds after lights out a chip shows with crossed flags: \"Battle for P4: HAD and RUS, 0.7 s. Show onboards?\" (the gap changes as they race) with an ✕ at its end. The video never changes by itself. Left alone, the chip goes when their battle ends (about 25 seconds later). The next chip comes no sooner than a minute after the first: \"Battle for P7: ALB and PIA, … s. Show onboards?\". Tapping it: Albon's onboard takes tile 2 and Piastri's tile 3 (Norris's and Antonelli's were used longest ago); the main race feed and Bearman's stay, and the sound stays where it was. The chip goes.",
+        "Nothing during the first lap. About 3 minutes 10 seconds after lights out a chip shows with crossed flags: \"Battle for P4: HAD and RUS, 0.7 s. Show onboards?\" (the gap changes as they race) with an ✕ at its end. The video never changes by itself. Left alone, the chip goes when their battle ends (about 25 seconds later). The next chip comes no sooner than a minute after the first: \"Battle for P7: ALB and PIA, … s. Show onboards?\". Tapping it: Albon's and Piastri's onboards take the two tiles whose feeds have been there longest, tile 2 and tile 3 (Norris's and Antonelli's); the main race feed and Bearman's stay, and the sound stays where it was. The chip goes.",
       wrong: wrong(
         "Note each chip's time after lights out and its words, and which tiles changed. Say if the video changed without a tap.",
       ),
@@ -461,11 +463,11 @@
             SCRUB.toLowerCase() +
             " back to before the white tick (lights out) and let go.",
           "Watch the top for 10 seconds.",
-          "Let it play into the first lap and watch for 1 minute.",
+          "Let it play and watch the top for about 4 minutes after lights out.",
         ],
       ),
       expect:
-        "After the scrub back the chip goes at once (within a quarter of a second) and nothing shows before lights out or during the first lap. Played on, the same chip comes again at the same moment of the race.",
+        "After the scrub back the chip goes at once (within a quarter of a second) and nothing shows before lights out or during the first lap. Played on, the same chip comes again at the same moment of the race (about 3 minutes 10 seconds after lights out).",
       wrong: wrong(
         "Say how long the chip stayed after the scrub, or what showed before lights out.",
       ),
