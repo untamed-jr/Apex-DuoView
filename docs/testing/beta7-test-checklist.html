@@ -479,11 +479,12 @@
 
 <div class="wrap">
   <header>
-    <div class="eyebrow">Apex DuoView · v1.0-beta.7</div>
+    <div class="eyebrow">Apex DuoView · v1.0-beta.8</div>
     <h1>Beta 7 test checklist</h1>
     <p class="lede">
-      The single test round for betas 4 to 7, on your iPhone Duo: the Mac build first, then the
+      The single test round for betas 4 to 8, on your iPhone Duo: the Mac build first, then the
       simulator, then the phone, then one live race weekend (practice, qualifying and the race).
+      Beta 8's ten new features have a stage of their own at the end, each row with what it needs.
       Tick each row once you have tried it. Mark <b>Problem</b> if it went wrong, and say what you
       saw in the note. Each experiment row also gets <b>Keep</b> or <b>Drop</b>, with one line of
       why; copy those into <code>docs/superpowers/notes/2026-12-02-beta7-keep-or-drop.md</code>.
@@ -537,6 +538,10 @@
 <script src="checklist-steps/stage3a-phone-beta6-7.js"></script>
 <script src="checklist-steps/stage3b-phone-beta4-5.js"></script>
 <script src="checklist-steps/stage4-weekend.js"></script>
+<script src="checklist-steps/stage5a-beta8.js"></script>
+<script src="checklist-steps/stage5b-beta8.js"></script>
+<script src="checklist-steps/stage5c-beta8.js"></script>
+<script src="checklist-steps/stage5d-beta8.js"></script>
 <script>
   // Each row: id, t (what), h (how), b (beta), n (build, or "" for the whole beta), c (open items and owner checks), kd (a keep-or-drop row).
   const GROUPS = [
@@ -1936,6 +1941,413 @@
               h: 'Pre-start calls before lights out, their lock at lights out, in-race calls after; also in the single player with only the Strategy panel or the pad open. A live "Now" with FairPlay beside a clear classic. A live join during a red flag that reads "Inactive" counts as before the start (fixed in build 27 once a car has a lap done).',
               b: "5",
               n: "25–27",
+            },
+          ],
+        },
+      ],
+    },
+    {
+      id: "b8",
+      title: "5 · Beta 8 — new features",
+      note: "Build 48. Ten features, each with a switch in Settings › New in beta 8, on until turned off; off, that part of the app is as in build 47. Before the Mac build: run xcodegen generate, and add the Group Activities capability to the DuoApp target in Xcode (Signing & Capabilities). The watch app needs watchOS 27 in Xcode › Settings › Components and a build with --watch. Each row says what it needs: the simulator, the phone, an AirPlay TV, a friend's iPhone on FaceTime, or the watch. A feature that doesn't work is switched off for v1.0 and listed for rc.1.",
+      subs: [
+        {
+          title: "Car telemetry (B8-TEL)",
+          items: [
+            {
+              id: "s8-tel-tiles",
+              t: "Car telemetry: the strip under each onboard tile",
+              h: "Simulator. Speed, gear, throttle and brake under each onboard, at picture time; a narrow tile shows speed and gear only.",
+              b: "8",
+              n: "48",
+            },
+            {
+              id: "s8-tel-seek",
+              t: "Car telemetry: paused, and a scrub back and forward",
+              h: "Simulator. The strips hold while paused, and go at once on a scrub back, with no fade.",
+              b: "8",
+              n: "48",
+            },
+            {
+              id: "s8-tel-player",
+              t: "Car telemetry: under the single player's onboard",
+              h: "Simulator. The strip sits under the onboard's driver card.",
+              b: "8",
+              n: "48",
+            },
+            {
+              id: "s8-tel-off",
+              t: "Car telemetry switched off: as Beta 7",
+              h: "Simulator. No strip anywhere.",
+              b: "8",
+              n: "48",
+            },
+            {
+              id: "s8-tel-mobile",
+              t: "Car telemetry on mobile data (phone)",
+              h: "Phone, on mobile data. The strip follows Speed readouts on mobile data.",
+              b: "8",
+              n: "48",
+            },
+          ],
+        },
+        {
+          title: "Weather (B8-WX)",
+          items: [
+            {
+              id: "s8-wx-panel",
+              t: "Weather: the panel and its arrows",
+              h: "Simulator. Air, track, humidity, wind and rain at picture time; the arrows cover the last 10 minutes.",
+              b: "8",
+              n: "48",
+            },
+            {
+              id: "s8-wx-rain",
+              t: 'Weather: "Rain at the track" as the picture reaches the rain',
+              h: "Simulator. São Paulo qualifying, with Show the whole race on to find Q1's red flag.",
+              b: "8",
+              n: "48",
+            },
+            {
+              id: "s8-wx-rain-seek",
+              t: "Weather: the rain note and scrubbing",
+              h: "Simulator. No note on a scrub that lands in the rain; a scrub back removes it at once.",
+              b: "8",
+              n: "48",
+            },
+            {
+              id: "s8-wx-closed",
+              t: "Weather: the rain note on the closed phone",
+              h: "Simulator. The note at the top of the closed multiview, over Picture, Radio and Gap.",
+              b: "8",
+              n: "48",
+            },
+            {
+              id: "s8-wx-off",
+              t: "Weather switched off: as Beta 7",
+              h: "Simulator. No Weather button, no panel, no note.",
+              b: "8",
+              n: "48",
+            },
+          ],
+        },
+        {
+          title: "Auto director (B8-DIR)",
+          items: [
+            {
+              id: "s8-dir-offer",
+              t: "Auto director: the offers, and Show onboards",
+              h: "Simulator. São Paulo race: a battle chip; a tap puts both onboards in the two tiles used longest ago.",
+              b: "8",
+              n: "48",
+            },
+            {
+              id: "s8-dir-dismiss",
+              t: "Auto director: ✕ rests a pair for 5 minutes",
+              h: "Simulator. A dismissed pair isn't offered again for 5 minutes of picture time.",
+              b: "8",
+              n: "48",
+            },
+            {
+              id: "s8-dir-favourite",
+              t: "Auto director: your driver's battle first",
+              h: "Simulator. With My driver set, that driver's battle comes first.",
+              b: "8",
+              n: "48",
+            },
+            {
+              id: "s8-dir-seek",
+              t: "Auto director: a scrub back, and the first lap",
+              h: "Simulator. A scrub back takes the offer away at once; nothing in the first lap.",
+              b: "8",
+              n: "48",
+            },
+            {
+              id: "s8-dir-off",
+              t: "Auto director switched off: as Beta 7",
+              h: "Simulator. No chip.",
+              b: "8",
+              n: "48",
+            },
+          ],
+        },
+        {
+          title: "Subtitles in multiview (B8-SUB)",
+          items: [
+            {
+              id: "s8-sub-menu",
+              t: "Subtitles on the multiview's main tile: choose a language, swap, Off",
+              h: "Simulator or phone. The speech-bubble button on the main tile.",
+              b: "8",
+              n: "48",
+            },
+            {
+              id: "s8-sub-kept",
+              t: "The subtitle choice follows the main feed while open, forgotten on close",
+              h: "Simulator or phone. After s8-sub-menu.",
+              b: "8",
+              n: "48",
+            },
+            {
+              id: "s8-sub-none",
+              t: "No subtitle button when the main feed has none",
+              h: "Simulator or phone.",
+              b: "8",
+              n: "48",
+            },
+            {
+              id: "s8-sub-off",
+              t: "Subtitles in multiview switched off: as beta 7",
+              h: "Simulator or phone. No button.",
+              b: "8",
+              n: "48",
+            },
+          ],
+        },
+        {
+          title: "TV and Duo (B8-TV)",
+          items: [
+            {
+              id: "s8-tv-chip",
+              t: "The multiview's AirPlay button opens iOS's AirPlay list",
+              h: "Simulator or phone. No TV needed.",
+              b: "8",
+              n: "48",
+            },
+            {
+              id: "s8-tv-main",
+              t: 'TV and Duo: main feed on the TV, "On your TV" tile, swap, sound (phone + AirPlay TV)',
+              h: "Phone and an AirPlay TV. Also the tower against the TV's picture, the sound, radio clips and a live session.",
+              b: "8",
+              n: "48",
+            },
+            {
+              id: "s8-tv-player",
+              t: "The single player's AirPlay unchanged (phone + AirPlay TV)",
+              h: "Phone and an AirPlay TV.",
+              b: "8",
+              n: "48",
+            },
+            {
+              id: "s8-tv-off",
+              t: "TV and Duo switched off: no button, as beta 7 (phone + AirPlay TV)",
+              h: "Phone and an AirPlay TV.",
+              b: "8",
+              n: "48",
+            },
+          ],
+        },
+        {
+          title: "Watch together (B8-SP)",
+          items: [
+            {
+              id: "s8-sp-button",
+              t: "Watch together shows only on a FaceTime call, for replays",
+              h: "Phone, on a FaceTime call. A session's replay only: no button for live, highlights or shows.",
+              b: "8",
+              n: "48",
+            },
+            {
+              id: "s8-sp-player",
+              t: "Watch together in the single player: join, play/pause/seek/speed both ways, tap-a-car to an onboard keeps the moment, stop (two phones)",
+              h: "Two iPhones with different Apple IDs on FaceTime, each with this build and its own F1 TV Premium.",
+              b: "8",
+              n: "48",
+            },
+            {
+              id: "s8-sp-multiview",
+              t: "Watch together in the multiview with different main feeds: same race moment, shared controls, swap, stop (two phones)",
+              h: "Two iPhones on FaceTime. Also coming back from FaceTime while the friend plays on.",
+              b: "8",
+              n: "48",
+            },
+            {
+              id: "s8-sp-access",
+              t: 'A friend without F1 TV Premium sees "This needs your own F1 TV Premium" (two phones)',
+              h: "Two iPhones on FaceTime, the friend's signed out or without Premium.",
+              b: "8",
+              n: "48",
+            },
+            {
+              id: "s8-sp-off",
+              t: "Watch together switched off: no button, a friend's share does nothing (two phones)",
+              h: "Two iPhones on FaceTime.",
+              b: "8",
+              n: "48",
+            },
+          ],
+        },
+        {
+          title: "My moments (B8-MOM)",
+          items: [
+            {
+              id: "s8-mom-mark",
+              t: "My moments: Mark keeps the picture's lap and time, no result",
+              h: "Simulator.",
+              b: "8",
+              n: "48",
+            },
+            {
+              id: "s8-mom-jump",
+              t: "My moments: a tapped moment jumps every feed there",
+              h: "Simulator.",
+              b: "8",
+              n: "48",
+            },
+            {
+              id: "s8-mom-page",
+              t: "My moments: the session's page lists, renames, deletes and opens",
+              h: "Simulator.",
+              b: "8",
+              n: "48",
+            },
+            {
+              id: "s8-mom-later",
+              t: "My moments: a moment past the picture shows its lap and time only",
+              h: "Simulator. Mark lap 30 with a note, rewind to lap 10: the note is hidden and Rename is gone until the picture passes it.",
+              b: "8",
+              n: "48",
+            },
+            {
+              id: "s8-mom-later-page",
+              t: "My moments: the session's page hides notes past where you left off",
+              h: "Simulator. Left at lap 10, then at lap 35, then with the bookmark removed.",
+              b: "8",
+              n: "48",
+            },
+            {
+              id: "s8-mom-off",
+              t: "My moments off: no chip, no list (beta 7)",
+              h: "Simulator.",
+              b: "8",
+              n: "48",
+            },
+          ],
+        },
+        {
+          title: "Siri and Shortcuts (B8-AI)",
+          items: [
+            {
+              id: "s8-ai-installed",
+              t: "Shortcuts and Spotlight list the app's shortcuts before it opens",
+              h: "Phone, straight after installing.",
+              b: "8",
+              n: "48",
+            },
+            {
+              id: "s8-ai-multiview",
+              t: "Siri opens the multiview and a driver's onboard, saying no result",
+              h: "Phone.",
+              b: "8",
+              n: "48",
+            },
+            {
+              id: "s8-ai-onboard-playing",
+              t: "Siri puts a driver's onboard in the playing multiview",
+              h: "Phone.",
+              b: "8",
+              n: "48",
+            },
+            {
+              id: "s8-ai-board-calendar",
+              t: "Siri opens the Kitchen Board (or the lamp) and the calendar",
+              h: "Phone.",
+              b: "8",
+              n: "48",
+            },
+            {
+              id: "s8-ai-mark",
+              t: "Siri marks a moment while the multiview plays, and only says so",
+              h: "Phone. My moments on.",
+              b: "8",
+              n: "48",
+            },
+            {
+              id: "s8-ai-off",
+              t: "Siri and Shortcuts off: the intents say so and do nothing",
+              h: "Phone. The app doesn't open.",
+              b: "8",
+              n: "48",
+            },
+          ],
+        },
+        {
+          title: "Spoiler-safe Focus (B8-FOC)",
+          items: [
+            {
+              id: "s8-foc-settings",
+              t: "Spoiler-safe Focus: the Settings row and its More page",
+              h: "Phone.",
+              b: "8",
+              n: "48",
+            },
+            {
+              id: "s8-foc-island",
+              t: "Spoiler-safe Focus: the Island shows only the session and the lap",
+              h: "Phone. The filter added to a Focus, with Hold spoilers on.",
+              b: "8",
+              n: "48",
+            },
+            {
+              id: "s8-foc-reminder",
+              t: "Spoiler-safe Focus: a session reminder still comes",
+              h: "Phone.",
+              b: "8",
+              n: "48",
+            },
+            {
+              id: "s8-foc-off",
+              t: "Spoiler-safe Focus off: the Focus changes nothing (beta 7)",
+              h: "Phone.",
+              b: "8",
+              n: "48",
+            },
+          ],
+        },
+        {
+          title: "Apple Watch flags (B8-WCH)",
+          items: [
+            {
+              id: "s8-watch-install",
+              t: "Apple Watch flags: install the watch app and see the Settings line",
+              h: "Mac, the Duo and the watch: watchOS 27 in Xcode, then scripts/install-on-duo.sh --watch.",
+              b: "8",
+              n: "48",
+            },
+            {
+              id: "s8-watch-status",
+              t: "Apple Watch flags: the watch shows the session and the picture's lap, Paused, Nothing playing",
+              h: "Phone and watch.",
+              b: "8",
+              n: "48",
+            },
+            {
+              id: "s8-watch-flag",
+              t: "Apple Watch flags: a yellow (and the track clearing) reaches the watch with the picture",
+              h: "Phone and watch.",
+              b: "8",
+              n: "48",
+            },
+            {
+              id: "s8-watch-seek",
+              t: "Apple Watch flags: dragging back clears the watch at once; nothing ahead of the picture",
+              h: "Phone and watch.",
+              b: "8",
+              n: "48",
+            },
+            {
+              id: "s8-watch-driver",
+              t: "Apple Watch flags: your driver's pit stop and fastest lap, and their switches on the watch",
+              h: "Phone and watch.",
+              b: "8",
+              n: "48",
+            },
+            {
+              id: "s8-watch-off",
+              t: "Apple Watch flags: switched off, the watch gets nothing",
+              h: "Phone and watch.",
+              b: "8",
+              n: "48",
             },
           ],
         },
