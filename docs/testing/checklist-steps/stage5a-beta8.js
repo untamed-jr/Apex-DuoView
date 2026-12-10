@@ -365,7 +365,8 @@
 
   // The battles F1's timing shows in São Paulo's race (worked out from the app's own test data):
   // Hadjar and Russell for P4 from about 3 min 10 s after lights out, until about 3 min 35 s;
-  // Albon and Piastri for P7 (and Piastri and Hamilton for P8) from about 4 min 10 s.
+  // Albon and Piastri for P7 (and Piastri and Hamilton for P8) from about 4 min 10 s. The race has
+  // no safety car or VSC (TrackStatus 4, 6 or 7), so the "quiet under a safety car" rule is a note.
   var BATTLES =
     "In this race, F1's timing shows Hadjar (HAD) and Russell (RUS) racing for 4th from about 3 minutes 10 seconds after lights out, and Albon (ALB) and Piastri (PIA) for 7th, with Hamilton (HAM) right behind Piastri, from about 4 minutes 10 seconds. The times can be a few seconds off.";
 
@@ -405,7 +406,7 @@
         ],
       ),
       expect:
-        "Nothing during the first lap. About 3 minutes 10 seconds after lights out a chip shows with crossed flags: \"Battle for P4: HAD and RUS, 0.7 s. Show onboards?\" (the gap changes as they race) with an ✕ at its end. The video never changes by itself. Left alone, the chip goes when their battle ends (about 25 seconds later). The next chip comes no sooner than a minute after the first: \"Battle for P7: ALB and PIA, … s. Show onboards?\". Tapping it: Albon's and Piastri's onboards take the two tiles whose feeds have been there longest, tile 2 and tile 3 (Norris's and Antonelli's); the main race feed and Bearman's stay, and the sound stays where it was. The chip goes.",
+        "Nothing during the first lap. About 3 minutes 10 seconds after lights out a chip shows with crossed flags: \"Battle for P4: HAD and RUS, 0.7 s. Show onboards?\" (the gap changes as they race) with an ✕ at its end. The video never changes by itself. Left alone, the chip goes when their battle ends (about 25 seconds later). The next chip comes no sooner than a minute after the first: \"Battle for P7: ALB and PIA, … s. Show onboards?\". Tapping it: Albon's and Piastri's onboards take the two tiles whose feeds have been there longest, tile 2 and tile 3 (Norris's and Antonelli's); the main race feed and Bearman's stay, and the sound stays where it was. The chip goes. (This race has no safety car or VSC. Under one, as under a red flag, no chip shows, and after the restart a pair is offered only once it has raced close for two green laps: if you watch a race that has one, note any chip that shows behind the safety car.)",
       wrong: wrong(
         "Note each chip's time after lights out and its words, and which tiles changed. Say if the video changed without a tap.",
       ),
