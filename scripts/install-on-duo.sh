@@ -71,12 +71,13 @@ say "Saved your signing team in $LOCAL."
 say "Looking for your phone…"
 xcrun devicectl list devices --json-output "$TMP/devices.json" >/dev/null 2>&1 || true
 [ -s "$TMP/devices.json" ] || fail "Couldn't list devices. Is the phone plugged in and unlocked?"
-PICK="$(/usr/bin/python3 - "$TMP/devices.json" <<'PY'
+PICK="$(/usr/bin/python3 - "$TMP/devices.json" "${DUO_DEVICE:-}" <<'PY'
 import json, sys
 try:
     devices = json.load(open(sys.argv[1]))["result"]["devices"]
 except Exception:
     devices = []
+want = sys.argv[2] if len(sys.argv) > 2 else ""  # DUO_DEVICE=<udid> picks one phone exactly
 best = None
 for d in devices:
     hw, conn, dev = d.get("hardwareProperties", {}), d.get("connectionProperties", {}), d.get("deviceProperties", {})
@@ -92,9 +93,16 @@ for d in devices:
         continue
     if not conn.get("pairingState") and not conn.get("transportType"):
         continue
-    score = (conn.get("transportType") == "wired") * 2 + (conn.get("tunnelState") == "connected")
+    if want and hw["udid"] != want:
+        continue
+    # The iPhone Duo first (iPhone19,4, or "Duo" in its name), then a phone that is reachable
+    # now, then a cable, then an open connection. A paired phone that is off or away is "unavailable".
+    is_duo = hw.get("productType") == "iPhone19,4" or "duo" in str(dev.get("name", "")).lower()
+    reachable = conn.get("tunnelState") not in (None, "unavailable")
+    score = (is_duo * 100 + reachable * 10 + (conn.get("transportType") == "wired") * 2
+             + (conn.get("tunnelState") == "connected"))
     if best is None or score > best[0]:
-        model = (hw.get("marketingName") or hw.get("productType") or "iPhone").replace(" ", "_")
+        model = ("iPhone Duo" if is_duo else (hw.get("marketingName") or hw.get("productType") or "iPhone")).replace(" ", "_")
         best = (score, hw["udid"], dev.get("developerModeStatus", ""), conn.get("pairingState", ""), model)
 if best:
     print(best[1], best[2] or "-", best[3] or "-", best[4])
@@ -103,7 +111,7 @@ PY
 [ -n "$PICK" ] || fail "No real iPhone found (simulators are skipped). Plug the phone in with a cable, unlock it, tap Trust, wait until Xcode > Window > Devices and Simulators lists it, then run this again."
 read -r UDID DEVMODE PAIRED MODEL <<<"$PICK"
 [ "$PAIRED" = "unpaired" ] && fail "The phone isn't paired with this Mac yet. Unlock it, tap Trust, then run this again."
-say "Found your phone: ${MODEL//_/ }. If that is not your iPhone Duo, unplug the other phone and run this again."
+say "Found your phone: ${MODEL//_/ }. If that is not your iPhone Duo, run: DUO_DEVICE=<its id from 'xcrun devicectl list devices'> bash scripts/install-on-duo.sh"
 if [ "$DEVMODE" = "disabled" ]; then
   # iOS only shows the Developer Mode switch after a Mac has tried to put an app on the phone,
   # so carry on: this attempt is what makes it appear.
