@@ -9,7 +9,7 @@ import re
 import sys
 from pathlib import Path
 
-RELEASE = "v1.0-beta.7.1"
+RELEASE = "v1.0-beta.8"
 
 BADGES = {
     "ios.svg": ("iOS", "27.1+", "#000000"),

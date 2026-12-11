@@ -12,7 +12,7 @@
 
 <p align="center">
   <a href="https://github.com/untamed-jr/Apex-DuoView/actions/workflows/ci.yml"><img src="https://github.com/untamed-jr/Apex-DuoView/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
-  <a href="https://github.com/untamed-jr/Apex-DuoView/releases"><img src="Design/badges/release.svg" alt="Latest release: v1.0-beta.7.1"></a>
+  <a href="https://github.com/untamed-jr/Apex-DuoView/releases"><img src="Design/badges/release.svg" alt="Latest release: v1.0-beta.8"></a>
   <img src="Design/badges/ios.svg" alt="iOS 27.1+">
   <a href="#requirements"><img src="https://img.shields.io/badge/device-iPhone_Duo-000000" alt="Device: iPhone Duo"></a>
   <img src="https://img.shields.io/badge/Swift-6-F05138" alt="Swift 6">
