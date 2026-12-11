@@ -5,5 +5,13 @@ CODE_SIGN_STYLE = Automatic
 // Fallback so a missing Signing.local.xcconfig still builds.
 PRODUCT_BUNDLE_IDENTIFIER = com.example.apexduoview
 
+// Watch together (SharePlay) needs a paid Apple developer account: a free "Personal Team" can't
+// sign the Group Activities capability. Set DUO_SHAREPLAY = YES in Signing.local.xcconfig (or run
+// scripts/install-on-duo.sh --shareplay) when your team is a paid one.  // B8-SP hook
+DUO_SHAREPLAY = NO
+DUO_APP_ENTITLEMENTS_NO = DuoApp/DuoApp.entitlements
+DUO_APP_ENTITLEMENTS_YES = DuoApp/DuoApp-SharePlay.entitlements
+DUO_APP_ENTITLEMENTS = $(DUO_APP_ENTITLEMENTS_$(DUO_SHAREPLAY))
+
 // Your own bundle identifier and team live in the git-ignored Signing.local.xcconfig.
 #include? "Signing.local.xcconfig"

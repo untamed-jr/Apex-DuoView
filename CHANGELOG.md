@@ -194,7 +194,10 @@ published as a pre-release before testing, and the one test round now covers bet
   - The group's clock is the picture's program date, so people on different feeds stay at the same
     moment of the race. The single player is coordinated the same way as the multiview, not with
     its player's own coordinator (a change from the spec, for the owner to approve).
-- Needs the Group Activities capability for the App ID (see "What the owner must do").
+- Needs a paid Apple developer account: a free "Personal Team" can't sign the Group Activities
+  capability. So SharePlay is opt-in at build time: `DUO_SHAREPLAY = YES` in the git-ignored
+  `Signing.local.xcconfig`, or `bash scripts/install-on-duo.sh --shareplay`. Without it the build uses
+  `DuoApp.entitlements` (no Group Activities), the feature stays quiet and its Settings row says why.
 - Off: no button, and a friend's share does nothing.
 - Words this build adds: "Watch together", "Together", "Stop watching together", "Watching
   together", "Watching with 1 other", "Watching with {n} others", "F1 TV, watched together" (what
@@ -401,12 +404,12 @@ published as a pre-release before testing, and the one test round now covers bet
 
 - **The Mac build:** run `xcodegen generate` first (new folders under `DuoApp/Features`), then the
   build. Beta 8 has only been type-checked against stand-ins.
-- **Group Activities (Watch together):** in Xcode, DuoApp target › Signing & Capabilities ›
-  **+ Capability › Group Activities**. The entitlement is already in `DuoApp.entitlements`, so Xcode
-  should show it as present, and with automatic signing it adds it to the App ID and the profile.
-  With manual signing, or if the build says the profile lacks `com.apple.developer.group-session`:
-  developer.apple.com › Certificates, Identifiers & Profiles › Identifiers › the app's ID, tick
-  **Group Activities**, save, then download the profile again.
+- **Group Activities (Watch together), paid account only:** a free "Personal Team" can't sign it
+  (found on the first phone install), so it is off by default. With a paid account, install with
+  `bash scripts/install-on-duo.sh --shareplay` (or put `DUO_SHAREPLAY = YES` in
+  `Signing.local.xcconfig`); automatic signing adds Group Activities to the App ID. With manual
+  signing: developer.apple.com › Certificates, Identifiers & Profiles › Identifiers › the app's ID,
+  tick **Group Activities**, save, then download the profile again.
 - **The Apple Watch app:**
   1. Xcode › Settings › Components › **watchOS 27** › Get.
   2. On the watch: Settings › Privacy & Security › **Developer Mode** on (it restarts).
@@ -425,14 +428,12 @@ published as a pre-release before testing, and the one test round now covers bet
 - **The Focus filter:** on the iPhone, Settings › Focus › the Focus you watch with › Focus Filters ›
   Add Filter › Apex DuoView › **Watching a replay**, turn on **Hold spoilers**, tap Add.
 - **For the SharePlay rows:** a friend with an iPhone, their own Apple ID, this build and their own
-  F1 TV Premium, on a FaceTime call.
-- **Install once before the test round:** turn on Group Activities first (above), then run
-  `bash scripts/install-on-duo.sh` once, before the round starts. The entitlement is in every build,
-  not only Watch together's: if the App ID lacks Group Activities, signing fails and the whole app
-  doesn't install, and the feature's switch can't help. Fallback if it still fails: delete the
-  entitlement's two lines (`com.apple.developer.group-session` and the `<true/>` under it) from
-  `DuoApp/DuoApp.entitlements` and build again; SharePlay then can't start, but the rest of the app
-  runs.
+  F1 TV Premium, on a FaceTime call, and both copies built with `--shareplay` (a paid account).
+  Without one, mark those rows "skipped: no paid account".
+- **Install once before the test round:** run `bash scripts/install-on-duo.sh` once, before the
+  round starts. The script picks the iPhone Duo when several phones are paired
+  (`DUO_DEVICE=<id>` picks one exactly) and stops with the phone's own status when Xcode can't
+  build for it yet.
 
 ### Parked for rc.1
 
@@ -531,9 +532,11 @@ Three caveats from the final review, each checked on a scratch clone of `main`:
   Siri…"). `--grep '^B8-MOM[ :]'` alone leaves `MarkMomentIntent.swift` naming
   `MomentsController`. The hashes in track C's report are its worktree's and none of them is on
   `main` (the merge rebased): find commits by their titles, as above, or by these two hashes.
-- **Lines no mark can carry.** B8-SP's `NSSupportsGroupActivities` (two lines in `DuoApp/Info.plist`)
-  and `com.apple.developer.group-session` (two lines in `DuoApp/DuoApp.entitlements`) have no tag.
-  B8-SP's revert takes them out; a removal by hand must delete them too.
+- **Lines no mark can carry.** B8-SP's `NSSupportsGroupActivities` and `DuoSharePlay` (two lines
+  each in `DuoApp/Info.plist`), the `DUO_SHAREPLAY` block in `Config/Signing.xcconfig` and the file
+  `DuoApp/DuoApp-SharePlay.entitlements` have no tag. B8-SP's revert takes them out; a removal by
+  hand must delete them too, and set `CODE_SIGN_ENTITLEMENTS` in `project.yml` back to
+  `DuoApp/DuoApp.entitlements`.
 
 Two hook lines from the final fixes name beta 7's Watch This Corner (E26), so dropping E26 at rc.1
 touches them:

@@ -8,6 +8,8 @@
 #       bash ~/apexview-duo/scripts/install-on-duo.sh --watch   (with the Apple Watch app inside; it  # B8-WCH hook
 #       needs Xcode > Settings > Components > watchOS 27, and the watch paired, unlocked and in  # B8-WCH hook
 #       Developer Mode; then install it from the Watch app on the phone)  # B8-WCH hook
+#       bash ~/apexview-duo/scripts/install-on-duo.sh --shareplay   (with Watch together; needs a  # B8-SP hook
+#       paid Apple developer account: a free "Personal Team" can't sign SharePlay)  # B8-SP hook
 #
 # Done by hand, once, before the first run:
 #   - Xcode > Settings… > Accounts: your Apple ID is listed (a free "Personal Team" works).
@@ -30,6 +32,7 @@ command -v xcodegen >/dev/null 2>&1 || fail "XcodeGen isn't installed. Run:  bre
 xcrun --find devicectl >/dev/null 2>&1 || fail "Xcode's device tools weren't found. Open Xcode once (let it finish installing), then run this again."
 xcrun --find xcodebuild >/dev/null 2>&1 || fail "xcodebuild wasn't found. Open Xcode once, then run this again."
 WATCH=false; for a in "$@"; do if [ "$a" = "--watch" ]; then WATCH=true; fi; done  # B8-WCH hook
+SHAREPLAY=NO; for a in "$@"; do if [ "$a" = "--shareplay" ]; then SHAREPLAY=YES; fi; done  # B8-SP hook
 if $WATCH; then xcodebuild -showsdks 2>/dev/null | grep -- '-sdk watchos' >/dev/null || fail "watchOS isn't installed in Xcode. Xcode > Settings > Components > watchOS 27 > Get, then run this again."; export DUO_WATCH=YES; else unset DUO_WATCH; fi  # B8-WCH hook
 
 # --- 1. Bundle ID: keep yours; make one if there is none yet. ------------------------------------
@@ -174,10 +177,15 @@ if ! xcodebuild -project DuoApp.xcodeproj -scheme DuoApp -configuration Debug \
       -destination "id=$UDID" -derivedDataPath "$OUT" \
       -allowProvisioningUpdates -allowProvisioningDeviceRegistration \
       DUO_COMMIT="$(git rev-parse --short HEAD 2>/dev/null || true)" \
+      $( [ "$SHAREPLAY" = YES ] && echo DUO_SHAREPLAY=YES ) \
       build > "$OUT/build.log" 2>&1; then
   echo
   grep -E "error:|failed|Provisioning|signing|Signing" "$OUT/build.log" | grep -v "^note:" | sort -u | head -25 \
-    | sed -e "s|$TEAM|<team>|g" -e "s|$BUNDLE_ID|<bundle id>|g" -e "s|$UDID|<phone>|g" -e "s|$HOME|~|g"
+    | sed -e "s|$TEAM|<team>|g" -e "s|$BUNDLE_ID|<bundle id>|g" -e "s|$UDID|<phone>|g" -e "s|$HOME|~|g" \
+          -e 's|including "[^"]*"|including <your team>|g'
+  if grep -q "do not support the Group Activities capability" "$OUT/build.log"; then  # B8-SP hook
+    printf '\nYour Apple account is a free one, which cannot sign SharePlay. Run this script without --shareplay\n(Watch together stays off in that copy; everything else works).\n'  # B8-SP hook
+  fi  # B8-SP hook
   if $WATCH; then printf '\nWith --watch, signing also needs the watch app ID (your bundle ID + .watchkitapp) and the watch\nregistered to your team. If the lines above name the watch: open DuoApp.xcodeproj in Xcode, choose\nthe DuoWatch scheme and your watch, run it once, then run this again.\n'; fi  # B8-WCH hook
   fail "The build failed (lines above; the full log is $OUT/build.log). Copy the lines above to Claude."
 fi

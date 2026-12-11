@@ -101,11 +101,18 @@ final class WatchTogetherController {
         let together = WatchTogetherController(gate: gate, model: model)
         model.playback.watchTogether = together
         model.multiview.watchTogether = together
-        gate.register(.watchTogether)
-        gate.onChange(.watchTogether) { [weak together] on in together?.switched(on: on) }
-        if gate.isOn(.watchTogether) { together.start() }
+        gate.register(.watchTogether, note: { canShare ? nil : notSignedNote })
+        gate.onChange(.watchTogether) { [weak together] on in if canShare { together?.switched(on: on) } }
+        if canShare, gate.isOn(.watchTogether) { together.start() }
         return together
     }
+
+    /// False when this build was signed without SharePlay (a free Apple developer account can't
+    /// sign it; `DUO_SHAREPLAY = YES` in Signing.local.xcconfig turns it on for a paid one). Then
+    /// the feature stays quiet and its Settings row says why.
+    static let canShare = (Bundle.main.object(forInfoDictionaryKey: "DuoSharePlay") as? String) == "YES"
+    static let notSignedNote =
+        "This copy was built without SharePlay: it needs a paid Apple developer account (see the README)."
 
     isolated deinit {
         sessionsTask?.cancel()
@@ -118,14 +125,16 @@ final class WatchTogetherController {
     /// The player's (`multiview` false) or the multiview's button shows: switched on, and either
     /// together in that player, or on a FaceTime call with a session's replay showing there.
     func offers(multiview: Bool) -> Bool {
-        guard gate.isOn(.watchTogether) else { return false }
+        guard Self.canShare, gate.isOn(.watchTogether) else { return false }
         if together { return followingIn == multiview }
         return eligible && currentPlan(multiview: multiview) != nil
     }
 
     /// Starts SharePlay with what this player shows. The session comes back through `sessions()`.
     func share(multiview: Bool) {
-        guard gate.isOn(.watchTogether), !together, let plan = currentPlan(multiview: multiview) else { return }
+        guard Self.canShare, gate.isOn(.watchTogether), !together, let plan = currentPlan(multiview: multiview) else {
+            return
+        }
         Task {
             _ = try? await WatchTogetherActivity(plan: plan).activate()
         }

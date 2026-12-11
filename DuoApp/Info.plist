@@ -6,6 +6,8 @@
 	<string>$(BETA_LABEL)</string>
 	<key>DuoSourceCode</key>
 	<string>$(DUO_COMMIT)</string>
+	<key>DuoSharePlay</key>
+	<string>$(DUO_SHAREPLAY)</string>
 	<key>DuoAppGroup</key>
 	<string>$(DUO_APP_GROUP)</string>
 	<key>NSSupportsLiveActivities</key>

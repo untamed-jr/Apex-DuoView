@@ -26,6 +26,7 @@ targets:
         excludes:
           - Info.plist
           - DuoApp.entitlements
+          - DuoApp-SharePlay.entitlements # B8-SP hook
     dependencies:
       - package: DuoCore
         product: F1TV
@@ -40,7 +41,7 @@ targets:
       base:
         PRODUCT_NAME: DuoApp
         DUO_APP_GROUP: "group.$(PRODUCT_BUNDLE_IDENTIFIER).widgets"
-        CODE_SIGN_ENTITLEMENTS: DuoApp/DuoApp.entitlements
+        CODE_SIGN_ENTITLEMENTS: "$(DUO_APP_ENTITLEMENTS)" # B8-SP hook: DuoApp-SharePlay.entitlements when DUO_SHAREPLAY = YES
         TARGETED_DEVICE_FAMILY: "1"
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_FILE: DuoApp/Info.plist

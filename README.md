@@ -161,8 +161,10 @@ open DuoApp.xcodeproj
 
 Pick the **iPhone Duo** simulator or your phone in Xcode and press **⌘R**.
 
-Watch together (SharePlay) needs the Group Activities capability: in Xcode, the DuoApp target ›
-Signing & Capabilities › **+ Capability › Group Activities**, once.
+Watch together (SharePlay) needs a paid Apple developer account, because a free "Personal Team" can't
+sign the Group Activities capability. It is off at build time by default: with a paid account, put
+`DUO_SHAREPLAY = YES` in `Config/Signing.local.xcconfig` or install with
+`bash scripts/install-on-duo.sh --shareplay`.
 
 ### Scripts
 
