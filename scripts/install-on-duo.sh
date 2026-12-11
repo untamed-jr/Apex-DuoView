@@ -118,7 +118,36 @@ xcodegen generate --quiet
 
 # xcodebuild must see the phone as a place to build for; when it doesn't, say why in plain words
 # instead of failing inside the build.
-if ! xcodebuild -project DuoApp.xcodeproj -scheme DuoApp -showdestinations 2>/dev/null | grep -q "id:$UDID"; then
+xcodebuild -project DuoApp.xcodeproj -scheme DuoApp -showdestinations > "$TMP/destinations.txt" 2>&1 || true
+if ! grep -q "id:$UDID" "$TMP/destinations.txt"; then
+  # What the phone itself reports, in plain words (nothing private: no IDs, names or tokens).
+  /usr/bin/python3 - "$TMP/devices.json" "$UDID" <<'PY' || true
+import json, sys
+try:
+    devices = json.load(open(sys.argv[1]))["result"]["devices"]
+except Exception:
+    sys.exit(0)
+for dev in devices:
+    hw = dev.get("hardwareProperties", {}) or {}
+    if hw.get("udid") != sys.argv[2]:
+        continue
+    props = dev.get("deviceProperties", {}) or {}
+    conn = dev.get("connectionProperties", {}) or {}
+    print()
+    print("What the phone reports:")
+    print("  iOS version:        ", props.get("osVersionNumber", "unknown"))
+    print("  Developer Mode:     ", props.get("developerModeStatus", "unknown"))
+    print("  Developer tools on: ", props.get("ddiServicesAvailable", "unknown"))
+    print("  Connection:         ", conn.get("transportType", "unknown"), "/", conn.get("tunnelState", "unknown"))
+    if props.get("developerModeStatus") not in (None, "enabled"):
+        print("  -> Turn on Developer Mode: phone Settings > Privacy & Security > Developer Mode.")
+    if props.get("ddiServicesAvailable") is False:
+        print("  -> Xcode hasn't set the phone up for building yet: open Xcode > Window > Devices and")
+        print("     Simulators with the phone unlocked and plugged in, and wait for it to finish.")
+PY
+  # Xcode's own reason, if it lists the phone as one it can't use.
+  REASON="$(grep -i "$UDID" "$TMP/destinations.txt" | sed -n 's/.*error:\([^}]*\).*/\1/p' | head -1 || true)"
+  [ -n "$REASON" ] && printf '\nXcode says: %s\n' "$REASON"
   cat <<'TXT'
 
 Xcode can see your phone but can't build for it yet. Usually one of these:
