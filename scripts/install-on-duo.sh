@@ -116,6 +116,21 @@ fi
 say "Regenerating the Xcode project…"
 xcodegen generate --quiet
 
+# xcodebuild must see the phone as a place to build for; when it doesn't, say why in plain words
+# instead of failing inside the build.
+if ! xcodebuild -project DuoApp.xcodeproj -scheme DuoApp -showdestinations 2>/dev/null | grep -q "id:$UDID"; then
+  cat <<'TXT'
+
+Xcode can see your phone but can't build for it yet. Usually one of these:
+  - The phone is locked, or the cable connection dropped: unlock it and keep it unlocked.
+  - The phone updated iOS and Xcode is still preparing it: open Xcode > Window > Devices and
+    Simulators, click your phone, and wait until it no longer says "Preparing" or "Copying".
+  - A yellow warning there (for example an iOS version Xcode doesn't support yet, or Developer
+    Mode off): do what it says.
+TXT
+  fail "The phone isn't ready to build for. Fix what Devices and Simulators shows, then run this again."
+fi
+
 say "Building for the phone (the first time takes a few minutes)…"
 mkdir -p "$OUT"
 if ! xcodebuild -project DuoApp.xcodeproj -scheme DuoApp -configuration Debug \
