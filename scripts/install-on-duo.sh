@@ -82,7 +82,15 @@ for d in devices:
     hw, conn, dev = d.get("hardwareProperties", {}), d.get("connectionProperties", {}), d.get("deviceProperties", {})
     if hw.get("platform") != "iOS" or not hw.get("udid"):
         continue
-    if hw.get("reality") == "virtual":
+    # Only a real phone: never a simulator, whatever this Xcode calls one.
+    reality = hw.get("reality")
+    if reality and reality != "physical":
+        continue
+    names = " ".join(str(x) for x in (hw.get("deviceType"), hw.get("productType"), hw.get("marketingName"),
+                                      dev.get("name"), hw.get("platform"))).lower()
+    if "simulator" in names:
+        continue
+    if not conn.get("pairingState") and not conn.get("transportType"):
         continue
     score = (conn.get("transportType") == "wired") * 2 + (conn.get("tunnelState") == "connected")
     if best is None or score > best[0]:
@@ -92,7 +100,7 @@ if best:
     print(best[1], best[2] or "-", best[3] or "-", best[4])
 PY
 )"
-[ -n "$PICK" ] || fail "No iPhone found. Plug it in with a cable, unlock it, tap Trust, then run this again."
+[ -n "$PICK" ] || fail "No real iPhone found (simulators are skipped). Plug the phone in with a cable, unlock it, tap Trust, wait until Xcode > Window > Devices and Simulators lists it, then run this again."
 read -r UDID DEVMODE PAIRED MODEL <<<"$PICK"
 [ "$PAIRED" = "unpaired" ] && fail "The phone isn't paired with this Mac yet. Unlock it, tap Trust, then run this again."
 say "Found your phone: ${MODEL//_/ }. If that is not your iPhone Duo, unplug the other phone and run this again."
