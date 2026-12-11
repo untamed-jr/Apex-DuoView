@@ -25,6 +25,20 @@ struct UpNextRow: View {
     let model: AppModel
     let now: Date
 
+    /// Settings › Watching › "Show pictures in Up next" (off: the plain blocks above). On, every tile
+    /// shows F1 TV's picture; titles stay plain. A Focus holding spoilers hides them again.
+    static let showPicturesKey = "upNextShowPictures"
+    @AppStorage(UpNextRow.showPicturesKey) private var showPicturesSetting = false
+
+    /// The switch, unless the Spoiler-safe Focus holds spoilers now.
+    static func showsPictures(_ setting: Bool) -> Bool {
+        var shows = setting
+        if SpoilerFocusController.holding { shows = false } // B8-FOC hook: the Focus hides them again
+        return shows
+    }
+
+    private var showPictures: Bool { Self.showsPictures(showPicturesSetting) }
+
     var body: some View {
         let picks = upNext.picks
         if !picks.isEmpty {
@@ -60,13 +74,14 @@ struct UpNextRow: View {
             } else {
                 TileView(
                     title: UpNextText.plainTitle(item, now: now, calendar: CalendarService.gregorian),
-                    subtitle: reason, picturePath: nil, route: .forItem(item), hidden: hidden(pick))
+                    subtitle: reason, picturePath: showPictures ? item.picturePath : nil, route: .forItem(item),
+                    hidden: hidden(pick))
             }
         case .weekend(let reason, let meeting):
             // The weekend's picture only before it starts: once under way, F1 TV may swap it.
             TileView(
                 title: meeting.name, subtitle: reason,
-                picturePath: meeting.start > now ? meeting.picturePath : nil, route: .weekend(meeting),
+                picturePath: meeting.start > now || showPictures ? meeting.picturePath : nil, route: .weekend(meeting),
                 hidden: hidden(pick))
         case .resume(let reason, let bookmark):
             TileView(
@@ -79,8 +94,10 @@ struct UpNextRow: View {
     }
 
     /// Whether a pick's tile leaves its picture out on purpose, and for what kind of video: every
-    /// video that isn't live, and the weekend card once its weekend has started.
+    /// video that isn't live, and the weekend card once its weekend has started; none while
+    /// pictures are shown.
     private func hidden(_ pick: UpNextPick) -> PlainPictureKind? {
+        if showPictures { return nil }
         switch pick {
         case .item(_, let item): return item.isLive ? nil : UpNextText.plainKind(item)
         case .weekend(_, let meeting): return meeting.start > now ? nil : .weekend

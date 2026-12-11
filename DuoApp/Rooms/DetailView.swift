@@ -19,6 +19,9 @@ struct DetailView: View {
     @State private var autoPlayed = false
     /// What waits for "From the start" or "Watch live".
     @State private var liveChoice: LiveChoice?
+    /// Settings › Watching › "Show pictures in Up next": the page shows F1 TV's picture too (its
+    /// title stays plain).
+    @AppStorage(UpNextRow.showPicturesKey) private var showPicturesSetting = false
 
     /// A tile's item, or just what a bookmark remembers.
     init(item: CatalogItem, context: RoomContext) {
@@ -46,7 +49,7 @@ struct DetailView: View {
         let title = shownTitle(plain: isPlain)
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                picture(plain: isPlain)
+                picture(plain: isPlain && !UpNextRow.showsPictures(showPicturesSetting))
 
                 Text(title)
                     .heading(.title2)

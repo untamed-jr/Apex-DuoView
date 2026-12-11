@@ -25,6 +25,7 @@ struct SettingsView: View {
     @State private var showTour = false
     @State private var tipsReset = false
     @AppStorage(AppTips.showKey) private var showTips = true
+    @AppStorage(UpNextRow.showPicturesKey) private var showUpNextPictures = false
     /// "Clear watch history" asks first, then says it's done.
     @State private var confirmClearHistory = false
     @State private var historyCleared = false
@@ -194,9 +195,16 @@ struct SettingsView: View {
 
     // MARK: Watching
 
+    private static let watchingFooter: String =
+        "With pictures in Up next off, races you haven't watched show a plain block: F1 TV's pictures can "
+        + "show the winner or the podium. Titles stay spoiler-free either way. To remove one video from "
+        + "Continue watching, touch and hold its tile."
+
     /// Owner request (FP1 night): Continue watching and the watched marks can be cleared.
     private var watchingSection: some View {
         Section {
+            Toggle("Show pictures in Up next", isOn: $showUpNextPictures)
+                .tint(Theme.accent)
             Button("Clear watch history", role: .destructive) { confirmClearHistory = true }
                 .disabled(historyCleared)
                 .confirmationDialog(
@@ -218,7 +226,7 @@ struct SettingsView: View {
         } header: {
             Text("Watching").sectionLabel()
         } footer: {
-            Text("To remove one video from Continue watching, touch and hold its tile.")
+            Text(Self.watchingFooter)
                 .font(.footnote)
                 .foregroundStyle(Theme.textSecondary)
         }

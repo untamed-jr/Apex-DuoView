@@ -7,6 +7,14 @@ Versions follow the standard in [docs/roadmap.md](docs/roadmap.md).
 Next is v1.0-rc.1: the single test round for betas 4 to 8 (the Mac build, the simulator, the phone
 and a live weekend) and only the fixes it turns up.
 
+- **Show pictures in Up next** (owner request, after beta 8 was published): a switch in Settings ›
+  Watching, **off** by default. Off, Up next's tiles for races you haven't watched keep the plain
+  "Picture hidden · no spoilers" block. On, they show F1 TV's picture, as does the video's page
+  opened from them; titles stay plain either way, and a Spoiler-safe Focus holding spoilers hides
+  the pictures again (a `B8-FOC hook` line in `UpNextRow`). Untested: not compiled yet (the change
+  is three files, `UpNextRow`, `DetailView` and `SettingsView`); check on the phone that the switch
+  turns the tiles' pictures on and off.
+
 ## v1.0-beta.8 — Before the release (pre-release, not tested yet)
 
 Beta 8 is built (build 48, with builds 46 and 47 from before it) and has not been tried on the
