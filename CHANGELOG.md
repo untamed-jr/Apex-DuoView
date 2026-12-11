@@ -403,7 +403,7 @@ published as a pre-release before testing, and the one test round now covers bet
 ### What the owner must do (once)
 
 - **The Mac build:** run `xcodegen generate` first (new folders under `DuoApp/Features`), then the
-  build. Beta 8 has only been type-checked against stand-ins.
+  build. Done: beta 8 (build 48) builds on the Mac and installs and opens on the iPhone Duo.
 - **Group Activities (Watch together), paid account only:** a free "Personal Team" can't sign it
   (found on the first phone install), so it is off by default. With a paid account, install with
   `bash scripts/install-on-duo.sh --shareplay` (or put `DUO_SHAREPLAY = YES` in
